@@ -249,7 +249,7 @@
   </div>
 </div>
 
-<script src="i18n.js?v=12"></script>
+<script src="i18n.js?v=13"></script>
 <script>i18nStart();</script>
 <script type="module">
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
@@ -276,7 +276,7 @@ auth.languageCode = 'ja';   // パスワード再設定のメールと画面を�
 // 端末の控え（電波なしでも見られる）は1つのタブだけが持つ。2つ目からのタブは、開いている間だけの控えでサーバーと直接やりとりする。
 // 前は全部のタブで控えを分け合っていて、サーバーとやりとりするタブが裏にあると、ほかのタブに最新が届くまで約28秒待っていた（2026-11-05 確認）
 const db = initializeFirestore(app, { localCache: persistentLocalCache({ tabManager: persistentSingleTabManager() }) });
-const APP_VER = 'Ver.20261130-01（試し 11/30 14:52）';
+const APP_VER = 'Ver.20261130-02（試し 11/30 15:02）';
 /* 更新の内容（2026-11-16 ユーザー指示）。新しい Ver に入れ替わったあと最初に開いたとき、まだ見ていない Ver の分を窓で出す。設定の「更新履歴を見る」でも全部見られる。
    載せるもの（2026-11-16 ユーザー決定）：増えた機能／使う人が気づく不具合の直し（困っていた・報告が来たもの。裏の直しは載せない）／押す場所や使い方が変わる見た目の変更（色や大きさだけの変更は載せない）。
    1項目は短い1〜2文、です・ます、日本語と es（スペイン語）。who：all＝全員、mgr＝現場管理者とマスターだけ（この2つだけ）。
@@ -287,7 +287,8 @@ const APP_VER = 'Ver.20261130-01（試し 11/30 14:52）';
    本番に入れるときは、いちばん上の ver: 'NEXT' を本当の Ver（APP_VER と同じ）に、date をその日に書きかえる */
 const RELEASES = [
   { ver: 'NEXT', date: '', items: [
-    { who: 'all', k: 'fix', ja: 'パソコンで、資料・写真の「保存」「ダウンロード」を押すと、ファイルがパソコンに保存されるようになりました（前は新しい画面で開くだけでした）。', es: 'En la computadora, al pulsar «Guardar» o «Descargar» en documentos y fotos, el archivo ahora se guarda en la computadora (antes solo se abría en otra pantalla).' }
+    { who: 'all', k: 'fix', ja: 'パソコンで、資料・写真の「保存」「ダウンロード」を押すと、ファイルがパソコンに保存されるようになりました（前は新しい画面で開くだけでした）。', es: 'En la computadora, al pulsar «Guardar» o «Descargar» en documentos y fotos, el archivo ahora se guarda en la computadora (antes solo se abría en otra pantalla).' },
+    { who: 'all', k: 'change', ja: '報告に写真・資料を付けるとき、保存先で「新しいフォルダを作る」を選ぶと、フォルダの名前を決められます（初めは「報告添付」と入っています）。', es: 'Al adjuntar fotos o documentos a un informe, si elige «Crear carpeta nueva» como destino, puede poner el nombre de la carpeta (al principio dice «報告添付»).' }
   ] },
   { ver: 'Ver.20261120-01', date: '2026/11/20', items: [
     { who: 'all', k: 'change', ja: 'パソコンでは、外観画像・会社のロゴ・金物注文（添付）・角ダクト注文の手書きの写真も、報告や写真と同じ点線の四角にドラッグ＆ドロップで入れられます。', es: 'En la computadora, las imágenes de la obra, el logo de la empresa, los adjuntos del pedido de herrajes y la foto del dibujo a mano del pedido de ductos rectangulares también se pueden arrastrar y soltar en el recuadro punteado, igual que en informes y fotos.' }
@@ -1403,8 +1404,10 @@ function rForm() {
     '<div class="drop-box pc-only" id="rADrop"><div class="drop-box-t">写真や資料（PDF など）をここにドラッグ＆ドロップしてください（いくつでも）</div><div class="drop-box-or"><span>または</span><button type="button" id="rAB2" class="btn btn-dark">📎 ファイルを選択する</button></div><div class="drop-box-to">写真は「写真」タブ、それ以外は「資料」タブに入ります（写真20枚・資料10件まで）</div></div>' +
     '<button type="button" id="rAB" class="btn btn-sub touch-only" style="width: 100%;">📎 写真・資料を選ぶ</button><div class="touch-only" style="font-size: 0.8rem; color: #333; margin-top: 4px;">写真は「写真」タブ、それ以外は「資料」タブに入ります（写真20枚・資料10件まで）</div>' +
     '<div id="rAList"></div>' +
-    '<div id="rAWp" style="display:none;"><label style="margin-top: 10px;">写真の保存先フォルダ</label><select id="rASp"></select></div>' +
-    '<div id="rAWd" style="display:none;"><label style="margin-top: 10px;">資料の保存先フォルダ</label><select id="rASd"></select></div></div>' +
+    '<div id="rAWp" style="display:none;"><label style="margin-top: 10px;">写真の保存先フォルダ</label><select id="rASp"></select>' +
+      '<div id="rANWp" style="display:none; margin-top:6px;"><label for="rANp">新しいフォルダの名前</label><input type="text" id="rANp" value="報告添付"></div></div>' +
+    '<div id="rAWd" style="display:none;"><label style="margin-top: 10px;">資料の保存先フォルダ</label><select id="rASd"></select>' +
+      '<div id="rANWd" style="display:none; margin-top:6px;"><label for="rANd">新しいフォルダの名前</label><input type="text" id="rANd" value="報告添付"></div></div></div>' +
     '<div style="display: flex; gap: 8px; margin-top: 14px;"><button type="button" id="rSend" class="btn btn-dark" style="flex: 2;">報告を送信する</button><button type="button" id="rCancel2" class="btn btn-sub" style="flex: 1;">キャンセル</button></div><div id="rErr" style="font-size:0.85rem; margin-top:6px; color:var(--error-text);"></div></div>';
   autoGrow(box);
   const close = () => { box.innerHTML = ''; };
@@ -1415,8 +1418,11 @@ function rForm() {
     const keep = X.kind; X.kind = kind;
     const rows = []; const walk = (p, d) => xKids(p).forEach(x => { rows.push([x.id, '　'.repeat(d) + x.name]); walk(x.id, d + 1); });
     walk('', 0); X.kind = keep;
-    return rows.map(r => '<option value="' + esc(r[0]) + '">' + esc(r[1]) + '</option>').join('') + '<option value="">＋ 新しいフォルダ（「報告添付」を作る）</option>';
+    return rows.map(r => '<option value="' + esc(r[0]) + '">' + esc(r[1]) + '</option>').join('') + '<option value="">＋ 新しいフォルダを作る（名前は下の欄で変えられます）</option>';
   };
+  // 新しいフォルダを選んだら名前の欄を出す（初めは「報告添付」。2026-11-30 ユーザー指示「新しいフォルダを作る時はフォルダ名を変えれるように」）
+  const newNameShow = () => ['p', 'd'].forEach(k => { const s = $('rAS' + k); $('rANW' + k).style.display = s.options.length && !s.value ? '' : 'none'; });
+  $('rASp').onchange = $('rASd').onchange = newNameShow;
   const attDraw = () => {
     $('rAList').innerHTML = rAtt.map((a, i) => '<div class="r-att">' + (a.u ? '<img src="' + a.u + '" alt="">' : '') + '<span class="r-att-k ' + a.kind + '">' + (a.kind === 'photo' ? '写真' : '資料') + '</span><span class="r-att-n">' + esc(a.f.name) + '</span><button type="button" class="btn btn-sub" data-x="' + i + '" title="外す">✕</button></div>').join('');
     $('rAList').querySelectorAll('[data-x]').forEach(b => { b.onclick = () => { const a = rAtt.splice(+b.dataset.x, 1)[0]; if (a && a.u) URL.revokeObjectURL(a.u); attDraw(); }; });
@@ -1424,6 +1430,7 @@ function rForm() {
     if (hp && !$('rASp').options.length) $('rASp').innerHTML = folderOpts('photo');
     if (hd && !$('rASd').options.length) $('rASd').innerHTML = folderOpts('doc');
     $('rAWp').style.display = hp ? '' : 'none'; $('rAWd').style.display = hd ? '' : 'none';
+    newNameShow();
   };
   const attAdd = files => {
     const over = [];
@@ -1448,7 +1455,7 @@ function rForm() {
       const list = rAtt.filter(a => a.kind === kind);
       if (!list.length) return [];
       let folder = $(kind === 'photo' ? 'rASp' : 'rASd').value;
-      if (!folder) { const k = X.kind; X.kind = kind; folder = xNewFolder('報告添付', ''); X.kind = k; }
+      if (!folder) { const k = X.kind; X.kind = kind; folder = xNewFolder(($(kind === 'photo' ? 'rANp' : 'rANd').value || '').trim() || '報告添付', ''); X.kind = k; }
       const out = [];
       for (const a of list) { const id = await xUpload(kind, folder, [a.f], true); if (id) out.push({ id, name: a.f.name }); }
       return out;
@@ -4316,7 +4323,7 @@ document.getElementById('ptestNotify').onclick = async function () {
 };
 </script>
 <div style="position:fixed;top:0;left:0;right:0;height:3px;background:#c00;z-index:99999;pointer-events:none;"></div>
-<div id="ptestLabel" style="position:fixed;top:calc(env(safe-area-inset-top) + 6px);left:50%;transform:translateX(-50%);z-index:99999;pointer-events:none;background:#c00;color:#fff;font-weight:800;font-size:12px;padding:2px 10px;border-radius:10px;white-space:nowrap;transition:opacity .5s;">試し用（本番ではありません）11/30 14:52</div>
+<div id="ptestLabel" style="position:fixed;top:calc(env(safe-area-inset-top) + 6px);left:50%;transform:translateX(-50%);z-index:99999;pointer-events:none;background:#c00;color:#fff;font-weight:800;font-size:12px;padding:2px 10px;border-radius:10px;white-space:nowrap;transition:opacity .5s;">試し用（本番ではありません）11/30 15:02</div>
 <script>setTimeout(function () { var l = document.getElementById('ptestLabel'); if (l) { l.style.opacity = '0'; setTimeout(function () { l.remove(); }, 600); } }, 4000);</script>
 </body>
 </html>
