@@ -197,7 +197,7 @@
     // 先頭の記号（＋ ← ✕ 📌 など）は残して、その後ろの言葉を訳す
     var I18N_LEAD = /^([^0-9A-Za-z぀-ヿ㐀-鿿「（(]+)/;
     var I18N_JP = /[぀-ヿ㐀-鿿]/;
-    var I18N_SKIP_SEL = '[data-i18n-skip], .cm-list, script, style, textarea, #userEmail';
+    var I18N_SKIP_SEL = '[data-i18n-skip], .cm-list, .rt-ed, script, style, textarea, #userEmail';
     var I18N_ATTR_SKIP_SEL = '[data-i18n-skip], .cm-list';   // 入力欄の中身は訳さないが、案内（placeholder）は訳す
     var i18nBusy = false, i18nHasEs = false;
     var i18nText = new WeakMap();   // 文字の元の日本語 { ja, out }
@@ -368,7 +368,7 @@ I18N_ES_RE.unshift(
 
 /* ---------- 2026-11-14 日本語のまま残っていた所（現場カードの未読・注文メニュー・日報・体調） ---------- */
 Object.assign(I18N_ES, {
-  '金物注文（添付）': 'Herrajes (adjunto)', 'フード注文': 'Campana', 'ダンパー': 'Compuerta (damper)', '内張チャンバー・ボックス': 'Cámara / caja con forro',
+  '金物注文（添付）': 'Herrajes (adjunto)', '添付して工場へ提出': 'Adjuntar y enviar a fábrica', '太字': 'Negrita', '取り消し線': 'Tachado', '黒': 'Negro', '赤': 'Rojo', '青': 'Azul', '緑': 'Verde', '小さい字': 'Letra pequeña', 'ふつうの字': 'Letra normal', '大きい字': 'Letra grande', 'とても大きい字': 'Letra muy grande', '飾りを消す': 'Quitar formato', '選んだ所の飾りを消す': 'Quitar el formato de lo seleccionado', '文字の飾り': 'Formato de texto', '小': 'Peq', '中': 'Normal', '大': 'Grande', '特大': 'Muy grande', 'フード注文': 'Campana', 'ダンパー': 'Compuerta (damper)', '内張チャンバー・ボックス': 'Cámara / caja con forro',
   'PDF・写真を添付': 'Adjuntar PDF o fotos', '厨房フードの寸法を入力': 'Medidas de la campana de cocina', 'テンプレートから入力': 'Ingresar desde plantilla',
   '今は使えません': 'No disponible por ahora', '閉じる': 'Cerrar', '担当者': 'Personal asignado', '担当を追加': 'Agregar personal', '追加できる人はいません。': 'No hay personas para agregar.', 'この現場の担当者はいません。「担当を追加」から付けてください。': 'No hay personal asignado. Use "Agregar personal".', 'その他ルール': 'Otras reglas', '工事着手': 'Inicio de obra', '工事完成': 'Fin de obra', '工事概要': 'Descripción de la obra', 'コピー': 'Copiar', 'コピーしました': 'Copiado', 'コピーできません': 'No se pudo copiar', '緊急連絡先': 'Contacto de emergencia', '緊急連絡先 ▼': 'Contacto de emergencia ▼', '緊急連絡先 ▲': 'Contacto de emergencia ▲', '緊急連絡先の登録がありません。': 'No hay contacto de emergencia registrado.', '（氏名なし）': '(sin nombre)', '（電話番号なし）': '(sin teléfono)', '携帯': 'Celular', 'マスター': 'Maestro', '新規現場追加者': 'Puede crear obras', '60歳以上': '60 años o más', '給与管理': 'Nómina', '請求管理': 'Facturación', '（空欄：EXDとして扱う）': '(vacío: se trata como EXD)', 'この期間の日報': 'Registros de este período', '（申請中）': '(solicitado)', '（承認済み）': '(aprobado)', '（却下）': '(rechazado)',
   '申請中': 'Solicitado', '承認済み': 'Aprobado', 'ここから未読': 'No leídos desde aquí', '@あなた': '@usted', '日報を開く': 'Abrir registro diario'

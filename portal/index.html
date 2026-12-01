@@ -91,6 +91,36 @@
   .go-flash { outline: 3px solid #1a73e8 !important; outline-offset: 2px; animation: goFlash 0.8s ease-in-out 3; }
   @keyframes goFlash { 50% { outline-color: transparent; } }
   .footer-notice-btn { border-width: 2.5px; }   /* 未読が無いときの白いボタン：細い枠と影が重なって見えたので太く（2026-11-17 ユーザー「少し枠の太さ変更」。もとは app.css の 1.5px） */
+  /* マスターの日報：人×日の表（2026-12-01 ユーザー指示「みんなが書いてるかチェックするだけ」） */
+  .da-note { font-size: 0.82rem; color: #333; margin: 0 0 8px; }
+  .da-miss { color: #c62828; font-weight: 800; }
+  .da-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; border: 1px solid #999; border-radius: 4px; }
+  .da-tbl { border-collapse: collapse; font-size: 0.8rem; white-space: nowrap; }
+  .da-tbl th, .da-tbl td { border: 1px solid #bbb; padding: 4px 3px; text-align: center; min-width: 26px; cursor: pointer; color: #111; }
+  .da-tbl tr:first-child th { background: #eee; font-weight: 700; cursor: default; line-height: 1.15; }
+  .da-tbl tr:first-child th small { display: block; font-size: 0.68rem; font-weight: 600; }
+  .da-tbl .da-name { position: sticky; left: 0; z-index: 1; background: #fff; text-align: left; padding: 4px 8px; min-width: 84px; font-weight: 700; }
+  .da-tbl tr:first-child .da-name { background: #eee; }
+  .da-tbl .da-cnt { min-width: 40px; }
+  .da-tbl .sat { background: #eef3ff; }
+  .da-tbl .hol { background: #ffeeee; }
+  .da-tbl tr.da-on .da-name { background: #fff3c4; }
+  .da-tbl td.da-sel { outline: 3px solid #111; outline-offset: -3px; }
+  /* 文字の飾り（報告・コメント・現場詳細。2026-12-01 ユーザー指示） */
+  .rt-bar { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; margin: 0 0 6px; }
+  .rt-bar button { min-width: 34px; height: 32px; padding: 0 8px; border: 1px solid #6b6f75; border-radius: 4px; background: #fff; color: #111; font-size: 0.85rem; font-weight: 700; cursor: pointer; line-height: 1; }
+  .rt-bar button:active { background: #e6e6e6; }
+  .rt-bar button i { display: inline-block; width: 16px; height: 16px; border-radius: 50%; vertical-align: middle; }
+  .rt-sep { width: 1px; height: 22px; background: #aaa; margin: 0 2px; }
+  .rt-ed { width: 100%; min-height: 80px; padding: 10px 12px; border: 1.5px solid #8d9298; border-radius: 4px; background: #fff; color: #111; font-size: 0.92rem; line-height: 1.6; white-space: pre-wrap; word-break: break-all; outline: none; overflow-wrap: anywhere; -webkit-user-select: text; user-select: text; }
+  .rt-ed:focus { border-color: var(--primary); }
+  .rt-ed:empty::before { content: attr(placeholder); color: #777; pointer-events: none; }
+  .cm-rtw { border-top: 1px solid var(--border); background: #fff; }
+  .cm-rtw .rt-bar { flex-wrap: nowrap; overflow-x: auto; margin: 0; padding: 6px 10px 0; -webkit-overflow-scrolling: touch; }
+  .cm-rtw .rt-bar button { flex-shrink: 0; }
+  .cm-rtw .cm-input { border-top: none; }
+  .rt-ed.cm-ed { flex: 1; min-height: 42px; max-height: 120px; overflow-y: auto; line-height: 1.4; }
+  @media (max-width: 959px) { .rt-ed { font-size: 16px; } }
   #denpyoOverlay { box-sizing: border-box; padding-bottom: env(safe-area-inset-bottom, 0px); }   /* 注文の画面：iPhone の「ホームに戻る線」の上で止める（重なると下のボタンが押せない。2026-11-17 ユーザー） */
   .cm-row { padding: 5px 7px; margin: 0 -7px; }   /* 通知で飛んだときの青い枠と文字の間にすき間を作る（左右は一覧の余白に広げるので、見た目の位置は変わらない。2026-11-17） */
   .cm-row.go-flash { outline-offset: -2px; border-radius: 10px; }   /* コメント欄は画面の端まであるので、枠は内側に描く（外に描くと、はみ出す。2026-11-17） */
@@ -248,7 +278,7 @@
   </div>
 </div>
 
-<script src="i18n.js?v=13"></script>
+<script src="i18n.js?v=14"></script>
 <script>i18nStart();</script>
 <script type="module">
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
@@ -275,7 +305,7 @@ auth.languageCode = 'ja';   // パスワード再設定のメールと画面を�
 // 端末の控え（電波なしでも見られる）は1つのタブだけが持つ。2つ目からのタブは、開いている間だけの控えでサーバーと直接やりとりする。
 // 前は全部のタブで控えを分け合っていて、サーバーとやりとりするタブが裏にあると、ほかのタブに最新が届くまで約28秒待っていた（2026-11-05 確認）
 const db = initializeFirestore(app, { localCache: persistentLocalCache({ tabManager: persistentSingleTabManager() }) });
-const APP_VER = 'Ver.20261130-03';
+const APP_VER = 'Ver.20261201-01';
 /* 更新の内容（2026-11-16 ユーザー指示）。新しい Ver に入れ替わったあと最初に開いたとき、まだ見ていない Ver の分を窓で出す。設定の「更新履歴を見る」でも全部見られる。
    載せるもの（2026-11-16 ユーザー決定）：増えた機能／使う人が気づく不具合の直し（困っていた・報告が来たもの。裏の直しは載せない）／押す場所や使い方が変わる見た目の変更（色や大きさだけの変更は載せない）。
    1項目は短い1〜2文、です・ます、日本語と es（スペイン語）。who：all＝全員、mgr＝現場管理者とマスターだけ（この2つだけ）。
@@ -285,6 +315,10 @@ const APP_VER = 'Ver.20261130-03';
    画像（img）：押す場所が変わったもの・新しいボタンができたものだけ、その所に赤い枠を付けた画面の画像を rel/ に置いて付ける（名前・電話番号は見本にする。ユーザー決定 2026-11-16）。
    本番に入れるときは、いちばん上の ver: 'NEXT' を本当の Ver（APP_VER と同じ）に、date をその日に書きかえる */
 const RELEASES = [
+  { ver: 'Ver.20261201-01', date: '2026/12/01', items: [
+    { who: 'all', k: 'new', ja: '報告・コメント・現場詳細（工事内容・備考・その他ルール）の文字を、太字・取り消し線・色・大きさで飾れるようになりました。入力欄の上のボタンで付けられます。', es: 'Ahora puede dar formato al texto de informes, comentarios y detalles de la obra (contenido, notas y otras reglas): negrita, tachado, color y tamaño. Use los botones encima del campo de texto.' },
+    { who: 'all', k: 'change', ja: '注文タブの「金物注文（添付）」は「添付して工場へ提出」になりました。金物以外の注文書の写真・PDFも付けて工場へ出せます。注文書のいちばん上の名前も変えられます（初めは「注文書」）。', es: '«Herrajes (adjunto)» en la pestaña de pedidos ahora se llama «Adjuntar y enviar a fábrica». Puede enviar fotos o PDF de cualquier pedido, no solo herrajes. También puede cambiar el título del pedido (al inicio dice «注文書»).' }
+  ] },
   { ver: 'Ver.20261130-02', date: '2026/11/30', items: [
     { who: 'all', k: 'fix', ja: 'パソコンで、資料・写真の「保存」「ダウンロード」を押すと、ファイルがパソコンに保存されるようになりました（前は新しい画面で開くだけでした）。', es: 'En la computadora, al pulsar «Guardar» o «Descargar» en documentos y fotos, el archivo ahora se guarda en la computadora (antes solo se abría en otra pantalla).' },
     { who: 'all', k: 'change', ja: '報告に写真・資料を付けるとき、保存先で「新しいフォルダを作る」を選ぶと、フォルダの名前を決められます（初めは「報告添付」と入っています）。', es: 'Al adjuntar fotos o documentos a un informe, si elige «Crear carpeta nueva» como destino, puede poner el nombre de la carpeta (al principio dice «報告添付»).' }
@@ -584,6 +618,142 @@ function trShow(text, tr, render, mine) {
   const label = open => '🌐 ' + (other ? window.T('自動翻訳') + ' · ' + window.T(open ? '原文を隠す' : '原文') : window.T(open ? '翻訳を隠す' : '翻訳を見る'));
   return wrap(render(other ? t.out : s) + '<div class="tr-orig" hidden>' + render(other ? s : t.out) + '</div><div><button type="button" class="cm-tr tr-link" data-trl="' + esc(label(false)) + '" data-trh="' + esc(label(true)) + '">' + esc(label(false)) + '</button></div>');
 }
+/* ---------- 文字の飾り（太字・取り消し線・色・大きさ）。2026-12-01 ユーザー指示：報告・コメント・現場詳細（工事内容・備考・その他ルール） ----------
+   今までの欄（content・text・workContent・notes・ruleOther）には、飾りのない文をそのまま入れる（通知・自動翻訳・古い Ver・ほかのアプリはこちらだけを使う）。
+   飾りは「欄の名前＋Fmt」（contentFmt など）に決まった形の HTML で入れる。飾りが1つも無いときは入れない（空にする）。
+   出すときは、Fmt の文が今までの欄の文と同じときだけ飾りを付ける（古い Ver で文を直されたら、飾りなしで出す）。
+   Fmt は使う前に毎回読み直し、決まった形（太字・取り消し線・色3つ・大きさ3つ・改行）以外はすべて捨てる（ほかの書式や仕掛けは入らない） */
+const RT_C = { r: '#c62828', b: '#1565c0', g: '#2e7d32' }, RT_Z = { s: '0.85em', l: '1.3em', x: '1.6em' };
+const rtRgb = v => {
+  v = String(v || '').trim().toLowerCase();
+  const h = /^#([0-9a-f]{3}|[0-9a-f]{6})$/.exec(v);
+  if (h) { const x = h[1].length === 3 ? h[1].replace(/./g, c => c + c) : h[1]; return [0, 2, 4].map(i => parseInt(x.substr(i, 2), 16)).join(','); }
+  const m = /^rgba?\(\s*(\d+)[,\s]+(\d+)[,\s]+(\d+)/.exec(v);
+  return m ? m[1] + ',' + m[2] + ',' + m[3] : '';
+};
+const RT_CK = Object.fromEntries(Object.entries(RT_C).map(([k, v]) => [rtRgb(v), k]));
+const RT_ZK = { 'xx-small': 's', 'x-small': 's', small: 's', smaller: 's', '0.85em': 's', medium: '', '1em': '', large: 'l', larger: 'l', 'x-large': 'l', '1.3em': 'l', 'xx-large': 'x', 'xxx-large': 'x', '-webkit-xxx-large': 'x', '1.6em': 'x' };
+const RT_FK = { 1: 's', 2: 's', 3: '', 4: 'l', 5: 'l', 6: 'x', 7: 'x' };
+const RT_BLOCK = /^(DIV|P|LI|UL|OL|H[1-6]|BLOCKQUOTE|PRE|TABLE|TR)$/;
+// 入力欄・保存した形を読んで、[{ t: 文, b: 太字, s: 取り消し線, c: 色, z: 大きさ }] にする
+function rtRuns(root) {
+  const out = [];
+  let nlNext = false;
+  const endsNl = () => { const l = out[out.length - 1]; return !l || /\n$/.test(l.t); };
+  const add = (t, st) => { const l = out[out.length - 1]; if (l && l.b === st.b && l.s === st.s && l.c === st.c && l.z === st.z) l.t += t; else out.push({ t, b: st.b, s: st.s, c: st.c, z: st.z }); };
+  const push = (t, st) => { if (!t) return; if (nlNext) { nlNext = false; if (!endsNl()) add('\n', st); } add(t, st); };
+  const walk = (n, st) => {
+    if (n.nodeType === 3) { push(String(n.nodeValue || '').replace(/\r\n?/g, '\n').replace(/ /g, ' '), st); return; }
+    if (n.nodeType !== 1) return;
+    const tag = n.tagName;
+    if (/^(SCRIPT|STYLE|TEMPLATE|NOSCRIPT|IFRAME|OBJECT|EMBED|SVG|MATH|IMG|VIDEO|AUDIO|BUTTON|SELECT|TEXTAREA|INPUT)$/.test(tag)) return;
+    if (tag === 'BR') {
+      const p = n.parentNode;
+      if (!n.nextSibling && p && p !== root && RT_BLOCK.test(p.tagName) && p.textContent !== '') return;   // 行の終わりの見えない改行
+      push('\n', st); return;
+    }
+    const s2 = { ...st }, css = n.style || {};
+    if (tag === 'B' || tag === 'STRONG') s2.b = true;
+    if (tag === 'S' || tag === 'STRIKE' || tag === 'DEL') s2.s = true;
+    const fw = String(css.fontWeight || '');
+    if (fw) s2.b = fw === 'bold' || fw === 'bolder' || +fw >= 600;
+    if (/line-through/.test(String(css.textDecorationLine || '') + ' ' + String(css.textDecoration || ''))) s2.s = true;
+    const col = css.color || (tag === 'FONT' ? n.getAttribute('color') : '');
+    if (col) s2.c = RT_CK[rtRgb(col)] || '';
+    const fz = String(css.fontSize || '').toLowerCase();
+    if (fz && RT_ZK[fz] != null) s2.z = RT_ZK[fz];
+    if (tag === 'FONT' && n.getAttribute('size')) s2.z = RT_FK[n.getAttribute('size')] || '';
+    const block = n !== root && RT_BLOCK.test(tag);
+    if (block && !endsNl()) nlNext = true;
+    for (const c of n.childNodes) walk(c, s2);
+    if (block) nlNext = true;
+  };
+  walk(root, { b: false, s: false, c: '', z: '' });
+  return out;
+}
+// 前後の空白・改行を落とす（今までの .trim() と同じ）
+function rtTrim(runs) {
+  runs = runs.map(r => ({ ...r }));
+  while (runs.length && !runs[0].t.replace(/^\s+/, '')) runs.shift();
+  if (runs.length) runs[0].t = runs[0].t.replace(/^\s+/, '');
+  while (runs.length && !runs[runs.length - 1].t.replace(/\s+$/, '')) runs.pop();
+  if (runs.length) runs[runs.length - 1].t = runs[runs.length - 1].t.replace(/\s+$/, '');
+  return runs;
+}
+const rtWrap = (r, h) => { if (r.z) h = '<span style="font-size:' + RT_Z[r.z] + '">' + h + '</span>'; if (r.c) h = '<span style="color:' + RT_C[r.c] + '">' + h + '</span>'; if (r.s) h = '<s>' + h + '</s>'; if (r.b) h = '<b>' + h + '</b>'; return h; };
+const rtHtml = (runs, render) => runs.map(r => rtWrap(r, render(r.t))).join('');
+const rtParse = h => new DOMParser().parseFromString('<!DOCTYPE html>' + String(h || ''), 'text/html').body;
+// 入力欄の中身 → { text: 飾りのない文, fmt: 飾りの形（飾りが無ければ ''） }
+function rtVal(ed) {
+  const runs = rtTrim(rtRuns(ed));
+  const text = runs.map(r => r.t).join('');
+  return { text, fmt: runs.some(r => r.b || r.s || r.c || r.z) ? rtHtml(runs, esc) : '' };
+}
+// 保存した飾りが、今の文と同じときだけ使う
+function rtFmtRuns(text, fmt) {
+  if (!fmt) return null;
+  const runs = rtTrim(rtRuns(rtParse(fmt)));
+  return runs.map(r => r.t).join('') === String(text == null ? '' : text).trim() ? runs : null;
+}
+// 出すとき：trShow に渡す「文の出し方」。元の文のときだけ飾りを付ける（訳には付けない）
+function rtShow(text, fmt, render) {
+  render = render || esc;
+  const runs = rtFmtRuns(text, fmt);
+  if (!runs) return render;
+  const src = String(text == null ? '' : text);
+  return s => s === src ? rtHtml(runs, render) : render(s);
+}
+// 入力欄に入れる形（改行は <br>）
+const rtEdHtml = (text, fmt) => { const runs = rtFmtRuns(text, fmt), br = s => esc(s).replace(/\n/g, '<br>'); return runs ? rtHtml(runs, br) : br(String(text == null ? '' : text)); };
+const rtSet = (ed, text, fmt) => { ed.innerHTML = rtEdHtml(text, fmt); };
+// 書きかけ（入力欄の中身そのもの）を入れ直すとき
+const rtSetRaw = (ed, html) => { ed.innerHTML = rtHtml(rtRuns(rtParse(html)), s => esc(s).replace(/\n/g, '<br>')); };
+const RT_BAR = '<div class="rt-bar" role="toolbar" aria-label="文字の飾り">' +
+  '<button type="button" data-rt="bold" title="太字" aria-label="太字"><b>B</b></button>' +
+  '<button type="button" data-rt="strikeThrough" title="取り消し線" aria-label="取り消し線"><s>S</s></button><span class="rt-sep"></span>' +
+  '<button type="button" data-rtc="#111111" title="黒" aria-label="黒"><i style="background:#111;"></i></button>' +
+  '<button type="button" data-rtc="' + RT_C.r + '" title="赤" aria-label="赤"><i style="background:' + RT_C.r + ';"></i></button>' +
+  '<button type="button" data-rtc="' + RT_C.b + '" title="青" aria-label="青"><i style="background:' + RT_C.b + ';"></i></button>' +
+  '<button type="button" data-rtc="' + RT_C.g + '" title="緑" aria-label="緑"><i style="background:' + RT_C.g + ';"></i></button><span class="rt-sep"></span>' +
+  '<button type="button" data-rtz="2" title="小さい字">小</button><button type="button" data-rtz="3" title="ふつうの字">中</button><button type="button" data-rtz="5" title="大きい字">大</button><button type="button" data-rtz="6" title="とても大きい字">特大</button><span class="rt-sep"></span>' +
+  '<button type="button" data-rt="removeFormat" title="選んだ所の飾りを消す">飾りを消す</button></div>';
+// 飾りボタン付きの入力欄。inner は rtEdHtml で作った中身
+const rtBox = (id, ph, inner, style) => '<div class="rt-w" data-rtw>' + RT_BAR + '<div class="rt-ed" id="' + id + '" contenteditable="true" role="textbox" aria-multiline="true" placeholder="' + esc(ph || '') + '"' + (style ? ' style="' + style + '"' : '') + '>' + (inner || '') + '</div></div>';
+// 飾りボタンは押しても入力欄から外れないようにし、選んでいた所に飾りを付ける（iPhone は押すと選んだ所が外れることがあるので、覚えておいて戻す）
+document.addEventListener('selectionchange', () => {
+  const s = getSelection();
+  if (!s || !s.rangeCount) return;
+  const n = s.anchorNode, el = n && (n.nodeType === 1 ? n : n.parentElement), ed = el && el.closest && el.closest('.rt-ed');
+  if (ed) ed._rg = s.getRangeAt(0).cloneRange();
+});
+const rtFocus = ed => {
+  ed.focus();
+  const s = getSelection();
+  if (ed._rg && ed.contains(ed._rg.startContainer)) { s.removeAllRanges(); s.addRange(ed._rg); }
+  else if (!s.rangeCount || !ed.contains(s.anchorNode)) { const r = document.createRange(); r.selectNodeContents(ed); r.collapse(false); s.removeAllRanges(); s.addRange(r); }
+};
+document.addEventListener('mousedown', e => { if (e.target.closest && e.target.closest('.rt-bar button')) e.preventDefault(); });
+document.addEventListener('click', e => {
+  const b = e.target.closest && e.target.closest('.rt-bar button');
+  if (!b) return;
+  const w = b.closest('[data-rtw]'), ed = w && w.querySelector('.rt-ed');
+  if (!ed || ed.getAttribute('contenteditable') !== 'true') return;
+  rtFocus(ed);
+  document.execCommand('styleWithCSS', false, true);
+  if (b.dataset.rt) document.execCommand(b.dataset.rt, false, null);
+  else if (b.dataset.rtc) document.execCommand('foreColor', false, b.dataset.rtc);
+  else if (b.dataset.rtz) document.execCommand('fontSize', false, b.dataset.rtz);
+  ed.dispatchEvent(new Event('input', { bubbles: true }));
+});
+// 貼り付けは文字だけ（ほかのアプリの書式は持ち込まない）
+document.addEventListener('paste', e => {
+  const ed = e.target.closest && e.target.closest('.rt-ed');
+  if (!ed) return;
+  e.preventDefault();
+  document.execCommand('insertText', false, (e.clipboardData || window.clipboardData).getData('text/plain'));
+}, true);
+// 全部消したら案内の字（placeholder）が出るように、残った改行も消す
+document.addEventListener('input', e => { const ed = e.target.closest && e.target.closest('.rt-ed'); if (ed && !ed.textContent && ed.innerHTML) ed.innerHTML = ''; }, true);
 document.addEventListener('click', e => {
   const b = e.target.closest && e.target.closest('[data-trl]');
   if (!b) return;
@@ -941,7 +1111,7 @@ function renderDetail(s) {
       '<div class="form-group"><div style="margin-bottom:6px;"><span style="font-size:0.7rem; font-weight:600; background:#eee; padding:1px 4px; border-radius:2px; white-space:nowrap;">現場住所</span></div><div style="font-size:0.92rem; line-height:1.5;">' + addr + '</div>' + nearby + '</div>' +
       // 見出しは現場選択のカードの「着手」「完成」と同じ見え方（薄いグレーの札）にする（2026-11-14 ユーザー指示）
       '<div class="form-group" style="display:flex; flex-wrap:wrap; gap:8px 24px;"><div style="white-space:nowrap;"><span style="font-size:0.7rem; font-weight:600; background:#eee; padding:1px 4px; border-radius:2px; white-space:nowrap;">工事着手</span> <span style="font-size:0.92rem;">' + esc(s.startDate || '未設定') + '</span></div><div style="white-space:nowrap;"><span style="font-size:0.7rem; font-weight:600; background:#eee; padding:1px 4px; border-radius:2px; white-space:nowrap;">工事完成</span> <span style="font-size:0.92rem;">' + esc(s.endDate || '未設定') + '</span></div></div>' +
-      '<div class="form-group"><div style="margin-bottom:6px;"><span style="font-size:0.7rem; font-weight:600; background:#eee; padding:1px 4px; border-radius:2px; white-space:nowrap;">工事概要</span></div><div class="dt-multiline">' + (s.workContent ? trShow(s.workContent, (s.tr || {}).workContent, linkText) : '未設定') + '</div></div>' +
+      '<div class="form-group"><div style="margin-bottom:6px;"><span style="font-size:0.7rem; font-weight:600; background:#eee; padding:1px 4px; border-radius:2px; white-space:nowrap;">工事概要</span></div><div class="dt-multiline">' + (s.workContent ? trShow(s.workContent, (s.tr || {}).workContent, rtShow(s.workContent, s.workContentFmt, linkText)) : '未設定') + '</div></div>' +
       '<div class="form-group"><label>担当者</label><div id="dtAv">' + dtAv(s) + '</div></div>' +
     '</div>' +
     '<div class="info-card">' +
@@ -951,7 +1121,7 @@ function renderDetail(s) {
       '<div class="form-group" style="margin-bottom: 0;"><label>現場担当者2 / 連絡先</label><div>' + person(s.siteStaff2Company, s.siteStaff2Name, s.siteStaff2Tel) + '</div></div>' +
     '</div>' +
     '<div class="images-row">' + imgBox(s, 1) + imgBox(s, 2) + '</div>' +
-    '<div class="info-card"><label>備考</label><div class="dt-multiline" style="margin-top:4px;">' + (s.notes ? trShow(s.notes, (s.tr || {}).notes, linkText) : '特になし') + '</div></div>' +
+    '<div class="info-card"><label>備考</label><div class="dt-multiline" style="margin-top:4px;">' + (s.notes ? trShow(s.notes, (s.tr || {}).notes, rtShow(s.notes, s.notesFmt, linkText)) : '特になし') + '</div></div>' +
     '<div class="info-card">' +
       '<div class="card-header-row"><span style="font-weight: 700; font-size: 0.92rem;">⚠️ 施工に関する注意事項</span><div>' +
         '<button type="button" id="rEdit" class="btn btn-sub">✏️ 編集</button>' +
@@ -986,7 +1156,7 @@ function renderDetail(s) {
   $('rEdit').onclick = () => {
     rulesEditing = true;
     fields().forEach(f => { f.disabled = false; f.readOnly = false; });
-    if ($('ruleOtherView')) { $('ruleOtherView').style.display = 'none'; $('f_ruleOther').style.display = ''; autoGrow($('panelDetail')); }
+    if ($('ruleOtherView')) { $('ruleOtherView').style.display = 'none'; $('f_ruleOtherW').style.display = ''; }
     $('rEdit').style.display = 'none'; $('rSave').style.display = 'inline-block'; $('rCancel').style.display = 'inline-block';
   };
   $('rCancel').onclick = () => { rulesEditing = false; renderDetail(s); };
@@ -1009,13 +1179,14 @@ function ruleFields(v, locked) {
     '<div class="form-group">' + sel(RULES[4]) + '</div>' +
     '<div class="form-group" style="margin-top: 12px;"><label>その他ルール</label>' +
     // 見るときは入力欄ではなく文で出す（入力欄の中では URL・電話番号を押せないため。2026-11-15 ユーザー指示）。「編集」を押すと入力欄に替わる
-    (locked ? '<div id="ruleOtherView" class="dt-multiline" style="border:1px solid var(--border); border-radius:4px; padding:8px 10px; background:#fafafa; min-height:2.4em;">' + (String(v.ruleOther || '').trim() ? trShow(v.ruleOther, (v.tr || {}).ruleOther, linkText) : '<span style="color:var(--muted);">特になし</span>') + '</div>' : '') +
-    '<textarea id="f_ruleOther" class="' + (locked ? 'rule-field ' : '') + 'auto-expand"' + (locked ? ' readonly style="display:none;"' : '') + ' placeholder="特になし">' + esc(v.ruleOther) + '</textarea></div>';
+    (locked ? '<div id="ruleOtherView" class="dt-multiline" style="border:1px solid var(--border); border-radius:4px; padding:8px 10px; background:#fafafa; min-height:2.4em;">' + (String(v.ruleOther || '').trim() ? trShow(v.ruleOther, (v.tr || {}).ruleOther, rtShow(v.ruleOther, v.ruleOtherFmt, linkText)) : '<span style="color:var(--muted);">特になし</span>') + '</div>' : '') +
+    '<div id="f_ruleOtherW"' + (locked ? ' style="display:none;"' : '') + '>' + rtBox('f_ruleOther', '特になし', rtEdHtml(v.ruleOther, v.ruleOtherFmt)) + '</div></div>';
 }
 function readRules() {
   const data = {};
   RULES.forEach(r => { data[r[0]] = $('f_' + r[0]).value; });
-  data.ruleOther = $('f_ruleOther').value;
+  const ro = rtVal($('f_ruleOther'));
+  data.ruleOther = ro.text; data.ruleOtherFmt = ro.fmt;
   return data;
 }
 
@@ -1062,7 +1233,7 @@ const cmText = (k, id, label, toggle) => { const n = cmList(k, id).length, u = c
 const cmCls = (k, id) => ' cm-open-btn' + (cmList(k, id).length ? ' has-cm' : '') + (cmUnread(k, id) ? ' has-unread' : '');
 const cmBtn = (k, id, cls) => '<button type="button" class="' + cls + cmCls(k, id) + '" data-cm="' + k + '|' + esc(id) + '" title="コメント">' + cmText(k, id) + '</button>';
 const cmInline = (k, id) => '<div class="cm-inline" data-cmw="' + k + '|' + esc(id) + '"><button type="button" class="cm-toggle' + cmCls(k, id) + '" data-cm="' + k + '|' + esc(id) + '" data-label="コメント" data-toggle="1">' + cmText(k, id, 'コメント', true) + '</button><div class="cm-inline-body" style="display:none;"></div></div>';
-const CM_BODY = '<div class="cm-list"></div><div class="cm-input"><div class="cm-suggest"></div><button type="button" class="cm-at" title="相手を指定（メンション）">@</button><textarea rows="1" placeholder="コメントを入力"></textarea><button type="button" class="cm-send">送信</button></div>';
+const CM_BODY = '<div class="cm-list"></div><div class="cm-rtw" data-rtw>' + RT_BAR + '<div class="cm-input"><div class="cm-suggest"></div><button type="button" class="cm-at" title="相手を指定（メンション）">@</button><div class="rt-ed cm-ed" contenteditable="true" role="textbox" aria-multiline="true" placeholder="コメントを入力"></div><button type="button" class="cm-send">送信</button></div></div>';
 let cmPanels = {}, cmReadTimer = null, cmIO = null;
 async function cmPeopleLoad() {
   try {
@@ -1106,15 +1277,15 @@ function cmDraw(p) {
     const mine = c.by === me.uid, un = !mine && (c.at || 0) > read;
     return (first && c === first && items[0] !== c ? '<div class="cm-divider">' + jaEs('ここから未読', 'No leídos desde aquí') + '</div>' : '') +
       '<div class="cm-row' + (mine ? ' mine' : '') + (un ? ' cm-unread' : '') + '" data-at="' + (c.at || 0) + '"><div class="cm-meta">' + (mine ? '' : esc(c.byName) + '　') + esc(rWhen(c.at)) +
-      (mine ? '' : '<button type="button" class="cm-rep" data-rep="' + esc(c.byName || '') + '">' + jaEs('返信', 'Responder') + '</button>') + (mine || me.isMaster ? '<button type="button" class="cm-del" data-del="' + esc(c.id) + '">' + jaEs('削除', 'Eliminar') + '</button>' : '') + '</div><div class="cm-bubble">' + trShow(c.text, (c.tr || {}).text, x => re ? esc(x).replace(re, '<span class="cm-mention">@$1</span>') : esc(x), mine) + '</div></div>';
+      (mine ? '' : '<button type="button" class="cm-rep" data-rep="' + esc(c.byName || '') + '">' + jaEs('返信', 'Responder') + '</button>') + (mine || me.isMaster ? '<button type="button" class="cm-del" data-del="' + esc(c.id) + '">' + jaEs('削除', 'Eliminar') + '</button>' : '') + '</div><div class="cm-bubble">' + trShow(c.text, (c.tr || {}).text, rtShow(c.text, c.textFmt, x => re ? esc(x).replace(re, '<span class="cm-mention">@$1</span>') : esc(x)), mine) + '</div></div>';
   }).join('');
   // 返信：その人を @ で指定した形で書き始める（指定された人には、設定に関係なく通知が届く。2026-11-16 ユーザー決定）
   list.querySelectorAll('[data-rep]').forEach(b => {
     b.onclick = () => {
-      const ta = p.root.querySelector('textarea'), at = '@' + b.dataset.rep + ' ';
+      const ta = p.root.querySelector('.rt-ed'), at = '@' + b.dataset.rep + ' ';
       if (!ta || !b.dataset.rep) return;
-      if (!ta.value.includes(at.trim())) ta.value = at + ta.value;
-      ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length); ta.dispatchEvent(new Event('input'));
+      if (!ta.textContent.includes(at.trim())) ta.insertBefore(document.createTextNode(at), ta.firstChild);
+      ta._rg = null; rtFocus(ta);
     };
   });
   list.querySelectorAll('[data-del]').forEach(b => {
@@ -1159,9 +1330,11 @@ function cmPanel(k, id, root, label, draft) {
   root.setAttribute('data-cmk', key);
   const p = { k, id, root, label, readTs: (X.reads || {})[key] || 0 };
   cmPanels[key] = p;
-  const ta = root.querySelector('textarea'), box = root.querySelector('.cm-suggest');
-  if (draft) ta.value = draft;
-  const query_ = () => { const m = ta.value.slice(0, ta.selectionStart).match(/@([^\s@]*)$/); return m ? { q: m[1], start: ta.selectionStart - m[0].length, end: ta.selectionStart } : null; };
+  const ta = root.querySelector('.rt-ed'), box = root.querySelector('.cm-suggest');
+  if (draft) rtSetRaw(ta, draft);
+  // 入力欄の @ の続き（飾りの付いた入力欄なので、カーソルの前の文を数えて探す。2026-12-01）
+  const before = () => { const s = getSelection(); if (!s || !s.rangeCount || !ta.contains(s.anchorNode)) return null; const r = s.getRangeAt(0), pre = document.createRange(); pre.selectNodeContents(ta); pre.setEnd(r.startContainer, r.startOffset); return pre.toString(); };
+  const query_ = () => { const t = before(); const m = t == null ? null : t.match(/@([^\s@]*)$/); return m ? { q: m[1], len: m[0].length } : null; };
   const suggest = () => {
     const q = query_(), members = X.s.members || [];
     if (!q) { box.style.display = 'none'; return; }
@@ -1170,30 +1343,37 @@ function cmPanel(k, id, root, label, draft) {
     box.innerHTML = hits.map(u => '<button type="button" data-n="' + esc(u.name) + '">@' + esc(u.name) + '</button>').join('');
     box.querySelectorAll('button').forEach(b => {
       b.onmousedown = e => e.preventDefault();
-      b.onclick = () => { const m = query_(); if (!m) return; const ins = '@' + b.dataset.n + ' '; ta.value = ta.value.slice(0, m.start) + ins + ta.value.slice(m.end); ta.focus(); ta.setSelectionRange(m.start + ins.length, m.start + ins.length); box.style.display = 'none'; };
+      b.onclick = () => {
+        rtFocus(ta);
+        const m = query_(); if (!m) return;
+        const s = getSelection();
+        for (let i = 0; i < m.len; i++) s.modify('extend', 'backward', 'character');
+        document.execCommand('insertText', false, '@' + b.dataset.n + ' ');
+        box.style.display = 'none';
+      };
     });
     box.style.display = 'block';
   };
-  const grow = () => { ta.style.height = 'auto'; ta.style.height = Math.min(ta.scrollHeight + 2, 140) + 'px'; };
-  ta.oninput = () => { grow(); suggest(); };
+  ta.oninput = suggest;
+  ta.onkeyup = ta.onclick = suggest;
   const send = () => {
-    const text = ta.value.trim();
+    const { text, fmt } = rtVal(ta);
     if (!text) return;
     if (text.length > 2000) { uiAlert('コメントは2000文字以内で入力してください。'); return; }
     const mentions = (X.people || []).filter(u => text.includes('@' + u.name)).map(u => u.id);
     const cAt = Date.now();
-    fire(setDoc(doc(xSub('comments')), { kind: k, target: id, label, text, by: me.uid, byName: me.name || me.uid, at: cAt, mentions, deleted: false }), 'コメント');
+    fire(setDoc(doc(xSub('comments')), { kind: k, target: id, label, text, ...(fmt ? { textFmt: fmt } : {}), by: me.uid, byName: me.name || me.uid, at: cAt, mentions, deleted: false }), 'コメント');
     const replies = [...new Set(cmList(k, id).map(c => c.by))].filter(u => u && u !== me.uid && !mentions.includes(u));   // 前にここへコメントした人＝この人たちへのレス
     const src = k === 'report' ? (X.reports || []).find(r => r.id === id) : (X.files || []).find(f => f.id === id), owner = src && src.by && src.by !== me.uid ? src.by : '';   // その報告・写真・資料を出した人（必ず届く。2026-11-16 ユーザー決定）
     notify(X.s, k, '「' + clip(label, 30) + '」にコメント：' + clip(text, 80), { mentions, replies, owner, go: { t: k, id, cm: 1, at: cAt } });
-    ta.value = ''; grow(); box.style.display = 'none';
+    ta.innerHTML = ''; box.style.display = 'none';
     setTimeout(() => { const l = root.querySelector('.cm-list'); if (l) l.scrollTop = l.scrollHeight; }, 50);
   };
   ta.onkeydown = e => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); send(); } };
-  root.querySelector('.cm-at').onclick = () => { const s = ta.selectionStart == null ? ta.value.length : ta.selectionStart, pre = ta.value.slice(0, s), add = pre && !/\s$/.test(pre) ? ' @' : '@'; ta.value = pre + add + ta.value.slice(s); ta.focus(); ta.setSelectionRange(s + add.length, s + add.length); suggest(); };
+  root.querySelector('.cm-at').onmousedown = e => e.preventDefault();
+  root.querySelector('.cm-at').onclick = () => { rtFocus(ta); const pre = before() || ''; document.execCommand('insertText', false, pre && !/\s$/.test(pre) ? ' @' : '@'); suggest(); };
   root.querySelector('.cm-send').onclick = send;
   cmDraw(p);
-  grow();
 }
 function cmLabel(k, id) {
   if (k === 'report') { const r = (X.reports || []).find(x => x.id === id); return r ? rWhen(r.at).slice(0, 10) + ' ' + (r.category || '報告') : '報告'; }
@@ -1401,7 +1581,7 @@ function rForm() {
   const att = (id, label, btn, accept) => '<div class="form-group"><label>' + label + '</label><input type="file" id="' + id + 'F" style="display:none;"' + (accept ? ' accept="' + accept + '"' : '') + '><button type="button" class="btn btn-sub" id="' + id + 'B" style="width: 100%;">' + btn + '</button><div class="drop-hint pc-only">ここにファイルをドラッグ＆ドロップしても追加できます</div><div id="' + id + 'N" style="font-size: 0.75rem; color: var(--muted); margin-top: 4px;"></div><div id="' + id + 'W" style="display:none;"><label style="margin-top: 8px;">保存先フォルダ <span class="req">*</span></label><select id="' + id + 'S"></select></div></div>';
   box.innerHTML = '<div class="info-card" style="border-color: var(--primary);"><div class="card-header-row"><span style="font-weight: 700; font-size: 0.95rem;">📝 新規報告入力</span><button type="button" class="btn btn-sub" id="rClose" style="padding: 2px 8px; font-size: 0.75rem;">✕ 閉じる</button></div>' +
     '<div class="form-group"><label>報告属性 <span class="req">*</span></label><select id="rCat">' + opts(R_CATS, '打合報告') + '</select></div>' +
-    '<div class="form-group"><label>報告内容 <span class="req">*</span></label><textarea id="rText" class="auto-expand" placeholder="本日の作業内容や報告事項を入力してください" style="min-height: 90px;"></textarea></div>' +
+    '<div class="form-group"><label>報告内容 <span class="req">*</span></label>' + rtBox('rText', '本日の作業内容や報告事項を入力してください', '', 'min-height: 90px;') + '</div>' +
     '<div class="form-group"><label>写真・資料の添付</label><input type="file" id="rAF" multiple style="display:none;">' +
     '<div class="drop-box pc-only" id="rADrop"><div class="drop-box-t">写真や資料（PDF など）をここにドラッグ＆ドロップしてください（いくつでも）</div><div class="drop-box-or"><span>または</span><button type="button" id="rAB2" class="btn btn-dark">📎 ファイルを選択する</button></div><div class="drop-box-to">写真は「写真」タブ、それ以外は「資料」タブに入ります（写真20枚・資料10件まで）</div></div>' +
     '<button type="button" id="rAB" class="btn btn-sub touch-only" style="width: 100%;">📎 写真・資料を選ぶ</button><div class="touch-only" style="font-size: 0.8rem; color: #333; margin-top: 4px;">写真は「写真」タブ、それ以外は「資料」タブに入ります（写真20枚・資料10件まで）</div>' +
@@ -1447,12 +1627,12 @@ function rForm() {
   $('rAB').onclick = $('rAB2').onclick = () => $('rAF').click();
   $('rAF').onchange = () => { attAdd($('rAF').files); $('rAF').value = ''; };
   dropOn($('rADrop'), files => attAdd(files));
-  $('rText').addEventListener('input', () => { if ($('rText').value.trim()) $('rErr').textContent = ''; });   // 文字を入れたら注意を消す（2026-11-05 運用テスト No.23）
+  $('rText').addEventListener('input', () => { if ($('rText').textContent.trim()) $('rErr').textContent = ''; });   // 文字を入れたら注意を消す（2026-11-05 運用テスト No.23）
   $('rSend').onclick = async () => {
-    const content = $('rText').value.trim();
+    const { text: content, fmt: contentFmt } = rtVal($('rText'));
     if (!content) { $('rErr').textContent = '報告内容を入力してください。'; return; }
     $('rSend').disabled = true;
-    const data = { category: $('rCat').value, content, by: me.uid, byName: me.name || me.uid, at: Date.now(), deleted: false, imageFile: '', docFile: '', docName: '' };
+    const data = { category: $('rCat').value, content, ...(contentFmt ? { contentFmt } : {}), by: me.uid, byName: me.name || me.uid, at: Date.now(), deleted: false, imageFile: '', docFile: '', docName: '' };
     const sendAll = async kind => {
       const list = rAtt.filter(a => a.kind === kind);
       if (!list.length) return [];
@@ -1483,7 +1663,7 @@ function rList() {
   if (X.rEdit) return;   // 編集中は作り直さない
   // 開いているコメント欄と書きかけの文は、作り直したあとに戻す
   const drafts = {};
-  Object.keys(X.cmOpen || {}).forEach(key => { const p = cmPanels[key], t = p && p.root.querySelector('textarea'); drafts[key] = t ? t.value : ''; if (p) delete cmPanels[key]; });
+  Object.keys(X.cmOpen || {}).forEach(key => { const p = cmPanels[key], t = p && p.root.querySelector('.rt-ed'); drafts[key] = t && t.textContent.trim() ? t.innerHTML : ''; if (p) delete cmPanels[key]; });
   const list = live.filter(r => X.rCat === '全て表示' || r.category === X.rCat);
   if (!list.length) { $('rBox').innerHTML = '<div class="info-card" style="text-align:center; color:var(--muted);">該当する報告はありません。</div>'; return; }
   const fileOf = id => X.files.find(f => f.id === id);
@@ -1505,7 +1685,7 @@ function rList() {
         // 編集した報告には印と編集した日時を出す（2026-11-05 運用テスト No.21）
         (r.editedAt ? '<span style="margin-left:6px; font-size:0.75rem; font-weight:700; color:#333; border:1px solid #777; border-radius:3px; padding:0 5px;">編集済み ' + esc(rWhen(r.editedAt).replace(/^\d{4}\//, '')) + '</span>' : '') + '</div>' +
       '<div style="display:flex; align-items:center;"><span>' + esc(r.byName) + '</span>' + (rMay(r) ? '<button type="button" class="btn btn-sub" data-e="1" style="padding:2px 8px; font-size:0.75rem; margin-left:8px;">✏️ 編集</button>' : '') + '</div></div>' +
-      '<div class="r-view" style="font-size:0.9rem; line-height:1.5; white-space:pre-wrap; word-break:break-all;">' + trShow(r.content, (r.tr || {}).content, rLink) + '</div>' + imgHtml + docHtml + cmInline('report', r.id) + '</div>';
+      '<div class="r-view" style="font-size:0.9rem; line-height:1.5; white-space:pre-wrap; word-break:break-all;">' + trShow(r.content, (r.tr || {}).content, rtShow(r.content, r.contentFmt, rLink)) + '</div>' + imgHtml + docHtml + cmInline('report', r.id) + '</div>';
   }).join('');
   Object.keys(drafts).forEach(key => { const id = key.split(':')[1]; if (list.some(r => r.id === id && !r.deleted)) cmInlineOpen('report', id, drafts[key]); else delete X.cmOpen[key]; });
   $('rBox').querySelectorAll('[data-open]').forEach(a => {
@@ -1531,11 +1711,11 @@ const rPhotoIds = r => r.imageFiles && r.imageFiles.length ? r.imageFiles : r.im
 function rEdit(r, card) {
   X.rEdit = r.id;
   const v = card.querySelector('.r-view');
-  v.outerHTML = '<div style="margin-top:8px;"><textarea id="rEt" class="auto-expand" style="width:100%; min-height:80px; font-size:0.9rem; padding:8px; border:1px solid var(--border); border-radius:4px;">' + esc(r.content) + '</textarea><div style="display:flex; justify-content:space-between; align-items:center; margin-top:8px;"><button type="button" id="rEd" class="btn btn-sub" style="padding:4px 10px; font-size:0.8rem; color:var(--error-text); border-color:var(--error-text);">🗑️ 削除</button><div style="display:flex; gap:6px;"><button type="button" id="rEs" class="btn btn-dark" style="padding:4px 12px; font-size:0.8rem; width:auto;">保存</button><button type="button" id="rEc" class="btn btn-sub" style="padding:4px 10px; font-size:0.8rem; width:auto;">取消</button></div></div></div>';
+  v.outerHTML = '<div style="margin-top:8px;">' + rtBox('rEt', '', rtEdHtml(r.content, r.contentFmt), 'min-height:80px;') + '<div style="display:flex; justify-content:space-between; align-items:center; margin-top:8px;"><button type="button" id="rEd" class="btn btn-sub" style="padding:4px 10px; font-size:0.8rem; color:var(--error-text); border-color:var(--error-text);">🗑️ 削除</button><div style="display:flex; gap:6px;"><button type="button" id="rEs" class="btn btn-dark" style="padding:4px 12px; font-size:0.8rem; width:auto;">保存</button><button type="button" id="rEc" class="btn btn-sub" style="padding:4px 10px; font-size:0.8rem; width:auto;">取消</button></div></div></div>';
   autoGrow(card);
   const end = () => { X.rEdit = ''; rList(); };
   $('rEc').onclick = end;
-  $('rEs').onclick = () => { const t = $('rEt').value.trim(); if (t) { fire(updateDoc(doc(xSub('reports'), r.id), { content: t, editedAt: Date.now() }), '報告'); notify(X.s, 'report', '報告を編集：' + clip(t, 80), { go: { t: 'report', id: r.id } }); } end(); };
+  $('rEs').onclick = () => { const { text: t, fmt } = rtVal($('rEt')); if (t) { fire(updateDoc(doc(xSub('reports'), r.id), { content: t, contentFmt: fmt || deleteField(), editedAt: Date.now() }), '報告'); notify(X.s, 'report', '報告を編集：' + clip(t, 80), { go: { t: 'report', id: r.id } }); } end(); };
   $('rEd').onclick = async () => { if (!await uiConfirm('この報告を削除します。よろしいですか？', '削除')) return; fire(updateDoc(doc(xSub('reports'), r.id), { deleted: true, deletedAt: Date.now() }), '報告の削除'); end(); };
 }
 
@@ -2387,7 +2567,7 @@ async function siteDup(s) {
   let name = s.siteName + '（コピー）', i = 2;
   while (allSites.some(o => o.siteName === name)) name = s.siteName + '（コピー' + (i++) + '）';
   if (!await uiConfirm('「' + s.siteName + '」の現場情報だけを写して、新しい現場「' + name + '」を作ります。\n担当者・写真・資料・報告・注文・外観画像は写しません。作ったあと、現場情報編集で直してください。', '複製する')) return;
-  const keep = ['flow', 'startDate', 'endDate', 'workContent', 'notes', 'ruleOther', ...TEXTS, ...RULES.map(r => r[0])], data = {};
+  const keep = ['flow', 'startDate', 'endDate', 'workContent', 'notes', 'ruleOther', 'workContentFmt', 'notesFmt', 'ruleOtherFmt', ...TEXTS, ...RULES.map(r => r[0])], data = {};
   keep.forEach(k => { if (s[k] !== undefined) data[k] = s[k]; });
   const ref = doc(collection(db, 'sites'));
   const w = fire(setDoc(ref, { ...data, siteName: name, imageUrl1: '', imageUrl2: '', order: Date.now(), members: [me.uid], roles: { [me.uid]: '現場管理者' }, managers: [me.uid] }), name);
@@ -2413,7 +2593,7 @@ function showSiteForm(s) {
     '<div class="info-card"><div class="card-header-row"><span style="font-weight: 700;">📌 基本情報</span>' + (!isNew && canDelete(s) ? '<button type="button" id="delSite" class="btn btn-del-site">🗑 現場を削除</button>' : '') + '</div>' +
       '<div class="form-group"><label>現場名<span class="req">*</span></label>' + inp('siteName', '例: DPL大阪南港1新築工事') + '</div>' +
       '<div class="form-group"><label>現場住所</label>' + inp('address', '例: 大阪府大阪市住之江区...') + '</div>' +
-      '<div class="form-group"><label>工事内容</label><textarea id="f_workContent" class="auto-expand" placeholder="工事内容を記入">' + esc(v.workContent) + '</textarea></div>' +
+      '<div class="form-group"><label>工事内容</label>' + rtBox('f_workContent', '工事内容を記入', rtEdHtml(v.workContent, v.workContentFmt)) + '</div>' +
       '<div class="form-group"><label>案件フロー</label><select id="f_flow">' + opts(FLOWS, v.flow || '作業前') + '</select></div></div>' +
     '<div class="info-card"><div class="card-header-row"><span style="font-weight: 700;">📅 工期</span></div>' + date('f_start', toIso(v.startDate), '工期 着手') + date('f_end', toIso(v.endDate), '工期 完成') + '</div>' +
     '<div class="info-card"><div class="card-header-row"><span style="font-weight: 700;">👤 担当者情報</span></div>' +
@@ -2422,7 +2602,7 @@ function showSiteForm(s) {
       staff('現場代理人', 'agent') + staff('現場担当者1', 'siteStaff1') + staff('現場担当者2', 'siteStaff2') + '</div>' +
     '<div class="info-card"><div class="card-header-row"><span style="font-weight: 700;">⚠️ 施工ルール・注意事項</span></div>' + ruleFields(v, false) + '</div>' +
     '<div class="info-card"><div class="card-header-row"><span style="font-weight: 700;">📷 外観画像</span></div>' + pic(1) + pic(2) +
-      '<div class="form-group"><label>備考</label><textarea id="f_notes" class="auto-expand" placeholder="補足事項等">' + esc(v.notes) + '</textarea></div></div>' +
+      '<div class="form-group"><label>備考</label>' + rtBox('f_notes', '補足事項等', rtEdHtml(v.notes, v.notesFmt)) + '</div></div>' +
     '<div class="form-foot">' +
       '<button type="button" id="save" class="btn btn-dark">' + (isNew ? 'この内容で現場を登録' : 'この内容で現場情報を編集する') + '</button>' +
       '<button type="button" id="cancelForm" class="btn btn-sub">キャンセルして戻る</button><div id="err" style="font-size:0.85rem;"></div></div>';
@@ -2487,7 +2667,8 @@ function showSiteForm(s) {
     data.flow = $('f_flow').value;
     data.startDate = toJp($('f_start').value); data.endDate = toJp($('f_end').value);
     TEXTS.forEach(k => { data[k] = $('f_' + k).value.trim(); });
-    data.workContent = $('f_workContent').value; data.notes = $('f_notes').value;
+    const wc = rtVal($('f_workContent')), nt = rtVal($('f_notes'));
+    data.workContent = wc.text; data.workContentFmt = wc.fmt; data.notes = nt.text; data.notesFmt = nt.fmt;
     if (isNew) {
       const ref = doc(collection(db, 'sites'));
       const w = fire(setDoc(ref, { ...data, imageUrl1: '', imageUrl2: '', ...picData(), order: Date.now(), members: [me.uid], roles: { [me.uid]: '現場管理者' }, managers: [me.uid] }), data.siteName);
@@ -2524,13 +2705,13 @@ const O_KIND = {
   kaku: { host: 'denpyoHost', src: 'denpyo.html?v=25', title: '角ダクト注文', word: '伝票', log: '角ダクト', fn: 'Denpyo' },
   maru: { host: 'maruHost', src: 'maru.html?v=11', title: '丸ダクト注文', word: '注文書', log: '丸ダクト', fn: 'Maru' },
   cons: { host: 'consHost', src: 'cons.html?v=27', title: '消耗品注文', word: '注文書', log: '消耗品', fn: 'Cons' },
-  kana: { host: 'kanaHost', src: 'kana.html?v=13', title: '金物注文（添付）', word: '注文書', log: '金物（添付）', fn: 'Kana' },
+  kana: { host: 'kanaHost', src: 'kana.html?v=14', title: '添付して工場へ提出', word: '注文書', log: '添付', fn: 'Kana' },
   hood: { host: 'hoodHost', src: 'hood.html?v=39', title: 'フード注文', word: '注文書', log: 'フード', fn: 'Hood' },   // 厨房フード（箱型・山型・二重。数字入りの図の注文書。2026-11-03）
   kanagu: { host: 'kanaguHost', src: 'kanagu.html?v=17', title: '金物注文', word: '注文書', log: '金物', fn: 'Kanagu' }   // 鋼材テンプレート（三角ブラケット・穴あきアングル。図面と立体図の注文書。2026-11-04）
 };
 function oOpen(s) {
   const btn = (k, ic, t, sub) => '<button type="button" class="order-btn' + (k ? ' on' : '') + '"' + (k ? ' data-o="' + k + '"' : ' disabled') + '><span class="order-ic">' + ic + '</span><span class="order-t">' + t + '</span><span class="order-s">' + sub + '</span></button>';
-  $('oRoot').innerHTML = '<div class="order-grid">' + btn('maru', '◯', '丸ダクト注文', '注文書の入力') + (kakuOff() ? btn('', '▢', '角ダクト注文', '準備中') : btn('kaku', '▢', '角ダクト注文', '製作伝票の入力')) + btn('cons', '🧰', '消耗品注文', '注文書の入力') + btn('kana', '📎', '金物注文（添付）', 'PDF・写真を添付') + btn('hood', '🍳', 'フード注文', '厨房フードの寸法を入力') + btn('kanagu', '🔩', '金物注文', 'テンプレートから入力') + btn('', '🌀', 'ダンパー', '準備中') + btn('', '📦', '内張チャンバー・ボックス', '準備中') + '</div>';
+  $('oRoot').innerHTML = '<div class="order-grid">' + btn('maru', '◯', '丸ダクト注文', '注文書の入力') + (kakuOff() ? btn('', '▢', '角ダクト注文', '準備中') : btn('kaku', '▢', '角ダクト注文', '製作伝票の入力')) + btn('cons', '🧰', '消耗品注文', '注文書の入力') + btn('kana', '📎', '添付して工場へ提出', 'PDF・写真を添付') + btn('hood', '🍳', 'フード注文', '厨房フードの寸法を入力') + btn('kanagu', '🔩', '金物注文', 'テンプレートから入力') + btn('', '🌀', 'ダンパー', '準備中') + btn('', '📦', '内張チャンバー・ボックス', '準備中') + '</div>';
   $('oRoot').querySelectorAll('[data-o]').forEach(b => { b.onclick = () => oShow(s, b.dataset.o); });
   // 電波が切れても一覧・会社の情報・ダクト仕様が出るように、電波のあるうちに読んで端末に控える
   if (!isOffline()) {
@@ -2932,20 +3113,24 @@ function dOpen() {
   show('panelDaily', '日報', showList);
   $('speed').textContent = '';
   const t = new Date(), pm = dPayMonth(dsOf(t)), hours = Array.from({ length: 48 }, (_, i) => '<option value="' + i / 2 + '">' + hm(i / 2) + '</option>').join('');
-  D = { y: pm[0], m: pm[1], entries: {}, sel: dsOf(t), kubun: '出勤', sites: [], uid: me.uid, name: me.name || me.uid };
-  $('panelDaily').innerHTML =
-    (canLeave() ? '<div id="dLeave"></div>' : '') + (me.isMaster ? '<div class="info-card"><div class="form-group" style="margin-bottom: 0;"><label for="dWho">入力する人</label><select id="dWho"><option value="' + esc(me.uid) + '">' + esc(me.name || me.uid) + '（自分）</option></select></div></div>' : '') +
-    '<div class="info-card"><div class="card-header-row"><span style="font-weight: 700;">📝 日報入力</span><span id="dType" class="daily-daytype"></span></div>' +
+  D = { y: pm[0], m: pm[1], entries: {}, sel: dsOf(t), kubun: '出勤', sites: [], uid: me.isMaster ? '' : me.uid, name: me.isMaster ? '' : (me.name || me.uid) };
+  const formCard = '<div class="info-card" id="dForm"><div class="card-header-row"><span style="font-weight: 700;" id="dFormT">📝 日報入力</span><span id="dType" class="daily-daytype"></span></div>' +
     '<div class="form-group"><label for="dDate">日付</label><input type="date" id="dDate" class="date-input"></div>' +
     '<div class="form-group"><label>区分</label><div id="dKubun" class="daily-kb-row">' + ['出勤', '欠勤', '有給', '午前有給', '午後有給'].map(k => '<button type="button" class="daily-kb" data-k="' + k + '">' + k + '</button>').join('') + '</div></div>' +
     '<div id="dTime" class="grid-two-col form-group"><div><label for="dStart">出勤時刻</label><select id="dStart">' + hours + '</select></div><div><label for="dEnd">退勤時刻</label><select id="dEnd">' + hours + '</select></div></div>' +
     '<label id="dNightW" class="daily-check"><input type="checkbox" id="dNight"> <span>夜間作業</span></label>' +
     '<div class="form-group"><label for="dSite">現場</label><div id="dChips" class="daily-chips"></div><div class="daily-site-add"><input type="text" id="dSite" list="dSites" placeholder="現場名を入力して「追加」" autocomplete="off"><button type="button" class="btn btn-sub" id="dAdd">追加</button></div><datalist id="dSites">' + allSites.map(s => '<option value="' + esc(s.siteName) + '"></option>').join('') + '</datalist></div>' +
     '<div class="form-group"><label for="dMemo">メモ</label><textarea id="dMemo" class="auto-expand" placeholder="作業内容など（任意）"></textarea></div>' +
-    '<div class="daily-save-row" style="display: flex; gap: 8px;"><button type="button" id="dSave" class="btn btn-dark" style="flex: 1;">この内容で保存</button><button type="button" id="dDel" class="btn btn-sub" style="display: none;">削除</button></div></div>' +
-    '<div class="daily-month"><button type="button" class="dp-nav" id="dPrev" aria-label="前の期間">‹</button><div id="dLabel" class="daily-month-label"></div><button type="button" class="dp-nav" id="dNext" aria-label="次の期間">›</button></div>' +
-    '<div id="dMsg" role="status" style="display: none; margin: 0 0 10px; padding: 10px 12px; border: 1px solid #c62828; border-radius: 4px; background: #fdecea; color: #b71c1c; font-weight: 700; font-size: 0.9rem;"></div>' +
-    '<div class="info-card"><div class="card-header-row"><span style="font-weight: 700;">🗓 この期間の日報</span></div><div id="dList"></div></div>';
+    '<div class="daily-save-row" style="display: flex; gap: 8px;"><button type="button" id="dSave" class="btn btn-dark" style="flex: 1;">この内容で保存</button><button type="button" id="dDel" class="btn btn-sub" style="display: none;">削除</button>' + (me.isMaster ? '<button type="button" id="dFormX" class="btn btn-sub">閉じる</button>' : '') + '</div></div>',
+    navHtml = '<div class="daily-month"><button type="button" class="dp-nav" id="dPrev" aria-label="前の期間">‹</button><div id="dLabel" class="daily-month-label"></div><button type="button" class="dp-nav" id="dNext" aria-label="次の期間">›</button></div>' +
+    '<div id="dMsg" role="status" style="display: none; margin: 0 0 10px; padding: 10px 12px; border: 1px solid #c62828; border-radius: 4px; background: #fdecea; color: #b71c1c; font-weight: 700; font-size: 0.9rem;"></div>',
+    listCard = '<div class="info-card"><div class="card-header-row"><span style="font-weight: 700;" id="dListT">🗓 この期間の日報</span></div><div id="dList"></div></div>';
+  /* マスターは日報を書かない。みんなが書いているかを見るだけ（2026-12-01 ユーザー指示）。
+     人×日の表 → 押した人の日報 →「直す」を押したときだけ入力欄（代わりに直すのは 2026-11-04 からの機能のまま） */
+  $('panelDaily').innerHTML = (canLeave() ? '<div id="dLeave"></div>' : '') + (me.isMaster
+    ? navHtml + '<div class="info-card"><div class="card-header-row"><span style="font-weight: 700;">👥 みんなの日報</span></div><div class="da-note">名前か日付のマスを押すと、その人の日報が下に出ます。<b class="da-miss">未</b>＝平日なのにまだ書いていない日</div><div id="dAll"></div></div>' +
+      '<div id="dPerson" style="display: none;">' + listCard + '<div id="dEditRow" style="display: flex; gap: 8px; margin: -4px 0 12px;"><button type="button" id="dEdit" class="btn btn-dark" style="flex: 1;"></button></div><div id="dFormW" style="display: none;">' + formCard + '</div></div>'
+    : formCard + navHtml + listCard);
   // 給与管理だけで日報の権限が無い人は、承認待ちの欄だけを出す
   if (!me.isMaster && !me.canDaily) { $('panelDaily').innerHTML = '<div id="dLeave"></div><div id="dLeaveNone" class="info-card" style="color: #333;">有給の承認待ちはありません。</div>'; D = null; dLeaveDraw(); return; }
   autoGrow($('panelDaily'));
@@ -2965,17 +3150,15 @@ function dOpen() {
   };
   if (canLeave()) dLeaveDraw();
   if (me.isMaster) {
+    $('dEdit').onclick = () => { $('dFormW').style.display = ''; D.formKey = ''; dRender(); $('dFormW').scrollIntoView({ behavior: 'smooth', block: 'start' }); };
+    $('dFormX').onclick = () => { $('dFormW').style.display = 'none'; };
+    $('dAll').innerHTML = '<div style="padding: 8px; color: #333;">読み込んでいます…</div>';
     const q = query(collection(db, 'users'), where('canDaily', '==', true));
     oRead(() => getDocs(q), () => getDocsFromCache(q)).then(s => {
-      if (!$('dWho')) return;
-      const others = s.docs.filter(d => d.id !== me.uid).map(d => ({ uid: d.id, name: d.data().name || d.id })).sort((a, b) => a.name.localeCompare(b.name, 'ja'));
-      $('dWho').innerHTML += others.map(u => '<option value="' + esc(u.uid) + '">' + esc(u.name) + '</option>').join('');
-    }).catch(() => {});
-    $('dWho').onchange = () => {
-      const o = $('dWho').selectedOptions[0];
-      D.uid = $('dWho').value; D.name = D.uid === me.uid ? (me.name || me.uid) : o.textContent;
-      dLoad();
-    };
+      if (!D || !$('dAll')) return;
+      D.people = s.docs.filter(d => d.id !== me.uid).map(d => ({ uid: d.id, name: d.data().name || d.id })).sort((a, b) => a.name.localeCompare(b.name, 'ja'));
+      dAllLoad(true);
+    }).catch(e => { if ($('dAll')) $('dAll').innerHTML = banner('読み込めませんでした：' + e.message, true); });
   }
   const m = doc(db, 'meta', 'companyDays');
   oRead(() => getDoc(m), () => getDocFromCache(m)).then(d => { companyDays = (d.exists() && d.data().days) || {}; if (D) dRender(); }).catch(() => {});
@@ -2989,14 +3172,79 @@ function dLoad() {
   if (stop) stop();
   const r = dRange(D.y, D.m);
   $('dLabel').textContent = D.y + '年' + D.m + '月分（' + (r.from.getMonth() + 1) + '/' + r.from.getDate() + '〜' + (r.to.getMonth() + 1) + '/' + r.to.getDate() + '）';
+  if (me.isMaster) dAllLoad();
+  if (!D.uid) return;   // マスターがまだ人を選んでいない
+  const uid = D.uid;
   D.entries = {}; D.loaded = false; D.formKey = '';
   dRender();
   stop = onSnapshot(query(dCol(), where('date', '>=', dsOf(r.from)), where('date', '<=', dsOf(r.to))), s => {
     D.entries = {};
     s.docs.forEach(d => { if (!d.data().deleted) D.entries[d.data().date] = d.data(); });
     D.loaded = true;
+    if (me.isMaster && D.all && D.uid === uid && D.allKey === D.y + '-' + D.m) D.all[uid] = D.entries;
     dRender();
   }, e => { $('dList').innerHTML = banner('読み込めませんでした：' + e.message, true); });
+}
+/* マスター：みんなの日報（人×日の表）。期間が変わったときだけ全員分を読み直す。押した人の分は dLoad の見張りで最新にする */
+function dAllLoad(force) {
+  if (!D || !D.people || !$('dAll')) return;
+  const key = D.y + '-' + D.m;
+  if (!force && D.allKey === key) { dAllDraw(); return; }
+  D.allKey = key; D.all = {};
+  dAllDraw();
+  const r = dRange(D.y, D.m), f = dsOf(r.from), t = dsOf(r.to);
+  D.people.forEach(p => {
+    const q = query(collection(db, 'daily', p.uid, 'days'), where('date', '>=', f), where('date', '<=', t));
+    oRead(() => getDocs(q), () => getDocsFromCache(q)).then(s => {
+      if (!D || D.allKey !== key) return;
+      if (p.uid === D.uid && D.loaded) return;   // 見ている人の分は見張りの方が新しい
+      const en = {};
+      s.docs.forEach(d => { if (!d.data().deleted) en[d.data().date] = d.data(); });
+      D.all[p.uid] = en; dAllDraw();
+    }).catch(() => { if (D && D.allKey === key) { D.all[p.uid] = null; dAllDraw(); } });
+  });
+}
+function dAllDraw() {
+  const el = $('dAll');
+  if (!el || !D || !D.people) return;
+  if (!D.people.length) { el.innerHTML = '<div style="padding: 8px; color: #333;">日報を書く人がいません。</div>'; return; }
+  const rg = dRange(D.y, D.m), today = dsOf(new Date()), days = [];
+  for (let c = new Date(rg.from); c <= rg.to; c.setDate(c.getDate() + 1)) days.push(dayType(dsOf(c)));
+  const cls = d => d.type === '所定休日' ? 'sat' : d.type === '法定休日' ? 'hol' : '';
+  const mark = e => e.kubun === '有給' ? '有' : isHalf(e.kubun) ? '半' : e.kubun === '欠勤' ? '欠' : '○';
+  const head = '<tr><th class="da-name">名前</th><th class="da-cnt">未入力</th>' + days.map(d => '<th class="' + cls(d) + '">' + d.day + '<small>' + DOW[d.dow] + '</small></th>').join('') + '</tr>';
+  const rows = D.people.map(p => {
+    const en = D.all ? D.all[p.uid] : undefined;
+    let miss = 0;
+    const cells = days.map(d => {
+      let v = '';
+      if (en === undefined) v = '…';
+      else if (en === null) v = '?';
+      else if (en[d.date]) v = mark(en[d.date]);
+      else if (d.type === '平日' && d.date <= today) { v = '<b class="da-miss">未</b>'; miss++; }
+      return '<td class="' + cls(d) + (p.uid === D.uid && d.date === D.sel ? ' da-sel' : '') + '" data-u="' + esc(p.uid) + '" data-d="' + d.date + '">' + v + '</td>';
+    }).join('');
+    const cnt = en ? (miss ? '<b class="da-miss">' + miss + '日</b>' : '0') : en === null ? '読めません' : '';
+    return '<tr' + (p.uid === D.uid ? ' class="da-on"' : '') + '><th class="da-name" data-u="' + esc(p.uid) + '">' + esc(p.name) + '</th><td class="da-cnt" data-u="' + esc(p.uid) + '">' + cnt + '</td>' + cells + '</tr>';
+  }).join('');
+  const old = el.querySelector('.da-wrap'), sx = old ? old.scrollLeft : -1;
+  el.innerHTML = '<div class="da-wrap"><table class="da-tbl">' + head + rows + '</table></div>';
+  const w = el.querySelector('.da-wrap');
+  // 初めて出すときは今日の列が見えるように右へ送る（期間の後ろの方の日が隠れないように）
+  if (sx >= 0) w.scrollLeft = sx;
+  else { const td = el.querySelector('td[data-d="' + today + '"]'); if (td) w.scrollLeft = Math.max(0, td.offsetLeft - w.clientWidth + td.offsetWidth + 8); }
+  el.querySelectorAll('[data-u]').forEach(c => { c.onclick = () => dPick(c.dataset.u, c.dataset.d); });
+}
+function dPick(uid, ds) {
+  const p = (D.people || []).find(x => x.uid === uid);
+  if (!p) return;
+  const other = D.uid !== uid, hidden = $('dPerson').style.display === 'none';
+  D.uid = uid; D.name = p.name;
+  if (!ds) { const t = dsOf(new Date()), rg = dRange(D.y, D.m), f = dsOf(rg.from), e = dsOf(rg.to); ds = t >= f && t <= e ? t : f; }
+  D.sel = ds;
+  $('dPerson').style.display = '';
+  if (other) { $('dFormW').style.display = 'none'; dLoad(); } else dRender();
+  if (other || hidden) $('dPerson').scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 /* ポータルで開けるのは前の期間まで。それより前はスプレッドシートにある。
    マスターは1年前（12期間前）まで戻って入れられる（給与アプリの運用テスト用・事務所での入力用。2026-11-04 給与チャットからの依頼） */
@@ -3047,6 +3295,7 @@ function dRender() {
   }
   $('dList').innerHTML = rows.join('');
   $('dList').querySelectorAll('[data-d]').forEach(r => { r.onclick = () => dSelect(r.dataset.d); });
+  if (me.isMaster) { $('dListT').textContent = '🗓 ' + D.name + ' さんの日報'; $('dEdit').textContent = '✏️ ' + dDay(D.sel) + ' を直す'; $('dFormT').textContent = '✏️ ' + D.name + ' さんの日報を直す'; dAllDraw(); }
   const info = dayType(D.sel), e = D.entries[D.sel];
   $('dDate').value = dsIso(D.sel);
   $('dType').innerHTML = '(' + DOW[info.dow] + ') ' + typeBadge(info.type) + (info.name ? ' <small>' + esc(info.name) + '</small>' : '');

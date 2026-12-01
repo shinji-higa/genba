@@ -3,10 +3,10 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>金物注文（添付）</title>
+  <title>添付して工場へ提出</title>
   <!-- Ver.20261103-02 -->
   <style>
-    /* 金物注文（添付）。PDFか写真を付けて提出する注文書。消耗品注文の注文書の仕組みを使う。2026-11-02 作成
+    /* 添付して工場へ提出（旧名 金物注文（添付）。2026-12-01 何の注文にも使えるよう名前を変え、注文書タイトルを自由に。初期は「注文書」）。PDFか写真を付けて提出する注文書。消耗品注文の注文書の仕組みを使う。2026-11-02 作成
        見た目は角ダクトの製作伝票にそろえる（白黒を基調に、薄い灰色は使わない） */
     :root { --bg: #e8eaed; --text: #111; --muted: #3d3d3d; --border: #9e9e9e; --primary: #111; --err: #b3261e; }
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Yu Gothic UI", "Hiragino Sans", Meiryo, sans-serif; }
@@ -212,7 +212,7 @@
 <body>
   <div id="app">
     <div class="top">
-      <div class="top-title" id="topTitle">金物注文（添付）</div>
+      <div class="top-title" id="topTitle">添付して工場へ提出</div>
       <div class="top-btns">
         <span class="save-st host-only" id="saveState"></span>
         <button type="button" class="btn btn-sub" onclick="openSlips()">注文書一覧</button>
@@ -228,6 +228,7 @@
         <div class="rev-bar" id="revBar" style="display:none;"></div>
         <div class="card">
           <div class="card-h">注文書の情報</div>
+          <div class="fg"><label for="fTitle">注文書タイトル（注文書のいちばん上に出ます）</label><input type="text" id="fTitle" data-k="title" placeholder="注文書"></div>
           <div class="g2">
             <div class="fg"><label for="fNo">注文書NO</label><input type="text" id="fNo" data-k="no" readonly placeholder="提出時に自動" style="background:#ececec;"></div>
             <div class="fg"><label for="fOrderer">注文者</label><input type="text" id="fOrderer" data-k="orderer"></div>
@@ -343,8 +344,10 @@
     function jpDate(s) { var m = String(s || '').match(/^(\d{4})-(\d{2})-(\d{2})$/); return m ? (+m[1]) + '年' + (+m[2]) + '月' + (+m[3]) + '日' : ''; }
     var STORE = 'consOrders.v1';
     var S = null;
-    function blank() { return { id: uid(), no: '', orderer: '', site: '', room: '', orderDate: today(), delivDate: '', dest: '現場', memo: '', items: [], updated: 0 }; }
-    function normSlip(s) { s.items = s.items || []; s.items.forEach(function (it) { if (!it.id) it.id = uid(); }); return s; }
+    function blank() { return { id: uid(), title: '注文書', no: '', orderer: '', site: '', room: '', orderDate: today(), delivDate: '', dest: '現場', memo: '', items: [], updated: 0 }; }
+    function kTitle() { return String(S.title || '').trim() || '注文書'; }
+    function kDir() { return kTitle().replace(/[\\\/:*?"<>|#\[\]\s]/g, '') || '注文書'; }
+    function normSlip(s) { if (s.title == null) s.title = '注文書'; s.items = s.items || []; s.items.forEach(function (it) { if (!it.id) it.id = uid(); }); return s; }
     function loadStore() { try { return JSON.parse(localStorage.getItem(STORE) || '[]'); } catch (e) { return []; } }
     function writeStore(a) { try { localStorage.setItem(STORE, JSON.stringify(a)); } catch (e) { toast('この端末に保存できませんでした'); } }
     function saveSlip(show) {
@@ -439,7 +442,7 @@
       var ads = coAddrs(S).map(function (a) { return a.label; });
       document.getElementById('coAddrRow').style.display = ads.length > 1 ? '' : 'none';
       if (ads.length > 1) { if (ads.indexOf(S.coAddr) < 0) S.coAddr = ads[0]; renderChips('cCoAddr', ads, 'coAddr'); }
-      document.getElementById('topTitle').textContent = '金物注文（添付）' + (S.site ? '　' + S.site : '');
+      document.getElementById('topTitle').textContent = '添付して工場へ提出' + (S.site ? '　' + S.site : '');
       renderItems();
       renderRev();
       schedulePreview();
@@ -467,14 +470,14 @@
       if (k) {
         S[k] = e.target.value;
         if (HOST) { SRV.dirty = true; setSaveState('未保存'); hostSchedule(3000); schedulePreview(); return; }
-        if (k === 'site') document.getElementById('topTitle').textContent = '金物注文（添付）' + (S.site ? '　' + S.site : '');
+        if (k === 'site') document.getElementById('topTitle').textContent = '添付して工場へ提出' + (S.site ? '　' + S.site : '');
         schedulePreview(); clearTimeout(saveTimer); saveTimer = setTimeout(function () { saveSlip(false); }, 1500);
       }
     });
 
     /* ===== 注文書（A4）===== */
     function headHtml(page, pages) {
-      return '<div class="dp-title">' + revTag() + '<h1>金物 注文書</h1><div class="dp-no">（NO, <b>' + esc(S.no || '') + '</b>）<br>ページNo, ⇒ ' + page + '／' + pages + '</div></div>' +
+      return '<div class="dp-title">' + revTag() + '<h1>' + esc(kTitle()) + '</h1><div class="dp-no">（NO, <b>' + esc(S.no || '') + '</b>）<br>ページNo, ⇒ ' + page + '／' + pages + '</div></div>' +
         '<div class="dp-head"><div class="dp-lines">' +
         '<div class="dp-line"><span class="k">現場名</span><span class="v">' + esc(S.site) + '</span></div>' +
         '<div class="dp-line"><span class="k">室名</span><span class="v">' + redIf(specRed('room'), esc(S.room)) + '</span></div>' +
@@ -664,7 +667,7 @@
             '<div class="m">' + esc(x.room || '') + '　添付' + (x.n || 0) + '件　更新 ' + (d.getMonth() + 1) + '/' + d.getDate() + ' ' + d.getHours() + ':' + ('0' + d.getMinutes()).slice(-2) + (x.byName ? '　' + esc(x.byName) : '') + '</div></div>' +
             '<button type="button" class="btn btn-sub" onclick="copySlip(\'' + x.id + '\')">複製</button>' +
             (x.canDelete ? '<button type="button" class="btn btn-sub del" onclick="deleteSlip(\'' + x.id + '\')">削除</button>' : '') + '</div>';
-        }).join('') : '<div class="empty">この現場の金物注文書（添付）はまだありません。</div>';
+        }).join('') : '<div class="empty">この現場の添付の注文書はまだありません。</div>';
         return list;
       }).catch(function (e) { el.innerHTML = '<div class="empty">一覧を読み込めませんでした。<br>' + esc((e && e.message) || '') + '</div>'; return null; });
     }
@@ -750,7 +753,7 @@
     function nextRev() { return S.status === 'editing' ? (S.rev || 2) : 1; }
     function pdfDefaultName() {
       var d = new Date();
-      return '金物注文書' + (S.no ? '_NO' + S.no : '') + (S.room ? '_' + S.room : '') + (nextRev() > 1 ? '_修正' + (nextRev() - 1) : '') + '_' + d.getFullYear() + ('0' + (d.getMonth() + 1)).slice(-2) + ('0' + d.getDate()).slice(-2);
+      return kDir() + (S.no ? '_NO' + S.no : '') + (S.room ? '_' + S.room : '') + (nextRev() > 1 ? '_修正' + (nextRev() - 1) : '') + '_' + d.getFullYear() + ('0' + (d.getMonth() + 1)).slice(-2) + ('0' + d.getDate()).slice(-2);
     }
     function openSubmit() {
       if (revLocked()) { lockedToast(); return; }
@@ -764,14 +767,14 @@
       // 返事が来ないまま止まらないよう、20秒で「やり直してください」を出す（2026-11-05 運用テスト No.11）
       Promise.race([Promise.all([hostSaveNow().catch(noop), HOST.call('getDenpyoFolders', [HOST.site])]), new Promise(function (_, ng) { setTimeout(function () { ng({ message: '時間がかかりすぎています。電波を確かめて、もう一度「工場へ提出」を押してください。直らないときはページを開き直してください。' }); }, 20000); })]).then(function (a) {
         var r = a[1];
-        var fs = r.folders || [], pick = fs.filter(function (f) { return f.id === S.pdfFolderId; })[0] || fs.filter(function (f) { return f.path === '金物注文書'; })[0];
+        var fs = r.folders || [], pick = fs.filter(function (f) { return f.id === S.pdfFolderId; })[0] || fs.filter(function (f) { return f.path === kDir(); })[0];
         body.innerHTML =
           (bad.length ? '<div class="pdf-msg err" style="margin:0 0 10px;">⚠ 入力が足りない添付が ' + bad.length + ' 件あります。</div>' : '') +
           (needNo() ? '<div class="note" style="margin-bottom:8px;">注文書NOは「PDFを作って保存」を押すと自動で付き、ファイル名にも入ります。</div>' : '') +
           '<div class="fg"><label for="pdfName">ファイル名</label><input type="text" id="pdfName" value="' + esc(pdfDefaultName()) + '"></div>' +
           '<div style="font-size:0.85rem;font-weight:700;margin:12px 0 6px;">保存先フォルダ（' + esc(r.rootName || '資料') + ' の中）</div>' +
           fs.map(function (f) { return '<label class="pdf-f"><input type="radio" name="pdfDir" value="' + esc(f.id) + '"' + (pick && pick.id === f.id ? ' checked' : '') + '>' + esc(f.path) + '</label>'; }).join('') +
-          '<label class="pdf-f"><input type="radio" name="pdfDir" value=""' + (pick ? '' : ' checked') + '>新しいフォルダを作る：<input type="text" id="pdfNewDir" value="金物注文書" onfocus="this.parentNode.querySelector(\'input[type=radio]\').checked=true"></label>' +
+          '<label class="pdf-f"><input type="radio" name="pdfDir" value=""' + (pick ? '' : ' checked') + '>新しいフォルダを作る：<input type="text" id="pdfNewDir" value="' + esc(kDir()) + '" onfocus="this.parentNode.querySelector(\'input[type=radio]\').checked=true"></label>' +
           '<button type="button" class="btn btn-dark btn-block" id="pdfGo" style="margin-top:12px;" onclick="submitPdf()">PDFを作って保存</button>' +
           '<div class="pdf-msg" id="pdfMsg"></div>';
       }).catch(function (e) { body.innerHTML = '<div class="pdf-msg err">フォルダを読み込めませんでした：' + esc((e && e.message) || '') + '</div>'; });
