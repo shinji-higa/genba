@@ -305,7 +305,7 @@ auth.languageCode = 'ja';   // パスワード再設定のメールと画面を�
 // 端末の控え（電波なしでも見られる）は1つのタブだけが持つ。2つ目からのタブは、開いている間だけの控えでサーバーと直接やりとりする。
 // 前は全部のタブで控えを分け合っていて、サーバーとやりとりするタブが裏にあると、ほかのタブに最新が届くまで約28秒待っていた（2026-11-05 確認）
 const db = initializeFirestore(app, { localCache: persistentLocalCache({ tabManager: persistentSingleTabManager() }) });
-const APP_VER = 'Ver.20261202-01';
+const APP_VER = 'Ver.20261202-02';
 /* 更新の内容（2026-11-16 ユーザー指示）。新しい Ver に入れ替わったあと最初に開いたとき、まだ見ていない Ver の分を窓で出す。設定の「更新履歴を見る」でも全部見られる。
    載せるもの（2026-11-16 ユーザー決定）：増えた機能／使う人が気づく不具合の直し（困っていた・報告が来たもの。裏の直しは載せない）／押す場所や使い方が変わる見た目の変更（色や大きさだけの変更は載せない）。
    1項目は短い1〜2文、です・ます、日本語と es（スペイン語）。who：all＝全員、mgr＝現場管理者とマスターだけ（この2つだけ）。
@@ -315,6 +315,9 @@ const APP_VER = 'Ver.20261202-01';
    画像（img）：押す場所が変わったもの・新しいボタンができたものだけ、その所に赤い枠を付けた画面の画像を rel/ に置いて付ける（名前・電話番号は見本にする。ユーザー決定 2026-11-16）。
    本番に入れるときは、いちばん上の ver: 'NEXT' を本当の Ver（APP_VER と同じ）に、date をその日に書きかえる */
 const RELEASES = [
+  { ver: 'Ver.20261202-02', date: '2026/12/02', items: [
+    { who: 'all', k: 'fix', ja: 'Android などで HEIF（HEIC）形式の写真を入れたとき、JPEG に変換してから送るようにしました（パソコンで開けない形式のまま入ることがありました）。', es: 'Al agregar fotos en formato HEIF (HEIC), por ejemplo desde Android, ahora se convierten a JPEG antes de enviarlas (antes podían quedar en un formato que la computadora no abre).' }
+  ] },
   { ver: 'Ver.20261202-01', date: '2026/12/02', items: [
     { who: 'all', k: 'new', ja: '報告の入力に「下書き保存」ができました。保存した文は、同じ端末でこの現場の「報告を追加する」を開くと入っています（写真・資料は残りません）。送信すると消えます。', es: 'Ahora puede usar «Guardar borrador» al escribir un informe. El texto guardado aparece al abrir «Agregar informe» en esta obra desde el mismo dispositivo (las fotos y documentos no se guardan). Se borra al enviar.' },
     { who: 'all', k: 'new', ja: '注文書のプレビューを、スマホ・iPad は指2本で広げて拡大できるようになりました（パソコンは Ctrl を押しながらホイール。8倍まで）。そのため、プレビューの「拡大」ボタンは外しました。', es: 'Ahora puede ampliar la vista previa del pedido separando dos dedos en el celular o iPad (en la computadora, Ctrl + rueda del mouse; hasta 8 veces). Por eso se quitó el botón «Ampliar» de la vista previa.' },
@@ -801,6 +804,44 @@ document.addEventListener('drop', e => { if (isFileDrag(e)) e.preventDefault(); 
 // 隠してある「ファイルを選ぶ」に、落としたファイルを入れる（選んだときと同じ動きになる）
 const putFiles = (input, files) => { const d = new DataTransfer(); files.forEach(f => d.items.add(f)); input.files = d.files; input.dispatchEvent(new Event('change')); };
 const isImg = f => String(f.type).startsWith('image/') || /\.(jpe?g|png|gif|webp|heic|heif)$/i.test(f.name || '');
+/* HEIC・HEIF の写真は JPEG にしてから使う（2026-12-02 ユーザー指示「Android の heif も変換してアップロード」）。
+   ブラウザが読めるとき（iPhone の Safari など）は、その場で JPEG に描き直す。読めないとき（Android・パソコンの Chrome など）は、
+   変換の部品 heic2any（MIT。heic2any.min.js をポータルに置いた。2026-12-02 ユーザー了承）を、初めて要るときだけ読み込んで変換する。
+   写真タブ・資料タブ・報告の添付・外観画像・会社のロゴ・不具合報告の写真・角ダクトの手書きの写真・添付して工場へ提出で使う（注文の画面は parent.heicFix を呼ぶ） */
+const isHeic = f => !!f && (/^image\/hei[cf]/i.test(f.type || '') || /\.hei[cf]$/i.test(f.name || ''));
+let heicLib = null;
+const heicLoad = () => heicLib || (heicLib = new Promise((ok, ng) => {
+  if (window.heic2any) { ok(window.heic2any); return; }
+  const sc = document.createElement('script');
+  sc.src = 'heic2any.min.js';
+  sc.onload = () => window.heic2any ? ok(window.heic2any) : ng(new Error('heic2any'));
+  sc.onerror = () => { heicLib = null; ng(new Error('変換の部品を読み込めませんでした（電波を確かめてください）')); };
+  document.head.appendChild(sc);
+}));
+const jpgName = f => String((f && f.name) || '写真').replace(/\.[^.]+$/, '') + '.jpg';
+async function heicFix(file) {
+  if (!isHeic(file)) return file;
+  // ブラウザが読めるなら、描き直して JPEG に
+  const viaImg = await new Promise(ok => {
+    const u = URL.createObjectURL(file), im = new Image();
+    im.onload = () => {   // 長い辺 4096 まで（iPhone は大きすぎる絵を描けない。あとで写真は 1600 に縮める）
+      const k = Math.min(1, 4096 / Math.max(im.naturalWidth, im.naturalHeight)), c = document.createElement('canvas');
+      c.width = Math.round(im.naturalWidth * k); c.height = Math.round(im.naturalHeight * k);
+      const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(im, 0, 0, c.width, c.height); URL.revokeObjectURL(u);
+      c.toBlob(b => ok(b && b.size ? b : null), 'image/jpeg', 0.92);
+    };
+    im.onerror = () => { URL.revokeObjectURL(u); ok(null); };
+    im.src = u;
+  });
+  if (viaImg) return new File([viaImg], jpgName(file), { type: 'image/jpeg' });
+  try {
+    const h = await heicLoad();
+    let b = await h({ blob: file, toType: 'image/jpeg', quality: 0.92 });
+    if (Array.isArray(b)) b = b[0];
+    return new File([b], jpgName(file), { type: 'image/jpeg' });
+  } catch (e) { console.warn('HEIC の変換に失敗', e); return file; }
+}
+window.heicFix = heicFix;
 /* パソコン：資料・写真の「保存」「ダウンロード」で、本当にファイルとしてパソコンに保存する（2026-11-30 不具合報告「保存・ダウンロードを押しても保存されない」）。
    前は新しいタブで開くだけだった。スマホ・タブレットは今までどおり開く（開いた画面から共有・保存する）。ドライブにしかない資料はドライブで開く */
 const saveByFile = () => !!(window.matchMedia && matchMedia('(hover: hover) and (pointer: fine)').matches);
@@ -860,7 +901,8 @@ function coCheck() {
   setTimeout(() => { if (!document.getElementById('coBox')) coOpen(); }, 1500);   // 更新のお知らせの窓のあとに出す
 }
 // ロゴ：横 600・縦 240 までに縮める（PNG は透けたまま。大きすぎるときは JPEG にする）
-function coLogoShrink(file) {
+async function coLogoShrink(file) {
+  file = await heicFix(file);
   return new Promise((ok, ng) => {
     const im = new Image(), u = URL.createObjectURL(file);
     im.onload = () => {
@@ -2513,7 +2555,8 @@ async function xRemove(ids) {
   X.sel.clear(); X.selMode = false; xBulk();
 }
 /* 追加：写真は今の現場管理と同じく 1600px・画質 0.8 に縮める。一覧用の見本画像（長い辺 240px）は Firestore に入れる */
-function xPrepare(file, kind) {
+async function xPrepare(file, kind) {
+  file = await heicFix(file);   // HEIC・HEIF は先に JPEG に（写真も資料も）
   return new Promise(ok => {
     const raw = () => { const r = new FileReader(); r.onerror = () => ok(null); r.onload = () => ok({ name: file.name, mime: file.type || 'application/octet-stream', data: String(r.result).split(',')[1], thumb: '' }); r.readAsDataURL(file); };
     // 資料は元のまま送る（今の現場管理と同じ）。縮めるのは写真だけ
@@ -2741,10 +2784,10 @@ function showSiteForm(s) {
    送るときに、ほかの人が先に直していたら上書きせず、別の伝票として残す
    1枚の中身は sites/{id}/orderBody、一覧に出す情報は sites/{id}/orders、記録は sites/{id}/orderLog */
 const O_KIND = {
-  kaku: { host: 'denpyoHost', src: 'denpyo.html?v=28', title: '角ダクト注文', word: '伝票', log: '角ダクト', fn: 'Denpyo' },
+  kaku: { host: 'denpyoHost', src: 'denpyo.html?v=29', title: '角ダクト注文', word: '伝票', log: '角ダクト', fn: 'Denpyo' },
   maru: { host: 'maruHost', src: 'maru.html?v=14', title: '丸ダクト注文', word: '注文書', log: '丸ダクト', fn: 'Maru' },
   cons: { host: 'consHost', src: 'cons.html?v=30', title: '消耗品注文', word: '注文書', log: '消耗品', fn: 'Cons' },
-  kana: { host: 'kanaHost', src: 'kana.html?v=17', title: '添付して工場へ提出', word: '注文書', log: '添付', fn: 'Kana' },
+  kana: { host: 'kanaHost', src: 'kana.html?v=18', title: '添付して工場へ提出', word: '注文書', log: '添付', fn: 'Kana' },
   hood: { host: 'hoodHost', src: 'hood.html?v=42', title: 'フード注文', word: '注文書', log: 'フード', fn: 'Hood' },   // 厨房フード（箱型・山型・二重。数字入りの図の注文書。2026-11-03）
   kanagu: { host: 'kanaguHost', src: 'kanagu.html?v=20', title: '金物注文', word: '注文書', log: '金物', fn: 'Kanagu' }   // 鋼材テンプレート（三角ブラケット・穴あきアングル。図面と立体図の注文書。2026-11-04）
 };
@@ -3971,7 +4014,7 @@ async function bugOpen(shot) {
   pic();
   $('bugClose').onclick = () => ov.remove();
   $('bugPick').onclick = () => $('bugIn').click();
-  const take = async f => { if (!f) return; if (!/^image\//.test(f.type || '')) { $('bugMsg').textContent = '写真（画像）を入れてください。'; return; } try { blob = await bugFile(f); pic(); $('bugMsg').textContent = ''; } catch (x) { $('bugMsg').textContent = 'この写真は読み込めませんでした。'; } };
+  const take = async f => { if (!f) return; f = await heicFix(f); if (!/^image\//.test(f.type || '')) { $('bugMsg').textContent = '写真（画像）を入れてください。'; return; } try { blob = await bugFile(f); pic(); $('bugMsg').textContent = ''; } catch (x) { $('bugMsg').textContent = 'この写真は読み込めませんでした。'; } };
   $('bugIn').onchange = e => take(e.target.files[0]);
   // パソコン：写真を窓の上に落としても入る（2026-11-18 不具合報告「写真をドロップできない」）
   const box = ov.querySelector('.bug-box');
