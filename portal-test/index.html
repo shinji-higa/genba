@@ -306,7 +306,7 @@ auth.languageCode = 'ja';   // パスワード再設定のメールと画面を�
 // 端末の控え（電波なしでも見られる）は1つのタブだけが持つ。2つ目からのタブは、開いている間だけの控えでサーバーと直接やりとりする。
 // 前は全部のタブで控えを分け合っていて、サーバーとやりとりするタブが裏にあると、ほかのタブに最新が届くまで約28秒待っていた（2026-11-05 確認）
 const db = initializeFirestore(app, { localCache: persistentLocalCache({ tabManager: persistentSingleTabManager() }) });
-const APP_VER = 'Ver.20261202-02（試し 12/02 12:59）';
+const APP_VER = 'Ver.20261202-02（試し 12/02 13:08）';
 /* 更新の内容（2026-11-16 ユーザー指示）。新しい Ver に入れ替わったあと最初に開いたとき、まだ見ていない Ver の分を窓で出す。設定の「更新履歴を見る」でも全部見られる。
    載せるもの（2026-11-16 ユーザー決定）：増えた機能／使う人が気づく不具合の直し（困っていた・報告が来たもの。裏の直しは載せない）／押す場所や使い方が変わる見た目の変更（色や大きさだけの変更は載せない）。
    1項目は短い1〜2文、です・ます、日本語と es（スペイン語）。who：all＝全員、mgr＝現場管理者とマスターだけ（この2つだけ）。
@@ -807,15 +807,16 @@ const putFiles = (input, files) => { const d = new DataTransfer(); files.forEach
 const isImg = f => String(f.type).startsWith('image/') || /\.(jpe?g|png|gif|webp|heic|heif)$/i.test(f.name || '');
 /* HEIC・HEIF の写真は JPEG にしてから使う（2026-12-02 ユーザー指示「Android の heif も変換してアップロード」）。
    ブラウザが読めるとき（iPhone の Safari など）は、その場で JPEG に描き直す。読めないとき（Android・パソコンの Chrome など）は、
-   変換の部品 heic2any（MIT。heic2any.min.js をポータルに置いた。2026-12-02 ユーザー了承）を、初めて要るときだけ読み込んで変換する。
+   変換の部品 heic-to 1.6.7（LGPL-3.0。新しい libheif 入り。heic-to.js と heic-to.LICENSE.txt をポータルに置いた）を、初めて要るときだけ読み込んで変換する。
+   前の heic2any は iPhone の HEIC を読めなかった（format not supported。2026-12-02 桜川の資料で発覚）ので外した。ユーザー指示「iPhone・Android の写真は必ず JPEG にして、両端末と PC で表示できるように」
    写真タブ・資料タブ・報告の添付・外観画像・会社のロゴ・不具合報告の写真・角ダクトの手書きの写真・添付して工場へ提出で使う（注文の画面は parent.heicFix を呼ぶ） */
 const isHeic = f => !!f && (/^image\/hei[cf]/i.test(f.type || '') || /\.hei[cf]$/i.test(f.name || ''));
 let heicLib = null;
 const heicLoad = () => heicLib || (heicLib = new Promise((ok, ng) => {
-  if (window.heic2any) { ok(window.heic2any); return; }
+  if (window.HeicTo) { ok(window.HeicTo); return; }
   const sc = document.createElement('script');
-  sc.src = 'heic2any.min.js';
-  sc.onload = () => window.heic2any ? ok(window.heic2any) : ng(new Error('heic2any'));
+  sc.src = 'heic-to.js';
+  sc.onload = () => window.HeicTo ? ok(window.HeicTo) : ng(new Error('heic-to'));
   sc.onerror = () => { heicLib = null; ng(new Error('変換の部品を読み込めませんでした（電波を確かめてください）')); };
   document.head.appendChild(sc);
 }));
@@ -837,8 +838,7 @@ async function heicFix(file) {
   if (viaImg) return new File([viaImg], jpgName(file), { type: 'image/jpeg' });
   try {
     const h = await heicLoad();
-    let b = await h({ blob: file, toType: 'image/jpeg', quality: 0.92 });
-    if (Array.isArray(b)) b = b[0];
+    const b = await h({ blob: file, type: 'image/jpeg', quality: 0.92 });
     return new File([b], jpgName(file), { type: 'image/jpeg' });
   } catch (e) { console.warn('HEIC の変換に失敗', e); return file; }
 }
@@ -4657,7 +4657,7 @@ document.getElementById('ptestNotify').onclick = async function () {
 };
 </script>
 <div style="position:fixed;top:0;left:0;right:0;height:3px;background:#c00;z-index:99999;pointer-events:none;"></div>
-<div id="ptestLabel" style="position:fixed;top:calc(env(safe-area-inset-top) + 6px);left:50%;transform:translateX(-50%);z-index:99999;pointer-events:none;background:#c00;color:#fff;font-weight:800;font-size:12px;padding:2px 10px;border-radius:10px;white-space:nowrap;transition:opacity .5s;">試し用（本番ではありません）12/02 12:59</div>
+<div id="ptestLabel" style="position:fixed;top:calc(env(safe-area-inset-top) + 6px);left:50%;transform:translateX(-50%);z-index:99999;pointer-events:none;background:#c00;color:#fff;font-weight:800;font-size:12px;padding:2px 10px;border-radius:10px;white-space:nowrap;transition:opacity .5s;">試し用（本番ではありません）12/02 13:08</div>
 <script>setTimeout(function () { var l = document.getElementById('ptestLabel'); if (l) { l.style.opacity = '0'; setTimeout(function () { l.remove(); }, 600); } }, 4000);</script>
 </body>
 </html>
