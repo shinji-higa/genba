@@ -966,7 +966,7 @@
     function openPreview() { openSheet('pvBg'); renderPreview(); }
     // スマホの注文書プレビュー：画面の幅に合わせる／拡大して読む（スマホは指で広げられないため。テストで見つけた）
     var PV_ZOOM = false;
-    function togglePvZoom() { PV_ZOOM = !PV_ZOOM; document.getElementById('pvZoomBtn').textContent = PV_ZOOM ? '全体' : '拡大'; renderPreview(); }
+    function togglePvZoom() { if (window.pvPinchReset) pvPinchReset(); PV_ZOOM = !PV_ZOOM; document.getElementById('pvZoomBtn').textContent = PV_ZOOM ? '全体' : '拡大'; renderPreview(); }
     function printSlip() {
       document.getElementById('print-root').innerHTML = buildPages().join('');
       setTimeout(function () { if (!iosPrintGo()) window.print(); }, 50);
@@ -1309,5 +1309,6 @@
     document.addEventListener('compositionend', function (e) { if (fix(e.target)) e.target.dispatchEvent(new Event('input', { bubbles: true })); }, true);
   })();
 </script>
+<script src="pv-pinch.js?v=1"></script>
 </body>
 </html>

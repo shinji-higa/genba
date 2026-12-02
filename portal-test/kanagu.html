@@ -6,7 +6,7 @@
   <title>金物注文</title>
   <!-- Ver.20261104-13 -->
   <style>
-    /* 金物注文（鋼材テンプレート）。三角ブラケット・穴あきアングルの図面の寸法を画面で入力し、数字入りの図面を1件1ページで出す（立体図はやめた 2026-11-04）。
+    /* 金物注文（鋼材テンプレート）。三角ブラケット・開口付きアングル（旧名 穴あきアングル）の図面の寸法を画面で入力し、数字入りの図面を1件1ページで出す（立体図はやめた 2026-11-04）。
        仕組みはフード注文 hood.html と同じ（保存・提出・版・PDF）。2026-11-04 作成
        見た目は角ダクトの製作伝票にそろえる（白黒を基調に、薄い灰色は使わない） */
     :root { --bg: #e8eaed; --text: #111; --muted: #3d3d3d; --border: #9e9e9e; --primary: #111; --err: #b3261e; }
@@ -362,11 +362,11 @@
 
     /* ===== 金物（鋼材テンプレート）=====
        元の図面：2_注文・製作の資料/鋼材テンプレート（鋼材画像.pdf・鋼材画像.dxf）。2026-11-04 作成
-       形は2種類（ユーザー指示 2026-11-04）：三角ブラケット・穴あきアングル。
+       形は2種類（ユーザー指示 2026-11-04）：三角ブラケット・開口付きアングル（2026-12-02 名前を変えた）。
        寸法（ユーザー指示 2026-11-04）：入れる前は図に記号（A・B・C1…）を出し、入力欄も同じ記号の名前。全体の長さは穴の寸法から自動で出し、手でも入れられる。
        穴は面ごとに数と大きさ（1つずつ）を指定する（穴のタブ）。鋼材・仕上げは仕様のタブ。立体図は出さない。
        数量は「台」か「セット」（左右対称の2台で1組）。台のときは「反転」で図を左右反対にして注文できる */
-    var SHAPES = { TB: '三角ブラケット', AN: '穴あきアングル' };
+    var SHAPES = { TB: '三角ブラケット', AN: '開口付きアングル' };   // 穴あきアングル → 開口付きアングル（2026-12-02 ユーザー指示）
     // 面（穴の並び）。on＝どの長さの上に並ぶか、leg＝face 正面（図で丸）／top 上の面・wall 壁側（図で短い線）、n＝図面の穴の数（新しく入れるときの数）
     var SHP = {
       TB: { lens: [['L', '横材の長さ', 1000], ['H', '縦材の長さ', 500]],
@@ -591,7 +591,7 @@
       o += chainH([0, L], [totLabel(it, 'L')], 14, null, null) + ln(X(0), 18, X(0), y0 - 2, 0.35) + ln(X(L), 18, X(L), y0 - 2, 0.35);
       up.forEach(function (r, i) { o += chainH(ends(r), segLabels(it, r), 48 + i * 34, nmOf(r), y0 - 2) + cap(X(0) - 6, 48 + i * 34 + 3, LT[r.k] + ' ' + fn(r), 'e'); });
       down.forEach(function (r) { o += chainH(ends(r), segLabels(it, r), yB + 18, nmOf(r), yB + 2, true) + cap(X(0) - 6, yB + 21, LT[r.k] + ' ' + fn(r), 'e'); });
-      // 穴の線（左）：横材の正面の穴（三角ブラケットは r2、穴あきアングルは r1）
+      // 穴の線（左）：横材の正面の穴（三角ブラケットは r2、開口付きアングルは r1）
       var fr = tb ? R('r2') : R('r1'), gx = x0 - 16;
       if (holesN(it, fr)) {
         var g1 = gOf(fr), gt = gl(fr);
@@ -704,7 +704,7 @@
     /* ===== 金物1件の入力（寸法・穴・仕様のタブ。ユーザー指示 2026-11-04）===== */
     var ED = -1;
     // 追加は「部材を選ぶ」画面から（角ダクトの製作伝票と同じ。ユーザー指示 2026-11-04）。入力画面では品名を変えない
-    var PICK_DESC = { TB: '横材・縦材・斜材（L形鋼）', AN: 'L形鋼1本・穴あき' };
+    var PICK_DESC = { TB: '横材・縦材・斜材（L形鋼）', AN: 'L形鋼1本・開口付き' };
     function addItem() { openPicker(); }
     function openPicker() {
       if (revLocked()) { lockedToast(); return; }
@@ -884,7 +884,7 @@
     }
     function openPreview() { openSheet('pvBg'); renderPreview(); }
     var PV_ZOOM = false;
-    function togglePvZoom() { PV_ZOOM = !PV_ZOOM; document.getElementById('pvZoomBtn').textContent = PV_ZOOM ? '全体' : '拡大'; renderPreview(); }
+    function togglePvZoom() { if (window.pvPinchReset) pvPinchReset(); PV_ZOOM = !PV_ZOOM; document.getElementById('pvZoomBtn').textContent = PV_ZOOM ? '全体' : '拡大'; renderPreview(); }
     /* ===== 注文書の文字を動かす（角ダクトの製作伝票と同じ。ユーザー指示 2026-11-03）=====
        工場に渡す前の確認で、重なった文字・接続の記号・寸法の数字を指（マウス）でずらす。線は動かさない。
        動かした位置は保存しない（この画面を開いているあいだだけ。金物を直すとその金物は自動の位置に戻る）。2回押すとその文字は元の位置へ。印刷と PDF はずらした位置のまま */
@@ -1263,5 +1263,6 @@
     document.addEventListener('compositionend', function (e) { if (fix(e.target)) e.target.dispatchEvent(new Event('input', { bubbles: true })); }, true);
   })();
 </script>
+<script src="pv-pinch.js?v=1"></script>
 </body>
 </html>
