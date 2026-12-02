@@ -5945,7 +5945,7 @@
       var pb = document.getElementById('pvBg');
       if (pb && pb.classList.contains('open')) fitPages(document.getElementById('pvMobile'), buildPages());
     }
-    function openPreview() { openSheet('pvBg'); fitPages(document.getElementById('pvMobile'), buildPages()); }
+    function openPreview() { if (window.pvPinchReset) pvPinchReset(); openSheet('pvBg'); fitPages(document.getElementById('pvMobile'), buildPages()); }
     function printSlip() {
       var bad = S.items.filter(function (it) { return itemErrors(it).length || !it.no; });
       if (bad.length) toast('⚠ 確認が必要な部材が ' + bad.length + ' 件あります（部材一覧の赤い印）');
