@@ -2548,6 +2548,8 @@
     function skPhotoDel() { ED.photo = ''; ED.photoId = ''; SK_IMG = null; openEditor(); }
     function skPhoto(inp) { var file = inp.files && inp.files[0]; if (file) skPhotoFile(file); }
     function skPhotoFile(file) {   // 写真は長い辺 1000 に縮めて JPEG に（保存を軽くする）
+      var fix = null; try { fix = window.parent !== window && window.parent.heicFix; } catch (e) { }
+      if (fix && !file._fixed) { fix(file).then(function (f) { f._fixed = true; skPhotoFile(f); }); return; }   // HEIC・HEIF は先に JPEG に（ポータルの heicFix。2026-12-02）
       var rd = new FileReader();
       rd.onload = function () { var im = new Image(); im.onload = function () { var k = Math.min(1, 1000 / Math.max(im.width, im.height)), c = document.createElement('canvas'); c.width = Math.round(im.width * k); c.height = Math.round(im.height * k); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); ED.photo = c.toDataURL('image/jpeg', 0.7); ED.photoId = ''; SK_IMG = null; openEditor(); }; im.src = rd.result; };
       rd.readAsDataURL(file);

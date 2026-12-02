@@ -411,6 +411,10 @@
     })();
     function addFiles(files) {
       if (revLocked()) { lockedToast(); return; }
+      // HEIC・HEIF の写真は先に JPEG に（ポータルの heicFix。2026-12-02）
+      var fix = null; try { fix = window.parent !== window && window.parent.heicFix; } catch (e) { }
+      var raw0 = [].slice.call(files);
+      if (fix && !files._fixed && raw0.some(function (f) { return /\.hei[cf]$/i.test(f.name || '') || /hei[cf]/i.test(f.type || ''); })) { toast('写真を変換しています…'); Promise.all(raw0.map(function (f) { return fix(f); })).then(function (a) { a._fixed = true; addFiles(a); }); return; }
       var list = [].slice.call(files), chain = Promise.resolve();
       list.forEach(function (f) {
         chain = chain.then(function () {
