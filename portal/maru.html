@@ -279,7 +279,7 @@
   <!-- 注文書プレビュー（スマホ） -->
   <div class="sheet-bg" id="pvBg">
     <div class="sheet">
-      <div class="sheet-h"><span class="ttl">注文書プレビュー</span><button type="button" class="btn btn-sub" id="pvZoomBtn" onclick="togglePvZoom()">拡大</button><button type="button" class="btn btn-sub" onclick="closeSheet('pvBg')">閉じる</button></div>
+      <div class="sheet-h"><span class="ttl">注文書プレビュー</span><button type="button" class="btn btn-sub" onclick="closeSheet('pvBg')">閉じる</button></div>
       <div class="sheet-b" style="background:#e9e9ec;"><div id="pvMobile"></div></div>
       <div class="sheet-f"><button type="button" class="btn btn-sub" onclick="printSlip()">印刷</button><button type="button" class="btn btn-dark host-only" onclick="openSubmit()">工場へ提出</button></div>
     </div>
@@ -1245,10 +1245,10 @@
         }).join('');
       });
     }
-    function openPreview() { openSheet('pvBg'); renderPreview(); }
+    function openPreview() { if (window.pvPinchReset) pvPinchReset(); openSheet('pvBg'); renderPreview(); }
     // スマホの注文書プレビュー：画面の幅に合わせる／拡大して読む（スマホは指で広げられないため。テストで見つけた）
     var PV_ZOOM = false;
-    function togglePvZoom() { PV_ZOOM = !PV_ZOOM; document.getElementById('pvZoomBtn').textContent = PV_ZOOM ? '全体' : '拡大'; renderPreview(); }
+    function togglePvZoom() { if (window.pvPinchReset) pvPinchReset(); PV_ZOOM = !PV_ZOOM; document.getElementById('pvZoomBtn').textContent = PV_ZOOM ? '全体' : '拡大'; renderPreview(); }
     function printSlip() {
       document.getElementById('print-root').innerHTML = buildPages().join('');
       setTimeout(function () { if (!iosPrintGo()) window.print(); }, 50);
@@ -1590,5 +1590,6 @@
     document.addEventListener('compositionend', function (e) { if (fix(e.target)) e.target.dispatchEvent(new Event('input', { bubbles: true })); }, true);
   })();
 </script>
+<script src="pv-pinch.js?v=2"></script>
 </body>
 </html>
