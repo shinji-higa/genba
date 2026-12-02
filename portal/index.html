@@ -305,7 +305,7 @@ auth.languageCode = 'ja';   // パスワード再設定のメールと画面を�
 // 端末の控え（電波なしでも見られる）は1つのタブだけが持つ。2つ目からのタブは、開いている間だけの控えでサーバーと直接やりとりする。
 // 前は全部のタブで控えを分け合っていて、サーバーとやりとりするタブが裏にあると、ほかのタブに最新が届くまで約28秒待っていた（2026-11-05 確認）
 const db = initializeFirestore(app, { localCache: persistentLocalCache({ tabManager: persistentSingleTabManager() }) });
-const APP_VER = 'Ver.20261202-02';
+const APP_VER = 'Ver.20261202-03';
 /* 更新の内容（2026-11-16 ユーザー指示）。新しい Ver に入れ替わったあと最初に開いたとき、まだ見ていない Ver の分を窓で出す。設定の「更新履歴を見る」でも全部見られる。
    載せるもの（2026-11-16 ユーザー決定）：増えた機能／使う人が気づく不具合の直し（困っていた・報告が来たもの。裏の直しは載せない）／押す場所や使い方が変わる見た目の変更（色や大きさだけの変更は載せない）。
    1項目は短い1〜2文、です・ます、日本語と es（スペイン語）。who：all＝全員、mgr＝現場管理者とマスターだけ（この2つだけ）。
@@ -315,6 +315,10 @@ const APP_VER = 'Ver.20261202-02';
    画像（img）：押す場所が変わったもの・新しいボタンができたものだけ、その所に赤い枠を付けた画面の画像を rel/ に置いて付ける（名前・電話番号は見本にする。ユーザー決定 2026-11-16）。
    本番に入れるときは、いちばん上の ver: 'NEXT' を本当の Ver（APP_VER と同じ）に、date をその日に書きかえる */
 const RELEASES = [
+  { ver: 'Ver.20261202-03', date: '2026/12/02', items: [
+    { who: 'all', k: 'fix', ja: 'iPhone で撮った HEIC の写真を、パソコンや Android から入れたときに JPEG にならないことがあったのを直しました。写真は必ず JPEG にして入れるので、iPhone・Android・パソコンのどれでも見られます。', es: 'Se corrigió que las fotos HEIC tomadas con iPhone a veces no se convertían a JPEG al subirlas desde la computadora o Android. Ahora las fotos siempre se guardan en JPEG y se ven en iPhone, Android y computadora.' },
+    { who: 'all', k: 'change', ja: '資料に入れた画像の名前が「.jpeg」のときは「.jpg」で保存・ダウンロードするようにしました（CAD など .jpg しか読めないソフトにそのまま読み込めます）。', es: 'Las imágenes con nombre «.jpeg» en documentos ahora se guardan y descargan como «.jpg» (para abrirlas directamente en programas como CAD que solo leen .jpg).' },
+  ] },
   { ver: 'Ver.20261202-02', date: '2026/12/02', items: [
     { who: 'all', k: 'fix', ja: 'Android などで HEIF（HEIC）形式の写真を入れたとき、JPEG に変換してから送るようにしました（パソコンで開けない形式のまま入ることがありました）。', es: 'Al agregar fotos en formato HEIF (HEIC), por ejemplo desde Android, ahora se convierten a JPEG antes de enviarlas (antes podían quedar en un formato que la computadora no abre).' }
   ] },
@@ -806,19 +810,23 @@ const putFiles = (input, files) => { const d = new DataTransfer(); files.forEach
 const isImg = f => String(f.type).startsWith('image/') || /\.(jpe?g|png|gif|webp|heic|heif)$/i.test(f.name || '');
 /* HEIC・HEIF の写真は JPEG にしてから使う（2026-12-02 ユーザー指示「Android の heif も変換してアップロード」）。
    ブラウザが読めるとき（iPhone の Safari など）は、その場で JPEG に描き直す。読めないとき（Android・パソコンの Chrome など）は、
-   変換の部品 heic2any（MIT。heic2any.min.js をポータルに置いた。2026-12-02 ユーザー了承）を、初めて要るときだけ読み込んで変換する。
+   変換の部品 heic-to 1.6.7（LGPL-3.0。新しい libheif 入り。heic-to.js と heic-to.LICENSE.txt をポータルに置いた）を、初めて要るときだけ読み込んで変換する。
+   前の heic2any は iPhone の HEIC を読めなかった（format not supported。2026-12-02 桜川の資料で発覚）ので外した。ユーザー指示「iPhone・Android の写真は必ず JPEG にして、両端末と PC で表示できるように」
    写真タブ・資料タブ・報告の添付・外観画像・会社のロゴ・不具合報告の写真・角ダクトの手書きの写真・添付して工場へ提出で使う（注文の画面は parent.heicFix を呼ぶ） */
 const isHeic = f => !!f && (/^image\/hei[cf]/i.test(f.type || '') || /\.hei[cf]$/i.test(f.name || ''));
 let heicLib = null;
 const heicLoad = () => heicLib || (heicLib = new Promise((ok, ng) => {
-  if (window.heic2any) { ok(window.heic2any); return; }
+  if (window.HeicTo) { ok(window.HeicTo); return; }
   const sc = document.createElement('script');
-  sc.src = 'heic2any.min.js';
-  sc.onload = () => window.heic2any ? ok(window.heic2any) : ng(new Error('heic2any'));
+  sc.src = 'heic-to.js';
+  sc.onload = () => window.HeicTo ? ok(window.HeicTo) : ng(new Error('heic-to'));
   sc.onerror = () => { heicLib = null; ng(new Error('変換の部品を読み込めませんでした（電波を確かめてください）')); };
   document.head.appendChild(sc);
 }));
 const jpgName = f => String((f && f.name) || '写真').replace(/\.[^.]+$/, '') + '.jpg';
+/* 名前の「.jpeg」は「.jpg」にする（中身は同じ JPEG）。CAD が .jpg・.bmp・.gif・.tif・.png しか読めず、ダウンロードのたびに名前を変えていた（2026-12-02 ユーザー決定 案1）。
+   これから入れる資料の名前と、ダウンロード・共有するときの名前に使う。前から .jpeg で入っている物は、ダウンロードのときだけ .jpg になる */
+const jpgExt = n => String(n == null ? '' : n).replace(/\.jpeg$/i, '.jpg');
 async function heicFix(file) {
   if (!isHeic(file)) return file;
   // ブラウザが読めるなら、描き直して JPEG に
@@ -836,8 +844,7 @@ async function heicFix(file) {
   if (viaImg) return new File([viaImg], jpgName(file), { type: 'image/jpeg' });
   try {
     const h = await heicLoad();
-    let b = await h({ blob: file, toType: 'image/jpeg', quality: 0.92 });
-    if (Array.isArray(b)) b = b[0];
+    const b = await h({ blob: file, type: 'image/jpeg', quality: 0.92 });
     return new File([b], jpgName(file), { type: 'image/jpeg' });
   } catch (e) { console.warn('HEIC の変換に失敗', e); return file; }
 }
@@ -855,7 +862,7 @@ async function saveFiles(list) {
       // そのときは控えを通らないよう、目印を付けて置き場から取り直す
       const get = u => fetch(u).then(r => r.ok ? r.blob() : Promise.reject(new Error(r.status)));
       const b = await get(i.url).catch(() => get(i.url + (i.url.includes('?') ? '&' : '?') + 'dl=' + Date.now()));
-      let name = String(i.name || 'ファイル').replace(/[\\/:*?"<>|]/g, '_');
+      let name = jpgExt(String(i.name || 'ファイル').replace(/[\\/:*?"<>|]/g, '_'));
       const ext = EXT_OF[b.type || i.mime] || '';
       if (ext && !/\.[a-z0-9]{2,5}$/i.test(name)) name += '.' + ext;   // 名前に拡張子が無いと、開けないファイルになるため
       const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = name;
@@ -2334,7 +2341,7 @@ async function viewerPrint() {
     if (ios && noRot && it.url) {
       const b = await fetch(it.url).then(x => x.ok ? x.blob() : Promise.reject(new Error('ng')));
       if (VW !== cur) return;
-      await iosShare([new File([b], it.name || (base + (VW.pdf ? '.pdf' : '.jpg')), { type: b.type || (VW.pdf ? 'application/pdf' : 'image/jpeg') })], it);
+      await iosShare([new File([b], jpgExt(it.name) || (base + (VW.pdf ? '.pdf' : '.jpg')), { type: b.type || (VW.pdf ? 'application/pdf' : 'image/jpeg') })], it);
       return;
     }
     if (VW.pdf) {
@@ -2558,7 +2565,7 @@ async function xRemove(ids) {
 async function xPrepare(file, kind) {
   file = await heicFix(file);   // HEIC・HEIF は先に JPEG に（写真も資料も）
   return new Promise(ok => {
-    const raw = () => { const r = new FileReader(); r.onerror = () => ok(null); r.onload = () => ok({ name: file.name, mime: file.type || 'application/octet-stream', data: String(r.result).split(',')[1], thumb: '' }); r.readAsDataURL(file); };
+    const raw = () => { const r = new FileReader(); r.onerror = () => ok(null); r.onload = () => ok({ name: jpgExt(file.name), mime: file.type || 'application/octet-stream', data: String(r.result).split(',')[1], thumb: '' }); r.readAsDataURL(file); };
     // 資料は元のまま送る（今の現場管理と同じ）。縮めるのは写真だけ
     if (kind !== 'photo' || !/^image\/(jpeg|png|webp|heic)/i.test(file.type || '')) return raw();
     const url = URL.createObjectURL(file), img = new Image();
