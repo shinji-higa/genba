@@ -314,7 +314,7 @@ auth.languageCode = 'ja';   // パスワード再設定のメールと画面を�
 // 端末の控え（電波なしでも見られる）は1つのタブだけが持つ。2つ目からのタブは、開いている間だけの控えでサーバーと直接やりとりする。
 // 前は全部のタブで控えを分け合っていて、サーバーとやりとりするタブが裏にあると、ほかのタブに最新が届くまで約28秒待っていた（2026-11-05 確認）
 const db = initializeFirestore(app, { localCache: persistentLocalCache({ tabManager: persistentSingleTabManager() }) });
-const APP_VER = 'Ver.20261202-03（試し 12/02 16:20）';
+const APP_VER = 'Ver.20261202-03（試し 12/03 10:27）';
 /* 更新の内容（2026-11-16 ユーザー指示）。新しい Ver に入れ替わったあと最初に開いたとき、まだ見ていない Ver の分を窓で出す。設定の「更新履歴を見る」でも全部見られる。
    載せるもの（2026-11-16 ユーザー決定）：増えた機能／使う人が気づく不具合の直し（困っていた・報告が来たもの。裏の直しは載せない）／押す場所や使い方が変わる見た目の変更（色や大きさだけの変更は載せない）。
    1項目は短い1〜2文、です・ます、日本語と es（スペイン語）。who：all＝全員、mgr＝現場管理者とマスターだけ（この2つだけ）。
@@ -3825,7 +3825,11 @@ function hGoTry(where) {
   // 体調の画面は開いた直後に何度か描き直されて、なめらかに送ると途中で止まるので、すぐ送って少し後にもう一度送る
   if (f.scroll) { f.scroll = false; el.scrollIntoView({ block: 'center' }); setTimeout(() => { const h2 = f.key[0] === 'p' ? document.querySelector('#hTeamList .hl-thead[data-p="' + CSS.escape(id) + '"]') : null, e2 = f.key[0] === 'p' ? h2 && h2.closest('.hl-trow') : document.querySelector('#hHist .hl-hist[data-hid="' + CSS.escape(id) + '"]'); if (e2) e2.scrollIntoView({ block: 'center' }); }, 600); }
 }
+// 試し用URL（/portal-test/）では体調のお知らせ（通知）を作らない（2026-12-03 ユーザー決定 案A。
+//   試し用URLも本番と同じ記録を使い、体調の通知はマスター全員に、鳴らさない時間でも届くため）。送るはずだった中身を画面に出す
+const H_NO_NOTICE = /\/portal-test\//.test(location.pathname);
 function hNotice(r, text, target, go) {
+  if (H_NO_NOTICE) { uiAlert('試し用URLなので、通知は送っていません。\n本番なら次の通知が送られます：\n' + text); return; }
   const members = [...new Set([r.uid].concat(r.viewers || []))].filter(x => x !== me.uid);
   fire(setDoc(doc(collection(db, 'notices')), { site: '', siteName: '体調チェック', type: 'health', text, by: me.uid, byName: me.name || me.uid, at: Date.now(), members, mentions: [], target: target || '', ...(go ? { go } : {}) }), 'お知らせ');
 }
@@ -4704,7 +4708,7 @@ document.getElementById('ptestNotify').onclick = async function () {
 };
 </script>
 <div style="position:fixed;top:0;left:0;right:0;height:3px;background:#c00;z-index:99999;pointer-events:none;"></div>
-<div id="ptestLabel" style="position:fixed;top:calc(env(safe-area-inset-top) + 6px);left:50%;transform:translateX(-50%);z-index:99999;pointer-events:none;background:#c00;color:#fff;font-weight:800;font-size:12px;padding:2px 10px;border-radius:10px;white-space:nowrap;transition:opacity .5s;">試し用（本番ではありません）12/02 16:20</div>
+<div id="ptestLabel" style="position:fixed;top:calc(env(safe-area-inset-top) + 6px);left:50%;transform:translateX(-50%);z-index:99999;pointer-events:none;background:#c00;color:#fff;font-weight:800;font-size:12px;padding:2px 10px;border-radius:10px;white-space:nowrap;transition:opacity .5s;">試し用（本番ではありません）12/03 10:27</div>
 <script>setTimeout(function () { var l = document.getElementById('ptestLabel'); if (l) { l.style.opacity = '0'; setTimeout(function () { l.remove(); }, 600); } }, 4000);</script>
 </body>
 </html>
