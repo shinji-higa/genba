@@ -321,7 +321,7 @@ auth.languageCode = 'ja';   // パスワード再設定のメールと画面を�
 // 端末の控え（電波なしでも見られる）は1つのタブだけが持つ。2つ目からのタブは、開いている間だけの控えでサーバーと直接やりとりする。
 // 前は全部のタブで控えを分け合っていて、サーバーとやりとりするタブが裏にあると、ほかのタブに最新が届くまで約28秒待っていた（2026-11-05 確認）
 const db = initializeFirestore(app, { localCache: persistentLocalCache({ tabManager: persistentSingleTabManager() }) });
-const APP_VER = 'Ver.20261202-03（試し 12/03 13:14）';
+const APP_VER = 'Ver.20261202-03（試し 12/03 13:18）';
 /* 更新の内容（2026-11-16 ユーザー指示）。新しい Ver に入れ替わったあと最初に開いたとき、まだ見ていない Ver の分を窓で出す。設定の「更新履歴を見る」でも全部見られる。
    載せるもの（2026-11-16 ユーザー決定）：増えた機能／使う人が気づく不具合の直し（困っていた・報告が来たもの。裏の直しは載せない）／押す場所や使い方が変わる見た目の変更（色や大きさだけの変更は載せない）。
    1項目は短い1〜2文、です・ます、日本語と es（スペイン語）。who：all＝全員、mgr＝現場管理者とマスターだけ（この2つだけ）。
@@ -3491,8 +3491,8 @@ const hChecks = c => c && c.length ? '<span class="hl-checked">✓ 確認済み�
    続けて「どちらも今回の基準に合わす」「原則不可の制限も表示して」）。
    まだ本番に入れない（ユーザー「今は本番に入れない」）ので、試し用URL（/portal-test/）のときだけ新しい決まりで判定する。本番に入れるときは H_SEM を true にする
    基準の表の血圧の行（高所作業・建設車両系作業・暑い場所・その他）：
-   ・最高180以上か最低110以上 … 高所 不可・車両系 不可・暑い場所 要注意・重量物運搬 不可・自動車運転 不可 → 🔴 一部作業不可（新しい段階。今までは 🔴 作業不可。ユーザー「そこも基準に合わして」）
-   ・最高160以上か最低100以上 … 高所 原則不可・車両系 原則不可・暑い場所 要注意・重量物運搬 原則不可 → 🟠 原則不可（新しい段階。今までは 🟡）
+   ・最高160以上か最低100以上 … 🔴 作業不可（基準は 160 で 原則不可、180 で 高所・車両系・重量物運搬・自動車運転 不可。だが 160 以上は現場入場お断りの所しかなく事実上作業不可。2026-12-03 ユーザー。
+     12/02〜12/03 に試した 🟠 原則不可・🔴 一部作業不可 の段階はやめた。H_LV の semi・part は、そのころ試しで保存した記録を出すために残す）
    ・最高140以上か最低90以上 … 高所・車両系・暑い場所・重量物運搬 要注意 → 🟡（今までは 🟢）
    ・最高100以下か最低60以下 … 高所・車両系 要注意 → 🟡（今までは 🟢。今までの「上90未満で 🔴」は基準に無いのでやめる）
    記録の level は ok・warn・stop のまま（🟠 は warn、一部作業不可は stop）で、grade に semi・part を入れる（hG を見る）。胸の痛み・息苦しさは今までどおり 🔴 作業不可 */
@@ -3503,11 +3503,10 @@ const H_SEM_RULE = { midSys: 140, midDia: 90, lowSys2: 100, lowDia2: 60 };
 const H_WORK = [['高所作業', '高さ2m以上・深さ2m以上の開口部のそば'], ['車両系作業', '重機・高所作業車・フォークリフト・クレーンなど'], ['暑い場所', '暑さ指数（WBGT）28以上'], ['重量物運搬', ''], ['自動車運転', '']];
 function hWork(r) {
   if (!H_SEM || !(r.sys > 0) || !(r.dia > 0)) return null;
-  const R = H_RULE, S = H_SEM_RULE, w = {}, o = { ng: 3, semi: 2, care: 1 };
-  const set = (ks, v) => ks.forEach(k => { if (!w[k] || o[v] > o[w[k]]) w[k] = v; });
-  if (r.sys >= R.stopSys || r.dia >= R.stopDia) { set(['高所作業', '車両系作業', '重量物運搬', '自動車運転'], 'ng'); set(['暑い場所'], 'care'); }
-  else if (r.sys >= R.warnSys || r.dia >= R.warnDia) { set(['高所作業', '車両系作業', '重量物運搬'], 'semi'); set(['暑い場所'], 'care'); }
-  else if (r.sys >= S.midSys || r.dia >= S.midDia) set(['高所作業', '車両系作業', '暑い場所', '重量物運搬'], 'care');
+  const R = H_RULE, S = H_SEM_RULE, w = {};
+  const set = (ks, v) => ks.forEach(k => { w[k] = v; });
+  if (r.sys >= R.warnSys || r.dia >= R.warnDia) return null;   // 160/100 以上は作業不可（表は出さない）
+  if (r.sys >= S.midSys || r.dia >= S.midDia) set(['高所作業', '車両系作業', '暑い場所', '重量物運搬'], 'care');
   if (r.sys <= S.lowSys2 || r.dia <= S.lowDia2) set(['高所作業', '車両系作業'], 'care');
   return Object.keys(w).length ? w : null;
 }
@@ -3515,7 +3514,7 @@ const hRs = r => (r.reasons || []).map(x => H_SEM ? String(x).replace(/^(血圧�
 function hWorkHtml(r) {
   const w = hWork(r);
   if (!w || hG(r) === 'stop') return '';   // 胸の痛み・息苦しさなどで作業不可のときは、作業ごとの表は出さない（全部できない）
-  const rows = [['ng', '✖', 'できない作業', ''], ['semi', '⚠', '医師の意見書がないとできない作業', '医師が「働いてよい」と書いた意見書があり、その内容に合わせた配慮ができるときだけできます'], ['care', '△', '気をつければできる作業', '一人で作業しない。職長が見回り・様子見を多くする']]
+  const rows = [['care', '△', '気をつければできる作業', '一人で作業しない。職長が見回り・様子見を多くする']]
     .map(([k, ic, t, note]) => { const it = H_WORK.filter(x => w[x[0]] === k); return it.length ? '<div class="hl-work-row ' + k + '"><div class="hl-work-h">' + ic + ' ' + t + '</div><ul>' + it.map(x => '<li><b>' + esc(x[0]) + '</b>' + (x[1] ? '<small>（' + esc(x[1]) + '）</small>' : '') + '</li>').join('') + '</ul>' + (note ? '<div class="hl-work-note">' + esc(note) + '</div>' : '') + '</div>' : ''; }).join('');
   return '<div class="hl-work">' + rows + '<div class="hl-work-row ok"><div class="hl-work-h">○ そのほかの作業はできます</div></div></div>';
 }
@@ -3526,9 +3525,9 @@ function hJudge(h, summer) {
     else if (h.sys >= R.warnSys || h.dia >= R.warnDia) warn.push('血圧が高め（' + bp + '）');
     if (h.sys < R.lowSys) stop.push('血圧が低い（' + bp + '）');
   } else {
-    if (h.sys >= R.stopSys || h.dia >= R.stopDia) part.push('血圧が高い（' + bp + '）');
-    else if (h.sys >= R.warnSys || h.dia >= R.warnDia) semi.push('血圧が高め（' + bp + '）');
-    else if (h.sys >= S.midSys || h.dia >= S.midDia) warn.push('血圧がやや高め（' + bp + '）');
+    // 160/100 以上は 🔴 作業不可（基準では 160 は原則不可・180 は一部不可だが、160 以上は現場入場お断りの所しかなく事実上作業不可。2026-12-03 ユーザー）
+    if (h.sys >= R.warnSys || h.dia >= R.warnDia) stop.push('血圧が高い（' + bp + '）');
+    else if (h.sys >= S.midSys || h.dia >= S.midDia) warn.push('血圧が高め（' + bp + '）');
     if (h.sys <= S.lowSys2 || h.dia <= S.lowDia2) warn.push('血圧が低め（' + bp + '）');
   }
   if (h.pulse !== '') { if (h.pulse < R.pulseLow) warn.push('脈拍が少ない（' + h.pulse + '）'); else if (h.pulse > R.pulseHigh) warn.push('脈拍が多い（' + h.pulse + '）'); }
@@ -3915,7 +3914,7 @@ function hTeamDraw() {
   const list = Object.values(map).sort((a, b) => rank(a) - rank(b) || String(a.name).localeCompare(String(b.name), 'ja'));
   const cnt = { stop: 0, part: 0, semi: 0, warn: 0, ok: 0, none: 0 };
   list.forEach(x => { cnt[x.r ? hG(x.r) : 'none']++; });
-  $('hSum').innerHTML = [['stop', '🔴', '作業不可'], ...(H_SEM ? [['part', '🔴', '一部作業不可'], ['semi', '🟠', '原則不可']] : []), ['warn', '🟡', '要確認'], ['ok', '🟢', '通常'], ['none', '⚪', '未入力']].map(a => '<div><b>' + cnt[a[0]] + '</b>' + a[1] + ' ' + a[2] + '</div>').join('');
+  $('hSum').innerHTML = [['stop', '🔴', '作業不可'], ['warn', '🟡', '要確認'], ['ok', '🟢', '通常'], ['none', '⚪', '未入力']].map(a => '<div><b>' + cnt[a[0]] + '</b>' + a[1] + ' ' + a[2] + '</div>').join('');
   const box = $('hTeamList');
   if (!list.length) { box.innerHTML = '<div style="color: var(--muted); font-size: 0.85rem;">対象の人がいません。</div>'; return; }
   box.innerHTML = list.map(x => {
@@ -4730,7 +4729,7 @@ document.getElementById('ptestNotify').onclick = async function () {
 };
 </script>
 <div style="position:fixed;top:0;left:0;right:0;height:3px;background:#c00;z-index:99999;pointer-events:none;"></div>
-<div id="ptestLabel" style="position:fixed;top:calc(env(safe-area-inset-top) + 6px);left:50%;transform:translateX(-50%);z-index:99999;pointer-events:none;background:#c00;color:#fff;font-weight:800;font-size:12px;padding:2px 10px;border-radius:10px;white-space:nowrap;transition:opacity .5s;">試し用（本番ではありません）12/03 13:14</div>
+<div id="ptestLabel" style="position:fixed;top:calc(env(safe-area-inset-top) + 6px);left:50%;transform:translateX(-50%);z-index:99999;pointer-events:none;background:#c00;color:#fff;font-weight:800;font-size:12px;padding:2px 10px;border-radius:10px;white-space:nowrap;transition:opacity .5s;">試し用（本番ではありません）12/03 13:18</div>
 <script>setTimeout(function () { var l = document.getElementById('ptestLabel'); if (l) { l.style.opacity = '0'; setTimeout(function () { l.remove(); }, 600); } }, 4000);</script>
 </body>
 </html>
