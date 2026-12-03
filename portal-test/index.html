@@ -314,7 +314,7 @@ auth.languageCode = 'ja';   // パスワード再設定のメールと画面を�
 // 端末の控え（電波なしでも見られる）は1つのタブだけが持つ。2つ目からのタブは、開いている間だけの控えでサーバーと直接やりとりする。
 // 前は全部のタブで控えを分け合っていて、サーバーとやりとりするタブが裏にあると、ほかのタブに最新が届くまで約28秒待っていた（2026-11-05 確認）
 const db = initializeFirestore(app, { localCache: persistentLocalCache({ tabManager: persistentSingleTabManager() }) });
-const APP_VER = 'Ver.20261202-03（試し 12/03 10:27）';
+const APP_VER = 'Ver.20261202-03（試し 12/03 13:02）';
 /* 更新の内容（2026-11-16 ユーザー指示）。新しい Ver に入れ替わったあと最初に開いたとき、まだ見ていない Ver の分を窓で出す。設定の「更新履歴を見る」でも全部見られる。
    載せるもの（2026-11-16 ユーザー決定）：増えた機能／使う人が気づく不具合の直し（困っていた・報告が来たもの。裏の直しは載せない）／押す場所や使い方が変わる見た目の変更（色や大きさだけの変更は載せない）。
    1項目は短い1〜2文、です・ます、日本語と es（スペイン語）。who：all＝全員、mgr＝現場管理者とマスターだけ（この2つだけ）。
@@ -3475,6 +3475,7 @@ const hG = r => r ? (r.grade && H_LV[r.grade] ? r.grade : r.level) : '';
 const hSummer = () => [5, 6, 7, 8, 9].includes(new Date().getMonth() + 1);
 const hId = (ds, uid) => dsId(ds) + ':' + uid;
 const hBp = r => r.sys + '/' + r.dia + (r.pulse !== '' && r.pulse != null ? ' · 脈拍 ' + r.pulse : '');
+const hWhen = r => (r.date ? hDate(r.date) + ' ' : '') + (r.time || '');   // 測った日と時刻（時刻だけだと、いつの計測かわからない。2026-12-03 不具合報告）
 const hDate = ds => { const p = ds.split('/').map(Number); return p[1] + '月' + p[2] + '日(' + DOW[new Date(p[0], p[1] - 1, p[2]).getDay()] + ')'; };
 const hBadge = l => l ? '<span class="hl-badge ' + l + '">' + H_LV[l].icon + ' ' + H_LV[l].label + '</span>' : '<span class="hl-badge none">未入力</span>';
 const hAt = t => { const d = new Date(t || 0); return (d.getMonth() + 1) + '/' + d.getDate() + ' ' + d.getHours() + ':' + pad2(d.getMinutes()); };
@@ -3750,7 +3751,7 @@ function hResultHtml(r) {
   return '<div class="hl-result ' + g + '"><div class="hl-result-icon">' + lv.icon + '</div><div class="hl-result-title">' + lv.label + '</div><div class="hl-result-msg">' + msg + '</div>' +
     (sos ? '<div class="hl-result-sos">胸の痛み・息苦しさが強いときは、すぐに119番に電話してください。</div>' : '') +
     (r.reasons && r.reasons.length ? '<ul class="hl-reasons">' + r.reasons.map(x => '<li>• ' + esc(x) + '</li>').join('') + '</ul>' : '') + hTermsHtml(r) +
-    '<div class="hl-result-vals">' + esc(r.time + ' 測定 · 血圧 ' + hBp(r)) + (r.editedAt ? '<div class="hl-edited">' + esc(hEdited(r)) + '</div>' : '') + '</div>' + ((r.checks || []).length ? '<div style="margin-top: 6px;">' + hChecks(r.checks) + '</div>' : '') +
+    '<div class="hl-result-vals">' + esc(hWhen(r) + ' 測定 · 血圧 ' + hBp(r)) + (r.editedAt ? '<div class="hl-edited">' + esc(hEdited(r)) + '</div>' : '') + '</div>' + ((r.checks || []).length ? '<div style="margin-top: 6px;">' + hChecks(r.checks) + '</div>' : '') +
     '<button type="button" class="btn btn-sub" id="hFix">修正する</button></div>';
 }
 const hCmHtml = id => '<div class="hl-cm"><button type="button" class="btn btn-sub" data-cm="' + esc(id) + '" style="padding: 2px 8px; font-size: 0.75rem;">💬 コメント ' + (H.cm[id] && H.cm[id].open ? '▲' : '▼') + '</button><div data-cmbox="' + esc(id) + '"></div></div>';
@@ -3912,7 +3913,7 @@ function hTeamDraw() {
       detail = '<div class="hl-detail">' + (r ? hTermsHtml(r) : '') + (kv.length ? '<dl class="hl-kv">' + kv.map(a => '<dt>' + esc(a[0]) + '</dt><dd>' + esc(a[1]) + '</dd>').join('') + '</dl>' : '') +
         (ph && ph.list ? '<div style="margin-top: 8px;">' + (ph.list.length ? hRows(ph.list) : 'まだ記録はありません。') + '</div>' : '<div class="hl-tact"><button type="button" class="btn btn-sub" data-more="' + esc(x.uid) + '"' + (ph ? ' disabled' : '') + '>' + (ph ? '読み込んでいます...' : '最近の記録を見る') + '</button></div>') + '</div>';
     }
-    return '<div class="hl-trow"><div class="hl-thead" data-p="' + esc(x.uid) + '">' + hBadge(r ? hG(r) : '') + '<div class="hl-tname"><span>' + esc(x.name) + '</span>' + (x.company ? '<small>' + esc(gLabel(x.company)) + '</small>' : '') + (r ? '<div class="dl-sub">' + esc(r.time + ' · ' + hBp(r)) + ((r.reasons || []).length ? ' · ' + esc(r.reasons.join('、')) : '') + (r.editedAt ? ' · <b class="hl-edited">' + esc(hEdited(r)) + '</b>' : '') + '</div>' : '') + '</div><span style="color: var(--muted);">' + (open ? '▲' : '▼') + '</span></div>' +
+    return '<div class="hl-trow"><div class="hl-thead" data-p="' + esc(x.uid) + '">' + hBadge(r ? hG(r) : '') + '<div class="hl-tname"><span>' + esc(x.name) + '</span>' + (x.company ? '<small>' + esc(gLabel(x.company)) + '</small>' : '') + (r ? '<div class="dl-sub">' + esc(hWhen(r) + ' 測定 · ' + hBp(r)) + ((r.reasons || []).length ? ' · ' + esc(r.reasons.join('、')) : '') + (r.editedAt ? ' · <b class="hl-edited">' + esc(hEdited(r)) + '</b>' : '') + '</div>' : '') + '</div><span style="color: var(--muted);">' + (open ? '▲' : '▼') + '</span></div>' +
       (act ? '<div class="hl-tact">' + act + '</div>' : '') + detail + (r ? hCmHtml(r.id) : '') + '</div>';
   }).join('');
   box.querySelectorAll('[data-p]').forEach(b => { b.onclick = () => { H.open[b.dataset.p] = !H.open[b.dataset.p]; hTeamDraw(); }; });
@@ -4708,7 +4709,7 @@ document.getElementById('ptestNotify').onclick = async function () {
 };
 </script>
 <div style="position:fixed;top:0;left:0;right:0;height:3px;background:#c00;z-index:99999;pointer-events:none;"></div>
-<div id="ptestLabel" style="position:fixed;top:calc(env(safe-area-inset-top) + 6px);left:50%;transform:translateX(-50%);z-index:99999;pointer-events:none;background:#c00;color:#fff;font-weight:800;font-size:12px;padding:2px 10px;border-radius:10px;white-space:nowrap;transition:opacity .5s;">試し用（本番ではありません）12/03 10:27</div>
+<div id="ptestLabel" style="position:fixed;top:calc(env(safe-area-inset-top) + 6px);left:50%;transform:translateX(-50%);z-index:99999;pointer-events:none;background:#c00;color:#fff;font-weight:800;font-size:12px;padding:2px 10px;border-radius:10px;white-space:nowrap;transition:opacity .5s;">試し用（本番ではありません）12/03 13:02</div>
 <script>setTimeout(function () { var l = document.getElementById('ptestLabel'); if (l) { l.style.opacity = '0'; setTimeout(function () { l.remove(); }, 600); } }, 4000);</script>
 </body>
 </html>
