@@ -326,7 +326,7 @@ auth.languageCode = 'ja';   // パスワード再設定のメールと画面を�
 // 端末の控え（電波なしでも見られる）は1つのタブだけが持つ。2つ目からのタブは、開いている間だけの控えでサーバーと直接やりとりする。
 // 前は全部のタブで控えを分け合っていて、サーバーとやりとりするタブが裏にあると、ほかのタブに最新が届くまで約28秒待っていた（2026-11-05 確認）
 const db = initializeFirestore(app, { localCache: persistentLocalCache({ tabManager: persistentSingleTabManager() }) });
-const APP_VER = 'Ver.20261202-03（試し 12/03 13:39）';
+const APP_VER = 'Ver.20261203-01（試し 12/03 13:53）';
 /* 更新の内容（2026-11-16 ユーザー指示）。新しい Ver に入れ替わったあと最初に開いたとき、まだ見ていない Ver の分を窓で出す。設定の「更新履歴を見る」でも全部見られる。
    載せるもの（2026-11-16 ユーザー決定）：増えた機能／使う人が気づく不具合の直し（困っていた・報告が来たもの。裏の直しは載せない）／押す場所や使い方が変わる見た目の変更（色や大きさだけの変更は載せない）。
    1項目は短い1〜2文、です・ます、日本語と es（スペイン語）。who：all＝全員、mgr＝現場管理者とマスターだけ（この2つだけ）。
@@ -336,6 +336,13 @@ const APP_VER = 'Ver.20261202-03（試し 12/03 13:39）';
    画像（img）：押す場所が変わったもの・新しいボタンができたものだけ、その所に赤い枠を付けた画面の画像を rel/ に置いて付ける（名前・電話番号は見本にする。ユーザー決定 2026-11-16）。
    本番に入れるときは、いちばん上の ver: 'NEXT' を本当の Ver（APP_VER と同じ）に、date をその日に書きかえる */
 const RELEASES = [
+  { ver: 'Ver.20261203-01', date: '2026/12/03', items: [
+    { who: 'health', k: 'change', ja: '体調チェックの血圧の決まりを、セムリンクス「就業上の対応基準」に合わせました。**160/100以上は「作業不可」**、140/90以上と100/60以下は「要確認」です。', es: 'Las reglas de presión arterial del control de salud ahora siguen las «Normas de respuesta laboral» de Semlinks. **160/100 o más: «No puede trabajar»**; 140/90 o más y 100/60 o menos: «Revisar».' },
+    { who: 'health', k: 'new', ja: '体調チェックの結果に、作業ごとの表（できない作業・医師の意見書がないとできない作業・気をつければできる作業など）と、その理由が出るようになりました。', es: 'El resultado del control de salud ahora muestra una tabla por tipo de trabajo (trabajos que no puede hacer, que requieren opinión médica, que puede hacer con precaución, etc.) y el motivo.' },
+    { who: 'health', k: 'new', ja: '体調チェックに「**既往症・治療中の病気など**」のチェックが入りました（気になる症状の下）。前の記録のチェックが最初から入っているので、変わったときだけ直してください。結果の表に反映されます。', es: 'Se agregó al control de salud la casilla «**Antecedentes y enfermedades en tratamiento**» (debajo de los síntomas). Viene marcada igual que en el registro anterior; cámbiela solo si algo cambió. Se refleja en la tabla del resultado.' },
+    { who: 'health', k: 'fix', ja: '体調の結果と「みんなの体調」で、時刻の前に測った日も出すようにしました（いつの計測かわからなかったため）。', es: 'En el resultado y en «Salud de todos» ahora se muestra también la fecha de la medición antes de la hora (antes no se sabía de qué día era).' },
+    { who: 'mgr', k: 'new', ja: '人の管理に「65歳以上」を付けられるようになりました（マスターだけ）。付けた人は、体調の結果に65歳以上の決まりが自動で入り、60歳以上の印が無くても体調チェックの対象になります。', es: 'En la gestión de personas ahora se puede marcar «65 años o más» (solo maestros). A esas personas se les aplica automáticamente la regla de 65 años en el resultado y entran al control de salud aunque no tengan la marca de 60 años.' }
+  ] },
   { ver: 'Ver.20261202-03', date: '2026/12/02', items: [
     { who: 'all', k: 'fix', ja: 'iPhone で撮った HEIC の写真を、パソコンや Android から入れたときに JPEG にならないことがあったのを直しました。写真は必ず JPEG にして入れるので、iPhone・Android・パソコンのどれでも見られます。', es: 'Se corrigió que las fotos HEIC tomadas con iPhone a veces no se convertían a JPEG al subirlas desde la computadora o Android. Ahora las fotos siempre se guardan en JPEG y se ven en iPhone, Android y computadora.' },
     { who: 'all', k: 'change', ja: '資料に入れた画像の名前が「.jpeg」のときは「.jpg」で保存・ダウンロードするようにしました（CAD など .jpg しか読めないソフトにそのまま読み込めます）。', es: 'Las imágenes con nombre «.jpeg» en documentos ahora se guardan y descargan como «.jpg» (para abrirlas directamente en programas como CAD que solo leen .jpg).' },
@@ -3501,7 +3508,7 @@ const hChecks = c => c && c.length ? '<span class="hl-checked">✓ 確認済み�
    ・最高140以上か最低90以上 … 高所・車両系・暑い場所・重量物運搬 要注意 → 🟡（今までは 🟢）
    ・最高100以下か最低60以下 … 高所・車両系 要注意 → 🟡（今までは 🟢。今までの「上90未満で 🔴」は基準に無いのでやめる）
    記録の level は ok・warn・stop のまま（🟠 は warn、一部作業不可は stop）で、grade に semi・part を入れる（hG を見る）。胸の痛み・息苦しさは今までどおり 🔴 作業不可 */
-const H_SEM = /\/portal-test\//.test(location.pathname);
+const H_SEM = true;   // 2026-12-03 本番に入れた（ユーザー「本番に入れる」。Ver.20261203-01）。それまでは試し用URL（/portal-test/）のときだけ true だった
 const H_SEM_RULE = { midSys: 140, midDia: 90, lowSys2: 100, lowDia2: 60 };
 // 作業ごとに「できない・医師の意見書がないとできない・気をつければできる」を分けて出す（2026-12-03 ユーザー「何が不可なのか要注意で作業できるかがわからん」）。
 // 言葉は基準の下の意味のまま：不可＝作業不可、原則不可＝医師等の就業可の判断（意見書）とその内容に応じた配慮ができるときだけ作業可、要注意＝単独作業をさせない・現場巡視・日常観察を強化
@@ -4495,7 +4502,7 @@ const REL_KINDS = [['new', '増えたこと', 'Novedades'], ['change', '変わ�
 // 設定の更新履歴は直近1年分（日付の無いのは次の版）
 const relRecent = r => { if (!r.date) return true; const p = r.date.split('/').map(Number), d = new Date(p[0], p[1] - 1, p[2]); return Date.now() - d.getTime() <= 366 * 86400000; };
 const relMgr = () => !!me && (me.isMaster || (allSites || []).some(s => (s.managers || []).includes(me.uid)));
-const relItems = (r, all) => r.items.filter(i => all || i.who !== 'mgr' || relMgr());
+const relItems = (r, all) => r.items.filter(i => all || (i.who === 'health' ? !!me && (hTarget(me) || relMgr()) : (i.who !== 'mgr' || relMgr())));
 function relShow(list, title) {
   const es = portalLang() === 'es', master = me && me.isMaster;
   const back = document.createElement('div');
@@ -4504,7 +4511,7 @@ function relShow(list, title) {
     '<div style="padding:14px 16px 8px;font-weight:800;font-size:1.05rem;border-bottom:1px solid #ccc;">' + esc(title) + '</div>' +
     '<div data-i18n-skip style="overflow-y:auto;padding:4px 16px 8px;-webkit-overflow-scrolling:touch;">' + list.map(r => '<div style="margin-top:12px;"><div style="font-weight:800;font-size:0.95rem;">' + esc(r.ver === 'NEXT' ? (es ? 'Próxima versión (aún no publicada)' : '次の版（本番前）') : r.ver) + (r.date ? '<span style="font-weight:600;color:#555;font-size:0.85rem;">　' + esc(r.date) + '</span>' : '') + '</div>' +
       REL_KINDS.map(([k, ja, esL]) => { const l = relItems(r, master).filter(i => (i.k || 'new') === k); return l.length ? '<div style="margin-top:8px;font-weight:800;font-size:0.85rem;border-left:4px solid #111;padding-left:6px;">' + (es ? esL : ja) + '</div>' +
-        '<ul style="margin:4px 0 0;padding-left:1.3em;font-size:0.9rem;line-height:1.6;">' + l.map(i => '<li style="margin-bottom:3px;">' + esc(es ? i.es : i.ja).replace(/\*\*(.+?)\*\*/g, '<b class="rel-em">$1</b>') + (master && i.who === 'mgr' ? '<span style="font-size:0.75rem;font-weight:700;border:1px solid #555;border-radius:3px;padding:0 4px;margin-left:4px;white-space:nowrap;">' + (es ? 'administradores' : '現場管理者向け') + '</span>' : '') + (i.img ? '<img src="' + esc(i.img) + '" alt="" data-relimg style="display:block;width:100%;height:auto;margin:6px 0 4px;border:1px solid #999;border-radius:4px;cursor:zoom-in;">' : '') + '</li>').join('') + '</ul>' : ''; }).join('') + '</div>').join('') + '</div>' +
+        '<ul style="margin:4px 0 0;padding-left:1.3em;font-size:0.9rem;line-height:1.6;">' + l.map(i => '<li style="margin-bottom:3px;">' + esc(es ? i.es : i.ja).replace(/\*\*(.+?)\*\*/g, '<b class="rel-em">$1</b>') + (master && (i.who === 'mgr' || i.who === 'health') ? '<span style="font-size:0.75rem;font-weight:700;border:1px solid #555;border-radius:3px;padding:0 4px;margin-left:4px;white-space:nowrap;">' + (i.who === 'health' ? (es ? 'control de salud y administradores' : '体調チェックの人・現場管理者向け') : (es ? 'administradores' : '現場管理者向け')) + '</span>' : '') + (i.img ? '<img src="' + esc(i.img) + '" alt="" data-relimg style="display:block;width:100%;height:auto;margin:6px 0 4px;border:1px solid #999;border-radius:4px;cursor:zoom-in;">' : '') + '</li>').join('') + '</ul>' : ''; }).join('') + '</div>').join('') + '</div>' +
     '<div style="padding:10px 16px 14px;border-top:1px solid #ccc;display:flex;justify-content:flex-end;"><button type="button" class="btn btn-dark" style="width:auto;padding:8px 28px;">閉じる</button></div></div>';
   document.body.appendChild(back);
   const close = () => back.remove();
@@ -4780,7 +4787,7 @@ document.getElementById('ptestNotify').onclick = async function () {
 };
 </script>
 <div style="position:fixed;top:0;left:0;right:0;height:3px;background:#c00;z-index:99999;pointer-events:none;"></div>
-<div id="ptestLabel" style="position:fixed;top:calc(env(safe-area-inset-top) + 6px);left:50%;transform:translateX(-50%);z-index:99999;pointer-events:none;background:#c00;color:#fff;font-weight:800;font-size:12px;padding:2px 10px;border-radius:10px;white-space:nowrap;transition:opacity .5s;">試し用（本番ではありません）12/03 13:39</div>
+<div id="ptestLabel" style="position:fixed;top:calc(env(safe-area-inset-top) + 6px);left:50%;transform:translateX(-50%);z-index:99999;pointer-events:none;background:#c00;color:#fff;font-weight:800;font-size:12px;padding:2px 10px;border-radius:10px;white-space:nowrap;transition:opacity .5s;">試し用（本番ではありません）12/03 13:53</div>
 <script>setTimeout(function () { var l = document.getElementById('ptestLabel'); if (l) { l.style.opacity = '0'; setTimeout(function () { l.remove(); }, 600); } }, 4000);</script>
 </body>
 </html>

@@ -225,6 +225,26 @@
   .bug-st.done { background: #444; }
   .bug-tabs { display: flex; gap: 6px; margin-bottom: 10px; }
   .bug-tabs .btn { flex: 1 1 0; width: auto; white-space: nowrap; padding-left: 4px; padding-right: 4px; }
+  /* 体調の新しい段階「原則不可」（試し用URLだけで出る。2026-12-02）と、基準の言葉の意味 */
+  .hl-result.semi { background: #fff0e0; border-color: #e65100; }
+  .hl-badge.semi { background: #ffe0b2; color: #b23c00; }
+  .hl-result.part { background: #ffebee; border-color: #c62828; }
+  .hl-badge.part { background: #ffebee; color: #c62828; }
+  .hl-work { margin: 10px auto 0; max-width: 34em; text-align: left; display: flex; flex-direction: column; gap: 6px; }
+  .hl-work-row { background: #fff; border: 1px solid #9e9e9e; border-left-width: 6px; border-radius: 6px; padding: 6px 10px; }
+  .hl-work-row.ng { border-color: #c62828; } .hl-work-row.ng .hl-work-h { color: #b71c1c; }
+  .hl-work-row.semi { border-color: #e65100; } .hl-work-row.semi .hl-work-h { color: #b23c00; }
+  .hl-work-row.care { border-color: #f9a825; } .hl-work-row.care .hl-work-h { color: #7a5a00; }
+  .hl-work-row.cfg { border-color: #546e7a; } .hl-work-row.cfg .hl-work-h { color: #37474f; }
+  .hl-work-src { display: block; font-size: 0.75rem; color: #555; line-height: 1.4; }
+  .hl-cond { display: flex; flex-direction: column; align-items: stretch; gap: 6px; }
+  .hl-cond .hl-chip { text-align: left; border-radius: 8px; line-height: 1.4; }
+  .hl-cond-h { font-weight: 800; font-size: 0.85rem; margin: 8px 0 0; }
+  .hl-work-row.ok { border-color: #2e7d32; } .hl-work-row.ok .hl-work-h { color: #1b5e20; }
+  .hl-work-h { font-weight: 800; font-size: 0.92rem; }
+  .hl-work ul { margin: 4px 0 0; padding: 0 0 0 1.2em; font-size: 0.9rem; line-height: 1.6; }
+  .hl-work small { color: #444; font-size: 0.78rem; }
+  .hl-work-note { margin-top: 3px; font-size: 0.8rem; color: #333; line-height: 1.5; }
 </style>
 </head>
 <body>
@@ -305,7 +325,7 @@ auth.languageCode = 'ja';   // パスワード再設定のメールと画面を�
 // 端末の控え（電波なしでも見られる）は1つのタブだけが持つ。2つ目からのタブは、開いている間だけの控えでサーバーと直接やりとりする。
 // 前は全部のタブで控えを分け合っていて、サーバーとやりとりするタブが裏にあると、ほかのタブに最新が届くまで約28秒待っていた（2026-11-05 確認）
 const db = initializeFirestore(app, { localCache: persistentLocalCache({ tabManager: persistentSingleTabManager() }) });
-const APP_VER = 'Ver.20261202-03';
+const APP_VER = 'Ver.20261203-01';
 /* 更新の内容（2026-11-16 ユーザー指示）。新しい Ver に入れ替わったあと最初に開いたとき、まだ見ていない Ver の分を窓で出す。設定の「更新履歴を見る」でも全部見られる。
    載せるもの（2026-11-16 ユーザー決定）：増えた機能／使う人が気づく不具合の直し（困っていた・報告が来たもの。裏の直しは載せない）／押す場所や使い方が変わる見た目の変更（色や大きさだけの変更は載せない）。
    1項目は短い1〜2文、です・ます、日本語と es（スペイン語）。who：all＝全員、mgr＝現場管理者とマスターだけ（この2つだけ）。
@@ -315,6 +335,13 @@ const APP_VER = 'Ver.20261202-03';
    画像（img）：押す場所が変わったもの・新しいボタンができたものだけ、その所に赤い枠を付けた画面の画像を rel/ に置いて付ける（名前・電話番号は見本にする。ユーザー決定 2026-11-16）。
    本番に入れるときは、いちばん上の ver: 'NEXT' を本当の Ver（APP_VER と同じ）に、date をその日に書きかえる */
 const RELEASES = [
+  { ver: 'Ver.20261203-01', date: '2026/12/03', items: [
+    { who: 'health', k: 'change', ja: '体調チェックの血圧の決まりを、セムリンクス「就業上の対応基準」に合わせました。**160/100以上は「作業不可」**、140/90以上と100/60以下は「要確認」です。', es: 'Las reglas de presión arterial del control de salud ahora siguen las «Normas de respuesta laboral» de Semlinks. **160/100 o más: «No puede trabajar»**; 140/90 o más y 100/60 o menos: «Revisar».' },
+    { who: 'health', k: 'new', ja: '体調チェックの結果に、作業ごとの表（できない作業・医師の意見書がないとできない作業・気をつければできる作業など）と、その理由が出るようになりました。', es: 'El resultado del control de salud ahora muestra una tabla por tipo de trabajo (trabajos que no puede hacer, que requieren opinión médica, que puede hacer con precaución, etc.) y el motivo.' },
+    { who: 'health', k: 'new', ja: '体調チェックに「**既往症・治療中の病気など**」のチェックが入りました（気になる症状の下）。前の記録のチェックが最初から入っているので、変わったときだけ直してください。結果の表に反映されます。', es: 'Se agregó al control de salud la casilla «**Antecedentes y enfermedades en tratamiento**» (debajo de los síntomas). Viene marcada igual que en el registro anterior; cámbiela solo si algo cambió. Se refleja en la tabla del resultado.' },
+    { who: 'health', k: 'fix', ja: '体調の結果と「みんなの体調」で、時刻の前に測った日も出すようにしました（いつの計測かわからなかったため）。', es: 'En el resultado y en «Salud de todos» ahora se muestra también la fecha de la medición antes de la hora (antes no se sabía de qué día era).' },
+    { who: 'mgr', k: 'new', ja: '人の管理に「65歳以上」を付けられるようになりました（マスターだけ）。付けた人は、体調の結果に65歳以上の決まりが自動で入り、60歳以上の印が無くても体調チェックの対象になります。', es: 'En la gestión de personas ahora se puede marcar «65 años o más» (solo maestros). A esas personas se les aplica automáticamente la regla de 65 años en el resultado y entran al control de salud aunque no tengan la marca de 60 años.' }
+  ] },
   { ver: 'Ver.20261202-03', date: '2026/12/02', items: [
     { who: 'all', k: 'fix', ja: 'iPhone で撮った HEIC の写真を、パソコンや Android から入れたときに JPEG にならないことがあったのを直しました。写真は必ず JPEG にして入れるので、iPhone・Android・パソコンのどれでも見られます。', es: 'Se corrigió que las fotos HEIC tomadas con iPhone a veces no se convertían a JPEG al subirlas desde la computadora o Android. Ahora las fotos siempre se guardan en JPEG y se ven en iPhone, Android y computadora.' },
     { who: 'all', k: 'change', ja: '資料に入れた画像の名前が「.jpeg」のときは「.jpg」で保存・ダウンロードするようにしました（CAD など .jpg しか読めないソフトにそのまま読み込めます）。', es: 'Las imágenes con nombre «.jpeg» en documentos ahora se guardan y descargan como «.jpg» (para abrirlas directamente en programas como CAD que solo leen .jpg).' },
@@ -997,7 +1024,7 @@ onAuthStateChanged(auth, async user => {
   const key = 'portalMe:' + user.uid;
   let c = {}, firstHere = false;
   try { firstHere = !localStorage.getItem(key); c = JSON.parse(localStorage.getItem(key) || '{}'); } catch (e) {}
-  me = { uid: user.uid, name: c.name || '', group: c.group || '', isMaster: c.isMaster === true, canAddSite: c.canAddSite === true, canDaily: c.canDaily === true, isSenior: c.isSenior === true, canPayroll: c.canPayroll === true };
+  me = { uid: user.uid, name: c.name || '', group: c.group || '', isMaster: c.isMaster === true, canAddSite: c.canAddSite === true, canDaily: c.canDaily === true, isSenior: c.isSenior === true, isOver65: c.isOver65 === true, canPayroll: c.canPayroll === true };
   $('admin').style.display = '';
   showList();
   nStart();
@@ -1008,9 +1035,9 @@ onAuthStateChanged(auth, async user => {
     const d = await getDoc(doc(db, 'users', user.uid));
     const x = d.exists() ? d.data() : {};
     const isMaster = x.isMaster === true, canAddSite = isMaster || x.canAddSite === true;
-    const canDaily = isMaster || x.canDaily === true, isSenior = x.isSenior === true, canPayroll = x.canPayroll === true, moved = canDaily !== me.canDaily || isSenior !== me.isSenior || canPayroll !== me.canPayroll;
-    me.name = x.name || ''; me.group = x.group || ''; me.canDaily = canDaily; me.isSenior = isSenior; me.canPayroll = canPayroll;
-    localStorage.setItem(key, JSON.stringify({ isMaster, canAddSite, canDaily, isSenior, canPayroll, name: me.name, group: me.group }));
+    const canDaily = isMaster || x.canDaily === true, isSenior = x.isSenior === true, isOver65 = x.isOver65 === true, canPayroll = x.canPayroll === true, moved = canDaily !== me.canDaily || isSenior !== me.isSenior || isOver65 !== me.isOver65 || canPayroll !== me.canPayroll;
+    me.name = x.name || ''; me.group = x.group || ''; me.canDaily = canDaily; me.isSenior = isSenior; me.isOver65 = isOver65; me.canPayroll = canPayroll;
+    localStorage.setItem(key, JSON.stringify({ isMaster, canAddSite, canDaily, isSenior, isOver65, canPayroll, name: me.name, group: me.group }));
     if (isMaster !== me.isMaster || canAddSite !== me.canAddSite || moved) {
       me.isMaster = isMaster; me.canAddSite = canAddSite;
       showList(); nStart();
@@ -3460,43 +3487,115 @@ const H_Q = [
   { k: 'fatigue', label: '前日の疲れ', opts: ['残っていない', '少し残っている', 'かなり残っている'], summer: true }, { k: 'urine', label: '尿の色', opts: ['薄い', '普通', '濃い'], summer: true }
 ];
 const H_SYM = ['頭痛', 'めまい', '動悸', '胸の痛み', '息苦しさ', '発熱', 'だるさ', '吐き気', '腰や関節の痛み'], H_SYM_STOP = ['胸の痛み', '息苦しさ'];
-const H_LV = { ok: { icon: '🟢', label: '通常', rank: 0 }, warn: { icon: '🟡', label: '要確認', rank: 1 }, stop: { icon: '🔴', label: '作業不可', rank: 2 } };
+const H_LV = { ok: { icon: '🟢', label: '通常', rank: 0 }, warn: { icon: '🟡', label: '要確認', rank: 1 }, semi: { icon: '🟠', label: '原則不可', rank: 2 }, part: { icon: '🔴', label: '一部作業不可', rank: 3 }, stop: { icon: '🔴', label: '作業不可', rank: 4 } };
+/* 画面に出す段階：grade（新しい決まりの「原則不可」semi）があればそれ、無ければ level。記録の level は ok・warn・stop のまま（原則不可は warn）なので、今の本番の画面・ドライブへの保管で読んでも壊れない */
+const hG = r => r ? (r.grade && H_LV[r.grade] ? r.grade : r.level) : '';
 const hSummer = () => [5, 6, 7, 8, 9].includes(new Date().getMonth() + 1);
 const hId = (ds, uid) => dsId(ds) + ':' + uid;
 const hBp = r => r.sys + '/' + r.dia + (r.pulse !== '' && r.pulse != null ? ' · 脈拍 ' + r.pulse : '');
+const hWhen = r => (r.date ? hDate(r.date) + ' ' : '') + (r.time || '');   // 測った日と時刻（時刻だけだと、いつの計測かわからない。2026-12-03 不具合報告）
 const hDate = ds => { const p = ds.split('/').map(Number); return p[1] + '月' + p[2] + '日(' + DOW[new Date(p[0], p[1] - 1, p[2]).getDay()] + ')'; };
 const hBadge = l => l ? '<span class="hl-badge ' + l + '">' + H_LV[l].icon + ' ' + H_LV[l].label + '</span>' : '<span class="hl-badge none">未入力</span>';
 const hAt = t => { const d = new Date(t || 0); return (d.getMonth() + 1) + '/' + d.getDate() + ' ' + d.getHours() + ':' + pad2(d.getMinutes()); };
 const hChecks = c => c && c.length ? '<span class="hl-checked">✓ 確認済み：' + c.map(x => esc(x.by) + ' ' + hAt(x.at)).join('、') + '</span>' : '';
+/* 血圧の段階をセムリンクス「就業上の対応基準」（2023.12制定。11月度協議会資料④）に合わせる（2026-12-02 ユーザー決定 案1。
+   続けて「どちらも今回の基準に合わす」「原則不可の制限も表示して」）。
+   まだ本番に入れない（ユーザー「今は本番に入れない」）ので、試し用URL（/portal-test/）のときだけ新しい決まりで判定する。本番に入れるときは H_SEM を true にする
+   基準の表の血圧の行（高所作業・建設車両系作業・暑い場所・その他）：
+   ・最高160以上か最低100以上 … 🔴 作業不可（基準は 160 で 原則不可、180 で 高所・車両系・重量物運搬・自動車運転 不可。だが 160 以上は現場入場お断りの所しかなく事実上作業不可。2026-12-03 ユーザー。
+     12/02〜12/03 に試した 🟠 原則不可・🔴 一部作業不可 の段階はやめた。H_LV の semi・part は、そのころ試しで保存した記録を出すために残す）
+   ・最高140以上か最低90以上 … 高所・車両系・暑い場所・重量物運搬 要注意 → 🟡（今までは 🟢）
+   ・最高100以下か最低60以下 … 高所・車両系 要注意 → 🟡（今までは 🟢。今までの「上90未満で 🔴」は基準に無いのでやめる）
+   記録の level は ok・warn・stop のまま（🟠 は warn、一部作業不可は stop）で、grade に semi・part を入れる（hG を見る）。胸の痛み・息苦しさは今までどおり 🔴 作業不可 */
+const H_SEM = true;   // 2026-12-03 本番に入れた（ユーザー「本番に入れる」。Ver.20261203-01）。それまでは試し用URL（/portal-test/）のときだけ true だった
+const H_SEM_RULE = { midSys: 140, midDia: 90, lowSys2: 100, lowDia2: 60 };
+// 作業ごとに「できない・医師の意見書がないとできない・気をつければできる」を分けて出す（2026-12-03 ユーザー「何が不可なのか要注意で作業できるかがわからん」）。
+// 言葉は基準の下の意味のまま：不可＝作業不可、原則不可＝医師等の就業可の判断（意見書）とその内容に応じた配慮ができるときだけ作業可、要注意＝単独作業をさせない・現場巡視・日常観察を強化
+const H_WORK = [['高所作業', '高さ2m以上・深さ2m以上の開口部のそば'], ['車両系作業', '重機・高所作業車・フォークリフト・クレーンなど'], ['暑い場所', '暑さ指数（WBGT）28以上'], ['重量物運搬', ''], ['自動車運転', ''], ['そのほかの危ない作業', ''], ['残業', ''], ['うるさい場所', '85dB以上']];
+// 既往症・治療中の病気など（基準の表の行のまま。2026-12-03）。fx は作業ごとに ng＝不可・semi＝原則不可・care＝要注意・cfg＝配慮。s は表の「理由」に出す短い名前
+const H_COND = [
+  { k: 'dm1', g: 1, s: '糖尿病', t: '糖尿病（血糖値300以上 または HbA1c 10.0以上）', fx: { '高所作業': 'ng', '車両系作業': 'semi', '暑い場所': 'ng' } },
+  { k: 'dm2', g: 1, s: '糖尿病', t: '糖尿病（血糖値126以上 または HbA1c 6.5以上で、治療していない）', fx: { '高所作業': 'semi', '車両系作業': 'care', '暑い場所': 'care' } },
+  { k: 'an1', g: 1, s: '貧血', t: '貧血（血色素量 10.0未満・男性）', fx: { '高所作業': 'care', '車両系作業': 'care' } },
+  { k: 'an2', g: 1, s: '貧血', t: '貧血（血色素量 8.0未満）', fx: { '高所作業': 'ng', '車両系作業': 'care' } },
+  { k: 'heart', g: 1, s: '心臓', t: '心臓の病気（狭心症・心筋梗塞のあと・弁膜症・ICD装着後など）', fx: { '高所作業': 'care', '車両系作業': 'care', '暑い場所': 'care', '残業': 'cfg' } },
+  { k: 'brain', g: 1, s: '脳・神経', t: '脳・神経の病気（てんかん・脳出血・脳梗塞のあとのまひなど）', fx: { '高所作業': 'semi', '車両系作業': 'semi', '暑い場所': 'care', '残業': 'cfg' } },
+  { k: 'kidney', g: 1, s: '腎臓', t: '腎臓の病気（クレアチニン1.5以上・eGFR40以下・慢性腎不全）', fx: { '暑い場所': 'care' } },
+  { k: 'eye', g: 1, s: '視力', t: '目（眼鏡・コンタクトをかけても、両目とも0.3以下）', fx: { '高所作業': 'ng', '車両系作業': 'ng', 'そのほかの危ない作業': 'ng' } },
+  { k: 'ear', g: 1, s: '耳', t: '耳の病気（聴力の異常・難聴・メニエール病・前庭神経炎など）', fx: { '高所作業': 'care', '車両系作業': 'care', 'うるさい場所': 'cfg' } },
+  { k: 'med', g: 1, s: '薬', t: '飲んでいる薬（降圧剤・インスリン・解熱鎮痛剤・向精神薬など）', fx: { '高所作業': 'care', '車両系作業': 'care', '暑い場所': 'care' }, note: '薬のことは主治医に確認してください。' },
+  { k: 'back', g: 1, s: '腰痛', t: '腰痛', fx: { '重量物運搬': 'cfg' } },
+  { k: 'bmi', g: 1, s: '肥満', t: '肥満（BMI 30以上くらい）', fx: { '暑い場所': 'care' } },
+  { k: 'heat', g: 2, s: '熱中症', t: '熱中症になったことがある・医師から熱中症に注意するよう言われている', fx: { '暑い場所': 'care' } },
+  { k: 'faint', g: 2, s: '意識障害', t: '病気で気を失ったことがある・体が急に動かなくなったことがある・強い眠気（睡眠時無呼吸など）・アルコール依存症など', fx: { '高所作業': 'semi', '車両系作業': 'semi', '暑い場所': 'care', '自動車運転': 'semi' } },
+  { k: 'license', g: 2, s: '免許停止', t: '上のような病気で、運転免許の取り消し・停止を受けている', fx: { '高所作業': 'ng', '車両系作業': 'ng', '暑い場所': 'care', '自動車運転': 'ng' } },
+  { k: 'fear', g: 2, s: '高所が不安', t: '高所作業が不安', fx: { '高所作業': 'care' } },
+  { k: 'age65', g: 2, s: '65歳以上', t: '65歳以上', auto: true, fx: { '高所作業': 'care', '車両系作業': 'care', '暑い場所': 'care', 'そのほかの危ない作業': 'care' } }   // ユーザー「65歳のチェックはいらない」→ すぐ「65歳いるわ」（2026-12-03）
+];
+function hWork(r) {
+  if (!H_SEM) return null;
+  const R = H_RULE, S = H_SEM_RULE, w = {}, src = {}, notes = [], o = { ng: 4, semi: 3, care: 2, cfg: 1 }, bpOk = r.sys > 0 && r.dia > 0;
+  const set = (ks, v, why) => ks.forEach(k => { if (!w[k] || o[v] > o[w[k]]) { w[k] = v; src[k] = []; } if (w[k] === v && !src[k].includes(why)) src[k].push(why); });
+  if (bpOk && (r.sys >= R.warnSys || r.dia >= R.warnDia)) return null;   // 160/100 以上は作業不可（表は出さない）
+  if (bpOk && (r.sys >= S.midSys || r.dia >= S.midDia)) set(['高所作業', '車両系作業', '暑い場所', '重量物運搬'], 'care', '血圧');
+  if (bpOk && (r.sys <= S.lowSys2 || r.dia <= S.lowDia2)) set(['高所作業', '車両系作業'], 'care', '血圧');
+  (r.conds || []).forEach(k => { const c = H_COND.find(x => x.k === k); if (!c) return; Object.keys(c.fx).forEach(n => set([n], c.fx[n], c.s)); if (c.note && !notes.includes(c.note)) notes.push(c.note); });
+  return Object.keys(w).length ? { w, src, notes } : null;
+}
+const hRs = r => (r.reasons || []).map(x => H_SEM ? String(x).replace(/^(血圧が[^：]*)：.*$/, '$1') : x);
+function hWorkHtml(r) {
+  const x = hWork(r);
+  if (!x || hG(r) === 'stop') return '';   // 作業不可のときは、作業ごとの表は出さない（全部できない）
+  const rows = [['ng', '✖', 'できない作業', ''], ['semi', '⚠', '医師の意見書がないとできない作業', '医師が「働いてよい」と書いた意見書があり、その内容に合わせた配慮ができるときだけできます'], ['care', '△', '気をつければできる作業', '一人で作業しない。職長が見回り・様子見を多くする'], ['cfg', '◇', '工夫すればできる作業', '症状を悪くしないように、作業のやり方や量を工夫する']]
+    .map(([k, ic, t, note]) => { const it = H_WORK.filter(y => x.w[y[0]] === k); return it.length ? '<div class="hl-work-row ' + k + '"><div class="hl-work-h">' + ic + ' ' + t + '</div><ul>' + it.map(y => '<li><b>' + esc(y[0]) + '</b>' + (y[1] ? '<small>（' + esc(y[1]) + '）</small>' : '') + '<span class="hl-work-src">理由：' + esc(x.src[y[0]].join('・')) + '</span></li>').join('') + '</ul>' + (note ? '<div class="hl-work-note">' + esc(note) + '</div>' : '') + '</div>' : ''; }).join('');
+  return '<div class="hl-work">' + rows + x.notes.map(n => '<div class="hl-work-note"><b>※ ' + esc(n) + '</b></div>').join('') + '<div class="hl-work-row ok"><div class="hl-work-h">○ そのほかの作業はできます</div></div></div>';
+}
 function hJudge(h, summer) {
-  const R = H_RULE, stop = [], warn = [], bp = h.sys + '/' + h.dia;
-  if (h.sys >= R.stopSys || h.dia >= R.stopDia) stop.push('血圧が高い（' + bp + '）');
-  else if (h.sys >= R.warnSys || h.dia >= R.warnDia) warn.push('血圧が高め（' + bp + '）');
-  if (h.sys < R.lowSys) stop.push('血圧が低い（' + bp + '）');
+  const R = H_RULE, S = H_SEM_RULE, stop = [], part = [], semi = [], warn = [], bp = h.sys + '/' + h.dia;
+  if (!H_SEM) {
+    if (h.sys >= R.stopSys || h.dia >= R.stopDia) stop.push('血圧が高い（' + bp + '）');
+    else if (h.sys >= R.warnSys || h.dia >= R.warnDia) warn.push('血圧が高め（' + bp + '）');
+    if (h.sys < R.lowSys) stop.push('血圧が低い（' + bp + '）');
+  } else {
+    // 160/100 以上は 🔴 作業不可（基準では 160 は原則不可・180 は一部不可だが、160 以上は現場入場お断りの所しかなく事実上作業不可。2026-12-03 ユーザー）
+    if (h.sys >= R.warnSys || h.dia >= R.warnDia) stop.push('血圧が高い（' + bp + '）');
+    else if (h.sys >= S.midSys || h.dia >= S.midDia) warn.push('血圧が高め（' + bp + '）');
+    if (h.sys <= S.lowSys2 || h.dia <= S.lowDia2) warn.push('血圧が低め（' + bp + '）');
+    const cfx = H_COND.filter(c => (h.conds || []).includes(c.k)).flatMap(c => Object.values(c.fx));
+    if (cfx.includes('ng')) warn.push('持病などで、できない作業がある');
+    else if (cfx.includes('semi')) warn.push('持病などで、医師の意見書が要る作業がある');
+  }
   if (h.pulse !== '') { if (h.pulse < R.pulseLow) warn.push('脈拍が少ない（' + h.pulse + '）'); else if (h.pulse > R.pulseHigh) warn.push('脈拍が多い（' + h.pulse + '）'); }
   (h.symptoms || []).forEach(s => (H_SYM_STOP.includes(s) ? stop : warn).push(s));
   if (h.condition === '悪い') warn.push('体調が悪い');
   if (h.medicine === '飲み忘れ') warn.push('薬の飲み忘れ');
   if (summer) { if (h.fatigue === 'かなり残っている') warn.push('疲れが残っている'); if (h.urine === '濃い') warn.push('尿の色が濃い'); }
-  return { level: stop.length ? 'stop' : (warn.length ? 'warn' : 'ok'), reasons: stop.concat(warn) };
+  const grade = stop.length ? 'stop' : part.length ? 'part' : semi.length ? 'semi' : warn.length ? 'warn' : 'ok';
+  return { level: grade === 'semi' ? 'warn' : grade === 'part' ? 'stop' : grade, ...(H_SEM ? { grade } : {}), reasons: stop.concat(part, semi, warn) };
 }
 /* 自分が見る人の一覧（60歳以上）：マスターは全員、現場管理者は自分が管理する現場の人。ほかのグループの人は users を読めないので、記録があるときだけ出る */
 let hPeopleCache = null;
+const hOld = u => !!u && (u.isSenior === true || (H_SEM && u.isOver65 === true));   // 体調チェックの対象の年齢（65歳以上は 60歳以上の印が無くても対象。2026-12-03）
+const hTarget = u => u.isMaster || hOld(u);
 async function hPeople() {
   if (hPeopleCache && Date.now() - hPeopleCache.t < 60000) return hPeopleCache.list;
   let list = [];
-  const q = query(collection(db, 'users'), where('isSenior', '==', true));
-  if (me.isMaster) list = (await oRead(() => getDocs(q), () => getDocsFromCache(q))).docs.map(d => ({ uid: d.id, ...d.data() }));
+  const q = query(collection(db, 'users'), where('isSenior', '==', true)), q65 = query(collection(db, 'users'), where('isOver65', '==', true));
+  if (me.isMaster) {
+    const m = {};
+    for (const qq of H_SEM ? [q, q65] : [q]) (await oRead(() => getDocs(qq), () => getDocsFromCache(qq))).docs.forEach(d => { m[d.id] = { uid: d.id, ...d.data() }; });
+    list = Object.values(m);
+  }
   else {
     const ids = [...new Set(allSites.filter(s => (s.managers || []).includes(me.uid)).flatMap(s => s.members || []))];
     const got = await Promise.allSettled(ids.map(id => { const r = doc(db, 'users', id); return oRead(() => getDoc(r), () => getDocFromCache(r)); }));
-    list = got.filter(g => g.status === 'fulfilled' && g.value.exists() && g.value.data().isSenior === true).map(g => ({ uid: g.value.id, ...g.value.data() }));
+    list = got.filter(g => g.status === 'fulfilled' && g.value.exists() && hOld(g.value.data())).map(g => ({ uid: g.value.id, ...g.value.data() }));
   }
   hPeopleCache = { t: Date.now(), list };
   return list;
 }
 async function hPortal() {
-  const b = $('btnGoHealth'), mine = me.isMaster || me.isSenior;
+  const b = $('btnGoHealth'), mine = hTarget(me);
   let show_ = mine;
   if (!show_ && allSites.some(s => (s.managers || []).includes(me.uid))) { try { show_ = (await hPeople()).length > 0; } catch (e) {} }
   b.style.display = show_ ? 'inline-flex' : 'none';
@@ -3515,7 +3614,7 @@ function hOpen(goto) {
   stopWatch();
   show('panelHealth', '体調チェック', showList);
   $('speed').textContent = '';
-  const mine = me.isMaster || me.isSenior;
+  const mine = hTarget(me);
   H = { view: mine ? 'mine' : 'team', canMine: mine, canTeam: false, list: [], consent: !mine, editing: false, dirty: false, second: false, ans: {}, sym: [], teamDate: dsOf(new Date()), team: [], open: {}, person: {}, cm: {}, goto: goto || null, flash: null };
   const bp = (n, ph1, ph2, ph3) => '<div class="hl-bp"><div><small>上（最高）</small><input type="tel" inputmode="numeric" maxlength="3" id="hS' + n + '"' + ph1 + ' autocomplete="off"></div><div><small>下（最低）</small><input type="tel" inputmode="numeric" maxlength="3" id="hD' + n + '"' + ph2 + ' autocomplete="off"></div><div><small>脈拍（任意）</small><input type="tel" inputmode="numeric" maxlength="3" id="hP' + n + '"' + ph3 + ' autocomplete="off"></div></div>';
   let summerHead = false;
@@ -3534,6 +3633,7 @@ function hOpen(goto) {
       return head + '<div class="form-group hl-q" data-q="' + q.k + '"' + (q.summer ? ' data-summer="1"' : '') + '><label>' + q.label + '</label><div class="hl-opts c' + q.opts.length + '">' + q.opts.map(v => '<button type="button" class="daily-kb" data-v="' + v + '">' + v + '</button>').join('') + '</div></div>';
     }).join('') + '</div>' +
     '<div class="form-group"><label>気になる症状（あてはまるものを全部）</label><div id="hSym" class="hl-sym">' + ['なし'].concat(H_SYM).map(v => '<button type="button" class="hl-chip' + (H_SYM_STOP.includes(v) ? ' danger' : '') + '" data-v="' + v + '">' + v + '</button>').join('') + '</div></div>' +
+    (H_SEM ? '<div class="form-group"><label>既往症・治療中の病気など（あてはまるものを全部）</label><div class="set-note">前の記録のチェックが最初から入っています。変わったときだけ直してください。' + (me.isOver65 ? '<br>65歳以上は、人の管理の設定から自動で入ります。' : '') + '</div><div id="hCond" class="hl-cond"><button type="button" class="hl-chip" data-v="なし">なし</button>' + [[1, '既往症・治療中の病気'], [2, 'そのほか']].map(([g, t]) => '<div class="hl-cond-h">' + t + '</div>' + H_COND.filter(c => c.g === g && !c.auto).map(c => '<button type="button" class="hl-chip" data-v="' + c.k + '">' + esc(c.t) + '</button>').join('')).join('') + '</div></div>' : '') +
     '<div class="form-group"><label for="hMemo">メモ</label><textarea id="hMemo" class="auto-expand" placeholder="気になることがあれば（任意）"></textarea></div>' +
     '<div style="display: flex; gap: 8px;"><button type="button" id="hSave" class="btn btn-dark" style="flex: 1;">記録する</button><button type="button" id="hCancel" class="btn btn-sub" style="display: none;">やめる</button></div></div>' +
     '<div class="info-card"><div class="card-header-row"><span style="font-weight: 700;">🗓 最近の記録</span></div><div id="hHist"></div></div></div>' +
@@ -3546,6 +3646,12 @@ function hOpen(goto) {
     const v = b.dataset.v;
     if (v === 'なし') H.sym = ['なし'];
     else { const s = H.sym.filter(x => x !== 'なし'), i = s.indexOf(v); if (i < 0) s.push(v); else s.splice(i, 1); H.sym = s; }
+    H.dirty = true; hSync();
+  }; });
+  if ($('hCond')) $('hCond').querySelectorAll('.hl-chip').forEach(b => { b.onclick = () => {
+    const v = b.dataset.v;
+    if (v === 'なし') H.cond = ['なし'];
+    else { const s = (H.cond || []).filter(x => x !== 'なし'), i = s.indexOf(v); if (i < 0) s.push(v); else s.splice(i, 1); H.cond = s; }
     H.dirty = true; hSync();
   }; });
   ['hS1', 'hD1', 'hP1', 'hS2', 'hD2', 'hP2'].forEach(id => { $(id).oninput = () => { $(id).value = $(id).value.replace(/[０-９]/g, c => String.fromCharCode(c.charCodeAt(0) - 0xFEE0)).replace(/\D/g, '').slice(0, 3); H.dirty = true; }; });
@@ -3594,6 +3700,9 @@ function hFill(r) {
   H.ans = {};
   H_Q.forEach(q => { if (r && r[q.k]) H.ans[q.k] = r[q.k]; });
   H.sym = r ? (r.symptoms && r.symptoms.length ? r.symptoms.slice() : ['なし']) : [];
+  const cr = r && Array.isArray(r.conds) ? r : H.list.find(x => Array.isArray(x.conds));   // 今日の記録が無いときは、前の記録のチェックを最初から入れておく
+  const cc = cr ? cr.conds.filter(k => !(H_COND.find(c => c.k === k) || {}).auto) : [];   // 65歳以上は印から入れるので、前の記録からは写さない
+  H.cond = cr ? (cc.length ? cc : ['なし']) : [];
   $('hMemo').value = r ? (r.memo || '') : '';
   hSecond(!!(r && r.sys2 !== '' && r.sys2 != null));
   hSync();
@@ -3602,6 +3711,7 @@ function hFill(r) {
 function hSync() {
   $('hQ').querySelectorAll('.hl-q').forEach(g => g.querySelectorAll('.daily-kb').forEach(b => b.classList.toggle('active', H.ans[g.dataset.q] === b.dataset.v)));
   $('hSym').querySelectorAll('.hl-chip').forEach(b => b.classList.toggle('active', H.sym.includes(b.dataset.v)));
+  if ($('hCond')) $('hCond').querySelectorAll('.hl-chip').forEach(b => b.classList.toggle('active', (H.cond || []).includes(b.dataset.v)));
   const s = hSummer();
   $('hQ').querySelectorAll('[data-summer]').forEach(el => { el.style.display = s ? '' : 'none'; });
 }
@@ -3705,16 +3815,20 @@ function hRender() {
   hGoTry('mine');
 }
 function hResultHtml(r) {
-  const lv = H_LV[r.level] || H_LV.ok, msg = { ok: '問題ありません。今日も安全に作業しましょう。', warn: '職長（現場の責任者）に伝えてください。高所作業・重機の作業は見合わせてください。', stop: '今日は作業をしないでください。職長に連絡し、早めに医療機関を受診してください。' }[r.level];
-  const sos = r.level === 'stop' && (r.symptoms || []).some(s => H_SYM_STOP.includes(s));
-  return '<div class="hl-result ' + r.level + '"><div class="hl-result-icon">' + lv.icon + '</div><div class="hl-result-title">' + lv.label + '</div><div class="hl-result-msg">' + msg + '</div>' +
+  const g = hG(r) || 'ok';
+  let lv = H_LV[g] || H_LV.ok, msg = { ok: '問題ありません。今日も安全に作業しましょう。', warn: '職長（現場の責任者）に伝えてください。高所作業・重機の作業は見合わせてください。', stop: '今日は作業をしないでください。職長に連絡し、早めに医療機関を受診してください。', semi: '職長（現場の責任者）に伝えてください。下の表で、できる作業・できない作業を確かめてください。', part: '職長（現場の責任者）に伝えてください。下の表の「できない作業」はしないでください。早めに医療機関を受診してください。' }[g];
+  // 新しい決まり（H_SEM）で 🟡 が血圧だけのときは、作業ごとの決まりを理由の欄に書いているので、一律の「見合わせて」は出さない（140/90 は「要注意」で作業はできるため）
+  if (H_SEM && g === 'warn' && (r.reasons || []).length && r.reasons.every(x => /^(血圧が|持病などで)/.test(x))) msg = '職長（現場の責任者）に伝えてください。下の表で、できる作業・できない作業を確かめてください。';
+  else if (H_SEM && g === 'ok' && hWork(r)) msg = '今日の体調は問題ありません。下の表の作業の決まりを守って、安全に作業しましょう。';
+  const sos = g === 'stop' && (r.symptoms || []).some(s => H_SYM_STOP.includes(s));
+  return '<div class="hl-result ' + g + '"><div class="hl-result-icon">' + lv.icon + '</div><div class="hl-result-title">' + lv.label + '</div><div class="hl-result-msg">' + msg + '</div>' +
     (sos ? '<div class="hl-result-sos">胸の痛み・息苦しさが強いときは、すぐに119番に電話してください。</div>' : '') +
-    (r.reasons && r.reasons.length ? '<ul class="hl-reasons">' + r.reasons.map(x => '<li>• ' + esc(x) + '</li>').join('') + '</ul>' : '') +
-    '<div class="hl-result-vals">' + esc(r.time + ' 測定 · 血圧 ' + hBp(r)) + (r.editedAt ? '<div class="hl-edited">' + esc(hEdited(r)) + '</div>' : '') + '</div>' + ((r.checks || []).length ? '<div style="margin-top: 6px;">' + hChecks(r.checks) + '</div>' : '') +
+    (r.reasons && r.reasons.length ? '<ul class="hl-reasons">' + hRs(r).map(x => '<li>• ' + esc(x) + '</li>').join('') + '</ul>' : '') + hWorkHtml(r) +
+    '<div class="hl-result-vals">' + esc(hWhen(r) + ' 測定 · 血圧 ' + hBp(r)) + (r.editedAt ? '<div class="hl-edited">' + esc(hEdited(r)) + '</div>' : '') + '</div>' + ((r.checks || []).length ? '<div style="margin-top: 6px;">' + hChecks(r.checks) + '</div>' : '') +
     '<button type="button" class="btn btn-sub" id="hFix">修正する</button></div>';
 }
 const hCmHtml = id => '<div class="hl-cm"><button type="button" class="btn btn-sub" data-cm="' + esc(id) + '" style="padding: 2px 8px; font-size: 0.75rem;">💬 コメント ' + (H.cm[id] && H.cm[id].open ? '▲' : '▼') + '</button><div data-cmbox="' + esc(id) + '"></div></div>';
-const hRows = (list, cm) => list.map(r => '<div class="hl-hist" data-hid="' + esc(r.id) + '"><div class="hl-row"><div class="hl-row-date">' + esc(hDate(r.date)) + '<div class="dl-sub">' + esc(r.time) + '</div>' + (r.editedAt ? '<div class="dl-sub hl-edited">' + esc(hEdited(r)) + '</div>' : '') + '</div><div class="hl-row-body">' + esc(hBp(r)) + (r.reasons && r.reasons.length ? '<div class="dl-sub">' + esc(r.reasons.join('、')) + '</div>' : '') + '</div>' + hBadge(r.level) + '</div>' + (cm ? hCmHtml(r.id) : '') + '</div>').join('');
+const hRows = (list, cm) => list.map(r => '<div class="hl-hist" data-hid="' + esc(r.id) + '"><div class="hl-row"><div class="hl-row-date">' + esc(hDate(r.date)) + '<div class="dl-sub">' + esc(r.time) + '</div>' + (r.editedAt ? '<div class="dl-sub hl-edited">' + esc(hEdited(r)) + '</div>' : '') + '</div><div class="hl-row-body">' + esc(hBp(r)) + (r.reasons && r.reasons.length ? '<div class="dl-sub">' + esc(hRs(r).join('、')) + '</div>' : '') + '</div>' + hBadge(hG(r)) + '</div>' + (cm ? hCmHtml(r.id) : '') + '</div>').join('');
 /* 記録ごとのコメント（health/{id}/comments） */
 function hCmWire(root) {
   root.querySelectorAll('[data-cm]').forEach(b => { b.onclick = () => hCmToggle(b.dataset.cm, root); });
@@ -3785,7 +3899,11 @@ function hGoTry(where) {
   // 体調の画面は開いた直後に何度か描き直されて、なめらかに送ると途中で止まるので、すぐ送って少し後にもう一度送る
   if (f.scroll) { f.scroll = false; el.scrollIntoView({ block: 'center' }); setTimeout(() => { const h2 = f.key[0] === 'p' ? document.querySelector('#hTeamList .hl-thead[data-p="' + CSS.escape(id) + '"]') : null, e2 = f.key[0] === 'p' ? h2 && h2.closest('.hl-trow') : document.querySelector('#hHist .hl-hist[data-hid="' + CSS.escape(id) + '"]'); if (e2) e2.scrollIntoView({ block: 'center' }); }, 600); }
 }
+// 試し用URL（/portal-test/）では体調のお知らせ（通知）を作らない（2026-12-03 ユーザー決定 案A。
+//   試し用URLも本番と同じ記録を使い、体調の通知はマスター全員に、鳴らさない時間でも届くため）。送るはずだった中身を画面に出す
+const H_NO_NOTICE = /\/portal-test\//.test(location.pathname);
 function hNotice(r, text, target, go) {
+  if (H_NO_NOTICE) { uiAlert('試し用URLなので、通知は送っていません。\n本番なら次の通知が送られます：\n' + text); return; }
   const members = [...new Set([r.uid].concat(r.viewers || []))].filter(x => x !== me.uid);
   fire(setDoc(doc(collection(db, 'notices')), { site: '', siteName: '体調チェック', type: 'health', text, by: me.uid, byName: me.name || me.uid, at: Date.now(), members, mentions: [], target: target || '', ...(go ? { go } : {}) }), 'お知らせ');
 }
@@ -3796,6 +3914,8 @@ function hSave() {
   if (!v('hS1') || !v('hD1')) miss.push('血圧（上・下）');
   H_Q.forEach(q => { f[q.k] = q.summer && !summer ? '' : (H.ans[q.k] || ''); if (!f[q.k] && !(q.summer && !summer)) miss.push(q.label); });
   if (!H.sym.length) miss.push('気になる症状');
+  if (H_SEM && !(H.cond || []).length) miss.push('既往症・治療中の病気など');
+  if (H_SEM) f.conds = (H.cond || []).filter(x => x !== 'なし').concat(me.isOver65 ? ['age65'] : []);
   if (miss.length) { uiAlert('まだ入力していない項目があります：' + miss.join('、')); return; }
   const num = (id, lo, hi, label) => { const s = v(id); if (!s) return ''; const x = Number(s); if (!(x % 1 === 0 && x >= lo && x <= hi)) throw new Error(label + 'の数字を確認してください（' + lo + '〜' + hi + '）。'); return x; };
   try {
@@ -3810,11 +3930,12 @@ function hSave() {
   const j = hJudge(f, summer), prev = hTodayRec(), id = hId(today, me.uid);
   const viewers = [...new Set(allSites.filter(s => (s.members || []).includes(me.uid)).flatMap(s => s.managers || []))].filter(x => x !== me.uid);
   // 書き換えたときは「確認済み」を外す（内容が変わったため）
-  const rec = { ...f, uid: me.uid, name: me.name || me.uid, date: today, level: j.level, reasons: j.reasons, savedAt: Date.now(), checks: [], viewers, ...(prev ? { editedAt: Date.now() } : {}) };   // 修正したときは、その時刻も残す（2026-11-16 徳川さんの不具合報告）
+  const rec = { ...f, uid: me.uid, name: me.name || me.uid, date: today, level: j.level, ...(j.grade ? { grade: j.grade } : {}), reasons: j.reasons, savedAt: Date.now(), checks: [], viewers, ...(prev ? { editedAt: Date.now() } : {}) };   // 修正したときは、その時刻も残す（2026-11-16 徳川さんの不具合報告）
   fire(setDoc(doc(db, 'health', id), rec), '体調チェック');
   localStorage.setItem('portalHealthDone:' + me.uid, today);
   // 要確認・作業不可になった（または前より悪くなった）ときだけ知らせる
-  if (j.level !== 'ok' && H_LV[j.level].rank > H_LV[(prev && prev.level) || 'ok'].rank) hNotice(rec, H_LV[j.level].icon + ' ' + H_LV[j.level].label + '：' + clip(j.reasons.join('、'), 80), id);
+  const jg = hG(j);
+  if (jg !== 'ok' && H_LV[jg].rank > H_LV[hG(prev) || 'ok'].rank) hNotice(rec, H_LV[jg].icon + ' ' + H_LV[jg].label + '：' + clip(j.reasons.join('、'), 80), id);
   H.editing = false; H.dirty = false;
   window.scrollTo(0, 0);
 }
@@ -3825,13 +3946,13 @@ function hTeamLoad() {
   const p = ds.split('/').map(Number);
   $('hTeamDate').textContent = p[0] + '年' + hDate(ds);
   let others = [], mine = null;
-  const draw = () => { H.team = others.filter(r => r.uid !== me.uid || me.isSenior).concat(mine && !others.some(r => r.uid === me.uid) ? [mine] : []); hTeamDraw(); };
+  const draw = () => { H.team = others.filter(r => r.uid !== me.uid || hOld(me)).concat(mine && !others.some(r => r.uid === me.uid) ? [mine] : []); hTeamDraw(); };
   const off1 = onSnapshot(me.isMaster ? query(c, where('date', '==', ds)) : query(c, where('date', '==', ds), where('viewers', 'array-contains', me.uid)), s => {
     others = s.docs.map(d => ({ id: d.id, ...d.data() }));
     draw();
   }, e => { $('hTeamList').innerHTML = banner('読み込めませんでした：' + e.message, true); });
   // 自分の記録の「見てよい人」には自分が入っていないので、上の読み込みには来ない。60歳以上の人は自分の記録も別に読んで並べる（入れていても「未入力」と出ていた。2026-11-17 ユーザー「体調は直して」）
-  const off2 = !me.isMaster && me.isSenior ? onSnapshot(doc(db, 'health', hId(ds, me.uid)), d => { mine = d.exists() ? { id: d.id, ...d.data() } : null; draw(); }, () => {}) : null;
+  const off2 = !me.isMaster && hOld(me) ? onSnapshot(doc(db, 'health', hId(ds, me.uid)), d => { mine = d.exists() ? { id: d.id, ...d.data() } : null; draw(); }, () => {}) : null;
   H.teamOff = () => { off1(); if (off2) off2(); };
 }
 function hTeamMove(diff) {
@@ -3844,10 +3965,10 @@ function hTeamDraw() {
   const map = {};
   (H.people || []).forEach(u => { map[u.uid] = { uid: u.uid, name: u.name || u.uid, company: u.group || '', r: null }; });
   H.team.forEach(r => { map[r.uid] = { ...(map[r.uid] || { uid: r.uid, company: '' }), name: r.name || r.uid, r }; });
-  const order = { stop: 0, warn: 1, ok: 2 }, rank = x => x.r ? order[x.r.level] : 3;
+  const order = { stop: 0, part: 1, semi: 2, warn: 3, ok: 4 }, rank = x => x.r ? order[hG(x.r)] : 5;
   const list = Object.values(map).sort((a, b) => rank(a) - rank(b) || String(a.name).localeCompare(String(b.name), 'ja'));
-  const cnt = { stop: 0, warn: 0, ok: 0, none: 0 };
-  list.forEach(x => { cnt[x.r ? x.r.level : 'none']++; });
+  const cnt = { stop: 0, part: 0, semi: 0, warn: 0, ok: 0, none: 0 };
+  list.forEach(x => { cnt[x.r ? hG(x.r) : 'none']++; });
   $('hSum').innerHTML = [['stop', '🔴', '作業不可'], ['warn', '🟡', '要確認'], ['ok', '🟢', '通常'], ['none', '⚪', '未入力']].map(a => '<div><b>' + cnt[a[0]] + '</b>' + a[1] + ' ' + a[2] + '</div>').join('');
   const box = $('hTeamList');
   if (!list.length) { box.innerHTML = '<div style="color: var(--muted); font-size: 0.85rem;">対象の人がいません。</div>'; return; }
@@ -3862,12 +3983,13 @@ function hTeamDraw() {
         if (r.pulse !== '') kv.push(['脈拍', String(r.pulse)]);
         H_Q.forEach(q => { if (r[q.k]) kv.push([q.label, r[q.k]]); });
         kv.push(['気になる症状', (r.symptoms || []).length ? r.symptoms.join('、') : 'なし']);
+        if (Array.isArray(r.conds)) kv.push(['既往症など', r.conds.length ? r.conds.map(k => (H_COND.find(c => c.k === k) || { t: k }).t).join('、') : 'なし']);
         if (r.memo) kv.push(['メモ', r.memo]);
       }
-      detail = '<div class="hl-detail">' + (kv.length ? '<dl class="hl-kv">' + kv.map(a => '<dt>' + esc(a[0]) + '</dt><dd>' + esc(a[1]) + '</dd>').join('') + '</dl>' : '') +
+      detail = '<div class="hl-detail">' + (r ? hWorkHtml(r) : '') + (kv.length ? '<dl class="hl-kv">' + kv.map(a => '<dt>' + esc(a[0]) + '</dt><dd>' + esc(a[1]) + '</dd>').join('') + '</dl>' : '') +
         (ph && ph.list ? '<div style="margin-top: 8px;">' + (ph.list.length ? hRows(ph.list) : 'まだ記録はありません。') + '</div>' : '<div class="hl-tact"><button type="button" class="btn btn-sub" data-more="' + esc(x.uid) + '"' + (ph ? ' disabled' : '') + '>' + (ph ? '読み込んでいます...' : '最近の記録を見る') + '</button></div>') + '</div>';
     }
-    return '<div class="hl-trow"><div class="hl-thead" data-p="' + esc(x.uid) + '">' + hBadge(r ? r.level : '') + '<div class="hl-tname"><span>' + esc(x.name) + '</span>' + (x.company ? '<small>' + esc(gLabel(x.company)) + '</small>' : '') + (r ? '<div class="dl-sub">' + esc(r.time + ' · ' + hBp(r)) + ((r.reasons || []).length ? ' · ' + esc(r.reasons.join('、')) : '') + (r.editedAt ? ' · <b class="hl-edited">' + esc(hEdited(r)) + '</b>' : '') + '</div>' : '') + '</div><span style="color: var(--muted);">' + (open ? '▲' : '▼') + '</span></div>' +
+    return '<div class="hl-trow"><div class="hl-thead" data-p="' + esc(x.uid) + '">' + hBadge(r ? hG(r) : '') + '<div class="hl-tname"><span>' + esc(x.name) + '</span>' + (x.company ? '<small>' + esc(gLabel(x.company)) + '</small>' : '') + (r ? '<div class="dl-sub">' + esc(hWhen(r) + ' 測定 · ' + hBp(r)) + ((r.reasons || []).length ? ' · ' + esc(hRs(r).join('、')) : '') + (r.editedAt ? ' · <b class="hl-edited">' + esc(hEdited(r)) + '</b>' : '') + '</div>' : '') + '</div><span style="color: var(--muted);">' + (open ? '▲' : '▼') + '</span></div>' +
       (act ? '<div class="hl-tact">' + act + '</div>' : '') + detail + (r ? hCmHtml(r.id) : '') + '</div>';
   }).join('');
   box.querySelectorAll('[data-p]').forEach(b => { b.onclick = () => { H.open[b.dataset.p] = !H.open[b.dataset.p]; hTeamDraw(); }; });
@@ -4378,7 +4500,7 @@ const REL_KINDS = [['new', '増えたこと', 'Novedades'], ['change', '変わ�
 // 設定の更新履歴は直近1年分（日付の無いのは次の版）
 const relRecent = r => { if (!r.date) return true; const p = r.date.split('/').map(Number), d = new Date(p[0], p[1] - 1, p[2]); return Date.now() - d.getTime() <= 366 * 86400000; };
 const relMgr = () => !!me && (me.isMaster || (allSites || []).some(s => (s.managers || []).includes(me.uid)));
-const relItems = (r, all) => r.items.filter(i => all || i.who !== 'mgr' || relMgr());
+const relItems = (r, all) => r.items.filter(i => all || (i.who === 'health' ? !!me && (hTarget(me) || relMgr()) : (i.who !== 'mgr' || relMgr())));
 function relShow(list, title) {
   const es = portalLang() === 'es', master = me && me.isMaster;
   const back = document.createElement('div');
@@ -4387,7 +4509,7 @@ function relShow(list, title) {
     '<div style="padding:14px 16px 8px;font-weight:800;font-size:1.05rem;border-bottom:1px solid #ccc;">' + esc(title) + '</div>' +
     '<div data-i18n-skip style="overflow-y:auto;padding:4px 16px 8px;-webkit-overflow-scrolling:touch;">' + list.map(r => '<div style="margin-top:12px;"><div style="font-weight:800;font-size:0.95rem;">' + esc(r.ver === 'NEXT' ? (es ? 'Próxima versión (aún no publicada)' : '次の版（本番前）') : r.ver) + (r.date ? '<span style="font-weight:600;color:#555;font-size:0.85rem;">　' + esc(r.date) + '</span>' : '') + '</div>' +
       REL_KINDS.map(([k, ja, esL]) => { const l = relItems(r, master).filter(i => (i.k || 'new') === k); return l.length ? '<div style="margin-top:8px;font-weight:800;font-size:0.85rem;border-left:4px solid #111;padding-left:6px;">' + (es ? esL : ja) + '</div>' +
-        '<ul style="margin:4px 0 0;padding-left:1.3em;font-size:0.9rem;line-height:1.6;">' + l.map(i => '<li style="margin-bottom:3px;">' + esc(es ? i.es : i.ja).replace(/\*\*(.+?)\*\*/g, '<b class="rel-em">$1</b>') + (master && i.who === 'mgr' ? '<span style="font-size:0.75rem;font-weight:700;border:1px solid #555;border-radius:3px;padding:0 4px;margin-left:4px;white-space:nowrap;">' + (es ? 'administradores' : '現場管理者向け') + '</span>' : '') + (i.img ? '<img src="' + esc(i.img) + '" alt="" data-relimg style="display:block;width:100%;height:auto;margin:6px 0 4px;border:1px solid #999;border-radius:4px;cursor:zoom-in;">' : '') + '</li>').join('') + '</ul>' : ''; }).join('') + '</div>').join('') + '</div>' +
+        '<ul style="margin:4px 0 0;padding-left:1.3em;font-size:0.9rem;line-height:1.6;">' + l.map(i => '<li style="margin-bottom:3px;">' + esc(es ? i.es : i.ja).replace(/\*\*(.+?)\*\*/g, '<b class="rel-em">$1</b>') + (master && (i.who === 'mgr' || i.who === 'health') ? '<span style="font-size:0.75rem;font-weight:700;border:1px solid #555;border-radius:3px;padding:0 4px;margin-left:4px;white-space:nowrap;">' + (i.who === 'health' ? (es ? 'control de salud y administradores' : '体調チェックの人・現場管理者向け') : (es ? 'administradores' : '現場管理者向け')) + '</span>' : '') + (i.img ? '<img src="' + esc(i.img) + '" alt="" data-relimg style="display:block;width:100%;height:auto;margin:6px 0 4px;border:1px solid #999;border-radius:4px;cursor:zoom-in;">' : '') + '</li>').join('') + '</ul>' : ''; }).join('') + '</div>').join('') + '</div>' +
     '<div style="padding:10px 16px 14px;border-top:1px solid #ccc;display:flex;justify-content:flex-end;"><button type="button" class="btn btn-dark" style="width:auto;padding:8px 28px;">閉じる</button></div></div>';
   document.body.appendChild(back);
   const close = () => back.remove();
@@ -4513,7 +4635,7 @@ async function langSync() {
   } catch (e) {}
 }
 // 人の管理の1行。名前の横に、その人に付いている権限を札で出す（2026-11-14 ユーザー指示）
-const U_TAGS = [['isMaster', 'マスター'], ['canAddSite', '新規現場追加者'], ['canDaily', '日報'], ['isSenior', '60歳以上'], ['canPayroll', '給与管理'], ['canInvoice', '請求管理']];
+const U_TAGS = [['isMaster', 'マスター'], ['canAddSite', '新規現場追加者'], ['canDaily', '日報'], ['isSenior', '60歳以上'], ...(H_SEM ? [['isOver65', '65歳以上']] : []), ['canPayroll', '給与管理'], ['canInvoice', '請求管理']];
 const uRow = u => '<button type="button" class="site-card-btn" data-id="' + esc(u.id) + '" style="margin-top:8px; display:flex; justify-content:space-between; align-items:center; gap:8px; text-align:left;"><div style="min-width:0; overflow:hidden; flex:1 1 auto;"><div style="font-size:1.02rem; font-weight:700;" data-i18n-skip>' + esc(u.name || u.id) + '</div><div style="font-size:0.8rem; color:var(--muted);">' + esc(u.id) + '</div></div>' +
   '<div style="display:flex; flex-wrap:wrap; justify-content:flex-end; align-items:center; gap:4px 6px; flex:0 1 auto;">' + U_TAGS.filter(t => u[t[0]] === true).map(t => '<span style="font-size:0.74rem; font-weight:700; padding:1px 7px; border-radius:3px; border:1px solid #333; white-space:nowrap; ' + (t[0] === 'isMaster' ? 'background:#111; color:#fff;' : 'background:#fff; color:#111;') + '">' + t[1] + '</span>').join('') + '</div></button>';
 async function showUsers(note) {
@@ -4571,6 +4693,7 @@ async function showUser(uid, note) {
       '<label class="check-row" style="margin-top: 8px;"><input id="ca" type="checkbox"' + (d.canAddSite ? ' checked' : '') + '>新規現場追加者</label>' +
       '<label class="check-row" style="margin-top: 8px;"><input id="cd" type="checkbox"' + (d.canDaily ? ' checked' : '') + '>日報</label>' +
       '<label class="check-row" style="margin-top: 8px;"><input id="sn" type="checkbox"' + (d.isSenior ? ' checked' : '') + '>60歳以上</label>' +
+      (H_SEM ? '<label class="check-row" style="margin-top: 8px;"><input id="o65" type="checkbox"' + (d.isOver65 ? ' checked' : '') + '>65歳以上（体調の判定に使います）</label>' : '') +
       '<label class="check-row" style="margin-top: 8px;"><input id="cp" type="checkbox"' + (d.canPayroll ? ' checked' : '') + '>給与管理</label>' +
       '<label class="check-row" style="margin-top: 8px;"><input id="ci" type="checkbox"' + (d.canInvoice ? ' checked' : '') + '>請求管理</label>' +
       '<div class="form-group" style="margin-top: 10px;"><label>携帯番号（伝票・注文書の注文者の欄に出ます）</label><input type="tel" id="mb" value="' + esc(d.mobile) + '" placeholder="例: 090-1234-5678"></div>' +
@@ -4590,7 +4713,7 @@ async function showUser(uid, note) {
       try {
         const b = writeBatch(db);
         const g = $('g').value;
-        b.update(doc(db, 'users', uid), { name: $('n').value.trim(), isMaster: $('m').checked, canAddSite: $('ca').checked, canDaily: $('cd').checked, isSenior: $('sn').checked, canPayroll: $('cp').checked, canInvoice: $('ci').checked, mobile: $('mb').value.trim(), group: g, home: homeOf(g) });
+        b.update(doc(db, 'users', uid), { name: $('n').value.trim(), isMaster: $('m').checked, canAddSite: $('ca').checked, canDaily: $('cd').checked, isSenior: $('sn').checked, ...($('o65') ? { isOver65: $('o65').checked } : {}), canPayroll: $('cp').checked, canInvoice: $('ci').checked, mobile: $('mb').value.trim(), group: g, home: homeOf(g) });
         list.forEach(s => {
           const on = P.querySelector('[data-s="' + s.id + '"]').checked, role = P.querySelector('[data-r="' + s.id + '"]').value;
           const members = on ? (s.members || []).slice() : (s.members || []).filter(x => x !== uid), roles = { ...(s.roles || {}) };
