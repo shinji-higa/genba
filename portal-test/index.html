@@ -231,9 +231,16 @@
   .hl-badge.semi { background: #ffe0b2; color: #b23c00; }
   .hl-result.part { background: #ffebee; border-color: #c62828; }
   .hl-badge.part { background: #ffebee; color: #c62828; }
-  .hl-terms { margin: 10px auto 0; max-width: 34em; text-align: left; font-size: 0.8rem; line-height: 1.5; display: grid; grid-template-columns: auto 1fr; gap: 2px 8px; }
-  .hl-terms dt { font-weight: 800; white-space: nowrap; }
-  .hl-terms dd { margin: 0; }
+  .hl-work { margin: 10px auto 0; max-width: 34em; text-align: left; display: flex; flex-direction: column; gap: 6px; }
+  .hl-work-row { background: #fff; border: 1px solid #9e9e9e; border-left-width: 6px; border-radius: 6px; padding: 6px 10px; }
+  .hl-work-row.ng { border-color: #c62828; } .hl-work-row.ng .hl-work-h { color: #b71c1c; }
+  .hl-work-row.semi { border-color: #e65100; } .hl-work-row.semi .hl-work-h { color: #b23c00; }
+  .hl-work-row.care { border-color: #f9a825; } .hl-work-row.care .hl-work-h { color: #7a5a00; }
+  .hl-work-row.ok { border-color: #2e7d32; } .hl-work-row.ok .hl-work-h { color: #1b5e20; }
+  .hl-work-h { font-weight: 800; font-size: 0.92rem; }
+  .hl-work ul { margin: 4px 0 0; padding: 0 0 0 1.2em; font-size: 0.9rem; line-height: 1.6; }
+  .hl-work small { color: #444; font-size: 0.78rem; }
+  .hl-work-note { margin-top: 3px; font-size: 0.8rem; color: #333; line-height: 1.5; }
 </style>
 </head>
 <body>
@@ -314,7 +321,7 @@ auth.languageCode = 'ja';   // パスワード再設定のメールと画面を�
 // 端末の控え（電波なしでも見られる）は1つのタブだけが持つ。2つ目からのタブは、開いている間だけの控えでサーバーと直接やりとりする。
 // 前は全部のタブで控えを分け合っていて、サーバーとやりとりするタブが裏にあると、ほかのタブに最新が届くまで約28秒待っていた（2026-11-05 確認）
 const db = initializeFirestore(app, { localCache: persistentLocalCache({ tabManager: persistentSingleTabManager() }) });
-const APP_VER = 'Ver.20261202-03（試し 12/03 13:02）';
+const APP_VER = 'Ver.20261202-03（試し 12/03 13:14）';
 /* 更新の内容（2026-11-16 ユーザー指示）。新しい Ver に入れ替わったあと最初に開いたとき、まだ見ていない Ver の分を窓で出す。設定の「更新履歴を見る」でも全部見られる。
    載せるもの（2026-11-16 ユーザー決定）：増えた機能／使う人が気づく不具合の直し（困っていた・報告が来たもの。裏の直しは載せない）／押す場所や使い方が変わる見た目の変更（色や大きさだけの変更は載せない）。
    1項目は短い1〜2文、です・ます、日本語と es（スペイン語）。who：all＝全員、mgr＝現場管理者とマスターだけ（この2つだけ）。
@@ -3491,12 +3498,26 @@ const hChecks = c => c && c.length ? '<span class="hl-checked">✓ 確認済み�
    記録の level は ok・warn・stop のまま（🟠 は warn、一部作業不可は stop）で、grade に semi・part を入れる（hG を見る）。胸の痛み・息苦しさは今までどおり 🔴 作業不可 */
 const H_SEM = /\/portal-test\//.test(location.pathname);
 const H_SEM_RULE = { midSys: 140, midDia: 90, lowSys2: 100, lowDia2: 60 };
-// 基準の言葉の意味（基準の下の書き方のまま）。結果の窓・みんなの体調に、出てきた言葉の分だけ出す
-const H_TERMS = [['不可', '作業不可とする'], ['原則不可', '医師等の就業可の判断（意見書の受け取り）およびその内容に応じた作業上の配慮ができる場合にのみ、作業可とする'], ['要注意', '単独作業をさせない、現場巡視・日常観察を強化する']];
-function hTermsHtml(r) {
-  if (!H_SEM) return '';
-  const txt = (r.reasons || []).join('、'), used = H_TERMS.filter(t => t[0] === '不可' ? txt.replace(/原則不可/g, '').includes('不可') : txt.includes(t[0]));
-  return used.length ? '<dl class="hl-terms">' + used.map(t => '<dt>' + esc(t[0]) + '</dt><dd>' + esc(t[1]) + '</dd>').join('') + '</dl>' : '';
+// 作業ごとに「できない・医師の意見書がないとできない・気をつければできる」を分けて出す（2026-12-03 ユーザー「何が不可なのか要注意で作業できるかがわからん」）。
+// 言葉は基準の下の意味のまま：不可＝作業不可、原則不可＝医師等の就業可の判断（意見書）とその内容に応じた配慮ができるときだけ作業可、要注意＝単独作業をさせない・現場巡視・日常観察を強化
+const H_WORK = [['高所作業', '高さ2m以上・深さ2m以上の開口部のそば'], ['車両系作業', '重機・高所作業車・フォークリフト・クレーンなど'], ['暑い場所', '暑さ指数（WBGT）28以上'], ['重量物運搬', ''], ['自動車運転', '']];
+function hWork(r) {
+  if (!H_SEM || !(r.sys > 0) || !(r.dia > 0)) return null;
+  const R = H_RULE, S = H_SEM_RULE, w = {}, o = { ng: 3, semi: 2, care: 1 };
+  const set = (ks, v) => ks.forEach(k => { if (!w[k] || o[v] > o[w[k]]) w[k] = v; });
+  if (r.sys >= R.stopSys || r.dia >= R.stopDia) { set(['高所作業', '車両系作業', '重量物運搬', '自動車運転'], 'ng'); set(['暑い場所'], 'care'); }
+  else if (r.sys >= R.warnSys || r.dia >= R.warnDia) { set(['高所作業', '車両系作業', '重量物運搬'], 'semi'); set(['暑い場所'], 'care'); }
+  else if (r.sys >= S.midSys || r.dia >= S.midDia) set(['高所作業', '車両系作業', '暑い場所', '重量物運搬'], 'care');
+  if (r.sys <= S.lowSys2 || r.dia <= S.lowDia2) set(['高所作業', '車両系作業'], 'care');
+  return Object.keys(w).length ? w : null;
+}
+const hRs = r => (r.reasons || []).map(x => H_SEM ? String(x).replace(/^(血圧が[^：]*)：.*$/, '$1') : x);
+function hWorkHtml(r) {
+  const w = hWork(r);
+  if (!w || hG(r) === 'stop') return '';   // 胸の痛み・息苦しさなどで作業不可のときは、作業ごとの表は出さない（全部できない）
+  const rows = [['ng', '✖', 'できない作業', ''], ['semi', '⚠', '医師の意見書がないとできない作業', '医師が「働いてよい」と書いた意見書があり、その内容に合わせた配慮ができるときだけできます'], ['care', '△', '気をつければできる作業', '一人で作業しない。職長が見回り・様子見を多くする']]
+    .map(([k, ic, t, note]) => { const it = H_WORK.filter(x => w[x[0]] === k); return it.length ? '<div class="hl-work-row ' + k + '"><div class="hl-work-h">' + ic + ' ' + t + '</div><ul>' + it.map(x => '<li><b>' + esc(x[0]) + '</b>' + (x[1] ? '<small>（' + esc(x[1]) + '）</small>' : '') + '</li>').join('') + '</ul>' + (note ? '<div class="hl-work-note">' + esc(note) + '</div>' : '') + '</div>' : ''; }).join('');
+  return '<div class="hl-work">' + rows + '<div class="hl-work-row ok"><div class="hl-work-h">○ そのほかの作業はできます</div></div></div>';
 }
 function hJudge(h, summer) {
   const R = H_RULE, S = H_SEM_RULE, stop = [], part = [], semi = [], warn = [], bp = h.sys + '/' + h.dia;
@@ -3505,10 +3526,10 @@ function hJudge(h, summer) {
     else if (h.sys >= R.warnSys || h.dia >= R.warnDia) warn.push('血圧が高め（' + bp + '）');
     if (h.sys < R.lowSys) stop.push('血圧が低い（' + bp + '）');
   } else {
-    if (h.sys >= R.stopSys || h.dia >= R.stopDia) part.push('血圧が高い（' + bp + '）：高所作業・車両系作業・重量物運搬・自動車運転は不可、暑い場所は要注意');
-    else if (h.sys >= R.warnSys || h.dia >= R.warnDia) semi.push('血圧が高め（' + bp + '）：高所作業・車両系作業・重量物運搬は原則不可、暑い場所は要注意');
-    else if (h.sys >= S.midSys || h.dia >= S.midDia) warn.push('血圧がやや高め（' + bp + '）：高所作業・車両系作業・暑い場所・重量物運搬は要注意');
-    if (h.sys <= S.lowSys2 || h.dia <= S.lowDia2) warn.push('血圧が低め（' + bp + '）：高所作業・車両系作業は要注意');
+    if (h.sys >= R.stopSys || h.dia >= R.stopDia) part.push('血圧が高い（' + bp + '）');
+    else if (h.sys >= R.warnSys || h.dia >= R.warnDia) semi.push('血圧が高め（' + bp + '）');
+    else if (h.sys >= S.midSys || h.dia >= S.midDia) warn.push('血圧がやや高め（' + bp + '）');
+    if (h.sys <= S.lowSys2 || h.dia <= S.lowDia2) warn.push('血圧が低め（' + bp + '）');
   }
   if (h.pulse !== '') { if (h.pulse < R.pulseLow) warn.push('脈拍が少ない（' + h.pulse + '）'); else if (h.pulse > R.pulseHigh) warn.push('脈拍が多い（' + h.pulse + '）'); }
   (h.symptoms || []).forEach(s => (H_SYM_STOP.includes(s) ? stop : warn).push(s));
@@ -3744,18 +3765,18 @@ function hRender() {
 }
 function hResultHtml(r) {
   const g = hG(r) || 'ok';
-  let lv = H_LV[g] || H_LV.ok, msg = { ok: '問題ありません。今日も安全に作業しましょう。', warn: '職長（現場の責任者）に伝えてください。高所作業・重機の作業は見合わせてください。', stop: '今日は作業をしないでください。職長に連絡し、早めに医療機関を受診してください。', semi: '職長（現場の責任者）に伝えてください。下に「原則不可」とある作業は、医師の意見書がなければできません。', part: '職長（現場の責任者）に伝えてください。下に「不可」とある作業はできません。早めに医療機関を受診してください。' }[g];
+  let lv = H_LV[g] || H_LV.ok, msg = { ok: '問題ありません。今日も安全に作業しましょう。', warn: '職長（現場の責任者）に伝えてください。高所作業・重機の作業は見合わせてください。', stop: '今日は作業をしないでください。職長に連絡し、早めに医療機関を受診してください。', semi: '職長（現場の責任者）に伝えてください。下の表で、できる作業・できない作業を確かめてください。', part: '職長（現場の責任者）に伝えてください。下の表の「できない作業」はしないでください。早めに医療機関を受診してください。' }[g];
   // 新しい決まり（H_SEM）で 🟡 が血圧だけのときは、作業ごとの決まりを理由の欄に書いているので、一律の「見合わせて」は出さない（140/90 は「要注意」で作業はできるため）
-  if (H_SEM && g === 'warn' && (r.reasons || []).length && r.reasons.every(x => /^血圧が/.test(x))) msg = '職長（現場の責任者）に伝えてください。下に書いてある作業の決まりを守ってください。';
+  if (H_SEM && g === 'warn' && (r.reasons || []).length && r.reasons.every(x => /^血圧が/.test(x))) msg = '職長（現場の責任者）に伝えてください。下の表の作業は、気をつければできます。';
   const sos = g === 'stop' && (r.symptoms || []).some(s => H_SYM_STOP.includes(s));
   return '<div class="hl-result ' + g + '"><div class="hl-result-icon">' + lv.icon + '</div><div class="hl-result-title">' + lv.label + '</div><div class="hl-result-msg">' + msg + '</div>' +
     (sos ? '<div class="hl-result-sos">胸の痛み・息苦しさが強いときは、すぐに119番に電話してください。</div>' : '') +
-    (r.reasons && r.reasons.length ? '<ul class="hl-reasons">' + r.reasons.map(x => '<li>• ' + esc(x) + '</li>').join('') + '</ul>' : '') + hTermsHtml(r) +
+    (r.reasons && r.reasons.length ? '<ul class="hl-reasons">' + hRs(r).map(x => '<li>• ' + esc(x) + '</li>').join('') + '</ul>' : '') + hWorkHtml(r) +
     '<div class="hl-result-vals">' + esc(hWhen(r) + ' 測定 · 血圧 ' + hBp(r)) + (r.editedAt ? '<div class="hl-edited">' + esc(hEdited(r)) + '</div>' : '') + '</div>' + ((r.checks || []).length ? '<div style="margin-top: 6px;">' + hChecks(r.checks) + '</div>' : '') +
     '<button type="button" class="btn btn-sub" id="hFix">修正する</button></div>';
 }
 const hCmHtml = id => '<div class="hl-cm"><button type="button" class="btn btn-sub" data-cm="' + esc(id) + '" style="padding: 2px 8px; font-size: 0.75rem;">💬 コメント ' + (H.cm[id] && H.cm[id].open ? '▲' : '▼') + '</button><div data-cmbox="' + esc(id) + '"></div></div>';
-const hRows = (list, cm) => list.map(r => '<div class="hl-hist" data-hid="' + esc(r.id) + '"><div class="hl-row"><div class="hl-row-date">' + esc(hDate(r.date)) + '<div class="dl-sub">' + esc(r.time) + '</div>' + (r.editedAt ? '<div class="dl-sub hl-edited">' + esc(hEdited(r)) + '</div>' : '') + '</div><div class="hl-row-body">' + esc(hBp(r)) + (r.reasons && r.reasons.length ? '<div class="dl-sub">' + esc(r.reasons.join('、')) + '</div>' : '') + '</div>' + hBadge(hG(r)) + '</div>' + (cm ? hCmHtml(r.id) : '') + '</div>').join('');
+const hRows = (list, cm) => list.map(r => '<div class="hl-hist" data-hid="' + esc(r.id) + '"><div class="hl-row"><div class="hl-row-date">' + esc(hDate(r.date)) + '<div class="dl-sub">' + esc(r.time) + '</div>' + (r.editedAt ? '<div class="dl-sub hl-edited">' + esc(hEdited(r)) + '</div>' : '') + '</div><div class="hl-row-body">' + esc(hBp(r)) + (r.reasons && r.reasons.length ? '<div class="dl-sub">' + esc(hRs(r).join('、')) + '</div>' : '') + '</div>' + hBadge(hG(r)) + '</div>' + (cm ? hCmHtml(r.id) : '') + '</div>').join('');
 /* 記録ごとのコメント（health/{id}/comments） */
 function hCmWire(root) {
   root.querySelectorAll('[data-cm]').forEach(b => { b.onclick = () => hCmToggle(b.dataset.cm, root); });
@@ -3910,10 +3931,10 @@ function hTeamDraw() {
         kv.push(['気になる症状', (r.symptoms || []).length ? r.symptoms.join('、') : 'なし']);
         if (r.memo) kv.push(['メモ', r.memo]);
       }
-      detail = '<div class="hl-detail">' + (r ? hTermsHtml(r) : '') + (kv.length ? '<dl class="hl-kv">' + kv.map(a => '<dt>' + esc(a[0]) + '</dt><dd>' + esc(a[1]) + '</dd>').join('') + '</dl>' : '') +
+      detail = '<div class="hl-detail">' + (r ? hWorkHtml(r) : '') + (kv.length ? '<dl class="hl-kv">' + kv.map(a => '<dt>' + esc(a[0]) + '</dt><dd>' + esc(a[1]) + '</dd>').join('') + '</dl>' : '') +
         (ph && ph.list ? '<div style="margin-top: 8px;">' + (ph.list.length ? hRows(ph.list) : 'まだ記録はありません。') + '</div>' : '<div class="hl-tact"><button type="button" class="btn btn-sub" data-more="' + esc(x.uid) + '"' + (ph ? ' disabled' : '') + '>' + (ph ? '読み込んでいます...' : '最近の記録を見る') + '</button></div>') + '</div>';
     }
-    return '<div class="hl-trow"><div class="hl-thead" data-p="' + esc(x.uid) + '">' + hBadge(r ? hG(r) : '') + '<div class="hl-tname"><span>' + esc(x.name) + '</span>' + (x.company ? '<small>' + esc(gLabel(x.company)) + '</small>' : '') + (r ? '<div class="dl-sub">' + esc(hWhen(r) + ' 測定 · ' + hBp(r)) + ((r.reasons || []).length ? ' · ' + esc(r.reasons.join('、')) : '') + (r.editedAt ? ' · <b class="hl-edited">' + esc(hEdited(r)) + '</b>' : '') + '</div>' : '') + '</div><span style="color: var(--muted);">' + (open ? '▲' : '▼') + '</span></div>' +
+    return '<div class="hl-trow"><div class="hl-thead" data-p="' + esc(x.uid) + '">' + hBadge(r ? hG(r) : '') + '<div class="hl-tname"><span>' + esc(x.name) + '</span>' + (x.company ? '<small>' + esc(gLabel(x.company)) + '</small>' : '') + (r ? '<div class="dl-sub">' + esc(hWhen(r) + ' 測定 · ' + hBp(r)) + ((r.reasons || []).length ? ' · ' + esc(hRs(r).join('、')) : '') + (r.editedAt ? ' · <b class="hl-edited">' + esc(hEdited(r)) + '</b>' : '') + '</div>' : '') + '</div><span style="color: var(--muted);">' + (open ? '▲' : '▼') + '</span></div>' +
       (act ? '<div class="hl-tact">' + act + '</div>' : '') + detail + (r ? hCmHtml(r.id) : '') + '</div>';
   }).join('');
   box.querySelectorAll('[data-p]').forEach(b => { b.onclick = () => { H.open[b.dataset.p] = !H.open[b.dataset.p]; hTeamDraw(); }; });
@@ -4709,7 +4730,7 @@ document.getElementById('ptestNotify').onclick = async function () {
 };
 </script>
 <div style="position:fixed;top:0;left:0;right:0;height:3px;background:#c00;z-index:99999;pointer-events:none;"></div>
-<div id="ptestLabel" style="position:fixed;top:calc(env(safe-area-inset-top) + 6px);left:50%;transform:translateX(-50%);z-index:99999;pointer-events:none;background:#c00;color:#fff;font-weight:800;font-size:12px;padding:2px 10px;border-radius:10px;white-space:nowrap;transition:opacity .5s;">試し用（本番ではありません）12/03 13:02</div>
+<div id="ptestLabel" style="position:fixed;top:calc(env(safe-area-inset-top) + 6px);left:50%;transform:translateX(-50%);z-index:99999;pointer-events:none;background:#c00;color:#fff;font-weight:800;font-size:12px;padding:2px 10px;border-radius:10px;white-space:nowrap;transition:opacity .5s;">試し用（本番ではありません）12/03 13:14</div>
 <script>setTimeout(function () { var l = document.getElementById('ptestLabel'); if (l) { l.style.opacity = '0'; setTimeout(function () { l.remove(); }, 600); } }, 4000);</script>
 </body>
 </html>
