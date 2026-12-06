@@ -137,5 +137,7 @@
       (i.lines || []).map(l => l.type === 'text' ? ['text', String(l.name || ''), String(l.memo || '')]
         : ['item', (l.code ? l.code + '　' : '') + String(l.name || ''), kn(l.qty), String(l.unit || ''), kn(l.price), l.qty == null || l.qty === '' || l.price == null || l.price === '' ? kn(l.amountFix) : null, String(l.tax || 'std'), String(l.memo || '')])]);
   };
+  /* 販売らくだから写した請求書の発行日を直せるか（2026-12-06）。写し・取消でない・承認が全部済む前・保存してある発行日が from 以降 */
+  SK.dateFree = (inv, savedDate, approvedAll, from) => !!(inv && inv.fixed) && inv.state !== '取消' && !approvedAll && String(savedDate || '') >= String(from);
   if (typeof module !== 'undefined' && module.exports) module.exports = SK; else root.SK = SK;
 })(this);

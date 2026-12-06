@@ -206,12 +206,12 @@
 <main id="m"></main>
 <div id="busy"></div>
 
-<script src="calc.js?v=Ver.請求20261108-13"></script>
+<script src="calc.js?v=Ver.請求20261206-01"></script>
 <script type="module">
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
 import { getFirestore, collection, doc, getDoc, getDocs, setDoc, deleteDoc, writeBatch, runTransaction, onSnapshot, deleteField, query, where } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
-const APP_VER = 'Ver.請求20261108-13';   // 版の名前は「Ver.請求YYYYMMDD-NN」（ユーザー指示 2026-11-06）
+const APP_VER = 'Ver.請求20261206-01';   // 版の名前は「Ver.請求YYYYMMDD-NN」（ユーザー指示 2026-11-06）
 const API = 'https://script.google.com/macros/s/AKfycbzpJgqJOqQz5180PQF2S3kVN7TWg0c1dnyUUUNuCZtzy5_pmKEhAkw5w3gqSj31EEA1/exec';   // Apps Script「請求管理」（ポータル・給与とは別）
 /* ログインは給与アプリと同じ（ユーザー指示 2026-11-05）：ポータルの Firebase、メールとパスワード。入れるのはマスターと「請求管理」の権限（users.canInvoice）がある人 */
 const app = initializeApp({ apiKey: 'AIzaSyDVR4p4DO4s9h70uPlXUVlhNcMP9-YkQ5Q', authDomain: 'genba-portal-9077b.firebaseapp.com', projectId: 'genba-portal-9077b' });
@@ -522,6 +522,10 @@ const cfgMerge = c => { const o = Object.assign(plain(DEF_CFG), c || {}); if (!o
 const calcOf = inv => SK.calc(inv, ST.cfg);
 const KIRIKAE = '2026-03-01';   // この日より前に出した、写した請求書が「切替前」
 const preSw = i => !!(i && i.fixed && String(i.date || '') < KIRIKAE);
+/* 販売らくだから写した請求書でも、発行日が DATE_FREE 以降で、承認が全部済む前なら、発行日だけ直せる（ユーザー指示 2026-12-06）。保存してある発行日で決める（打っている途中の日では決めない） */
+const DATE_FREE = '2026-11-01', DATE_RE = /^[0-9]{4}-[0-9]{2}-[0-9]{2}$/;
+const savedInv = inv => [...ST.invs, ...Object.values(ST.yearData).flat()].find(x => x.id === inv.id);
+const dtFree = inv => SK.dateFree(inv, (savedInv(inv) || inv).date, approved(inv), DATE_FREE);
 const taxIncl = inv => !!inv && (inv.taxMode === 'in' || (inv.lines || []).some(l => l.inTax));   // 税込で入っている請求書（過去の特例）
 const stateOf = inv => preSw(inv) ? '切替前' : SK.payState(inv.state === '取消' ? { ...inv, status: '取消' } : inv, today(), calcOf(inv).total);
 const custOf = id => ST.custs.find(c => c.id === id);
@@ -919,7 +923,7 @@ function drawInvEdit() {
   const fa = document.activeElement, fr = fa && M.contains(fa) && fa.closest ? fa.closest('tr[data-k]') : null;
   const fkey = !fa || !M.contains(fa) ? null : fa.id ? '#' + fa.id : fr && fa.dataset.f ? '#ln tr[data-k="' + fr.dataset.k + '"] [data-f="' + fa.dataset.f + '"]' : fa.dataset && fa.dataset.to ? '[data-to="' + fa.dataset.to + '"]' : null;
   setTimeout(() => { if (!fkey) return; const e = M.querySelector(fkey); if (e && document.activeElement !== e) e.focus({ preventScroll: true }); }, 0);
-  const inv = ST.edit, gone = inv.state === '取消', ro = !!inv.fixed || gone, c = calcOf(inv)   /* 取消にした請求書は直せない（ユーザー決定 2026-11-08）。直すときは「取消をやめる」を押してから */, st = stateOf(inv), cust = custOf(inv.custId);
+  const inv = ST.edit, gone = inv.state === '取消', ro = !!inv.fixed || gone, df = dtFree(inv), c = calcOf(inv)   /* 取消にした請求書は直せない（ユーザー決定 2026-11-08）。直すときは「取消をやめる」を押してから */, st = stateOf(inv), cust = custOf(inv.custId);
   const to = inv.to || {};
   const custOpts = '<option value="">（得意先を選ぶ）</option>' + ST.custs.filter(x => x.active !== false || x.id === inv.custId).map(x => '<option value="' + esc(x.id) + '"' + (x.id === inv.custId ? ' selected' : '') + '>' + esc(x.code + '　' + x.name + (x.dept ? '　' + x.dept : '') + (x.person ? '　' + x.person : '')) + '</option>').join('');
   const lineRow = (l, k) => l.type === 'text'
@@ -931,12 +935,12 @@ function drawInvEdit() {
       '<td>' + '<textarea data-f="memo" rows="' + Math.min(6, Math.max(1, Math.ceil(wlen(l.memo || '') / 12))) + '"' + (ro ? ' disabled' : '') + '>' + esc(l.memo || '') + '</textarea>' + '</td><td style="white-space:nowrap;">' + (ro ? '' : '<button class="b sm" data-a="up">↑</button><button class="b sm" data-a="dn">↓</button><button class="b sm danger" data-a="rm">×</button>') + '</td></tr>';
   const pays = inv.payments || [], paid = SK.paid(inv);
   M.innerHTML = '<div class="card"><div class="row"><button class="b" id="back">← 一覧へ</button><b style="font-size:1.1rem;">請求書 ' + esc(inv.no || '（新しい請求書・保存すると番号が付きます）') + '</b>' + (inv.isNew ? '' : stTag(st)) +   /* 保存前は状態を出さない（「入金なし」と出て紛らわしかった。2026-11-08） */ (inv.resend && inv.state !== '取消' ? '<span class="tag ng">送ったあとに直しました。送り直してください</span>' : '') + (inv.state === '取消' ? '' : '') + '<span class="sp"></span>' +
-    (ro ? '' : '<button class="b dark" id="sv">保存</button>') + (inv.state === '取消' ? '' : '<button class="b" id="pr">' + (wantCover(inv) ? '印刷（送り状つき）' : '印刷') + '</button><button class="b" id="pdf">PDFで保存</button>') + '<button class="b" id="see">紙を見る</button></div>' +
-    (gone ? '<div class="note" style="margin-top:8px;">取消にした請求書です。中身・入金・送った日は直せず、領収書も作れません。直すときは下の「取消をやめる」を押してください。</div>' : ro ? '<div class="note" style="margin-top:8px;">販売らくだから写した請求書です。中身は直せません（入金は入れられます）。同じ中身で新しく作るときは「複製」を押してください。</div>' : '') + '</div>' +
+    (ro && !df ? '' : '<button class="b dark" id="sv">保存</button>') + (inv.state === '取消' ? '' : '<button class="b" id="pr">' + (wantCover(inv) ? '印刷（送り状つき）' : '印刷') + '</button><button class="b" id="pdf">PDFで保存</button>') + '<button class="b" id="see">紙を見る</button></div>' +
+    (gone ? '<div class="note" style="margin-top:8px;">取消にした請求書です。中身・入金・送った日は直せず、領収書も作れません。直すときは下の「取消をやめる」を押してください。</div>' : ro ? '<div class="note" style="margin-top:8px;">販売らくだから写した請求書です。' + (df ? '<b>発行日だけ直せます</b>（承認が全部済むまで）。直したら「保存」を押してください。押してある承認はやり直しになります。ほかの中身は直せません' : '中身は直せません') + '（入金は入れられます）。同じ中身で新しく作るときは「複製」を押してください。</div>' : '') + '</div>' +
     (inv.isNew ? '' : stkPanel(inv, 'stkE')) + apvCard(inv) +
     '<div class="card"><div class="grid3" style="align-items:start;">' +
     '<div><label class="f">得意先</label><select id="cu" style="width:100%;"' + (ro ? ' disabled' : '') + '>' + custOpts + '</select></div>' +
-    '<div><label class="f">発行日</label><input id="dt" type="date" value="' + esc(inv.date) + '"' + (ro ? ' disabled' : '') + ' style="width:100%;"></div>' +
+    '<div><label class="f">発行日</label><input id="dt" type="date" value="' + esc(inv.date) + '"' + (ro && !df ? ' disabled' : '') + ' style="width:100%;"></div>' +
     '<div><label class="f">入金予定日</label><input id="due" type="date" value="' + esc(inv.due || '') + '"' + (gone ? ' disabled' : '') + '><div class="row" style="gap:6px;margin-top:3px;"><button class="b sm" id="dueA" type="button"' + (ro ? ' disabled' : '') + '>支払いの決まりから出す</button><span class="note">' + esc(cust ? SK.termsLabel(cust.terms) + (cust.termsCheck ? '（要確認）' : '') : '') + '</span></div></div>' +
     '<div><label class="f">件名</label><input id="tt" value="' + esc(inv.title || '') + '"' + (ro ? ' disabled' : '') + '></div>' +
     '<div><label class="f">金額の入れ方</label><select id="tm" disabled>' + (taxIncl(inv) ? '<option value="' + esc(inv.taxMode || 'out') + '" selected>税込（過去の特例）</option>' : '<option value="out" selected>税抜（外税）</option>') + '</select><div class="note">' + (taxIncl(inv) ? '前に税込で作った請求書です（特例）。そのときの金額のまま出します。' : 'これからの請求書は税抜（外税）だけで作ります。') + '</div></div>' +
@@ -956,7 +960,7 @@ function drawInvEdit() {
   const mark = () => { ST.dirty = true; };
   const re = () => { readForm(); drawInvEdit(); ST.dirty = true; };
   function readForm() {
-    if (ro) { inv.due = $('due').value; inv.sentBy = $('sb').value; return; }
+    if (ro) { if (df) inv.date = $('dt').value; inv.due = $('due').value; inv.sentBy = $('sb').value; return; }
     inv.date = $('dt').value; inv.due = $('due').value; inv.title = $('tt').value; inv.taxMode = taxIncl(inv) && ro ? inv.taxMode : 'out';   // 税抜だけ（2026-11-06）
     inv.sentBy = $('sb').value; inv.note = $('nt').value;   // 2026-11-06 AIテスト：この2つが上の説明書きの中に入っていて、送り方・備考が保存されていなかった
     M.querySelectorAll('[data-to]').forEach(e => { inv.to[e.dataset.to] = e.value; });
@@ -1019,6 +1023,21 @@ function drawInvEdit() {
   } else {
     $('due').onchange = () => { readForm(); ST.dirty = true; };
     $('sb').onchange = () => { readForm(); ST.dirty = true; drawInvEdit(); };
+    if (df) {   // 写した請求書の発行日だけ直す（2026-12-06）。入金予定日は、アプリで作った請求書と同じく支払いの決まりから出し直す
+      $('dt').onchange = () => { readForm(); const x = custOf(inv.custId); const d = x && DATE_RE.test(inv.date) ? SK.dueOf(inv.date, x.terms || ST.cfg.defTerms) : ''; if (d) { inv.due = d; $('due').value = d; } ST.dirty = true; };   // 日付が打ちかけのときは入金予定日を消さない
+      $('sv').onclick = async () => {
+        readForm();
+        if (!inv.date) return alert('発行日を入れてください。');
+        if (!DATE_RE.test(inv.date)) return alert('発行日の年を4けたで入れてください（いま：' + inv.date + '）。');
+        if (inv.date < KIRIKAE) return alert('発行日を ' + dShort(KIRIKAE) + ' より前にはできません。');
+        if (inv.date < DATE_FREE && !(await okBox('発行日を ' + dShort(DATE_FREE) + ' より前にすると、保存したあとは発行日を直せなくなります。保存しますか？', '保存する'))) return;
+        try { await staleCheck(C.inv, inv, '請求書'); } catch (e) { return alert('保存できませんでした：' + e.message); }
+        const prev = savedInv(inv), changed = !prev || SK.contentKey(prev) !== SK.contentKey(inv);
+        if (changed && inv.approvals && Object.keys(inv.approvals).length) { if (!(await okBox('この請求書は承認の印が押してあります。\n発行日を直して保存すると、承認はやり直しになります。保存しますか？', '保存する'))) return; inv.approvals = {}; }
+        if (changed && inv.sentAt && inv.sentAt !== '不明') inv.resend = true;
+        try { await saveInv(inv, '発行日を直した'); ST.dirty = false; drawInvEdit(); alert('保存しました（' + inv.no + '）。'); } catch (e) { alert('保存できませんでした：' + e.message); }
+      };
+    }
   }
   const needSaved = async () => { if (inv.isNew || ST.dirty) { await okBox('先に保存してください。', 'OK', true); return false; } return true; };
   const preview = () => {   // 紙を見る：送り状も出す（ユーザー指示 2026-11-06）。備考は紙の上で押すと書ける
