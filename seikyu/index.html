@@ -206,12 +206,12 @@
 <main id="m"></main>
 <div id="busy"></div>
 
-<script src="calc.js?v=Ver.請求20261206-02"></script>
+<script src="calc.js?v=Ver.請求20261206-03"></script>
 <script type="module">
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
 import { getFirestore, collection, doc, getDoc, getDocs, setDoc, deleteDoc, writeBatch, runTransaction, onSnapshot, deleteField, query, where } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
-const APP_VER = 'Ver.請求20261206-02';   // 版の名前は「Ver.請求YYYYMMDD-NN」（ユーザー指示 2026-11-06）
+const APP_VER = 'Ver.請求20261206-03';   // 版の名前は「Ver.請求YYYYMMDD-NN」（ユーザー指示 2026-11-06）
 const API = 'https://script.google.com/macros/s/AKfycbzpJgqJOqQz5180PQF2S3kVN7TWg0c1dnyUUUNuCZtzy5_pmKEhAkw5w3gqSj31EEA1/exec';   // Apps Script「請求管理」（ポータル・給与とは別）
 /* ログインは給与アプリと同じ（ユーザー指示 2026-11-05）：ポータルの Firebase、メールとパスワード。入れるのはマスターと「請求管理」の権限（users.canInvoice）がある人 */
 const app = initializeApp({ apiKey: 'AIzaSyDVR4p4DO4s9h70uPlXUVlhNcMP9-YkQ5Q', authDomain: 'genba-portal-9077b.firebaseapp.com', projectId: 'genba-portal-9077b' });
@@ -930,20 +930,20 @@ function drawInvEdit() {
   const fa = document.activeElement, fr = fa && M.contains(fa) && fa.closest ? fa.closest('tr[data-k]') : null;
   const fkey = !fa || !M.contains(fa) ? null : fa.id ? '#' + fa.id : fr && fa.dataset.f ? '#ln tr[data-k="' + fr.dataset.k + '"] [data-f="' + fa.dataset.f + '"]' : fa.dataset && fa.dataset.to ? '[data-to="' + fa.dataset.to + '"]' : null;
   setTimeout(() => { if (!fkey) return; const e = M.querySelector(fkey); if (e && document.activeElement !== e) e.focus({ preventScroll: true }); }, 0);
-  const inv = ST.edit, gone = inv.state === '取消', ro = !!inv.fixed || gone, df = dtFree(inv), c = calcOf(inv)   /* 取消にした請求書は直せない（ユーザー決定 2026-11-08）。直すときは「取消をやめる」を押してから */, st = stateOf(inv), cust = custOf(inv.custId);
+  const inv = ST.edit, gone = inv.state === '取消', ro = !!inv.fixed || gone, df = dtFree(inv), lf = df && SK.linesFree(savedInv(inv) || inv, ST.cfg), c = calcOf(inv)   /* 取消にした請求書は直せない（ユーザー決定 2026-11-08）。直すときは「取消をやめる」を押してから */, st = stateOf(inv), cust = custOf(inv.custId);
   const to = inv.to || {};
   const custOpts = '<option value="">（得意先を選ぶ）</option>' + ST.custs.filter(x => x.active !== false || x.id === inv.custId).map(x => '<option value="' + esc(x.id) + '"' + (x.id === inv.custId ? ' selected' : '') + '>' + esc(x.code + '　' + x.name + (x.dept ? '　' + x.dept : '') + (x.person ? '　' + x.person : '')) + '</option>').join('');
   const lineRow = (l, k) => l.type === 'text'
     ? '<tr class="txt" data-k="' + k + '"><td colspan="5">' + '<textarea data-f="name" rows="' + Math.min(6, Math.max(1, Math.ceil(wlen(l.name || '') / 30))) + '" placeholder="文字だけの行（見出し・説明など）"' + (ro ? ' disabled' : '') + '>' + esc(l.name || '') + '</textarea>' + '</td><td></td><td>' + '<textarea data-f="memo" rows="' + Math.min(6, Math.max(1, Math.ceil(wlen(l.memo || '') / 12))) + '"' + (ro ? ' disabled' : '') + '>' + esc(l.memo || '') + '</textarea>' + '</td><td style="white-space:nowrap;">' + (ro ? '' : '<button class="b sm" data-a="up">↑</button><button class="b sm" data-a="dn">↓</button><button class="b sm danger" data-a="rm">×</button>') + '</td></tr>'
     : '<tr data-k="' + k + '"><td>' + '<textarea data-f="name" rows="' + Math.min(6, Math.max(1, Math.ceil(wlen((l.code ? l.code + '　' : '') + (l.name || '')) / 30))) + '"' + (ro ? ' disabled' : '') + '>' + esc((l.code ? l.code + '　' : '') + (l.name || '')) + '</textarea>' + '</td>' +
-      '<td><input data-f="qty" class="n" value="' + (l.qty == null ? '' : l.qty) + '"' + (ro ? ' disabled' : '') + '></td><td><input data-f="unit" list="units" value="' + esc(l.unit || '') + '"' + (ro ? ' disabled' : '') + '></td><td><input data-f="price" class="n" value="' + (l.price == null ? '' : yen(l.price)) + '"' + (ro ? ' disabled' : '') + '></td>' +
-      '<td><input data-f="amount" class="n" value="' + yen(SK.lineAmount(l, ST.cfg)) + '" title="数量×単価で出ます。数量・単価を空にすると金額を手で入れられます"' + (ro ? ' disabled' : (l.qty != null && l.price != null) ? ' readonly' : '') + '></td>' +
+      '<td><input data-f="qty" class="n" value="' + (l.qty == null ? '' : l.qty) + '"' + (ro && !lf ? ' disabled' : '') + '></td><td><input data-f="unit" list="units" value="' + esc(l.unit || '') + '"' + (ro && !lf ? ' disabled' : '') + '></td><td><input data-f="price" class="n" value="' + (l.price == null ? '' : yen(l.price)) + '"' + (ro && !lf ? ' disabled' : '') + '></td>' +
+      '<td><input data-f="amount" class="n" value="' + yen(SK.lineAmount(l, ST.cfg)) + '" title="数量×単価で出ます。数量・単価を空にすると金額を手で入れられます"' + (ro && !lf ? ' disabled' : (l.qty != null && l.price != null) ? ' readonly' : '') + '></td>' +
       '<td><select data-f="tax"' + (ro ? ' disabled' : '') + '>' + SK.KINDS.map(t => '<option value="' + t[0] + '"' + (t[0] === (l.tax || 'std') ? ' selected' : '') + '>' + t[1] + '</option>').join('') + '</select></td>' +
       '<td>' + '<textarea data-f="memo" rows="' + Math.min(6, Math.max(1, Math.ceil(wlen(l.memo || '') / 12))) + '"' + (ro ? ' disabled' : '') + '>' + esc(l.memo || '') + '</textarea>' + '</td><td style="white-space:nowrap;">' + (ro ? '' : '<button class="b sm" data-a="up">↑</button><button class="b sm" data-a="dn">↓</button><button class="b sm danger" data-a="rm">×</button>') + '</td></tr>';
   const pays = inv.payments || [], paid = SK.paid(inv);
   M.innerHTML = '<div class="card"><div class="row"><button class="b" id="back">← 一覧へ</button><b style="font-size:1.1rem;">請求書 ' + esc(inv.no || '（新しい請求書・保存すると番号が付きます）') + '</b>' + (inv.isNew ? '' : stTag(st)) +   /* 保存前は状態を出さない（「入金なし」と出て紛らわしかった。2026-11-08） */ (inv.resend && inv.state !== '取消' ? '<span class="tag ng">送ったあとに直しました。送り直してください</span>' : '') + (inv.state === '取消' ? '' : '') + '<span class="sp"></span>' +
     (ro && !df ? '' : '<button class="b dark" id="sv">保存</button>') + (inv.state === '取消' ? '' : '<button class="b" id="pr">' + (wantCover(inv) ? '印刷（送り状つき）' : '印刷') + '</button><button class="b" id="pdf">PDFで保存</button>') + '<button class="b" id="see">紙を見る</button></div>' +
-    (gone ? '<div class="note" style="margin-top:8px;">取消にした請求書です。中身・入金・送った日は直せず、領収書も作れません。直すときは下の「取消をやめる」を押してください。</div>' : ro ? '<div class="note" style="margin-top:8px;">販売らくだから写した請求書です。' + (df ? '<b>発行日だけ直せます</b>（承認が全部済むまで）。直したら「保存」を押してください。押してある承認はやり直しになります。ほかの中身は直せません' : '中身は直せません') + '（入金は入れられます）。同じ中身で新しく作るときは「複製」を押してください。</div>' : '') + '</div>' +
+    (gone ? '<div class="note" style="margin-top:8px;">取消にした請求書です。中身・入金・送った日は直せず、領収書も作れません。直すときは下の「取消をやめる」を押してください。</div>' : ro ? '<div class="note" style="margin-top:8px;">販売らくだから写した請求書です。' + (df ? '<b>' + (lf ? '発行日と、明細の数量・単位・単価を直せます' : '発行日だけ直せます') + '</b>（承認が全部済むまで）。直したら「保存」を押してください。押してある承認はやり直しになります。' + (lf ? '合計と消費税は計算し直します。' : '') + 'ほかの中身は直せません' : '中身は直せません') + '（入金は入れられます）。同じ中身で新しく作るときは「複製」を押してください。</div>' : '') + '</div>' +
     (inv.isNew ? '' : stkPanel(inv, 'stkE')) + apvCard(inv) +
     '<div class="card"><div class="grid3" style="align-items:start;">' +
     '<div><label class="f">得意先</label>' + (ro ? '' : '<input id="cuq" placeholder="さがす（会社名・フリガナ・担当者・コード）" autocomplete="off" style="width:100%;"><div id="cul" style="margin-bottom:4px;"></div>') + '<select id="cu" style="width:100%;"' + (ro ? ' disabled' : '') + '>' + custOpts + '</select></div>' +
@@ -967,7 +967,7 @@ function drawInvEdit() {
   const mark = ev => { if (ev && ev.target && ev.target.id === 'cuq') return; ST.dirty = true; };   // さがす欄に打っただけでは「変えた」にしない
   const re = () => { readForm(); drawInvEdit(); ST.dirty = true; };
   function readForm() {
-    if (ro) { if (df) inv.date = $('dt').value; inv.due = $('due').value; inv.sentBy = $('sb').value; return; }
+    if (ro) { if (df) inv.date = $('dt').value; inv.due = $('due').value; inv.sentBy = $('sb').value; if (lf) readNums(); return; }
     inv.date = $('dt').value; inv.due = $('due').value; inv.title = $('tt').value; inv.taxMode = taxIncl(inv) && ro ? inv.taxMode : 'out';   // 税抜だけ（2026-11-06）
     inv.sentBy = $('sb').value; inv.note = $('nt').value;   // 2026-11-06 AIテスト：この2つが上の説明書きの中に入っていて、送り方・備考が保存されていなかった
     M.querySelectorAll('[data-to]').forEach(e => { inv.to[e.dataset.to] = e.value; });
@@ -979,6 +979,13 @@ function drawInvEdit() {
       if (l.qty == null || l.price == null) { l.amountFix = num(g('amount')) || 0; } else delete l.amountFix;
       delete l.rate; delete l.inTax;
     });
+  }
+  /* 写した請求書の数量・単位・単価（2026-12-06）。数字を変えたら合計をアプリの決まりで計算し直し、変えていなければ販売らくだの合計に戻す */
+  function readNums() {
+    const sv = savedInv(inv) || inv, vals = {};
+    $('ln').querySelectorAll('tr').forEach(tr => { const g = f => { const e = tr.querySelector('[data-f="' + f + '"]'); return e ? e.value : ''; }; vals[+tr.dataset.k] = { qty: num(g('qty')), unit: g('unit'), price: num(g('price')), amount: num(g('amount')) }; });
+    const changed = SK.applyNums(inv.lines, sv.lines, vals);
+    if (changed) { const r = SK.recalc(inv, ST.cfg); inv.fixed = { sub: r.sub, tax: r.tax, total: r.total, groups: r.groups }; } else inv.fixed = plain(sv.fixed);
   }
   ST.readInv = readForm;
   headBar(M.querySelector('.card'), $('sv'));
@@ -1040,6 +1047,19 @@ function drawInvEdit() {
   } else {
     $('due').onchange = () => { readForm(); ST.dirty = true; };
     $('sb').onchange = () => { readForm(); ST.dirty = true; drawInvEdit(); };
+    if (lf) {
+      const nums = () => {
+        readForm();
+        $('ln').querySelectorAll('tr').forEach(tr => {
+          const l = inv.lines[+tr.dataset.k], a = tr.querySelector('[data-f="amount"]'); if (!l || !a || l.type === 'text') return;
+          const auto = l.qty != null && l.price != null; a.readOnly = auto;
+          if (auto || document.activeElement !== a) a.value = yen(SK.lineAmount(l, ST.cfg));
+          const p = tr.querySelector('[data-f="price"]'); if (p && document.activeElement !== p && l.price != null) p.value = yen(l.price);
+        });
+        $('tot').innerHTML = totHtml(calcOf(inv)); ST.dirty = true;
+      };
+      $('ln').querySelectorAll('input[data-f="qty"],input[data-f="price"],input[data-f="amount"]').forEach(e => e.onchange = nums);
+    }
     if (df) {   // 写した請求書の発行日だけ直す（2026-12-06）。入金予定日は、アプリで作った請求書と同じく支払いの決まりから出し直す
       $('dt').onchange = () => { readForm(); const x = custOf(inv.custId); const d = x && DATE_RE.test(inv.date) ? SK.dueOf(inv.date, x.terms || ST.cfg.defTerms) : ''; if (d) { inv.due = d; $('due').value = d; } ST.dirty = true; };   // 日付が打ちかけのときは入金予定日を消さない
       $('sv').onclick = async () => {
@@ -1047,12 +1067,14 @@ function drawInvEdit() {
         if (!inv.date) return alert('発行日を入れてください。');
         if (!DATE_RE.test(inv.date)) return alert('発行日の年を4けたで入れてください（いま：' + inv.date + '）。');
         if (inv.date < KIRIKAE) return alert('発行日を ' + dShort(KIRIKAE) + ' より前にはできません。');
-        if (inv.date < DATE_FREE && !(await okBox('発行日を ' + dShort(DATE_FREE) + ' より前にすると、保存したあとは発行日を直せなくなります。保存しますか？', '保存する'))) return;
+        if (inv.date < DATE_FREE && !(await okBox('発行日を ' + dShort(DATE_FREE) + ' より前にすると、保存したあとは発行日も明細も直せなくなります。保存しますか？', '保存する'))) return;
+        if (lf && SK.recalc(inv, ST.cfg).missing.length) return alert('発行日（' + dShort(inv.date) + '）に使う税率が、設定の税率の表にありません。');
+        if (lf && (inv.lines || []).some(l => l.type !== 'text' && [l.qty, l.price, l.amountFix].some(v => v != null && v !== '' && !isFinite(Number(v))))) return alert('数量・単価・金額は数字で入れてください。');
         try { await staleCheck(C.inv, inv, '請求書'); } catch (e) { return alert('保存できませんでした：' + e.message); }
-        const prev = savedInv(inv), changed = !prev || SK.contentKey(prev) !== SK.contentKey(inv);
-        if (changed && inv.approvals && Object.keys(inv.approvals).length) { if (!(await okBox('この請求書は承認の印が押してあります。\n発行日を直して保存すると、承認はやり直しになります。保存しますか？', '保存する'))) return; inv.approvals = {}; }
+        const prev = savedInv(inv), changed = !prev || SK.contentKey(prev) !== SK.contentKey(inv), numCh = !!prev && JSON.stringify(JSON.parse(SK.contentKey(prev))[7]) !== JSON.stringify(JSON.parse(SK.contentKey(inv))[7]);
+        if (changed && inv.approvals && Object.keys(inv.approvals).length) { if (!(await okBox('この請求書は承認の印が押してあります。\n中身を直して保存すると、承認はやり直しになります。保存しますか？', '保存する'))) return; inv.approvals = {}; }
         if (changed && inv.sentAt && inv.sentAt !== '不明') inv.resend = true;
-        try { await saveInv(inv, '発行日を直した'); ST.dirty = false; drawInvEdit(); toast('保存しました（' + inv.no + '）。'); } catch (e) { alert('保存できませんでした：' + e.message); }
+        try { await saveInv(inv, numCh ? (prev.date !== inv.date ? '発行日と明細を直した' : '明細を直した') : '発行日を直した'); ST.dirty = false; drawInvEdit(); toast('保存しました（' + inv.no + '）。'); } catch (e) { alert('保存できませんでした：' + e.message); }
       };
     }
   }

@@ -139,6 +139,27 @@
   };
   /* 販売らくだから写した請求書の発行日を直せるか（2026-12-06）。写し・取消でない・承認が全部済む前・保存してある発行日が from 以降 */
   SK.dateFree = (inv, savedDate, approvedAll, from) => !!(inv && inv.fixed) && inv.state !== '取消' && !approvedAll && String(savedDate || '') >= String(from);
+  /* 写した請求書の数量・単位・単価を直す（2026-12-06）。販売らくだの合計（fixed）を外して、アプリの決まりで計算し直す */
+  SK.recalc = (inv, cfg) => SK.calc(Object.assign({}, inv, { fixed: null }), cfg);
+  /* 明細の数字を直してよい写し：今の明細をアプリの決まりで計算すると、販売らくだの合計と同じになる物だけ（合わない物を直すと、直していない行の分まで合計が変わってしまうため） */
+  SK.linesFree = (inv, cfg) => {
+    if (!inv || !inv.fixed) return false;
+    const c = SK.recalc(inv, cfg), f = inv.fixed;
+    return !c.missing.length && c.sub === Number(f.sub) && c.tax === Number(f.tax) && c.total === Number(f.total);
+  };
+  /* 直した明細を読む。数量・単価が保存してある物と同じ行は、販売らくだの金額（amountFix）のまま。変えた行は 数量×単価（片方が空なら手で入れた金額）。数字がどこか変わったら true */
+  SK.applyNums = (lines, saved, vals) => {
+    let changed = false;
+    (lines || []).forEach((l, k) => {
+      const v = vals[k], o = (saved || [])[k] || {}; if (!v || l.type === 'text') return;
+      l.qty = v.qty; l.unit = v.unit; l.price = v.price;
+      const sameQP = kn(l.qty) === kn(o.qty) && kn(l.price) === kn(o.price);
+      if (l.qty == null || l.price == null) { l.amountFix = Number(v.amount) || 0; if (!sameQP || kn(l.amountFix) !== kn(o.amountFix)) changed = true; }
+      else if (sameQP) { if (o.amountFix != null && o.amountFix !== '') l.amountFix = o.amountFix; else delete l.amountFix; }
+      else { delete l.amountFix; changed = true; }
+    });
+    return changed;
+  };
   /* さがすときの比べ方（2026-12-06）：全角・半角、大文字・小文字、ひらがな・カタカナ、空白の有る無しを同じに見る */
   SK.findKey = s => String(s == null ? '' : s).normalize('NFKC').toLowerCase().replace(/[\u3041-\u3096]/g, ch => String.fromCharCode(ch.charCodeAt(0) + 96)).replace(/\s/g, '');
   if (typeof module !== 'undefined' && module.exports) module.exports = SK; else root.SK = SK;
