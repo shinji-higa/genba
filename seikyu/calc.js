@@ -139,5 +139,7 @@
   };
   /* 販売らくだから写した請求書の発行日を直せるか（2026-12-06）。写し・取消でない・承認が全部済む前・保存してある発行日が from 以降 */
   SK.dateFree = (inv, savedDate, approvedAll, from) => !!(inv && inv.fixed) && inv.state !== '取消' && !approvedAll && String(savedDate || '') >= String(from);
+  /* さがすときの比べ方（2026-12-06）：全角・半角、大文字・小文字、ひらがな・カタカナ、空白の有る無しを同じに見る */
+  SK.findKey = s => String(s == null ? '' : s).normalize('NFKC').toLowerCase().replace(/[\u3041-\u3096]/g, ch => String.fromCharCode(ch.charCodeAt(0) + 96)).replace(/\s/g, '');
   if (typeof module !== 'undefined' && module.exports) module.exports = SK; else root.SK = SK;
 })(this);

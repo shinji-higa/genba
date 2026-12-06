@@ -206,12 +206,12 @@
 <main id="m"></main>
 <div id="busy"></div>
 
-<script src="calc.js?v=Ver.請求20261206-01"></script>
+<script src="calc.js?v=Ver.請求20261206-02"></script>
 <script type="module">
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
 import { getFirestore, collection, doc, getDoc, getDocs, setDoc, deleteDoc, writeBatch, runTransaction, onSnapshot, deleteField, query, where } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
-const APP_VER = 'Ver.請求20261206-01';   // 版の名前は「Ver.請求YYYYMMDD-NN」（ユーザー指示 2026-11-06）
+const APP_VER = 'Ver.請求20261206-02';   // 版の名前は「Ver.請求YYYYMMDD-NN」（ユーザー指示 2026-11-06）
 const API = 'https://script.google.com/macros/s/AKfycbzpJgqJOqQz5180PQF2S3kVN7TWg0c1dnyUUUNuCZtzy5_pmKEhAkw5w3gqSj31EEA1/exec';   // Apps Script「請求管理」（ポータル・給与とは別）
 /* ログインは給与アプリと同じ（ユーザー指示 2026-11-05）：ポータルの Firebase、メールとパスワード。入れるのはマスターと「請求管理」の権限（users.canInvoice）がある人 */
 const app = initializeApp({ apiKey: 'AIzaSyDVR4p4DO4s9h70uPlXUVlhNcMP9-YkQ5Q', authDomain: 'genba-portal-9077b.firebaseapp.com', projectId: 'genba-portal-9077b' });
@@ -246,6 +246,13 @@ function okBox(msg, okLabel, noCancel) {
   });
 }
 const alert = m => { okBox(String(m), 'OK', true); };
+/* うまくいった知らせ（保存しました など）。OK を押さなくても2秒で消える（ユーザー指示 2026-12-06）。うまくいかなかった知らせは今まで通り alert（押すまで残る） */
+function toast(t) {
+  const o = $('toastN'); if (o) o.remove();
+  const e = document.createElement('div'); e.id = 'toastN'; e.textContent = t;
+  e.style.cssText = 'position:fixed;left:50%;top:40%;transform:translate(-50%,-50%);z-index:9999;background:#173f2c;color:#fff;font-weight:700;font-size:1.2rem;padding:18px 30px;border-radius:10px;box-shadow:0 6px 24px rgba(0,0,0,.35);max-width:90vw;text-align:center;pointer-events:none;';
+  document.body.appendChild(e); setTimeout(() => e.remove(), 2000);
+}
 /* 入力欄つきの小さな画面。fields は [{ k, label, type, value, opts }]。OK で値のまとまり、やめたら null */
 function formBox(title, fields, okLabel) {
   return new Promise(done => {
@@ -939,7 +946,7 @@ function drawInvEdit() {
     (gone ? '<div class="note" style="margin-top:8px;">取消にした請求書です。中身・入金・送った日は直せず、領収書も作れません。直すときは下の「取消をやめる」を押してください。</div>' : ro ? '<div class="note" style="margin-top:8px;">販売らくだから写した請求書です。' + (df ? '<b>発行日だけ直せます</b>（承認が全部済むまで）。直したら「保存」を押してください。押してある承認はやり直しになります。ほかの中身は直せません' : '中身は直せません') + '（入金は入れられます）。同じ中身で新しく作るときは「複製」を押してください。</div>' : '') + '</div>' +
     (inv.isNew ? '' : stkPanel(inv, 'stkE')) + apvCard(inv) +
     '<div class="card"><div class="grid3" style="align-items:start;">' +
-    '<div><label class="f">得意先</label><select id="cu" style="width:100%;"' + (ro ? ' disabled' : '') + '>' + custOpts + '</select></div>' +
+    '<div><label class="f">得意先</label>' + (ro ? '' : '<input id="cuq" placeholder="さがす（会社名・フリガナ・担当者・コード）" autocomplete="off" style="width:100%;"><div id="cul" style="margin-bottom:4px;"></div>') + '<select id="cu" style="width:100%;"' + (ro ? ' disabled' : '') + '>' + custOpts + '</select></div>' +
     '<div><label class="f">発行日</label><input id="dt" type="date" value="' + esc(inv.date) + '"' + (ro && !df ? ' disabled' : '') + ' style="width:100%;"></div>' +
     '<div><label class="f">入金予定日</label><input id="due" type="date" value="' + esc(inv.due || '') + '"' + (gone ? ' disabled' : '') + '><div class="row" style="gap:6px;margin-top:3px;"><button class="b sm" id="dueA" type="button"' + (ro ? ' disabled' : '') + '>支払いの決まりから出す</button><span class="note">' + esc(cust ? SK.termsLabel(cust.terms) + (cust.termsCheck ? '（要確認）' : '') : '') + '</span></div></div>' +
     '<div><label class="f">件名</label><input id="tt" value="' + esc(inv.title || '') + '"' + (ro ? ' disabled' : '') + '></div>' +
@@ -957,7 +964,7 @@ function drawInvEdit() {
     '<div class="card"><div class="row"><span class="note">' + (inv.createdAt ? '作成 ' + esc(inv.createdAt) + ' ' + esc(inv.createdBy || '') : '') + (inv.updatedAt ? '　最後に保存 ' + esc(inv.updatedAt) + ' ' + esc(inv.updatedBy || '') : '') + (inv.sentAt ? '　送った日 ' + esc(inv.sentAt === '不明' ? '不明' : dShort(inv.sentAt)) : '') + '</span><span class="sp"></span>' +
     (inv.isNew ? '' : (gone ? '' : '<button class="b" id="sent">送った日を入れる</button>') + '<button class="b" id="dup">複製</button><button class="b" id="hist">直した記録</button>' + (gone ? '' : '<button class="b" id="mkR">領収書を作る</button><button class="b" id="mkO"' + (OFF_ON ? '' : ' disabled title="相殺伝票は今は使いません" style="opacity:.4;cursor:not-allowed;"') + '>相殺伝票を作る</button>') + (inv.state === '取消' ? '<button class="b" id="unc">取消をやめる</button>' : '<button class="b danger" id="cnl">取消にする</button>')) + '</div></div>';
 
-  const mark = () => { ST.dirty = true; };
+  const mark = ev => { if (ev && ev.target && ev.target.id === 'cuq') return; ST.dirty = true; };   // さがす欄に打っただけでは「変えた」にしない
   const re = () => { readForm(); drawInvEdit(); ST.dirty = true; };
   function readForm() {
     if (ro) { if (df) inv.date = $('dt').value; inv.due = $('due').value; inv.sentBy = $('sb').value; return; }
@@ -987,6 +994,16 @@ function drawInvEdit() {
       $('tot').innerHTML = totHtml(calcOf(inv)); ST.dirty = true;
     };
     $('cu').onchange = () => { readForm(); const x = custOf($('cu').value); if (x) setCust(inv, x); putHead(); };
+    /* 得意先をさがす（ユーザー指示 2026-12-06：得意先が多すぎて選べない）。打った文字が入っている得意先だけを下に並べ、押すと選ばれる。ひらがな・カタカナ、全角・半角、大文字・小文字は同じに見る */
+    const cuq = $('cuq'), cul = $('cul');
+    const pick = id => { $('cu').value = id; cuq.value = ''; cul.innerHTML = ''; $('cu').onchange(); };
+    const hits = () => { const k = SK.findKey(cuq.value); return k ? ST.custs.filter(x => x.active !== false && !x.deleted && SK.findKey([x.code, x.name, x.kana, x.dept, x.person].join(' ')).includes(k)) : null; };
+    cuq.oninput = () => {
+      const L = hits(); if (!L) { cul.innerHTML = ''; return; }
+      cul.innerHTML = L.length ? L.slice(0, 10).map(x => '<button type="button" class="b sm" data-c="' + esc(x.id) + '" style="display:block;width:100%;text-align:left;margin-top:4px;white-space:normal;">' + esc(x.code + '　' + x.name + (x.dept ? '　' + x.dept : '') + (x.person ? '　' + x.person : '')) + '</button>').join('') + (L.length > 10 ? '<div class="note" style="margin-top:4px;">ほかに ' + (L.length - 10) + ' 社あります。もう少し打ってください。</div>' : '') : '<div class="note" style="margin-top:4px;">見つかりません。</div>';
+      cul.querySelectorAll('button').forEach(b => b.onclick = () => pick(b.dataset.c));
+    };
+    cuq.onkeydown = ev => { if (ev.key !== 'Enter' || ev.isComposing) return; ev.preventDefault(); const L = hits(); if (L && L.length === 1) pick(L[0].id); };   // 1社にしぼれていたら Enter で選ぶ
     $('dt').onchange = () => { readForm(); const x = custOf(inv.custId); if (x) inv.due = SK.dueOf(inv.date, x.terms || ST.cfg.defTerms); putHead(); };
     $('dueA').onclick = () => { readForm(); const x = custOf(inv.custId); inv.due = SK.dueOf(inv.date, (x && x.terms) || ST.cfg.defTerms); drawInvEdit(); ST.dirty = true; };
     $('tm').onchange = re;
@@ -1018,7 +1035,7 @@ function drawInvEdit() {
       const prev = [...ST.invs, ...Object.values(ST.yearData).flat()].find(x => x.id === inv.id), changed = inv.isNew || !prev || SK.contentKey(prev) !== SK.contentKey(inv);
       if (changed && inv.approvals && Object.keys(inv.approvals).length) { if (!(await okBox('この請求書は承認の印が押してあります。\n中身を直して保存すると、承認はやり直しになります。保存しますか？', '保存する'))) return; inv.approvals = {}; }
       if (changed && !inv.isNew && inv.sentAt && inv.sentAt !== '不明') inv.resend = true;   // 送ったあとに直した → 送り直しが要る（提案5）
-      try { const was = inv.isNew; await saveInv(inv, was ? '新しく作成' : '直した'); ST.dirty = false; drawInvEdit(); alert('保存しました（' + inv.no + '）。'); } catch (e) { alert('保存できませんでした：' + e.message); }
+      try { const was = inv.isNew; await saveInv(inv, was ? '新しく作成' : '直した'); ST.dirty = false; drawInvEdit(); toast('保存しました（' + inv.no + '）。'); } catch (e) { alert('保存できませんでした：' + e.message); }
     };
   } else {
     $('due').onchange = () => { readForm(); ST.dirty = true; };
@@ -1035,7 +1052,7 @@ function drawInvEdit() {
         const prev = savedInv(inv), changed = !prev || SK.contentKey(prev) !== SK.contentKey(inv);
         if (changed && inv.approvals && Object.keys(inv.approvals).length) { if (!(await okBox('この請求書は承認の印が押してあります。\n発行日を直して保存すると、承認はやり直しになります。保存しますか？', '保存する'))) return; inv.approvals = {}; }
         if (changed && inv.sentAt && inv.sentAt !== '不明') inv.resend = true;
-        try { await saveInv(inv, '発行日を直した'); ST.dirty = false; drawInvEdit(); alert('保存しました（' + inv.no + '）。'); } catch (e) { alert('保存できませんでした：' + e.message); }
+        try { await saveInv(inv, '発行日を直した'); ST.dirty = false; drawInvEdit(); toast('保存しました（' + inv.no + '）。'); } catch (e) { alert('保存できませんでした：' + e.message); }
       };
     }
   }
@@ -1815,7 +1832,7 @@ function editCust(c) {
     if (ST.custs.some(x => x.id !== c.id && x.code === c.code)) return alert('コード ' + c.code + ' はほかの得意先が使っています。');
     c.termsCheck = false; c.termsText = SK.termsLabel(c.terms); delete c.isNew;
     busy('保存しています…');
-    try { await staleCheck(C.cust, c, '得意先'); c.updatedAt = nowStr(); c.updatedBy = ST.me.name; await putQ(C.cust, c, 'saveCust', { c: plain(c) }, '得意先 ' + c.code); ST.custs = ST.custs.filter(x => x.id !== c.id).concat([c]).sort((a, b) => String(a.code).localeCompare(String(b.code))); alert('保存しました。'); editCust(c); }
+    try { await staleCheck(C.cust, c, '得意先'); c.updatedAt = nowStr(); c.updatedBy = ST.me.name; await putQ(C.cust, c, 'saveCust', { c: plain(c) }, '得意先 ' + c.code); ST.custs = ST.custs.filter(x => x.id !== c.id).concat([c]).sort((a, b) => String(a.code).localeCompare(String(b.code))); toast('保存しました。'); editCust(c); }
     catch (e) { alert('保存できませんでした：' + e.message); } finally { busy(''); }
   };
   if ($('mk')) $('mk').onclick = () => { ST.tab = 'inv'; draw(); openInv(newInv(c)); ST.dirty = true; };
@@ -1958,7 +1975,7 @@ function drawCfg() {
     const nextNoTxt = v.invNo.prefix + String(v.invNo.next).padStart(v.invNo.digits, '0');
     if (used.includes(nextNoTxt) && !(await okBox('次の請求書の番号 ' + nextNoTxt + ' は、もう使われています。このまま保存しますか？', '保存する'))) return;
     busy('保存しています…');
-    try { await gas('saveCfg', { cfg: v }); { const w = Object.assign({}, ST.cfg, v); delete w.yearRev; await store.put(C.cfg, 'main', w); ST.cfg.yearRev = {}; } Object.assign(ST.cfg, v); ST.hasCfg = true; ST.dirty = false; alert('保存しました。'); drawCfg(); }
+    try { await gas('saveCfg', { cfg: v }); { const w = Object.assign({}, ST.cfg, v); delete w.yearRev; await store.put(C.cfg, 'main', w); ST.cfg.yearRev = {}; } Object.assign(ST.cfg, v); ST.hasCfg = true; ST.dirty = false; toast('保存しました。'); drawCfg(); }
     catch (e) { alert('保存できませんでした：' + e.message); } finally { busy(''); }
   };
   if ($('imp')) $('imp').onclick = importRaku;
