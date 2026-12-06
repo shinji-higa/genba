@@ -366,6 +366,12 @@ I18N_ES_RE.unshift(
   [/^(.+)の数字を確認してください（(.+)）$/, 'Revise el número de $1 ($2)']
 );
 
+/* ---------- 2026-12-06 注文資料タブ・各種資料作成・追加変更報告 ---------- */
+Object.assign(I18N_ES, {
+  '注文資料': 'Pedidos y documentos', '各種資料作成': 'Crear documentos', '🗂 各種資料作成': '🗂 Crear documentos', '追加変更報告など': 'Informe de adicionales, etc.',
+  '← 注文資料へ戻る': '← Volver a pedidos y documentos', '追加変更報告': 'Informe de adicionales y cambios', '写真・PDF1枚＋コメント': '1 foto o PDF + comentario'
+});
+
 /* ---------- 2026-11-14 日本語のまま残っていた所（現場カードの未読・注文メニュー・日報・体調） ---------- */
 Object.assign(I18N_ES, {
   '金物注文（添付）': 'Herrajes (adjunto)', '添付して工場へ提出': 'Adjuntar y enviar a fábrica', '下書き保存': 'Guardar borrador', '下書きを消す': 'Borrar borrador', '保存しました ✓': 'Guardado ✓', '写真・資料は下書きに残りません。': 'Las fotos y documentos no se guardan en el borrador.', '下書きにする文がありません。': 'No hay texto para guardar como borrador.', 'この端末に保存できませんでした。': 'No se pudo guardar en este dispositivo.', '下書きを消しますか？（入力した文も消えます）': '¿Borrar el borrador? (También se borrará el texto escrito)', '消す': 'Borrar', '太字': 'Negrita', '取り消し線': 'Tachado', '黒': 'Negro', '赤': 'Rojo', '青': 'Azul', '緑': 'Verde', '小さい字': 'Letra pequeña', 'ふつうの字': 'Letra normal', '大きい字': 'Letra grande', 'とても大きい字': 'Letra muy grande', '飾りを消す': 'Quitar formato', '選んだ所の飾りを消す': 'Quitar el formato de lo seleccionado', '文字の飾り': 'Formato de texto', '小': 'Peq', '中': 'Normal', '大': 'Grande', '特大': 'Muy grande', 'フード注文': 'Campana', 'ダンパー': 'Compuerta (damper)', '内張チャンバー・ボックス': 'Cámara / caja con forro',
