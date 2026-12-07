@@ -42,7 +42,18 @@
     '.pe-dlg .bx b{display:block;margin-bottom:8px}' +
     '.pe-dlg textarea{width:100%;min-height:90px;font-size:16px;padding:8px;border:1.5px solid #777;border-radius:6px;box-sizing:border-box;-webkit-user-select:text;user-select:text}' +
     '.pe-dlg .row{display:flex;gap:8px;margin-top:10px}.pe-dlg .row .pe-btn{flex:1}' +
-    '.pe-hint{position:absolute;left:50%;top:10px;transform:translateX(-50%);background:rgba(0,0,0,.75);color:#fff;font-size:.85rem;font-weight:700;padding:6px 12px;border-radius:14px;pointer-events:none;white-space:nowrap;max-width:94%;overflow:hidden;text-overflow:ellipsis}';
+    '.pe-hint{position:absolute;left:50%;top:10px;transform:translateX(-50%);background:rgba(0,0,0,.75);color:#fff;font-size:.85rem;font-weight:700;padding:6px 12px;border-radius:14px;pointer-events:none;white-space:nowrap;max-width:94%;overflow:hidden;text-overflow:ellipsis}' +
+    /* スマホ（2026-12-07 ユーザー指示）：上の段（色・太さ）は横にはみ出さず画面の幅に収める。下の段（道具）は画面の幅で2段 */
+    '@media (max-width:600px){' +
+    '.pe-opts{flex-wrap:wrap;overflow-x:visible;gap:5px;padding:6px 8px;min-height:0}' +
+    '.pe-opts .sep{margin:0 2px}' +
+    '.pe-col{width:30px;height:30px}' +
+    '.pe-chip{padding:6px 10px}' +
+    '.pe-note{white-space:normal;line-height:1.4}' +
+    '.pe-tools{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px;overflow-x:visible}' +
+    '.pe-tool{min-width:0;padding:5px 2px}' +
+    '.pe-tool .l{white-space:nowrap}' +
+    '}';
 
   function loadImg(src) {
     return new Promise(function (ok, ng) {
