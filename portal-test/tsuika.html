@@ -317,6 +317,13 @@
       var cm = CMM.querySelector('.dp-cm'); CMM.querySelector('.v').textContent = t;
       return cm.scrollHeight <= cm.clientHeight + 1;
     }
+    var CM_LINES = 4;   // 枠に入る行数（12/07 測った）
+    function cmLines(t) {   // 報告書の枠の中で何行になるか（折り返しも数える）
+      if (!t) return 0;
+      cmFits(t);
+      var v = CMM.querySelector('.v'), lh = parseFloat(getComputedStyle(v).lineHeight) || 1;
+      return Math.round(v.getBoundingClientRect().height / lh);
+    }
     function fixComment(el) {
       var v = el.value, cut = false;
       if (v.length > CM_MAX) { v = v.slice(0, CM_MAX); cut = true; }
@@ -328,7 +335,7 @@
       var el = document.getElementById('cmCount'); if (!el || !S) return;
       var n = (S.comment || '').length, full = n >= CM_MAX || (n > 0 && !cmFits((S.comment || '') + 'あ'));
       el.className = 'cm-count' + (full ? ' full' : '');
-      el.textContent = n + ' ／ ' + CM_MAX + '文字' + (full ? '（枠がいっぱいです）' : '');
+      el.textContent = n + ' ／ ' + CM_MAX + '文字　' + Math.min(cmLines(S.comment || ''), CM_LINES) + ' ／ ' + CM_LINES + '行' + (full ? '（枠がいっぱいです）' : '');
     }
     document.getElementById('fComment').setAttribute('maxlength', CM_MAX);
     document.getElementById('fComment').addEventListener('compositionend', function (e) { S.comment = e.target.value; fixComment(e.target); schedulePreview(); });
