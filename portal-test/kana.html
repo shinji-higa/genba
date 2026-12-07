@@ -438,10 +438,10 @@
       if (!RLOAD[k]) RLOAD[k] = Promise.all(pgs.map(function (u) { return rotImg(u, r); })).then(function (a) { RCACHE[k] = a; delete RLOAD[k]; schedulePreview(); return a; }, function (e) { delete RLOAD[k]; throw e; });
       return RLOAD[k];
     }
-    function rotFile(i) {
+    function rotFile(i, d) {   // d＝90（右へ）・270（左へ）。2026-12-07 ユーザー指示「左へ回すも足して」
       if (revLocked()) { lockedToast(); return; }
       var it = S.items[i]; if (!it) return;
-      var go = function () { it.rot = (rotOf(it) + 90) % 360; if (!it.rot) delete it.rot; SRV.dirty = true; changed(); };
+      var go = function () { it.rot = (rotOf(it) + (d || 90)) % 360; if (!it.rot) delete it.rot; SRV.dirty = true; changed(); };
       if (edCount(it)) askYes('回すと、この添付の書き込みが消えます。回しますか？').then(function (ok) { if (ok) { delete it.ed; go(); } });
       else go();
     }
@@ -592,8 +592,8 @@
       if (!S.items.length) { el.innerHTML = '<div class="empty">「＋ PDF・写真を添付」から付けてください。</div>'; return; }
       el.innerHTML = S.items.map(function (it, i) {
         var en = edCount(it);
-        return '<div class="item" style="flex-wrap:wrap;"><div class="item-b"><div class="item-t">' + esc(it.name) + '</div><div class="item-s">' + (/pdf/i.test(it.mime) ? 'PDF ' + (it.pages || 1) + 'ページ' : '写真') + '　' + fmtSize(it.size || 0) + (rotOf(it) ? '　↻ ' + rotOf(it) + '度回しています' : '') + '</div>' + (en ? '<div class="ed-note">✏️ 書き込みあり' + ((it.pages || 1) > 1 ? '（' + en + 'ページ）' : '') + '</div>' : '') + '</div>' +
-          '<div class="item-btns"><button type="button" class="btn btn-sub" onclick="rotFile(' + i + ')">↻ 90度回す</button><button type="button" class="btn btn-sub" onclick="editFile(' + i + ')">✏️ 書き込む</button>' + (en ? '<button type="button" class="btn btn-sub" onclick="edClear(' + i + ')">書き込みを消す</button>' : '') +
+        return '<div class="item" style="flex-wrap:wrap;"><div class="item-b"><div class="item-t">' + esc(it.name) + '</div><div class="item-s">' + (/pdf/i.test(it.mime) ? 'PDF ' + (it.pages || 1) + 'ページ' : '写真') + '　' + fmtSize(it.size || 0) + (rotOf(it) ? '　' + (rotOf(it) === 90 ? '右へ90度' : rotOf(it) === 270 ? '左へ90度' : '180度') + '回しています' : '') + '</div>' + (en ? '<div class="ed-note">✏️ 書き込みあり' + ((it.pages || 1) > 1 ? '（' + en + 'ページ）' : '') + '</div>' : '') + '</div>' +
+          '<div class="item-btns"><button type="button" class="btn btn-sub" onclick="rotFile(' + i + ',270)">↺ 左へ回す</button><button type="button" class="btn btn-sub" onclick="rotFile(' + i + ',90)">↻ 右へ回す</button><button type="button" class="btn btn-sub" onclick="editFile(' + i + ')">✏️ 書き込む</button>' + (en ? '<button type="button" class="btn btn-sub" onclick="edClear(' + i + ')">書き込みを消す</button>' : '') +
           '<button type="button" class="btn btn-sub" onclick="removeFile(' + i + ')">外す</button></div>' +
           '<input type="text" style="flex-basis:100%;" placeholder="メモ（注文書に出ます）" value="' + esc(it.memo) + '" onchange="memoFile(' + i + ',this.value)"></div>';
       }).join('');

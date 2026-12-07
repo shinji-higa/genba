@@ -12,7 +12,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="preconnect" href="https://firebasestorage.googleapis.com">
 <!-- 見た目は今の現場管理と同じ（app.css は現場管理の style をそのまま写したもの） -->
-<link rel="stylesheet" href="app.css?v=2">
+<link rel="stylesheet" href="app.css?v=3">
 <style>
   .av { display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 30px; border-radius: 50%; color: #111; font-size: 0.8rem; line-height: 1; font-weight: 700; border: 2px solid #fff; box-sizing: border-box; flex: 0 0 auto; overflow: hidden; white-space: nowrap; }
   .av small { font-size: 0.56rem; line-height: 1; font-weight: 700; align-self: flex-end; margin: 0 0 5px 1px; }
@@ -44,6 +44,7 @@
   /* 画面の下のボタン（現場情報編集・担当タブで同じ見え方。2026-11-15 ユーザー指示）。スマホは横いっぱいで縦に並べ、PCは右にそろえる */
   .form-foot { margin-top: 16px; margin-bottom: 30px; display: flex; flex-direction: column; gap: 8px; }
   @media (min-width: 960px) { .form-foot { flex-direction: row-reverse; justify-content: flex-start; } .form-foot .btn { width: auto; min-width: 220px; padding: 11px 24px; } }
+  html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }   /* iPhone を横にしたとき字が勝手に大きくならないように（縦に戻すと帯の位置がずれる不具合 2026-12-07） */
   html { scrollbar-gutter: stable; }   /* 縦のスクロールバーが出たり消えたりしても、画面の幅が変わらないよう場所を取っておく（パソコンで、絞り込みで現場が減ると全体が少し広がっていた。2026-11-14 ユーザー指摘） */
   @media (max-width: 520px) { #flowFilters { gap: 4px; padding-bottom: 0; } #flowFilters .flow-filter-btn { flex: 1 1 auto; padding: 6px 3px; text-align: center; white-space: nowrap; letter-spacing: -0.02em; } }   /* 現場選択のフローのボタン：スマホでも1段のまま見切れないよう、字の大きさは変えずに余白を詰める（2026-11-14 ユーザー指示） */
   @media (max-width: 380px) { #flowFilters { gap: 3px; } #flowFilters .flow-filter-btn { font-size: 0.7rem; padding: 6px 2px; } }   /* 小さめのスマホ（横360など）だけ、字を1段階小さくして入れる */
@@ -298,7 +299,7 @@
   </div>
 </div>
 
-<script src="i18n.js?v=15"></script>
+<script src="i18n.js?v=17"></script>
 <script>i18nStart();</script>
 <script type="module">
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
@@ -325,7 +326,7 @@ auth.languageCode = 'ja';   // パスワード再設定のメールと画面を�
 // 端末の控え（電波なしでも見られる）は1つのタブだけが持つ。2つ目からのタブは、開いている間だけの控えでサーバーと直接やりとりする。
 // 前は全部のタブで控えを分け合っていて、サーバーとやりとりするタブが裏にあると、ほかのタブに最新が届くまで約28秒待っていた（2026-11-05 確認）
 const db = initializeFirestore(app, { localCache: persistentLocalCache({ tabManager: persistentSingleTabManager() }) });
-const APP_VER = 'Ver.20261203-01';
+const APP_VER = 'Ver.20261207-17';
 /* 更新の内容（2026-11-16 ユーザー指示）。新しい Ver に入れ替わったあと最初に開いたとき、まだ見ていない Ver の分を窓で出す。設定の「更新履歴を見る」でも全部見られる。
    載せるもの（2026-11-16 ユーザー決定）：増えた機能／使う人が気づく不具合の直し（困っていた・報告が来たもの。裏の直しは載せない）／押す場所や使い方が変わる見た目の変更（色や大きさだけの変更は載せない）。
    1項目は短い1〜2文、です・ます、日本語と es（スペイン語）。who：all＝全員、mgr＝現場管理者とマスターだけ（この2つだけ）。
@@ -335,6 +336,17 @@ const APP_VER = 'Ver.20261203-01';
    画像（img）：押す場所が変わったもの・新しいボタンができたものだけ、その所に赤い枠を付けた画面の画像を rel/ に置いて付ける（名前・電話番号は見本にする。ユーザー決定 2026-11-16）。
    本番に入れるときは、いちばん上の ver: 'NEXT' を本当の Ver（APP_VER と同じ）に、date をその日に書きかえる */
 const RELEASES = [
+  { ver: 'Ver.20261207-17', date: '2026/12/07', items: [
+    { who: 'all', k: 'new', ja: '「**添付して工場へ提出**」の添付に「**↺ 左へ回す**」「**↻ 右へ回す**」を足しました。押すたびに90度回り、注文書と提出するPDFも回した向きで出ます（書き込みがある添付は、回すと書き込みが消えます）。', es: 'En «**Adjuntar y enviar a fábrica**» se agregaron «**↺ Girar a la izquierda**» y «**↻ Girar a la derecha**» a cada adjunto. Cada vez que lo pulsa gira 90 grados, y el pedido y el PDF enviado salen con esa orientación (si el adjunto tiene escritura, al girarlo se borra).' },
+    { who: 'all', k: 'fix', ja: '添付したPDFの中の文字が「⊠」に化けることがあったのを直しました（スキャンしたPDFは前から大丈夫でした）。', es: 'Se corrigió que el texto dentro de un PDF adjunto a veces aparecía como «⊠» (los PDF escaneados ya se veían bien).' },
+    { who: 'all', k: 'fix', ja: 'スマホを縦→横→縦にすると、上の「最新を表示」の帯がずれた所で止まることがあったのを直しました。', es: 'Se corrigió que, al girar el teléfono de vertical a horizontal y de nuevo a vertical, la barra «Mostrando lo último» de arriba a veces quedaba fija en un lugar incorrecto.' },
+    { who: 'all', k: 'new', ja: '「**添付して工場へ提出**」の添付に「**✏️ 書き込む**」を足しました。追加変更報告・メモと同じ書き込み画面で、写真やPDFのページに書き込めます（PDFは書くページを選びます）。元の添付はそのままで、注文書と提出するPDFには書き込んだ絵が出ます。', es: 'En «**Adjuntar y enviar a fábrica**» se agregó «**✏️ Escribir**» a cada adjunto. Con la misma pantalla que el informe de adiciones y la nota, puede escribir sobre fotos o páginas de PDF (en un PDF elija la página). El adjunto original no cambia; el pedido y el PDF enviado muestran lo escrito.' },
+    { who: 'all', k: 'change', ja: '「注文」タブの名前を「**注文資料**」にしました。', es: 'La pestaña «Pedidos» ahora se llama «**Documentos de pedido**».' },
+    { who: 'all', k: 'new', ja: '注文資料タブの中を「**注文書**」「**各種書類**」「**安全書類**（準備中）」に分けました。各種書類の「**追加変更報告**」で、A4・1枚の報告書を作れます。写真・図の枠は白紙から書けて、写真やPDFも貼れます（写真は端末からでも、写真タブからでも）。コメントは枠に入る250文字・4行までです（欄の下に文字数と行数が出ます）。「PDFを保存」を押すと、資料タブの「追加変更報告／会社名」フォルダに入ります（工場へは出ません。お知らせも出ません）。', es: 'La pestaña de documentos de pedido ahora se divide en «**Pedidos**», «**Documentos varios**» y «**Documentos de seguridad**» (en preparación). En documentos varios, con «**Informe de adiciones y cambios**» puede hacer un informe A4 de una hoja. En el recuadro de fotos y dibujos puede escribir desde una hoja en blanco y pegar fotos o PDF (del dispositivo o de la pestaña de fotos). El comentario admite hasta 250 caracteres y 4 líneas, lo que cabe en su recuadro (debajo se muestran los caracteres y las líneas). Al pulsar «Guardar PDF», se guarda en la carpeta «追加変更報告 / nombre de la empresa» de la pestaña de documentos (no se envía a la fábrica ni se avisa a nadie).' },
+    { who: 'all', k: 'new', ja: '各種書類に「**メモ**」を足しました。写真・PDF・白紙・方眼紙（10mm・5mm・1mm）に書き込んで、PDFで資料タブに保存します。用紙はA4・A3、縦・横を選べます。保存先のフォルダは保存のたびに選びます。下地の写真・PDFは「↻ 90度回す」で向きを直せます。前のメモに書き足すときは、そのPDFを選んで書きます。書く画面ではページが縦に並び、指2本（パソコンはホイール）で上下に動かすと次のページに行けます。「**＋ページ**」でページを足せます（白紙・方眼紙・写真・PDFから選びます）。2ページ以上あるPDFは、見本を見て使うページを5ページまで選べます。ページは一覧で消したり、↑↓で並べ替えたりできます。保存すると全部のページが1つのPDFになります。', es: 'En documentos varios se agregó «**Nota**». Puede escribir sobre una foto, un PDF, una hoja en blanco o papel cuadriculado (10 mm, 5 mm, 1 mm) y guardarlo como PDF en la pestaña de documentos. Puede elegir A4 o A3, vertical u horizontal. La carpeta se elige cada vez que guarda. La foto o el PDF de fondo se puede girar con «↻ Girar 90°». Para agregar a una nota anterior, elija ese PDF y escriba encima. En la pantalla de escritura las páginas están una debajo de otra: deslice con dos dedos (en la computadora, con la rueda del ratón) hacia arriba o abajo para pasar de página. Agregue páginas con «**＋Página**» (hoja en blanco, cuadriculado, foto o PDF). De un PDF de varias páginas puede elegir hasta 5 páginas viendo la vista previa. En la lista puede borrar páginas u ordenarlas con ↑↓. Al guardar, todas las páginas quedan en un solo PDF.' },
+    { who: 'all', k: 'new', ja: '写真・図の枠は「**書き込む**」で、ペン・マーカー・線・矢印・四角・丸・文字（大きさ・色）・写真の貼り付け・写真の切り取り・写真の90度回しができます。紙の外には書けず、貼った写真も紙からはみ出しません。', es: 'En el recuadro de fotos y dibujos, con «**Escribir**» puede usar lápiz, marcador, línea, flecha, rectángulo, círculo, texto (tamaño y color), pegar fotos, recortar fotos y girar fotos 90 grados. No se puede escribir fuera del papel y las fotos pegadas no se salen del papel.' },
+    { who: 'all', k: 'new', ja: '書き込む画面で貼る写真は「**📱 端末から選ぶ**」「**🖼 写真タブから選ぶ**」から選べます（端末から選ぶと、その場で撮ることもできます。Androidは「**📷 その場で撮影**」もあります）。写真タブ・資料タブから選ぶ画面は、写真タブ・資料タブと同じフォルダの出し方（今いる場所・上のフォルダへ・フォルダの一覧）にしました。', es: 'En la pantalla de escritura, la foto a pegar se puede elegir con «**📱 Del dispositivo**» o «**🖼 De la pestaña de fotos**» (desde el dispositivo también puede tomar una foto en el momento; en Android además hay «**📷 Tomar foto ahora**»). La pantalla para elegir de la pestaña de fotos o de documentos ahora muestra las carpetas igual que esas pestañas (ubicación actual, carpeta superior y lista de carpetas).' }
+  ] },
   { ver: 'Ver.20261203-01', date: '2026/12/03', items: [
     { who: 'health', k: 'change', ja: '体調チェックの血圧の決まりを、セムリンクス「就業上の対応基準」に合わせました。**160/100以上は「作業不可」**、140/90以上と100/60以下は「要確認」です。', es: 'Las reglas de presión arterial del control de salud ahora siguen las «Normas de respuesta laboral» de Semlinks. **160/100 o más: «No puede trabajar»**; 140/90 o más y 100/60 o menos: «Revisar».' },
     { who: 'health', k: 'new', ja: '体調チェックの結果に、作業ごとの表（できない作業・医師の意見書がないとできない作業・気をつければできる作業など）と、その理由が出るようになりました。', es: 'El resultado del control de salud ahora muestra una tabla por tipo de trabajo (trabajos que no puede hacer, que requieren opinión médica, que puede hacer con precaución, etc.) y el motivo.' },
@@ -508,7 +520,7 @@ setInterval(() => upPump(), 30000);
 async function refreshShell() {
   if (!window.caches) return;
   const c = await caches.open('portal-shell-v1');
-  await Promise.all(['./', 'app.css', 'i18n.js', 'denpyo.html', 'maru.html', 'cons.html', 'kana.html', 'hood.html', 'kanagu.html', 'pv-pinch.js'].map(async u => {
+  await Promise.all(['./', 'app.css', 'i18n.js', 'denpyo.html', 'maru.html', 'cons.html', 'kana.html', 'hood.html', 'kanagu.html', 'tsuika.html', 'memo.html', 'editor.js', 'picker.js', 'pv-pinch.js'].map(async u => {
     try { const r = await fetch(u + '?check=' + Date.now(), { cache: 'no-store' }); if (r.ok) await c.put(u, r); } catch (e) {}
   }));
 }
@@ -1192,7 +1204,7 @@ function renderDetail(s) {
   const nearby = s.address ? '<div class="nearby-row" style="display:grid;">' + ['コンビニ', 'トイレ', '駐車場', 'ホームセンター'].map(k => '<button type="button" class="nearby-btn" data-k="' + k + '"><span>' + k + '</span></button>').join('') + '</div>' : '';
   $('panelDetail').classList.toggle('dt-view', detailTab === '現場詳細');   // 現場詳細のときだけ、見出しを薄いグレーの札にする（css の #panelDetail.dt-view label）
   $('panelDetail').innerHTML =
-    '<nav class="nav-tabs" style="margin: -16px -16px 14px -16px;">' + tabsOf(s).map(n => '<button type="button" class="nav-tab-item' + (n === detailTab ? ' active' : '') + '" data-t="' + n + '"' + (OFF_TABS.includes(n) ? ' disabled title="今は使えません" style="opacity:0.35; cursor:not-allowed;"' : '') + '>' + n + '</button>').join('') + '</nav>' +
+    '<nav class="nav-tabs" style="margin: -16px -16px 14px -16px;">' + tabsOf(s).map(n => '<button type="button" class="nav-tab-item' + (n === detailTab ? ' active' : '') + '" data-t="' + n + '"' + (OFF_TABS.includes(n) ? ' disabled title="今は使えません" style="opacity:0.35; cursor:not-allowed;"' : '') + '>' + (n === '注文' ? '注文資料' : n) + '</button>').join('') + '</nav>' +
     (detailTab === '注文' ? '<div id="oRoot"></div>' : detailTab === '担当' ? '<div id="sRoot"></div>' : detailTab === '報告' ? '<div id="rRoot"></div>' : detailTab === '写真' || detailTab === '資料' ? '<div id="xRoot"></div>' :
      detailTab !== '現場詳細' ? '<div class="info-card" style="text-align:center; color:var(--muted);">「' + detailTab + '」はこれから作ります。</div>' :
     '<div style="margin-bottom: 14px; display: flex; gap: 8px; align-items: center;">' +
@@ -2821,13 +2833,21 @@ const O_KIND = {
   kaku: { host: 'denpyoHost', src: 'denpyo.html?v=29', title: '角ダクト注文', word: '伝票', log: '角ダクト', fn: 'Denpyo' },
   maru: { host: 'maruHost', src: 'maru.html?v=14', title: '丸ダクト注文', word: '注文書', log: '丸ダクト', fn: 'Maru' },
   cons: { host: 'consHost', src: 'cons.html?v=30', title: '消耗品注文', word: '注文書', log: '消耗品', fn: 'Cons' },
-  kana: { host: 'kanaHost', src: 'kana.html?v=18', title: '添付して工場へ提出', word: '注文書', log: '添付', fn: 'Kana' },
+  kana: { host: 'kanaHost', src: 'kana.html?v=28', title: '添付して工場へ提出', word: '注文書', log: '添付', fn: 'Kana' },
   hood: { host: 'hoodHost', src: 'hood.html?v=42', title: 'フード注文', word: '注文書', log: 'フード', fn: 'Hood' },   // 厨房フード（箱型・山型・二重。数字入りの図の注文書。2026-11-03）
-  kanagu: { host: 'kanaguHost', src: 'kanagu.html?v=20', title: '金物注文', word: '注文書', log: '金物', fn: 'Kanagu' }   // 鋼材テンプレート（三角ブラケット・穴あきアングル。図面と立体図の注文書。2026-11-04）
+  kanagu: { host: 'kanaguHost', src: 'kanagu.html?v=20', title: '金物注文', word: '注文書', log: '金物', fn: 'Kanagu' },   // 鋼材テンプレート（三角ブラケット・穴あきアングル。図面と立体図の注文書。2026-11-04）
+  memo: { host: 'memoHost', src: 'memo.html?v=10', title: 'メモ', word: 'メモ', log: 'メモ', fn: 'Memo' },   // 各種書類。写真・PDF・白紙・方眼紙に書いて PDF で資料タブの選んだフォルダへ。一覧なし（2026-12-07 ユーザー指示）
+  tsuika: { host: 'tsuikaHost', src: 'tsuika.html?v=12', title: '追加変更報告', word: '報告書', log: '追加変更', fn: 'Tsuika' }   // 各種書類の1つ目。A4縦・1報告1枚、写真・図の枠は白紙から書く（12/07）。PDFは資料タブの「追加変更報告／会社名」へ（2026-12-06 ユーザー構想）
 };
 function oOpen(s) {
   const btn = (k, ic, t, sub) => '<button type="button" class="order-btn' + (k ? ' on' : '') + '"' + (k ? ' data-o="' + k + '"' : ' disabled') + '><span class="order-ic">' + ic + '</span><span class="order-t">' + t + '</span><span class="order-s">' + sub + '</span></button>';
-  $('oRoot').innerHTML = '<div class="order-grid">' + btn('maru', '◯', '丸ダクト注文', '注文書の入力') + (kakuOff() ? btn('', '▢', '角ダクト注文', '準備中') : btn('kaku', '▢', '角ダクト注文', '製作伝票の入力')) + btn('cons', '🧰', '消耗品注文', '注文書の入力') + btn('kana', '📎', '添付して工場へ提出', 'PDF・写真を添付') + btn('hood', '🍳', 'フード注文', '厨房フードの寸法を入力') + btn('kanagu', '🔩', '金物注文', 'テンプレートから入力') + btn('', '🌀', 'ダンパー', '準備中') + btn('', '📦', '内張チャンバー・ボックス', '準備中') + '</div>';
+  /* 注文資料タブの中の分け方（2026-12-07 ユーザー指示：「注文書」「各種書類」「安全書類」。安全書類は準備中で押せない。追加変更報告は各種書類） */
+  const cat = (c, t) => '<button type="button" class="o-cat' + (oCat === c ? ' active' : '') + '"' + (c ? ' data-cat="' + c + '"' : ' disabled') + '>' + t + '</button>';
+  const body = oCat === 'docs'
+    ? btn('tsuika', '📝', '追加変更報告', '写真・PDF1枚＋コメント') + btn('memo', '✏️', 'メモ', '方眼紙・写真・PDFに書く')
+    : btn('maru', '◯', '丸ダクト注文', '注文書の入力') + (kakuOff() ? btn('', '▢', '角ダクト注文', '準備中') : btn('kaku', '▢', '角ダクト注文', '製作伝票の入力')) + btn('cons', '🧰', '消耗品注文', '注文書の入力') + btn('kana', '📎', '添付して工場へ提出', 'PDF・写真を添付') + btn('hood', '🍳', 'フード注文', '厨房フードの寸法を入力') + btn('kanagu', '🔩', '金物注文', 'テンプレートから入力') + btn('', '🌀', 'ダンパー', '準備中') + btn('', '📦', '内張チャンバー・ボックス', '準備中');
+  $('oRoot').innerHTML = '<div class="o-cats">' + cat('order', '注文書') + cat('docs', '各種書類') + cat('', '安全書類') + '</div><div class="order-grid">' + body + '</div>';
+  $('oRoot').querySelectorAll('[data-cat]').forEach(b => { b.onclick = () => { oCat = b.dataset.cat; oOpen(s); }; });
   $('oRoot').querySelectorAll('[data-o]').forEach(b => { b.onclick = () => oShow(s, b.dataset.o); });
   // 電波が切れても一覧・会社の情報・ダクト仕様が出るように、電波のあるうちに読んで端末に控える
   if (!isOffline()) {
@@ -2836,6 +2856,7 @@ function oOpen(s) {
     getDocs(collection(db, 'ductSpecs')).catch(() => {});
   }
 }
+let oCat = 'order';   // 注文資料タブで選んでいる分け（注文書＝order／各種書類＝docs）。報告書を閉じても同じ分けのまま
 function oShow(s, k) {
   const K = O_KIND[k];
   let ov = $('denpyoOverlay');
@@ -2852,13 +2873,14 @@ function oClose() {
   document.body.style.overflow = '';
   checkVer();
 }
+const stFetch = u => fetch(u);   // Storage の写真を読む（確認用画面/serve.js が localhost 用に書き換える）
 const oDataUrl = b => new Promise((ok, ng) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = () => ng(r.error); r.readAsDataURL(b); });
 /* 読む：電波があれば新しいものを、無いか3秒待っても来なければ端末の控えを出す */
 const oRead = (net, cache) => isOffline() ? cache() : Promise.race([net(), new Promise((_, ng) => setTimeout(() => ng({ code: 'timeout' }), 3000))]).catch(e => { if (e && e.code === 'permission-denied') throw e; return cache(); });
 function oLog(siteId, k, action, no, rev, url) {
   fire(setDoc(doc(collection(db, 'sites', siteId, 'orderLog')), { at: Date.now(), by: me.uid, byName: me.name || me.uid, kind: O_KIND[k].log, no: String(no || ''), rev: Number(rev) || 0, action, url: url || '' }), '注文ログ');
 }
-const oMeta = (k, slip, now) => ({ kind: k, sid: slip.id || '', no: String(slip.no || ''), room: String(slip.room || ''), n: (slip.items || []).length, status: String(slip.status || ''), rev: Number(slip.rev) || 0, updated: now, by: me.uid, byName: me.name || me.uid });
+const oMeta = (k, slip, now) => ({ kind: k, sid: slip.id || '', no: String(slip.no || ''), room: String(slip.room || slip.subject || ''), n: (slip.items || []).length, status: String(slip.status || ''), rev: Number(slip.rev) || 0, updated: now, by: me.uid, byName: me.name || me.uid });
 /** サーバーへ保存。ほかの人が base より後に保存していたら断る */
 async function oSave(siteId, k, id, json, base) {
   const K = O_KIND[k], slip = JSON.parse(json), now = Date.now(), meta = oMeta(k, slip, now), ref = doc(db, 'sites', siteId, 'orders', id), body = doc(db, 'sites', siteId, 'orderBody', id);
@@ -2937,7 +2959,7 @@ function oHost(s, k) {
           const key = 'portalUrl:' + id;
           let url = localStorage.getItem(key);
           if (!url) { url = await getDownloadURL(stRef(storage, id)); localStorage.setItem(key, url); }
-          photos[id] = await oDataUrl(await (await fetch(url)).blob());
+          photos[id] = await oDataUrl(await (await stFetch(url)).blob());
         } catch (e) {}
       }));
       return { photos };
@@ -3010,6 +3032,129 @@ function oHost(s, k) {
       return { message: K.word + (m.no ? '（NO.' + m.no + '）' : '') + 'を削除しました。' };
     },
     async ['log' + K.fn](site, action, no, rev) { log(action, no, rev); return {}; },
+    /* 追加変更報告：写真タブの写真の一覧（フォルダと見本の小さい絵）。電波がなければ端末の控えから */
+    async listSitePhotos() {
+      const fc = col('folders'), xc = col('files');
+      const [fq, xq] = await Promise.all([oRead(() => getDocs(fc), () => getDocsFromCache(fc)), oRead(() => getDocs(query(xc, where('kind', '==', 'photo'))), () => getDocsFromCache(query(xc, where('kind', '==', 'photo'))))]);
+      const fs = fq.docs.map(d => ({ id: d.id, ...d.data() })).filter(f => f.kind === 'photo' && !f.deleted);
+      const pathOf = f => { const p = [f.name]; let c = f; while (c.parent && (c = fs.find(x => x.id === c.parent))) p.unshift(c.name); return p.join(' / '); };
+      const files = xq.docs.map(d => ({ id: d.id, ...d.data() })).filter(f => !f.deleted && /^image\//.test(f.mime || 'image/')).sort((a, b) => (b.at || 0) - (a.at || 0))
+        .map(f => ({ id: f.id, name: f.name || '', folder: f.folder || '', thumb: f.thumb || '', at: f.at || 0 }));
+      return { folders: fs.map(f => ({ id: f.id, path: pathOf(f), name: f.name || '', parent: f.parent || '' })).sort((a, b) => a.path.localeCompare(b.path, 'ja')), files };
+    },
+    /* 写真タブの写真1枚の本体。送っている途中なら端末に貯めた物を使う */
+    async getSitePhoto(site, id) {
+      const j = await upTx('readonly', q => q.get(id));
+      if (j && j.blob) return { dataUrl: await oDataUrl(j.blob) };
+      const d = await getDoc(doc(col('files'), id));
+      if (!d.exists() || d.data().deleted) throw new Error('この写真は見つかりません。');
+      const f = d.data();
+      let url = f.url || '';
+      if (!url && f.path) url = await getDownloadURL(stRef(storage, f.path));
+      if (!url) throw new Error('この写真は読み込めません（前のテスト用の写真です）。');
+      const b = await stFetch(url).then(x => { if (!x.ok) throw new Error('読み込めませんでした（' + x.status + '）'); return x.blob(); });
+      return { dataUrl: await oDataUrl(b) };
+    },
+    /* 報告NO：現場ごとに1から（注文書NOとは別の番号）。数え方は注文書NOと同じ */
+    async nextTsuikaNo() {
+      if (isOffline()) throw new Error('PDFの保存は、電波のある所で行ってください。入力した内容は保存されています。');
+      const ref = doc(db, 'sites', s.id, 'orderCounter', 'tsuika');
+      for (let i = 0; ; i++) {
+        try {
+          const no = await runTransaction(db, async t => { const c = await t.get(ref), n = (c.exists() ? Number(c.data().n) || 0 : 0) + 1; t.set(ref, { n }); return n; });
+          return { no };
+        } catch (e) {
+          if (i >= 7 || !e || e.code !== 'permission-denied') throw e;
+          await new Promise(ok => setTimeout(ok, 150 + Math.random() * 450));
+        }
+      }
+    },
+    /* 追加変更報告の PDF：資料の「追加変更報告／会社名」へ（無ければ作る）。工場へは出さない・お知らせもしない（2026-12-06 ユーザー決定）。修正のときは前の PDF に削除の印 */
+    async storeTsuikaPdf(site, coName, b64, fileName, replaceId, rev, no) {
+      if (isOffline()) throw new Error('PDFの保存は、電波のある所で行ってください。');
+      const fc = col('folders'), fs = (await getDocs(fc)).docs.map(d => ({ id: d.id, ...d.data() })).filter(f => f.kind === 'doc' && !f.deleted);
+      const folderOf = async (name, parent) => {
+        const hit = fs.find(f => (f.parent || '') === parent && f.name === name);
+        if (hit) return hit.id;
+        const ref = doc(fc); const data = { kind: 'doc', name, parent, at: Date.now(), by: me.uid, deleted: false };
+        await setDoc(ref, data); fs.push({ id: ref.id, ...data }); return ref.id;
+      };
+      const co = String(coName || '').replace(/[\\/#?\[\]*]/g, '').trim() || '会社名なし';
+      const top = await folderOf('追加変更報告', ''), fid = await folderOf(co, top);
+      const used = (await getDocs(query(col('files'), where('folder', '==', fid)))).docs.map(d => d.data()).filter(f => !f.deleted).map(f => f.name);
+      const base = String(fileName || '追加変更報告').replace(/[\\/:*?"<>|#\[\]]/g, '').replace(/\.pdf$/i, '');
+      let name = base + '.pdf';
+      for (let n = 2; used.includes(name); n++) name = base + n + '.pdf';
+      const blob = new Blob([Uint8Array.from(atob(b64), c => c.charCodeAt(0))], { type: 'application/pdf' }), ref = doc(col('files')), path = 'sites/' + s.id + '/' + ref.id + '/' + name, r = stRef(storage, path);
+      await uploadBytesResumable(r, blob, { contentType: 'application/pdf' });
+      const url = await getDownloadURL(r);
+      await setDoc(ref, { kind: 'doc', folder: fid, name, mime: 'application/pdf', size: blob.size, thumb: '', by: me.uid, byName: me.name || me.uid, at: Date.now(), driveId: '', url, path, uploading: false, deleted: false, comment: '', tsuikaPdf: true });
+      let old = '';
+      if (replaceId) {
+        try {
+          const o = doc(col('files'), replaceId), d = await getDoc(o);
+          if (d.exists() && !d.data().deleted) { await updateDoc(o, { deleted: true }); old = d.data().name; }
+        } catch (e) {}
+      }
+      log('PDF保存' + (old ? '（前のPDFを置き換え）' : ''), no, rev, url);
+      return { message: '「追加変更報告 / ' + co + '」に「' + name + '」を保存しました。' + (old ? '\n前のPDF（' + old + '）は削除しました。' : ''), url, pdfId: ref.id, folderId: fid };
+    },
+    /* メモ：資料タブの PDF の一覧（下地に選ぶ。前のメモに書き足すときも） */
+    async listSiteDocs() {
+      const fc = col('folders'), xq = query(col('files'), where('kind', '==', 'doc'));
+      const [fq, dq] = await Promise.all([oRead(() => getDocs(fc), () => getDocsFromCache(fc)), oRead(() => getDocs(xq), () => getDocsFromCache(xq))]);
+      const fs = fq.docs.map(d => ({ id: d.id, ...d.data() })).filter(f => f.kind === 'doc' && !f.deleted);
+      const pathOf = f => { const p = [f.name]; let c = f; while (c.parent && (c = fs.find(x => x.id === c.parent))) p.unshift(c.name); return p.join(' / '); };
+      const files = dq.docs.map(d => ({ id: d.id, ...d.data() })).filter(f => !f.deleted && (/pdf/i.test(f.mime || '') || /\.pdf$/i.test(f.name || ''))).sort((a, b) => (b.at || 0) - (a.at || 0))
+        .map(f => ({ id: f.id, name: f.name || '', folder: f.folder || '', at: f.at || 0 }));
+      return { folders: fs.map(f => ({ id: f.id, path: pathOf(f), name: f.name || '', parent: f.parent || '' })).sort((a, b) => a.path.localeCompare(b.path, 'ja')), files };
+    },
+    /* メモ：資料タブの PDF 1つの本体 */
+    async getSiteDoc(site, id) {
+      const j = await upTx('readonly', q => q.get(id));
+      if (j && j.blob) return { dataUrl: await oDataUrl(j.blob) };
+      const d = await getDoc(doc(col('files'), id));
+      if (!d.exists() || d.data().deleted) throw new Error('このPDFは見つかりません。');
+      const f = d.data();
+      let url = f.url || '';
+      if (!url && f.path) url = await getDownloadURL(stRef(storage, f.path));
+      if (!url) throw new Error('このPDFは読み込めません。');
+      const b = await stFetch(url).then(x => { if (!x.ok) throw new Error('読み込めませんでした（' + x.status + '）'); return x.blob(); });
+      return { dataUrl: await oDataUrl(b) };
+    },
+    /* メモ：保存先のフォルダの一覧と、はじめのファイル名「メモ_年月日_番号」（番号はこの現場のその日のメモの続き） */
+    async memoSaveInfo() {
+      if (isOffline()) throw new Error('PDFの保存は、電波のある所で行ってください。');
+      const d = new Date(), ymd = d.getFullYear() + String(d.getMonth() + 1).padStart(2, '0') + String(d.getDate()).padStart(2, '0'), head = 'メモ_' + ymd + '_';
+      const xs = (await getDocs(query(col('files'), where('kind', '==', 'doc')))).docs.map(x => x.data()).filter(f => !f.deleted);
+      let n = 0;
+      xs.forEach(f => { const m = String(f.name || '').match(/^メモ_(\d{8})_(\d+)/); if (m && m[1] === ymd) n = Math.max(n, +m[2]); });
+      const r = await fns.getDenpyoFolders();
+      return { name: head + (n + 1), folders: r.folders };
+    },
+    /* メモ：PDF を資料タブの選んだフォルダへ（dir が '' なら いちばん上。newName があれば いちばん上にそのフォルダを作る）。工場へは出さない・お知らせなし */
+    async storeMemoPdf(site, dir, newName, b64, fileName) {
+      if (isOffline()) throw new Error('PDFの保存は、電波のある所で行ってください。');
+      const fc = col('folders'), fs = (await getDocs(fc)).docs.map(d => ({ id: d.id, ...d.data() })).filter(f => f.kind === 'doc' && !f.deleted);
+      let fid = dir || '';
+      if (newName) {
+        const nm = String(newName).replace(/[\\/#?\[\]*]/g, '').trim();
+        if (!nm) throw new Error('新しいフォルダの名前を入れてください。');
+        const hit = fs.find(f => !f.parent && f.name === nm);
+        if (hit) fid = hit.id;
+        else { const ref = doc(fc); await setDoc(ref, { kind: 'doc', name: nm, parent: '', at: Date.now(), by: me.uid, deleted: false }); fs.push({ id: ref.id, kind: 'doc', name: nm, parent: '' }); fid = ref.id; }
+      } else if (fid && !fs.some(f => f.id === fid)) throw new Error('保存先のフォルダが見つかりません。選び直してください。');
+      const pathOf = id => { const p = []; let c = fs.find(x => x.id === id); while (c) { p.unshift(c.name); c = c.parent ? fs.find(x => x.id === c.parent) : null; } return ['資料'].concat(p).join(' / '); };
+      const used = (await getDocs(query(col('files'), where('folder', '==', fid)))).docs.map(d => d.data()).filter(f => !f.deleted).map(f => f.name);
+      const base = String(fileName || 'メモ').replace(/[\\/:*?"<>|#\[\]]/g, '').replace(/\.pdf$/i, '').trim() || 'メモ';
+      let name = base + '.pdf';
+      for (let n = 2; used.includes(name); n++) name = base + '（' + n + '）.pdf';
+      const blob = new Blob([Uint8Array.from(atob(b64), c => c.charCodeAt(0))], { type: 'application/pdf' }), ref = doc(col('files')), path = 'sites/' + s.id + '/' + ref.id + '/' + name, r = stRef(storage, path);
+      await uploadBytesResumable(r, blob, { contentType: 'application/pdf' });
+      const url = await getDownloadURL(r);
+      await setDoc(ref, { kind: 'doc', folder: fid, name, mime: 'application/pdf', size: blob.size, thumb: '', by: me.uid, byName: me.name || me.uid, at: Date.now(), driveId: '', url, path, uploading: false, deleted: false, comment: '', memoPdf: true });
+      return { message: '「' + pathOf(fid) + '」に「' + name + '」を保存しました。', url, pdfId: ref.id, folderId: fid };
+    },
     /* 工場へ提出：PDF を資料の選んだフォルダへ。前の版は削除の印を付ける（今の現場管理の削除フォルダと同じ扱い） */
     async ['save' + K.fn + 'Pdf'](site, dir, newName, b64, fileName, replaceId, rev, no) {
       if (isOffline()) throw new Error('工場へ提出は、電波のある所で行ってください。');
@@ -4615,7 +4760,13 @@ function nRender() {
 (() => {
   const h = document.querySelector('header'), set = () => { if (h.offsetHeight) document.documentElement.style.setProperty('--hdrH', h.offsetHeight + 'px'); };
   set();
-  if (window.ResizeObserver) new ResizeObserver(set).observe(h); else window.addEventListener('resize', set);
+  if (window.ResizeObserver) new ResizeObserver(set).observe(h);
+  /* スマホを縦→横→縦にすると帯（最新を表示）が変な所で止まる（2026-12-07 不具合報告・iPhone）：向きが変わったあとも少し待って測り直す */
+  const again = () => { set(); [120, 400, 900].forEach(ms => setTimeout(set, ms)); };
+  window.addEventListener('resize', again);
+  window.addEventListener('orientationchange', again);
+  window.addEventListener('pageshow', again);
+  if (window.visualViewport) window.visualViewport.addEventListener('resize', again);
 })();
 
 /* ---------- マスター用の管理 ---------- */
