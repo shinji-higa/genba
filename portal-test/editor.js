@@ -367,7 +367,7 @@
             images[key] = d; imgs[key] = im2;
             var cr = st.crop || { x: 0, y: 0, w: W, h: H }, w = cr.w * 0.45, h = w * cvs.height / cvs.width;
             if (h > cr.h * 0.6) { h = cr.h * 0.6; w = h * cvs.width / cvs.height; }
-            if (SHEET && !st.objs.some(function (o) { return o.t === 'img'; })) { w = cr.w; h = w * cvs.height / cvs.width; if (h > cr.h) { h = cr.h; w = h * cvs.width / cvs.height; } }   // 白紙の1枚目は枠いっぱい
+            if (SHEET && !opt.noFill && !st.objs.some(function (o) { return o.t === 'img'; })) { w = cr.w; h = w * cvs.height / cvs.width; if (h > cr.h) { h = cr.h; w = h * cvs.width / cvs.height; } }   // 白紙の1枚目は枠いっぱい
             snap(); st.objs.push({ t: 'img', key: key, x: cr.x + (cr.w - w) / 2, y: cr.y + (cr.h - h) / 2, w: w, h: h });
             st.tool = 'move'; st.sel = st.objs.length - 1; drawTools(); drawOpts(); draw();
             showHint('貼りました。右下の丸で大きさ、中を押して動かせます');
