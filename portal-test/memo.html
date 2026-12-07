@@ -37,8 +37,9 @@
     .opt.on { background: #111; border-color: #111; color: #fff; }
     .opt.on small { color: #ddd; }
     .src-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 10px; }
-    .src-row.three > :last-child { grid-column: 1 / -1; }
-    @media (min-width: 601px) { .src-row.three { grid-template-columns: repeat(3, minmax(0, 1fr)); } .src-row.three > :last-child { grid-column: auto; } }
+    /* 写真の3つのボタンは1行（2026-12-07 ユーザー指示）。スマホは字を2行に分ける */
+    .src-row.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    @media (max-width: 600px) { .src-row.three .btn { flex-direction: column; white-space: normal; padding: 6px 3px; font-size: 0.8rem; line-height: 1.3; } }
     .src-name { margin-top: 8px; font-size: 0.85rem; font-weight: 700; word-break: break-all; }
     .note { font-size: 0.82rem; color: var(--muted); line-height: 1.6; }
     .pv { background: #fff; border: 1.5px solid #9e9e9e; border-radius: 6px; padding: 10px; display: flex; justify-content: center; align-items: center; }
@@ -100,7 +101,7 @@
   <input type="file" id="camIn" accept="image/*" capture="environment" style="display:none;">
   <div class="toast" id="toast"></div>
 
-  <script src="editor.js?v=6"></script>
+  <script src="editor.js?v=7"></script>
   <script src="picker.js?v=1"></script>
   <script>
     var HOST = null;
@@ -159,7 +160,7 @@
       var main = document.getElementById('main'), bar = document.getElementById('bar');
       if (M.step === 'setup') {
         var opt = function (v, t, s, cur, fn) { return '<button type="button" class="opt' + (cur === v ? ' on' : '') + '" onclick="' + fn + '(\'' + v + '\')">' + t + (s ? '<small>' + s + '</small>' : '') + '</button>'; };
-        var srcBtns = M.base === 'photo' ? '<div class="src-row three"><button type="button" class="btn btn-sub" onclick="pickDevice(\'image\')">📱 端末から選ぶ</button><button type="button" class="btn btn-sub" onclick="pickPhotoTab()">🖼 写真タブから選ぶ</button><button type="button" class="btn btn-sub" onclick="pickCam()">📷 その場で撮影</button></div>'
+        var srcBtns = M.base === 'photo' ? '<div class="src-row three"><button type="button" class="btn btn-sub" onclick="pickDevice(\'image\')"><span>📱 端末から</span><span>選ぶ</span></button><button type="button" class="btn btn-sub" onclick="pickPhotoTab()"><span>🖼 写真タブから</span><span>選ぶ</span></button><button type="button" class="btn btn-sub" onclick="pickCam()"><span>📷 その場で</span><span>撮影</span></button></div>'
           : M.base === 'pdf' ? '<div class="src-row"><button type="button" class="btn btn-sub" onclick="pickDevice(\'pdf\')">📱 端末から選ぶ</button><button type="button" class="btn btn-sub" onclick="pickDocTab()">📁 資料タブから選ぶ</button></div><div class="note" style="margin-top:6px;">前に保存したメモに書き足すときは、そのPDFを選んでください。</div>' : '';
         main.innerHTML =
           '<div class="card"><div class="card-h">下地</div><div class="opts">' + BASES.map(function (b) { return opt(b[0], b[1], b[2], M.base, 'setBase'); }).join('') + '</div>' + srcBtns +

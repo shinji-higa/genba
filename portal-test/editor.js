@@ -32,6 +32,7 @@
     '.pe-chip{font:inherit;font-size:.85rem;font-weight:700;padding:7px 12px;border-radius:16px;border:1.5px solid #666;background:#fff;color:#222;flex:none;cursor:pointer;white-space:nowrap}' +
     '.pe-chip.on{background:#111;border-color:#111;color:#fff}' +
     '.pe-note{font-size:.82rem;font-weight:700;color:#222;white-space:nowrap}' +
+    '.pe-pick{display:flex;gap:6px;flex:none}' +
     '.pe-tools{display:flex;gap:4px;padding:6px 6px calc(6px + env(safe-area-inset-bottom,0px));background:#fff;border-top:1.5px solid #888;overflow-x:auto;-webkit-overflow-scrolling:touch}' +
     '.pe-tool{flex:none;min-width:58px;display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 4px;border:1.5px solid #888;border-radius:8px;background:#fff;color:#111;font:inherit;cursor:pointer}' +
     '.pe-tool .i{font-size:1.25rem;line-height:1.2}' +
@@ -50,6 +51,14 @@
     '.pe-col{width:30px;height:30px}' +
     '.pe-chip{padding:6px 10px}' +
     '.pe-note{white-space:normal;line-height:1.4}' +
+    /* 上の段：題名がつぶれる（2026-12-07 ユーザー指示）→ スマホは題名を1行目、ボタンを2行目に */
+    '.pe-top{flex-wrap:wrap;row-gap:6px;padding:6px 8px}' +
+    '.pe-top .pe-t{order:-1;flex:1 1 100%;font-size:.9rem}' +
+    '.pe-top .pe-btn{flex:1 1 auto;padding:8px 6px}' +
+    /* 写真の3つのボタンは1行（字は2行に分ける） */
+    '.pe-pick{width:100%}' +
+    '.pe-pick .pe-btn{flex:1 1 0;min-width:0;padding:6px 3px;font-size:.8rem;line-height:1.3}' +
+    '.pe-pick .pe-btn span{display:block}' +
     '.pe-tools{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px;overflow-x:visible}' +
     '.pe-tool{min-width:0;padding:5px 2px}' +
     '.pe-tool .l{white-space:nowrap}' +
@@ -281,7 +290,7 @@
         else if (t === 'eraser') h = '<span class="pe-note">消したい線や文字をなぞってください（1つずつ消えます）。</span>';
         else if (t === 'crop' && SHEET) h = cropIdx < 0 ? '<span class="pe-note">切り取る写真を押してください。</span>' : '<span class="pe-note">四隅の丸を動かして、写真の残す所を決めてください。</span><span class="sep"></span><button type="button" class="pe-btn" data-a="cropreset">元の写真に戻す</button><button type="button" class="pe-btn dark" data-a="cropok">決定</button>';
         else if (t === 'crop') h = '<span class="pe-note">四隅の丸を動かして、残す所を決めてください。</span><span class="sep"></span><button type="button" class="pe-btn" data-a="cropreset">切り取りをやめる</button><button type="button" class="pe-btn dark" data-a="cropok">決定</button>';
-        else if (t === 'image') h = '<button type="button" class="pe-btn dark" data-a="pickdev">📱 端末から選ぶ</button>' + (opt.pickImage ? '<button type="button" class="pe-btn dark" data-a="pickhost">🖼 ' + (opt.pickLabel || '写真タブから選ぶ') + '</button>' : '') + '<button type="button" class="pe-btn dark" data-a="pickcam">📷 その場で撮影</button><span class="pe-note">選んだ写真・PDFを真ん中に貼ります。</span>';
+        else if (t === 'image') h = '<div class="pe-pick"><button type="button" class="pe-btn dark" data-a="pickdev"><span>📱 端末から</span><span>選ぶ</span></button>' + (opt.pickImage ? '<button type="button" class="pe-btn dark" data-a="pickhost"><span>🖼 写真タブから</span><span>選ぶ</span></button>' : '') + '<button type="button" class="pe-btn dark" data-a="pickcam"><span>📷 その場で</span><span>撮影</span></button></div><span class="pe-note">選んだ写真・PDFを真ん中に貼ります。</span>';
         else if (t === 'text') h = colorsHtml() + '<span class="sep"></span>' + chips(SIZES, 'si', st.si) + '<button type="button" class="pe-chip' + (st.bg ? ' on' : '') + '" data-a="bgdef">白地</button><span class="pe-note">書きたい所を押してください</span>';
         else {
           h = colorsHtml() + '<span class="sep"></span>' + chips(WIDTHS, 'wi', st.wi);
