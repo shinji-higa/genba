@@ -341,7 +341,8 @@
       return HOST.pdfjs().then(function (lib) {
         var bin = atob(dataUrl.split(',')[1]), buf = new Uint8Array(bin.length);
         for (var i = 0; i < bin.length; i++) buf[i] = bin.charCodeAt(i);
-        return lib.getDocument(Object.assign({ data: buf }, HOST.pdfOpts || {})).promise;
+        // ownerDocument：字の形（フォント）をこの画面に読み込む。無いとポータル側に読み込まれ、この画面の絵では字が ⊠ に化ける（2026-12-07 不具合報告「文字がおかしくなる」）
+        return lib.getDocument(Object.assign({ data: buf, ownerDocument: document }, HOST.pdfOpts || {})).promise;
       });
     }
     function pageMm(pdf, n) { return pdf.getPage(n).then(function (pg) { var v = pg.getViewport({ scale: 1 }); return [v.width / 72 * 25.4, v.height / 72 * 25.4]; }); }

@@ -391,7 +391,8 @@
       return HOST.pdfjs().then(function (lib) {
         var bin = atob(dataUrl.split(',')[1]), buf = new Uint8Array(bin.length);
         for (var i = 0; i < bin.length; i++) buf[i] = bin.charCodeAt(i);
-        return lib.getDocument(Object.assign({ data: buf }, HOST.pdfOpts || {})).promise;
+        // ownerDocument：字の形（フォント）をこの画面に読み込む。無いとポータル側に読み込まれ、この画面の絵では字が ⊠ に化ける（2026-12-07 不具合報告「文字がおかしくなる」）
+        return lib.getDocument(Object.assign({ data: buf, ownerDocument: document }, HOST.pdfOpts || {})).promise;
       }).then(function (pdf) {
         var out = [], chain = Promise.resolve();
         for (var n = 1; n <= pdf.numPages; n++) (function (n) {
@@ -412,7 +413,39 @@
       }).then(function (pgs) { CACHE[it.path] = pgs; delete LOADING[it.path]; schedulePreview(); }, function () { delete LOADING[it.path]; });
       return LOADING[it.path];
     }
-    function loadAll() { return Promise.all((S.items || []).map(loadFile)).then(edAll); }
+    /* 添付を回す（2026-12-07 不具合報告「添付資料は方向を変えれるように」）：it.rot＝0・90・180・270（右回り）。その添付の全部のページを回す。
+       元の添付はそのまま。回した絵は RCACHE[置き場:角度] に作って、注文書・書き込み・提出するPDFに使う */
+    var RCACHE = {}, RLOAD = {};
+    function rotOf(it) { return ((+it.rot || 0) % 360 + 360) % 360; }
+    function rotImg(u, deg) {
+      return PEditor.loadImg(u).then(function (im) {
+        var w = im.naturalWidth, h = im.naturalHeight, c = document.createElement('canvas'), q = deg / 90;
+        c.width = q % 2 ? h : w; c.height = q % 2 ? w : h;
+        var x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height);
+        x.translate(c.width / 2, c.height / 2); x.rotate(deg * Math.PI / 180); x.drawImage(im, -w / 2, -h / 2);
+        return c.toDataURL('image/jpeg', 0.88);
+      });
+    }
+    /* 回したページの絵。まだ無ければ作り始めて null（できたら注文書を描き直す） */
+    function pagesOf(it) {
+      var pgs = CACHE[it.path], r = rotOf(it); if (!pgs || !r) return pgs || null;
+      var k = it.path + ':' + r; if (RCACHE[k]) return RCACHE[k];
+      rotPages(it); return null;
+    }
+    function rotPages(it) {
+      var pgs = CACHE[it.path], r = rotOf(it); if (!pgs || !r) return Promise.resolve(pgs);
+      var k = it.path + ':' + r; if (RCACHE[k]) return Promise.resolve(RCACHE[k]);
+      if (!RLOAD[k]) RLOAD[k] = Promise.all(pgs.map(function (u) { return rotImg(u, r); })).then(function (a) { RCACHE[k] = a; delete RLOAD[k]; schedulePreview(); return a; }, function (e) { delete RLOAD[k]; throw e; });
+      return RLOAD[k];
+    }
+    function rotFile(i) {
+      if (revLocked()) { lockedToast(); return; }
+      var it = S.items[i]; if (!it) return;
+      var go = function () { it.rot = (rotOf(it) + 90) % 360; if (!it.rot) delete it.rot; SRV.dirty = true; changed(); };
+      if (edCount(it)) askYes('回すと、この添付の書き込みが消えます。回しますか？').then(function (ok) { if (ok) { delete it.ed; go(); } });
+      else go();
+    }
+    function loadAll() { return Promise.all((S.items || []).map(function (it) { return loadFile(it).then(function () { return rotPages(it); }); })).then(edAll); }
     function pickFile() { if (revLocked()) { lockedToast(); return; } document.getElementById('fileIn').click(); }
     // パソコン：添付の欄（カード全体）にファイルを落とすと添付。落とせない所に落としてもブラウザがファイルを開かないようにする（2026-11-20）
     (function () {
@@ -471,34 +504,34 @@
     /* 書き込んだページの絵（無ければ作る）。できたら注文書を描き直す */
     function edSrc(it, p, base) {
       var ed = edOf(it, p); if (!ed) return base;
-      var k = it.id + ':' + p, sig = JSON.stringify(ed), c = EDC[k];
+      var k = it.id + ':' + p, sig = rotOf(it) + JSON.stringify(ed), c = EDC[k];
       if (c && c.sig === sig) return c.url;
       if (!EDLOAD[k] && base) EDLOAD[k] = edRender(it, p, base).then(function () { delete EDLOAD[k]; schedulePreview(); }, function () { delete EDLOAD[k]; });
       return '';
     }
     function edRender(it, p, base) {
-      var ed = edOf(it, p), sig = JSON.stringify(ed);
+      var ed = edOf(it, p), sig = rotOf(it) + JSON.stringify(ed);
       return edImgs(ed).then(function (imgs) { return PEditor.render(base, ed.objs || [], ed.crop || null, imgs, 2000); }).then(function (cv) { EDC[it.id + ':' + p] = { sig: sig, url: cv.toDataURL('image/jpeg', 0.85) }; });
     }
     /* PDF を作る前に、書き込んだページの絵を全部そろえる */
     function edAll() {
       var jobs = [];
-      S.items.forEach(function (it) { var pgs = CACHE[it.path]; if (!pgs || !it.ed) return; pgs.forEach(function (b, p) { var ed = edOf(it, p); if (!ed) return; var c = EDC[it.id + ':' + p]; if (!c || c.sig !== JSON.stringify(ed)) jobs.push(edRender(it, p, b)); }); });
+      S.items.forEach(function (it) { var pgs = pagesOf(it); if (!pgs || !it.ed) return; pgs.forEach(function (b, p) { var ed = edOf(it, p); if (!ed) return; var c = EDC[it.id + ':' + p]; if (!c || c.sig !== rotOf(it) + JSON.stringify(ed)) jobs.push(edRender(it, p, b)); }); });
       return Promise.all(jobs);
     }
     function editFile(i) {
       if (revLocked()) { lockedToast(); return; }
       var it = S.items[i]; if (!it) return;
       toast('読み込んでいます…');
-      loadFile(it).then(function () {
-        var pgs = CACHE[it.path]; if (!pgs || !pgs.length) { toast('添付を読み込めませんでした'); return; }
+      loadFile(it).then(function () { return rotPages(it); }).then(function () {
+        var pgs = pagesOf(it); if (!pgs || !pgs.length) { toast('添付を読み込めませんでした'); return; }
         if (pgs.length === 1) { edOpen(it, 0); return; }
         document.getElementById('edPgGrid').innerHTML = '<div class="pg-grid">' + pgs.map(function (u, p) { var s = edSrc(it, p, u) || u; return '<div class="pg-it" onclick="closeSheet(\'edPgBg\');edOpen(S.items[' + i + '],' + p + ')"><img src="' + s + '" alt="">' + (p + 1) + 'ページ目' + (edOf(it, p) ? '（書き込みあり）' : '') + '</div>'; }).join('') + '</div>';
         openSheet('edPgBg');
       });
     }
     function edOpen(it, p) {
-      var base = (CACHE[it.path] || [])[p]; if (!base) return;
+      var base = (pagesOf(it) || [])[p]; if (!base) return;
       var ed = edOf(it, p) || { objs: [], crop: null };
       edImgs(ed).then(function (imgs) {
         return PEditor.open({
@@ -523,7 +556,7 @@
           it.ed = it.ed || {};
           if (r.objs.length || r.crop) it.ed[p] = { objs: r.objs, crop: r.crop || null }; else delete it.ed[p];
           if (!Object.keys(it.ed).length) delete it.ed;
-          var ed2 = edOf(it, p); if (ed2) EDC[it.id + ':' + p] = { sig: JSON.stringify(ed2), url: r.dataUrl };
+          var ed2 = edOf(it, p); if (ed2) EDC[it.id + ':' + p] = { sig: rotOf(it) + JSON.stringify(ed2), url: r.dataUrl };
           SRV.dirty = true; changed(); toast('注文書に入れました');
         });
       }).catch(function (e) { toast('書き込めませんでした：' + ((e && e.message) || '')); });
@@ -559,8 +592,8 @@
       if (!S.items.length) { el.innerHTML = '<div class="empty">「＋ PDF・写真を添付」から付けてください。</div>'; return; }
       el.innerHTML = S.items.map(function (it, i) {
         var en = edCount(it);
-        return '<div class="item" style="flex-wrap:wrap;"><div class="item-b"><div class="item-t">' + esc(it.name) + '</div><div class="item-s">' + (/pdf/i.test(it.mime) ? 'PDF ' + (it.pages || 1) + 'ページ' : '写真') + '　' + fmtSize(it.size || 0) + '</div>' + (en ? '<div class="ed-note">✏️ 書き込みあり' + ((it.pages || 1) > 1 ? '（' + en + 'ページ）' : '') + '</div>' : '') + '</div>' +
-          '<div class="item-btns"><button type="button" class="btn btn-sub" onclick="editFile(' + i + ')">✏️ 書き込む</button>' + (en ? '<button type="button" class="btn btn-sub" onclick="edClear(' + i + ')">書き込みを消す</button>' : '') +
+        return '<div class="item" style="flex-wrap:wrap;"><div class="item-b"><div class="item-t">' + esc(it.name) + '</div><div class="item-s">' + (/pdf/i.test(it.mime) ? 'PDF ' + (it.pages || 1) + 'ページ' : '写真') + '　' + fmtSize(it.size || 0) + (rotOf(it) ? '　↻ ' + rotOf(it) + '度回しています' : '') + '</div>' + (en ? '<div class="ed-note">✏️ 書き込みあり' + ((it.pages || 1) > 1 ? '（' + en + 'ページ）' : '') + '</div>' : '') + '</div>' +
+          '<div class="item-btns"><button type="button" class="btn btn-sub" onclick="rotFile(' + i + ')">↻ 90度回す</button><button type="button" class="btn btn-sub" onclick="editFile(' + i + ')">✏️ 書き込む</button>' + (en ? '<button type="button" class="btn btn-sub" onclick="edClear(' + i + ')">書き込みを消す</button>' : '') +
           '<button type="button" class="btn btn-sub" onclick="removeFile(' + i + ')">外す</button></div>' +
           '<input type="text" style="flex-basis:100%;" placeholder="メモ（注文書に出ます）" value="' + esc(it.memo) + '" onchange="memoFile(' + i + ',this.value)"></div>';
       }).join('');
@@ -599,7 +632,7 @@
       SLIP_DIFF = slipDiff();
       var att = [];
       S.items.forEach(function (it) {
-        var pgs = CACHE[it.path], n = pgs ? pgs.length : (it.pages || 1);
+        var pgs = pagesOf(it), n = pgs ? pgs.length : (it.pages || 1);
         for (var p = 0; p < n; p++) att.push({ it: it, p: p, src: pgs ? edSrc(it, p, pgs[p]) : '' });
       });
       var total = Math.max(1, att.length);
