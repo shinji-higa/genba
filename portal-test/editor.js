@@ -273,9 +273,21 @@
       }
       function fit() {
         var r = stage.getBoundingClientRect(), cr = st.crop && st.tool !== 'crop' ? st.crop : { x: 0, y: 0, w: W, h: H }, g = PG[pi];
-        var s = Math.min((r.width - 20) / cr.w, (r.height - (MULTI ? 40 : 20)) / cr.h);
+        var s = Math.min((r.width - 20) / cr.w, (r.height - (MULTI ? 48 : 20)) / cr.h);
         view.s = s; view.tx = (r.width - cr.w * s) / 2 - (cr.x + g.ox) * s; view.ty = (r.height - cr.h * s) / 2 - (cr.y + g.oy) * s;
         draw();
+      }
+      /* 拡大・縮小の幅（2026-12-07 ユーザー指示「最大が大きすぎる」）：小さくは1ページが画面に収まるまで、大きくはその4倍まで */
+      var ZOOM_MAX = 4;
+      function fitScale() { var r = stage.getBoundingClientRect(), A = areaOf(); return Math.max(0.01, Math.min((r.width - 20) / A.w, (r.height - (MULTI ? 48 : 20)) / A.h)); }
+      function zoomLim(s) { var f = fitScale(); return Math.max(f, Math.min(f * ZOOM_MAX, s)); }
+      /* 動かせるのは紙（並んだページ全部）のある所まで（2026-12-07 ユーザー指示「ページの外が永遠に続く」）。紙が画面より小さい向きは、画面の中だけ */
+      function clampView() {
+        var r = stage.getBoundingClientRect(), x0, x1, y0, y1;
+        if (MULTI) { x0 = Infinity; x1 = -Infinity; PG.forEach(function (g) { x0 = Math.min(x0, g.ox); x1 = Math.max(x1, g.ox + g.W); }); y0 = 0; var gl = PG[PG.length - 1]; y1 = gl.oy + gl.H; }
+        else { var A = areaOf(); x0 = A.x; x1 = A.x + A.w; y0 = A.y; y1 = A.y + A.h; }
+        function lim(t, c0, c1, L, m) { var a = m - c0 * view.s, b = L - m - c1 * view.s; return Math.max(Math.min(a, b), Math.min(Math.max(a, b), t)); }
+        view.tx = lim(view.tx, x0, x1, r.width, 10); view.ty = lim(view.ty, y0, y1, r.height, MULTI ? 24 : 10);
       }
       /* ◀ ▶：そのページを画面に合わせて出す */
       function goPage(i) { if (i < 0 || i >= PG.length) return; setActive(i); vis = i; fit(); pagerState(); }
@@ -394,7 +406,7 @@
         drawTools(); drawOpts(); draw();
       }
       var cropWork = null, snapCrop = null;
-      function fitAll() { var keep = st.tool; var r = stage.getBoundingClientRect(), s = Math.min((r.width - 40) / W, (r.height - 40) / H); view.s = s; view.tx = (r.width - W * s) / 2 - PG[pi].ox * s; view.ty = (r.height - H * s) / 2 - PG[pi].oy * s; draw(); }
+      function fitAll() { var keep = st.tool; var r = stage.getBoundingClientRect(), s = Math.min((r.width - 20) / W, (r.height - 20) / H); view.s = s; view.tx = (r.width - W * s) / 2 - PG[pi].ox * s; view.ty = (r.height - H * s) / 2 - PG[pi].oy * s; draw(); }
 
       toolsEl.addEventListener('click', function (e) { var b = e.target.closest('[data-t]'); if (!b) return; if (st.tool === 'crop' && b.dataset.t !== 'crop') cropDone(); setTool(b.dataset.t); });
       optsEl.addEventListener('click', function (e) {
@@ -587,9 +599,9 @@
         if (pinch) {
           var ids = Object.keys(ptrs); if (ids.length < 2) return;
           var a = ptrs[ids[0]], b = ptrs[ids[1]], d = Math.hypot(a.x - b.x, a.y - b.y), cx = (a.x + b.x) / 2, cy = (a.y + b.y) / 2;
-          var r = cv.getBoundingClientRect(), ns = Math.max(0.02, Math.min(pinch.s * 12, pinch.s * d / Math.max(1, pinch.d)));
+          var r = cv.getBoundingClientRect(), ns = zoomLim(pinch.s * d / Math.max(1, pinch.d));
           var ix = (pinch.cx - r.left - pinch.tx) / pinch.s, iy = (pinch.cy - r.top - pinch.ty) / pinch.s;
-          view.s = ns; view.tx = cx - r.left - ix * ns; view.ty = cy - r.top - iy * ns; draw(); return;
+          view.s = ns; view.tx = cx - r.left - ix * ns; view.ty = cy - r.top - iy * ns; clampView(); draw(); return;
         }
         var p = toImg(e);
         if (cur) {
@@ -601,7 +613,7 @@
           draw(); return;
         }
         if (!drag) return;
-        if (drag.k === 'pan') { view.tx = drag.tx + e.clientX - drag.sx; view.ty = drag.ty + e.clientY - drag.sy; draw(); return; }
+        if (drag.k === 'pan') { view.tx = drag.tx + e.clientX - drag.sx; view.ty = drag.ty + e.clientY - drag.sy; clampView(); draw(); return; }
         if (drag.k === 'erase') { eraseAt(p, 12 / view.s); return; }
         if (drag.k === 'crop') {
           var o = drag.o, x0 = o.x, y0 = o.y, x1 = o.x + o.w, y1 = o.y + o.h, mn = M * 0.04;
@@ -661,9 +673,9 @@
       cv.addEventListener('contextmenu', function (e) { e.preventDefault(); });
       cv.addEventListener('wheel', function (e) {   // パソコン：ホイールで拡大・縮小（ページが並ぶメモは、ホイールで上下・Ctrl＋ホイールで拡大）
         e.preventDefault();
-        if (MULTI && !e.ctrlKey) { var dy = e.deltaMode === 1 ? e.deltaY * 30 : e.deltaY, dx = e.deltaMode === 1 ? e.deltaX * 30 : e.deltaX; if (e.shiftKey && !dx) { dx = dy; dy = 0; } view.tx -= dx; view.ty -= dy; draw(); return; }
+        if (MULTI && !e.ctrlKey) { var dy = e.deltaMode === 1 ? e.deltaY * 30 : e.deltaY, dx = e.deltaMode === 1 ? e.deltaX * 30 : e.deltaX; if (e.shiftKey && !dx) { dx = dy; dy = 0; } view.tx -= dx; view.ty -= dy; clampView(); draw(); return; }
         var r = cv.getBoundingClientRect(), mx = e.clientX - r.left, my = e.clientY - r.top, k = Math.exp(-e.deltaY * 0.0015);
-        var ix = (mx - view.tx) / view.s, iy = (my - view.ty) / view.s; view.s = Math.max(0.02, view.s * k); view.tx = mx - ix * view.s; view.ty = my - iy * view.s; draw();
+        var ix = (mx - view.tx) / view.s, iy = (my - view.ty) / view.s; view.s = zoomLim(view.s * k); view.tx = mx - ix * view.s; view.ty = my - iy * view.s; clampView(); draw();
       }, { passive: false });
       function onKey(e) {
         if (root.querySelector('.pe-dlg')) return;
