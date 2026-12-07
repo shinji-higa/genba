@@ -65,6 +65,8 @@
     .item { display: flex; gap: 10px; align-items: center; border: 1.5px solid #9e9e9e; border-radius: 6px; padding: 8px; background: #fff; cursor: pointer; }   /* 画面の外の部材を描かない設定は外した（iPhone で中身が出ないことがある。2026-11-16） */
     .item-ic { width: 64px; height: 45px; flex-shrink: 0; }
     .item-b { flex: 1; min-width: 0; }
+    .item-btns { display: flex; gap: 6px; flex-shrink: 0; }
+    @media (max-width: 600px) { .item .item-b { flex-basis: 100%; } .item-btns { flex-basis: 100%; } .item-btns .btn { flex: 1; min-width: 0; padding: 9px 4px; } }   /* スマホ：ボタンは名前の下の段に（名前がつぶれないように） */
     .ed-note { font-size: 0.78rem; font-weight: 700; color: #1a3d8a; margin-top: 2px; }
     .pg-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 8px; }
     @media (max-width: 520px) { .pg-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
@@ -556,8 +558,8 @@
       el.innerHTML = S.items.map(function (it, i) {
         var en = edCount(it);
         return '<div class="item" style="flex-wrap:wrap;"><div class="item-b"><div class="item-t">' + esc(it.name) + '</div><div class="item-s">' + (/pdf/i.test(it.mime) ? 'PDF ' + (it.pages || 1) + 'ページ' : '写真') + '　' + fmtSize(it.size || 0) + '</div>' + (en ? '<div class="ed-note">✏️ 書き込みあり' + ((it.pages || 1) > 1 ? '（' + en + 'ページ）' : '') + '</div>' : '') + '</div>' +
-          '<button type="button" class="btn btn-sub" onclick="editFile(' + i + ')">✏️ 書き込む</button>' + (en ? '<button type="button" class="btn btn-sub" onclick="edClear(' + i + ')">書き込みを消す</button>' : '') +
-          '<button type="button" class="btn btn-sub" onclick="removeFile(' + i + ')">外す</button>' +
+          '<div class="item-btns"><button type="button" class="btn btn-sub" onclick="editFile(' + i + ')">✏️ 書き込む</button>' + (en ? '<button type="button" class="btn btn-sub" onclick="edClear(' + i + ')">書き込みを消す</button>' : '') +
+          '<button type="button" class="btn btn-sub" onclick="removeFile(' + i + ')">外す</button></div>' +
           '<input type="text" style="flex-basis:100%;" placeholder="メモ（注文書に出ます）" value="' + esc(it.memo) + '" onchange="memoFile(' + i + ',this.value)"></div>';
       }).join('');
     }
