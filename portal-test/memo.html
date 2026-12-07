@@ -101,9 +101,11 @@
   <input type="file" id="camIn" accept="image/*" capture="environment" style="display:none;">
   <div class="toast" id="toast"></div>
 
-  <script src="editor.js?v=7"></script>
+  <script src="editor.js?v=8"></script>
   <script src="picker.js?v=1"></script>
   <script>
+    /* 「その場で撮影」は Android だけ（2026-12-07 ユーザー決定。iPhone・iPad は「端末から選ぶ」で撮れる） */
+    var IS_ANDROID = /Android/i.test(navigator.userAgent || '');
     var HOST = null;
     try { HOST = window.parent !== window && window.parent.memoHost ? window.parent.memoHost : null; } catch (e) { HOST = null; }
     function noop() { }
@@ -160,7 +162,7 @@
       var main = document.getElementById('main'), bar = document.getElementById('bar');
       if (M.step === 'setup') {
         var opt = function (v, t, s, cur, fn) { return '<button type="button" class="opt' + (cur === v ? ' on' : '') + '" onclick="' + fn + '(\'' + v + '\')">' + t + (s ? '<small>' + s + '</small>' : '') + '</button>'; };
-        var srcBtns = M.base === 'photo' ? '<div class="src-row three"><button type="button" class="btn btn-sub" onclick="pickDevice(\'image\')"><span>📱 端末から</span><span>選ぶ</span></button><button type="button" class="btn btn-sub" onclick="pickPhotoTab()"><span>🖼 写真タブから</span><span>選ぶ</span></button><button type="button" class="btn btn-sub" onclick="pickCam()"><span>📷 その場で</span><span>撮影</span></button></div>'
+        var srcBtns = M.base === 'photo' ? '<div class="src-row' + (IS_ANDROID ? ' three' : '') + '"><button type="button" class="btn btn-sub" onclick="pickDevice(\'image\')"><span>📱 端末から</span><span>選ぶ</span></button><button type="button" class="btn btn-sub" onclick="pickPhotoTab()"><span>🖼 写真タブから</span><span>選ぶ</span></button>' + (IS_ANDROID ? '<button type="button" class="btn btn-sub" onclick="pickCam()"><span>📷 その場で</span><span>撮影</span></button>' : '') + '</div>'
           : M.base === 'pdf' ? '<div class="src-row"><button type="button" class="btn btn-sub" onclick="pickDevice(\'pdf\')">📱 端末から選ぶ</button><button type="button" class="btn btn-sub" onclick="pickDocTab()">📁 資料タブから選ぶ</button></div><div class="note" style="margin-top:6px;">前に保存したメモに書き足すときは、そのPDFを選んでください。</div>' : '';
         main.innerHTML =
           '<div class="card"><div class="card-h">下地</div><div class="opts">' + BASES.map(function (b) { return opt(b[0], b[1], b[2], M.base, 'setBase'); }).join('') + '</div>' + srcBtns +

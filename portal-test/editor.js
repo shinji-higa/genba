@@ -64,6 +64,9 @@
     '.pe-tool .l{white-space:nowrap}' +
     '}';
 
+  /* 「その場で撮影」は Android だけ（2026-12-07 ユーザー決定）。iPhone・iPad は「端末から選ぶ」で撮れる。Android 14 以上の Chrome は「端末から選ぶ」にカメラが出ないことがある */
+  var IS_ANDROID = /Android/i.test(navigator.userAgent || '');
+
   function loadImg(src) {
     return new Promise(function (ok, ng) {
       if (!src) { ng(new Error('絵がありません')); return; }
@@ -290,7 +293,7 @@
         else if (t === 'eraser') h = '<span class="pe-note">消したい線や文字をなぞってください（1つずつ消えます）。</span>';
         else if (t === 'crop' && SHEET) h = cropIdx < 0 ? '<span class="pe-note">切り取る写真を押してください。</span>' : '<span class="pe-note">四隅の丸を動かして、写真の残す所を決めてください。</span><span class="sep"></span><button type="button" class="pe-btn" data-a="cropreset">元の写真に戻す</button><button type="button" class="pe-btn dark" data-a="cropok">決定</button>';
         else if (t === 'crop') h = '<span class="pe-note">四隅の丸を動かして、残す所を決めてください。</span><span class="sep"></span><button type="button" class="pe-btn" data-a="cropreset">切り取りをやめる</button><button type="button" class="pe-btn dark" data-a="cropok">決定</button>';
-        else if (t === 'image') h = '<div class="pe-pick"><button type="button" class="pe-btn dark" data-a="pickdev"><span>📱 端末から</span><span>選ぶ</span></button>' + (opt.pickImage ? '<button type="button" class="pe-btn dark" data-a="pickhost"><span>🖼 写真タブから</span><span>選ぶ</span></button>' : '') + '<button type="button" class="pe-btn dark" data-a="pickcam"><span>📷 その場で</span><span>撮影</span></button></div><span class="pe-note">選んだ写真・PDFを真ん中に貼ります。</span>';
+        else if (t === 'image') h = '<div class="pe-pick"><button type="button" class="pe-btn dark" data-a="pickdev"><span>📱 端末から</span><span>選ぶ</span></button>' + (opt.pickImage ? '<button type="button" class="pe-btn dark" data-a="pickhost"><span>🖼 写真タブから</span><span>選ぶ</span></button>' : '') + (IS_ANDROID ? '<button type="button" class="pe-btn dark" data-a="pickcam"><span>📷 その場で</span><span>撮影</span></button>' : '') + '</div><span class="pe-note">選んだ写真・PDFを真ん中に貼ります。</span>';
         else if (t === 'text') h = colorsHtml() + '<span class="sep"></span>' + chips(SIZES, 'si', st.si) + '<button type="button" class="pe-chip' + (st.bg ? ' on' : '') + '" data-a="bgdef">白地</button><span class="pe-note">書きたい所を押してください</span>';
         else {
           h = colorsHtml() + '<span class="sep"></span>' + chips(WIDTHS, 'wi', st.wi);
