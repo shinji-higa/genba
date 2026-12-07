@@ -45,6 +45,7 @@
   /* 画面の下のボタン（現場情報編集・担当タブで同じ見え方。2026-11-15 ユーザー指示）。スマホは横いっぱいで縦に並べ、PCは右にそろえる */
   .form-foot { margin-top: 16px; margin-bottom: 30px; display: flex; flex-direction: column; gap: 8px; }
   @media (min-width: 960px) { .form-foot { flex-direction: row-reverse; justify-content: flex-start; } .form-foot .btn { width: auto; min-width: 220px; padding: 11px 24px; } }
+  html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }   /* iPhone を横にしたとき字が勝手に大きくならないように（縦に戻すと帯の位置がずれる不具合 2026-12-07） */
   html { scrollbar-gutter: stable; }   /* 縦のスクロールバーが出たり消えたりしても、画面の幅が変わらないよう場所を取っておく（パソコンで、絞り込みで現場が減ると全体が少し広がっていた。2026-11-14 ユーザー指摘） */
   @media (max-width: 520px) { #flowFilters { gap: 4px; padding-bottom: 0; } #flowFilters .flow-filter-btn { flex: 1 1 auto; padding: 6px 3px; text-align: center; white-space: nowrap; letter-spacing: -0.02em; } }   /* 現場選択のフローのボタン：スマホでも1段のまま見切れないよう、字の大きさは変えずに余白を詰める（2026-11-14 ユーザー指示） */
   @media (max-width: 380px) { #flowFilters { gap: 3px; } #flowFilters .flow-filter-btn { font-size: 0.7rem; padding: 6px 2px; } }   /* 小さめのスマホ（横360など）だけ、字を1段階小さくして入れる */
@@ -326,7 +327,7 @@ auth.languageCode = 'ja';   // パスワード再設定のメールと画面を�
 // 端末の控え（電波なしでも見られる）は1つのタブだけが持つ。2つ目からのタブは、開いている間だけの控えでサーバーと直接やりとりする。
 // 前は全部のタブで控えを分け合っていて、サーバーとやりとりするタブが裏にあると、ほかのタブに最新が届くまで約28秒待っていた（2026-11-05 確認）
 const db = initializeFirestore(app, { localCache: persistentLocalCache({ tabManager: persistentSingleTabManager() }) });
-const APP_VER = 'Ver.20261207-14（試し 12/07 16:19）';
+const APP_VER = 'Ver.20261207-15（試し 12/07 16:29）';
 /* 更新の内容（2026-11-16 ユーザー指示）。新しい Ver に入れ替わったあと最初に開いたとき、まだ見ていない Ver の分を窓で出す。設定の「更新履歴を見る」でも全部見られる。
    載せるもの（2026-11-16 ユーザー決定）：増えた機能／使う人が気づく不具合の直し（困っていた・報告が来たもの。裏の直しは載せない）／押す場所や使い方が変わる見た目の変更（色や大きさだけの変更は載せない）。
    1項目は短い1〜2文、です・ます、日本語と es（スペイン語）。who：all＝全員、mgr＝現場管理者とマスターだけ（この2つだけ）。
@@ -336,7 +337,7 @@ const APP_VER = 'Ver.20261207-14（試し 12/07 16:19）';
    画像（img）：押す場所が変わったもの・新しいボタンができたものだけ、その所に赤い枠を付けた画面の画像を rel/ に置いて付ける（名前・電話番号は見本にする。ユーザー決定 2026-11-16）。
    本番に入れるときは、いちばん上の ver: 'NEXT' を本当の Ver（APP_VER と同じ）に、date をその日に書きかえる */
 const RELEASES = [
-  { ver: 'Ver.20261207-14', date: '2026/12/07', items: [
+  { ver: 'Ver.20261207-15', date: '2026/12/07', items: [
     { who: 'all', k: 'new', ja: '「**添付して工場へ提出**」の添付に「**✏️ 書き込む**」を足しました。追加変更報告・メモと同じ書き込み画面で、写真やPDFのページに書き込めます（PDFは書くページを選びます）。元の添付はそのままで、注文書と提出するPDFには書き込んだ絵が出ます。', es: 'En «**Adjuntar y enviar a fábrica**» se agregó «**✏️ Escribir**» a cada adjunto. Con la misma pantalla que el informe de adiciones y la nota, puede escribir sobre fotos o páginas de PDF (en un PDF elija la página). El adjunto original no cambia; el pedido y el PDF enviado muestran lo escrito.' },
     { who: 'all', k: 'change', ja: '「注文」タブの名前を「**注文資料**」にしました。', es: 'La pestaña «Pedidos» ahora se llama «**Documentos de pedido**».' },
     { who: 'all', k: 'new', ja: '注文資料タブの中を「**注文書**」「**各種書類**」「**安全書類**（準備中）」に分けました。各種書類の「**追加変更報告**」で、A4・1枚の報告書を作れます。写真・図の枠は白紙から書けて、写真やPDFも貼れます（写真は端末からでも、写真タブからでも）。コメントは枠に入る250文字・4行までです（欄の下に文字数と行数が出ます）。「PDFを保存」を押すと、資料タブの「追加変更報告／会社名」フォルダに入ります（工場へは出ません。お知らせも出ません）。', es: 'La pestaña de documentos de pedido ahora se divide en «**Pedidos**», «**Documentos varios**» y «**Documentos de seguridad**» (en preparación). En documentos varios, con «**Informe de adiciones y cambios**» puede hacer un informe A4 de una hoja. En el recuadro de fotos y dibujos puede escribir desde una hoja en blanco y pegar fotos o PDF (del dispositivo o de la pestaña de fotos). El comentario admite hasta 250 caracteres y 4 líneas, lo que cabe en su recuadro (debajo se muestran los caracteres y las líneas). Al pulsar «Guardar PDF», se guarda en la carpeta «追加変更報告 / nombre de la empresa» de la pestaña de documentos (no se envía a la fábrica ni se avisa a nadie).' },
@@ -4758,7 +4759,13 @@ function nRender() {
 (() => {
   const h = document.querySelector('header'), set = () => { if (h.offsetHeight) document.documentElement.style.setProperty('--hdrH', h.offsetHeight + 'px'); };
   set();
-  if (window.ResizeObserver) new ResizeObserver(set).observe(h); else window.addEventListener('resize', set);
+  if (window.ResizeObserver) new ResizeObserver(set).observe(h);
+  /* スマホを縦→横→縦にすると帯（最新を表示）が変な所で止まる（2026-12-07 不具合報告・iPhone）：向きが変わったあとも少し待って測り直す */
+  const again = () => { set(); [120, 400, 900].forEach(ms => setTimeout(set, ms)); };
+  window.addEventListener('resize', again);
+  window.addEventListener('orientationchange', again);
+  window.addEventListener('pageshow', again);
+  if (window.visualViewport) window.visualViewport.addEventListener('resize', again);
 })();
 
 /* ---------- マスター用の管理 ---------- */
@@ -4928,7 +4935,7 @@ document.getElementById('ptestNotify').onclick = async function () {
 };
 </script>
 <div style="position:fixed;top:0;left:0;right:0;height:3px;background:#c00;z-index:99999;pointer-events:none;"></div>
-<div id="ptestLabel" style="position:fixed;top:calc(env(safe-area-inset-top) + 6px);left:50%;transform:translateX(-50%);z-index:99999;pointer-events:none;background:#c00;color:#fff;font-weight:800;font-size:12px;padding:2px 10px;border-radius:10px;white-space:nowrap;transition:opacity .5s;">試し用（本番ではありません）12/07 16:19</div>
+<div id="ptestLabel" style="position:fixed;top:calc(env(safe-area-inset-top) + 6px);left:50%;transform:translateX(-50%);z-index:99999;pointer-events:none;background:#c00;color:#fff;font-weight:800;font-size:12px;padding:2px 10px;border-radius:10px;white-space:nowrap;transition:opacity .5s;">試し用（本番ではありません）12/07 16:29</div>
 <script>setTimeout(function () { var l = document.getElementById('ptestLabel'); if (l) { l.style.opacity = '0'; setTimeout(function () { l.remove(); }, 600); } }, 4000);</script>
 </body>
 </html>
