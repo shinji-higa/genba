@@ -65,6 +65,11 @@
     .item { display: flex; gap: 10px; align-items: center; border: 1.5px solid #9e9e9e; border-radius: 6px; padding: 8px; background: #fff; cursor: pointer; }   /* 画面の外の部材を描かない設定は外した（iPhone で中身が出ないことがある。2026-11-16） */
     .item-ic { width: 64px; height: 45px; flex-shrink: 0; }
     .item-b { flex: 1; min-width: 0; }
+    .ed-note { font-size: 0.78rem; font-weight: 700; color: #1a3d8a; margin-top: 2px; }
+    .pg-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 8px; }
+    @media (max-width: 520px) { .pg-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    .pg-it { border: 1.5px solid #8d9298; border-radius: 6px; background: #fff; padding: 4px; cursor: pointer; text-align: center; font-size: 0.8rem; font-weight: 700; }
+    .pg-it img { width: 100%; max-height: 220px; object-fit: contain; display: block; background: #fff; }
     .item-t { font-weight: 700; font-size: 0.95rem; }
     .item-s { font-size: 0.82rem; color: #333; }
     .item-q { font-weight: 800; font-size: 1.05rem; white-space: nowrap; }
@@ -287,9 +292,18 @@
     </div>
   </div>
 
+  <!-- 書き込むページを選ぶ（PDF が2ページ以上のとき） -->
+  <div class="sheet-bg" id="edPgBg">
+    <div class="sheet">
+      <div class="sheet-h"><span class="ttl">書き込むページを選ぶ</span><button type="button" class="btn btn-sub" onclick="closeSheet('edPgBg')">閉じる</button></div>
+      <div class="sheet-b" id="edPgGrid"></div>
+    </div>
+  </div>
+
   <div id="print-root"></div>
   <div class="toast" id="toast"></div>
 
+  <script src="editor.js?v=5"></script>
   <script>
     var LOGO = 'data:image/png;base64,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';
     /* 右上の会社・注文者：角ダクトの製作伝票と同じ並び（coHtml。ユーザー指示 2026-10-29）。S.oi＝注文書を作った人 */
@@ -395,7 +409,7 @@
       }).then(function (pgs) { CACHE[it.path] = pgs; delete LOADING[it.path]; schedulePreview(); }, function () { delete LOADING[it.path]; });
       return LOADING[it.path];
     }
-    function loadAll() { return Promise.all((S.items || []).map(loadFile)); }
+    function loadAll() { return Promise.all((S.items || []).map(loadFile)).then(edAll); }
     function pickFile() { if (revLocked()) { lockedToast(); return; } document.getElementById('fileIn').click(); }
     // パソコン：添付の欄（カード全体）にファイルを落とすと添付。落とせない所に落としてもブラウザがファイルを開かないようにする（2026-11-20）
     (function () {
@@ -439,6 +453,82 @@
     }
     function memoFile(i, v) { if (S.items[i]) { S.items[i].memo = v; SRV.dirty = true; changed(); } }
 
+    /* ===== 添付に書き込む（2026-12-07 ユーザー指示：追加変更報告・メモと同じエディタ editor.js）=====
+       添付の1ページごとに it.ed[ページ] = { objs, crop }。元の添付はそのまま。注文書・PDF には書き込んだ絵を出す。
+       貼った写真は uploadKanaFile で置き場へ送り、objs の key を置き場にする */
+    var EDC = {}, EDIMG = {}, EDLOAD = {};   // EDC[it.id+':'+p] = { sig, url }、EDIMG[置き場] = dataURL
+    function edOf(it, p) { return it.ed && it.ed[p] && ((it.ed[p].objs || []).length || it.ed[p].crop) ? it.ed[p] : null; }
+    function edCount(it) { return it.ed ? Object.keys(it.ed).filter(function (p) { return edOf(it, +p); }).length : 0; }
+    function edKeys(ed) { return (ed.objs || []).filter(function (o) { return o.t === 'img'; }).map(function (o) { return o.key; }); }
+    function edImgs(ed) {
+      var need = edKeys(ed).filter(function (k) { return !EDIMG[k]; });
+      var go = need.length ? HOST.call('getDenpyoPhotos', [HOST.site, need]).then(function (r) { need.forEach(function (k) { if (r.photos && r.photos[k]) EDIMG[k] = r.photos[k]; }); }) : Promise.resolve();
+      return go.then(function () { var m = {}; edKeys(ed).forEach(function (k) { if (EDIMG[k]) m[k] = EDIMG[k]; }); return m; });
+    }
+    /* 書き込んだページの絵（無ければ作る）。できたら注文書を描き直す */
+    function edSrc(it, p, base) {
+      var ed = edOf(it, p); if (!ed) return base;
+      var k = it.id + ':' + p, sig = JSON.stringify(ed), c = EDC[k];
+      if (c && c.sig === sig) return c.url;
+      if (!EDLOAD[k] && base) EDLOAD[k] = edRender(it, p, base).then(function () { delete EDLOAD[k]; schedulePreview(); }, function () { delete EDLOAD[k]; });
+      return '';
+    }
+    function edRender(it, p, base) {
+      var ed = edOf(it, p), sig = JSON.stringify(ed);
+      return edImgs(ed).then(function (imgs) { return PEditor.render(base, ed.objs || [], ed.crop || null, imgs, 2000); }).then(function (cv) { EDC[it.id + ':' + p] = { sig: sig, url: cv.toDataURL('image/jpeg', 0.85) }; });
+    }
+    /* PDF を作る前に、書き込んだページの絵を全部そろえる */
+    function edAll() {
+      var jobs = [];
+      S.items.forEach(function (it) { var pgs = CACHE[it.path]; if (!pgs || !it.ed) return; pgs.forEach(function (b, p) { var ed = edOf(it, p); if (!ed) return; var c = EDC[it.id + ':' + p]; if (!c || c.sig !== JSON.stringify(ed)) jobs.push(edRender(it, p, b)); }); });
+      return Promise.all(jobs);
+    }
+    function editFile(i) {
+      if (revLocked()) { lockedToast(); return; }
+      var it = S.items[i]; if (!it) return;
+      toast('読み込んでいます…');
+      loadFile(it).then(function () {
+        var pgs = CACHE[it.path]; if (!pgs || !pgs.length) { toast('添付を読み込めませんでした'); return; }
+        if (pgs.length === 1) { edOpen(it, 0); return; }
+        document.getElementById('edPgGrid').innerHTML = '<div class="pg-grid">' + pgs.map(function (u, p) { var s = edSrc(it, p, u) || u; return '<div class="pg-it" onclick="closeSheet(\'edPgBg\');edOpen(S.items[' + i + '],' + p + ')"><img src="' + s + '" alt="">' + (p + 1) + 'ページ目' + (edOf(it, p) ? '（書き込みあり）' : '') + '</div>'; }).join('') + '</div>';
+        openSheet('edPgBg');
+      });
+    }
+    function edOpen(it, p) {
+      var base = (CACHE[it.path] || [])[p]; if (!base) return;
+      var ed = edOf(it, p) || { objs: [], crop: null };
+      edImgs(ed).then(function (imgs) {
+        return PEditor.open({
+          src: base, objs: ed.objs || [], crop: ed.crop || null, images: imgs, maxOut: 2000,
+          title: it.name + ((CACHE[it.path] || []).length > 1 ? '（' + (p + 1) + 'ページ目）' : ''),
+          pdfToImage: function (u) { return pdfPages(u).then(function (a) { return a[0]; }); }
+        });
+      }).then(function (r) {
+        if (!r) return;
+        var news = Object.keys(r.images).filter(function (k) { return !/^sites\//.test(k); }), chain = Promise.resolve();
+        if (news.length) toast('写真を保存しています…');
+        news.forEach(function (k) {
+          chain = chain.then(function () {
+            return HOST.call('uploadKanaFile', [HOST.site, r.images[k], 'kakikomi.jpg']).then(function (x) {
+              EDIMG[x.id] = r.images[k];
+              r.objs.forEach(function (o) { if (o.t === 'img' && o.key === k) o.key = x.id; });
+            });
+          });
+        });
+        return chain.then(function () {
+          it.ed = it.ed || {};
+          if (r.objs.length || r.crop) it.ed[p] = { objs: r.objs, crop: r.crop || null }; else delete it.ed[p];
+          if (!Object.keys(it.ed).length) delete it.ed;
+          var ed2 = edOf(it, p); if (ed2) EDC[it.id + ':' + p] = { sig: JSON.stringify(ed2), url: r.dataUrl };
+          SRV.dirty = true; changed(); toast('注文書に入れました');
+        });
+      }).catch(function (e) { toast('書き込めませんでした：' + ((e && e.message) || '')); });
+    }
+    function edClear(i) {
+      var it = S.items[i]; if (!it || revLocked()) return;
+      askYes('「' + it.name + '」の書き込みを全部消しますか？').then(function (ok) { if (ok) { delete it.ed; SRV.dirty = true; changed(); } });
+    }
+
     /* ===== 画面の表示 ===== */
     function renderAll() {
       document.querySelectorAll('[data-k]').forEach(function (el) { if (document.activeElement !== el) el.value = S[el.getAttribute('data-k')] || ''; });
@@ -464,7 +554,9 @@
       document.getElementById('itemCount').textContent = S.items.length;
       if (!S.items.length) { el.innerHTML = '<div class="empty">「＋ PDF・写真を添付」から付けてください。</div>'; return; }
       el.innerHTML = S.items.map(function (it, i) {
-        return '<div class="item" style="flex-wrap:wrap;"><div class="item-b"><div class="item-t">' + esc(it.name) + '</div><div class="item-s">' + (/pdf/i.test(it.mime) ? 'PDF ' + (it.pages || 1) + 'ページ' : '写真') + '　' + fmtSize(it.size || 0) + '</div></div>' +
+        var en = edCount(it);
+        return '<div class="item" style="flex-wrap:wrap;"><div class="item-b"><div class="item-t">' + esc(it.name) + '</div><div class="item-s">' + (/pdf/i.test(it.mime) ? 'PDF ' + (it.pages || 1) + 'ページ' : '写真') + '　' + fmtSize(it.size || 0) + '</div>' + (en ? '<div class="ed-note">✏️ 書き込みあり' + ((it.pages || 1) > 1 ? '（' + en + 'ページ）' : '') + '</div>' : '') + '</div>' +
+          '<button type="button" class="btn btn-sub" onclick="editFile(' + i + ')">✏️ 書き込む</button>' + (en ? '<button type="button" class="btn btn-sub" onclick="edClear(' + i + ')">書き込みを消す</button>' : '') +
           '<button type="button" class="btn btn-sub" onclick="removeFile(' + i + ')">外す</button>' +
           '<input type="text" style="flex-basis:100%;" placeholder="メモ（注文書に出ます）" value="' + esc(it.memo) + '" onchange="memoFile(' + i + ',this.value)"></div>';
       }).join('');
@@ -504,7 +596,7 @@
       var att = [];
       S.items.forEach(function (it) {
         var pgs = CACHE[it.path], n = pgs ? pgs.length : (it.pages || 1);
-        for (var p = 0; p < n; p++) att.push({ it: it, p: p, src: pgs ? pgs[p] : '' });
+        for (var p = 0; p < n; p++) att.push({ it: it, p: p, src: pgs ? edSrc(it, p, pgs[p]) : '' });
       });
       var total = Math.max(1, att.length);
       var h = headHtml(1, total);
@@ -715,6 +807,7 @@
         if (!o) { out.items[it.id] = true; out.lines.push('追加　' + it.name); return; }
         delete bi[it.id];
         if ((o.memo || '') !== (it.memo || '')) { out.items[it.id] = true; out.lines.push(it.name + '　メモ ' + dShow(o.memo) + '→' + dShow(it.memo)); }
+        if (stableJ(o.ed || null) !== stableJ(it.ed || null)) { out.items[it.id] = true; out.lines.push(it.name + '　書き込みを変更'); }
       });
       Object.keys(bi).forEach(function (id) { out.lines.push('削除　' + bi[id].name); });
       return out;
