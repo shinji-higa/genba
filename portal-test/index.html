@@ -326,7 +326,7 @@ auth.languageCode = 'ja';   // パスワード再設定のメールと画面を�
 // 端末の控え（電波なしでも見られる）は1つのタブだけが持つ。2つ目からのタブは、開いている間だけの控えでサーバーと直接やりとりする。
 // 前は全部のタブで控えを分け合っていて、サーバーとやりとりするタブが裏にあると、ほかのタブに最新が届くまで約28秒待っていた（2026-11-05 確認）
 const db = initializeFirestore(app, { localCache: persistentLocalCache({ tabManager: persistentSingleTabManager() }) });
-const APP_VER = 'Ver.20261207-12（試し 12/07 15:48）';
+const APP_VER = 'Ver.20261207-13（試し 12/07 16:05）';
 /* 更新の内容（2026-11-16 ユーザー指示）。新しい Ver に入れ替わったあと最初に開いたとき、まだ見ていない Ver の分を窓で出す。設定の「更新履歴を見る」でも全部見られる。
    載せるもの（2026-11-16 ユーザー決定）：増えた機能／使う人が気づく不具合の直し（困っていた・報告が来たもの。裏の直しは載せない）／押す場所や使い方が変わる見た目の変更（色や大きさだけの変更は載せない）。
    1項目は短い1〜2文、です・ます、日本語と es（スペイン語）。who：all＝全員、mgr＝現場管理者とマスターだけ（この2つだけ）。
@@ -336,12 +336,12 @@ const APP_VER = 'Ver.20261207-12（試し 12/07 15:48）';
    画像（img）：押す場所が変わったもの・新しいボタンができたものだけ、その所に赤い枠を付けた画面の画像を rel/ に置いて付ける（名前・電話番号は見本にする。ユーザー決定 2026-11-16）。
    本番に入れるときは、いちばん上の ver: 'NEXT' を本当の Ver（APP_VER と同じ）に、date をその日に書きかえる */
 const RELEASES = [
-  { ver: 'Ver.20261207-12', date: '2026/12/07', items: [
+  { ver: 'Ver.20261207-13', date: '2026/12/07', items: [
     { who: 'all', k: 'new', ja: '「**添付して工場へ提出**」の添付に「**✏️ 書き込む**」を足しました。追加変更報告・メモと同じ書き込み画面で、写真やPDFのページに書き込めます（PDFは書くページを選びます）。元の添付はそのままで、注文書と提出するPDFには書き込んだ絵が出ます。', es: 'En «**Adjuntar y enviar a fábrica**» se agregó «**✏️ Escribir**» a cada adjunto. Con la misma pantalla que el informe de adiciones y la nota, puede escribir sobre fotos o páginas de PDF (en un PDF elija la página). El adjunto original no cambia; el pedido y el PDF enviado muestran lo escrito.' },
     { who: 'all', k: 'change', ja: '「注文」タブの名前を「**注文資料**」にしました。', es: 'La pestaña «Pedidos» ahora se llama «**Documentos de pedido**».' },
     { who: 'all', k: 'new', ja: '注文資料タブの中を「**注文書**」「**各種書類**」「**安全書類**（準備中）」に分けました。各種書類の「**追加変更報告**」で、A4・1枚の報告書を作れます。写真・図の枠は白紙から書けて、写真やPDFも貼れます（写真は端末からでも、写真タブからでも）。コメントは枠に入る250文字・4行までです（欄の下に文字数と行数が出ます）。「PDFを保存」を押すと、資料タブの「追加変更報告／会社名」フォルダに入ります（工場へは出ません。お知らせも出ません）。', es: 'La pestaña de documentos de pedido ahora se divide en «**Pedidos**», «**Documentos varios**» y «**Documentos de seguridad**» (en preparación). En documentos varios, con «**Informe de adiciones y cambios**» puede hacer un informe A4 de una hoja. En el recuadro de fotos y dibujos puede escribir desde una hoja en blanco y pegar fotos o PDF (del dispositivo o de la pestaña de fotos). El comentario admite hasta 250 caracteres y 4 líneas, lo que cabe en su recuadro (debajo se muestran los caracteres y las líneas). Al pulsar «Guardar PDF», se guarda en la carpeta «追加変更報告 / nombre de la empresa» de la pestaña de documentos (no se envía a la fábrica ni se avisa a nadie).' },
-    { who: 'all', k: 'new', ja: '各種書類に「**メモ**」を足しました。写真・PDF・白紙・方眼紙（10mm・5mm・1mm）に書き込んで、PDFで資料タブに保存します。用紙はA4・A3、縦・横を選べます。保存先のフォルダは保存のたびに選びます。下地の写真・PDFは「↻ 90度回す」で向きを直せます。前のメモに書き足すときは、そのPDFを選んで書きます。書く画面の「◀ 1/3 ▶」でページを切り替え、「**＋ページ**」でページを足せます（白紙・方眼紙・写真・PDFから選びます）。2ページ以上あるPDFは、見本を見て使うページを5ページまで選べます。ページは一覧で消したり、↑↓で並べ替えたりできます。保存すると全部のページが1つのPDFになります。', es: 'En documentos varios se agregó «**Nota**». Puede escribir sobre una foto, un PDF, una hoja en blanco o papel cuadriculado (10 mm, 5 mm, 1 mm) y guardarlo como PDF en la pestaña de documentos. Puede elegir A4 o A3, vertical u horizontal. La carpeta se elige cada vez que guarda. La foto o el PDF de fondo se puede girar con «↻ Girar 90°». Para agregar a una nota anterior, elija ese PDF y escriba encima. En la pantalla de escritura cambie de página con «◀ 1/3 ▶» y agregue páginas con «**＋Página**» (hoja en blanco, cuadriculado, foto o PDF). De un PDF de varias páginas puede elegir hasta 5 páginas viendo la vista previa. En la lista puede borrar páginas u ordenarlas con ↑↓. Al guardar, todas las páginas quedan en un solo PDF.' },
-    { who: 'all', k: 'new', ja: '写真・図の枠は「**書き込む**」で、ペン・マーカー・線・矢印・四角・丸・文字（大きさ・色）・写真の貼り付け・写真の切り取り・写真の90度回しができます。', es: 'En el recuadro de fotos y dibujos, con «**Escribir**» puede usar lápiz, marcador, línea, flecha, rectángulo, círculo, texto (tamaño y color), pegar fotos, recortar fotos y girar fotos 90 grados.' },
+    { who: 'all', k: 'new', ja: '各種書類に「**メモ**」を足しました。写真・PDF・白紙・方眼紙（10mm・5mm・1mm）に書き込んで、PDFで資料タブに保存します。用紙はA4・A3、縦・横を選べます。保存先のフォルダは保存のたびに選びます。下地の写真・PDFは「↻ 90度回す」で向きを直せます。前のメモに書き足すときは、そのPDFを選んで書きます。書く画面ではページが縦に並び、指2本（パソコンはホイール）で上下に動かすと次のページに行けます。「**＋ページ**」でページを足せます（白紙・方眼紙・写真・PDFから選びます）。2ページ以上あるPDFは、見本を見て使うページを5ページまで選べます。ページは一覧で消したり、↑↓で並べ替えたりできます。保存すると全部のページが1つのPDFになります。', es: 'En documentos varios se agregó «**Nota**». Puede escribir sobre una foto, un PDF, una hoja en blanco o papel cuadriculado (10 mm, 5 mm, 1 mm) y guardarlo como PDF en la pestaña de documentos. Puede elegir A4 o A3, vertical u horizontal. La carpeta se elige cada vez que guarda. La foto o el PDF de fondo se puede girar con «↻ Girar 90°». Para agregar a una nota anterior, elija ese PDF y escriba encima. En la pantalla de escritura las páginas están una debajo de otra: deslice con dos dedos (en la computadora, con la rueda del ratón) hacia arriba o abajo para pasar de página. Agregue páginas con «**＋Página**» (hoja en blanco, cuadriculado, foto o PDF). De un PDF de varias páginas puede elegir hasta 5 páginas viendo la vista previa. En la lista puede borrar páginas u ordenarlas con ↑↓. Al guardar, todas las páginas quedan en un solo PDF.' },
+    { who: 'all', k: 'new', ja: '写真・図の枠は「**書き込む**」で、ペン・マーカー・線・矢印・四角・丸・文字（大きさ・色）・写真の貼り付け・写真の切り取り・写真の90度回しができます。紙の外には書けず、貼った写真も紙からはみ出しません。', es: 'En el recuadro de fotos y dibujos, con «**Escribir**» puede usar lápiz, marcador, línea, flecha, rectángulo, círculo, texto (tamaño y color), pegar fotos, recortar fotos y girar fotos 90 grados. No se puede escribir fuera del papel y las fotos pegadas no se salen del papel.' },
     { who: 'all', k: 'new', ja: '書き込む画面で貼る写真は「**📱 端末から選ぶ**」「**🖼 写真タブから選ぶ**」から選べます（端末から選ぶと、その場で撮ることもできます。Androidは「**📷 その場で撮影**」もあります）。写真タブ・資料タブから選ぶ画面は、写真タブ・資料タブと同じフォルダの出し方（今いる場所・上のフォルダへ・フォルダの一覧）にしました。', es: 'En la pantalla de escritura, la foto a pegar se puede elegir con «**📱 Del dispositivo**» o «**🖼 De la pestaña de fotos**» (desde el dispositivo también puede tomar una foto en el momento; en Android además hay «**📷 Tomar foto ahora**»). La pantalla para elegir de la pestaña de fotos o de documentos ahora muestra las carpetas igual que esas pestañas (ubicación actual, carpeta superior y lista de carpetas).' }
   ] },
   { ver: 'Ver.20261203-01', date: '2026/12/03', items: [
@@ -2830,11 +2830,11 @@ const O_KIND = {
   kaku: { host: 'denpyoHost', src: 'denpyo.html?v=29', title: '角ダクト注文', word: '伝票', log: '角ダクト', fn: 'Denpyo' },
   maru: { host: 'maruHost', src: 'maru.html?v=14', title: '丸ダクト注文', word: '注文書', log: '丸ダクト', fn: 'Maru' },
   cons: { host: 'consHost', src: 'cons.html?v=30', title: '消耗品注文', word: '注文書', log: '消耗品', fn: 'Cons' },
-  kana: { host: 'kanaHost', src: 'kana.html?v=24', title: '添付して工場へ提出', word: '注文書', log: '添付', fn: 'Kana' },
+  kana: { host: 'kanaHost', src: 'kana.html?v=25', title: '添付して工場へ提出', word: '注文書', log: '添付', fn: 'Kana' },
   hood: { host: 'hoodHost', src: 'hood.html?v=42', title: 'フード注文', word: '注文書', log: 'フード', fn: 'Hood' },   // 厨房フード（箱型・山型・二重。数字入りの図の注文書。2026-11-03）
   kanagu: { host: 'kanaguHost', src: 'kanagu.html?v=20', title: '金物注文', word: '注文書', log: '金物', fn: 'Kanagu' },   // 鋼材テンプレート（三角ブラケット・穴あきアングル。図面と立体図の注文書。2026-11-04）
-  memo: { host: 'memoHost', src: 'memo.html?v=7', title: 'メモ', word: 'メモ', log: 'メモ', fn: 'Memo' },   // 各種書類。写真・PDF・白紙・方眼紙に書いて PDF で資料タブの選んだフォルダへ。一覧なし（2026-12-07 ユーザー指示）
-  tsuika: { host: 'tsuikaHost', src: 'tsuika.html?v=9', title: '追加変更報告', word: '報告書', log: '追加変更', fn: 'Tsuika' }   // 各種書類の1つ目。A4縦・1報告1枚、写真・図の枠は白紙から書く（12/07）。PDFは資料タブの「追加変更報告／会社名」へ（2026-12-06 ユーザー構想）
+  memo: { host: 'memoHost', src: 'memo.html?v=8', title: 'メモ', word: 'メモ', log: 'メモ', fn: 'Memo' },   // 各種書類。写真・PDF・白紙・方眼紙に書いて PDF で資料タブの選んだフォルダへ。一覧なし（2026-12-07 ユーザー指示）
+  tsuika: { host: 'tsuikaHost', src: 'tsuika.html?v=10', title: '追加変更報告', word: '報告書', log: '追加変更', fn: 'Tsuika' }   // 各種書類の1つ目。A4縦・1報告1枚、写真・図の枠は白紙から書く（12/07）。PDFは資料タブの「追加変更報告／会社名」へ（2026-12-06 ユーザー構想）
 };
 function oOpen(s) {
   const btn = (k, ic, t, sub) => '<button type="button" class="order-btn' + (k ? ' on' : '') + '"' + (k ? ' data-o="' + k + '"' : ' disabled') + '><span class="order-ic">' + ic + '</span><span class="order-t">' + t + '</span><span class="order-s">' + sub + '</span></button>';
@@ -4928,7 +4928,7 @@ document.getElementById('ptestNotify').onclick = async function () {
 };
 </script>
 <div style="position:fixed;top:0;left:0;right:0;height:3px;background:#c00;z-index:99999;pointer-events:none;"></div>
-<div id="ptestLabel" style="position:fixed;top:calc(env(safe-area-inset-top) + 6px);left:50%;transform:translateX(-50%);z-index:99999;pointer-events:none;background:#c00;color:#fff;font-weight:800;font-size:12px;padding:2px 10px;border-radius:10px;white-space:nowrap;transition:opacity .5s;">試し用（本番ではありません）12/07 15:48</div>
+<div id="ptestLabel" style="position:fixed;top:calc(env(safe-area-inset-top) + 6px);left:50%;transform:translateX(-50%);z-index:99999;pointer-events:none;background:#c00;color:#fff;font-weight:800;font-size:12px;padding:2px 10px;border-radius:10px;white-space:nowrap;transition:opacity .5s;">試し用（本番ではありません）12/07 16:05</div>
 <script>setTimeout(function () { var l = document.getElementById('ptestLabel'); if (l) { l.style.opacity = '0'; setTimeout(function () { l.remove(); }, 600); } }, 4000);</script>
 </body>
 </html>

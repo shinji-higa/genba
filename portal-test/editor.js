@@ -191,59 +191,129 @@
     });
   }
 
+  /* opt.pages（メモ。2026-12-07 ユーザー指示「縦スクロールでページ切り替え」）：[{ src, objs, images, maxOut, title, noFill }]、opt.start＝はじめに出すページ。
+     ページを縦に並べ、指2本（パソコンはホイール）で上下に動かす。完了で { pages:[{ objs, images, dataUrl(書いたページだけ), w, h }], cur, changed, go } */
   function open(opt) {
     opt = opt || {};
-    return Promise.all([loadImg(opt.src), loadImgs(opt.images)]).then(function (a) { return run(opt, a[0], a[1]); });
+    if (opt.pages) {
+      var all = {}; opt.pages.forEach(function (p) { Object.assign(all, p.images || {}); });
+      return Promise.all([Promise.all(opt.pages.map(function (p) { return loadImg(p.src); })), loadImgs(all)]).then(function (a) { return run(opt, a[0], a[1], all); });
+    }
+    return Promise.all([loadImg(opt.src), loadImgs(opt.images)]).then(function (a) { return run(opt, [a[0]], a[1], opt.images); });
   }
 
-  function run(opt, base, imgs) {
+  function run(opt, bases, imgs, allImages) {
     return new Promise(function (resolve) {
-      var W = base.naturalWidth || base.width, H = base.naturalHeight || base.height, M = Math.max(W, H);
+      var MULTI = !!opt.pages;
+      /* ページ：ox・oy＝並べたときの左上。物（objs）はページごとの座標で持つ */
+      var PG = bases.map(function (b, i) { var src = MULTI ? opt.pages[i] : opt; return { base: b, W: b.naturalWidth || b.width, H: b.naturalHeight || b.height, objs: clone(src.objs || []), maxOut: src.maxOut || opt.maxOut || 2400, title: src.title || opt.title || '書き込み', noFill: src.noFill != null ? !!src.noFill : !!opt.noFill, dirty: false, ox: 0, oy: 0 }; });
+      (function () { var mw = 0; PG.forEach(function (g) { mw = Math.max(mw, g.W); }); var y = 0, gap = Math.round(mw * 0.06); PG.forEach(function (g) { g.ox = (mw - g.W) / 2; g.oy = y; y += g.H + gap; }); })();
+      var pi = -1, base = null, W = 1, H = 1, M = 1, vis = 0;
       var SHEET = !!opt.sheet;   // 白紙モード（2026-12-07 ユーザー「白紙からエディタで」）：切り取りは貼った写真ごと。紙そのものは切らない
       var cropIdx = -1;
-      var images = Object.assign({}, opt.images || {});
-      var st = { tool: 'pen', color: COLORS[0][1], wi: 1, si: 1, fill: false, bg: false, objs: clone(opt.objs || []), crop: opt.crop ? clone(opt.crop) : null, sel: -1 };
+      var images = Object.assign({}, allImages || {});
+      var st = { tool: 'pen', color: COLORS[0][1], wi: 1, si: 1, fill: false, bg: false, objs: [], crop: !MULTI && opt.crop ? clone(opt.crop) : null, sel: -1 };
       var hist = [], fut = [];
       if (!document.getElementById('pe-css')) { var sc = document.createElement('style'); sc.id = 'pe-css'; sc.textContent = CSS; document.head.appendChild(sc); }
       var root = document.createElement('div'); root.className = 'pe-root';
       root.innerHTML =
-        '<div class="pe-top' + (opt.pager ? ' has-pg' : '') + '"><button type="button" class="pe-btn" data-a="cancel">キャンセル</button><div class="pe-t"></div>' +
-        (opt.pager ? '<div class="pe-pg"><button type="button" class="pe-btn" data-a="pgprev"' + (opt.pager.n <= 1 ? ' disabled' : '') + '>◀</button><span class="pe-pgn">' + opt.pager.n + ' / ' + opt.pager.total + '</span><button type="button" class="pe-btn" data-a="pgnext"' + (opt.pager.n >= opt.pager.total ? ' disabled' : '') + '>▶</button><button type="button" class="pe-btn" data-a="pgadd">＋ページ</button></div><span class="pe-brk"></span>' : '') +
+        '<div class="pe-top' + (MULTI ? ' has-pg' : '') + '"><button type="button" class="pe-btn" data-a="cancel">キャンセル</button><div class="pe-t"></div>' +
+        (MULTI ? '<div class="pe-pg"><button type="button" class="pe-btn" data-a="pgprev">◀</button><span class="pe-pgn"></span><button type="button" class="pe-btn" data-a="pgnext">▶</button><button type="button" class="pe-btn" data-a="pgadd">＋ページ</button></div><span class="pe-brk"></span>' : '') +
         '<button type="button" class="pe-btn" data-a="undo">↶ 戻す</button><button type="button" class="pe-btn" data-a="redo">↷ やり直し</button>' +
         '<button type="button" class="pe-btn" data-a="fit">全体</button><button type="button" class="pe-btn dark" data-a="done">完了</button></div>' +
         '<div class="pe-stage"><canvas></canvas><div class="pe-hint" style="display:none"></div></div>' +
         '<div class="pe-opts"></div><div class="pe-tools"></div>' +
         '<input type="file" accept="image/*,application/pdf" style="display:none"><input type="file" accept="image/*" capture="environment" style="display:none" class="pe-cam">';
       document.body.appendChild(root);
-      root.querySelector('.pe-t').textContent = opt.title || '書き込み';
+      root.querySelector('.pe-t').textContent = PG[0].title;
       var stage = root.querySelector('.pe-stage'), cv = stage.querySelector('canvas'), ctx = cv.getContext('2d'), hint = root.querySelector('.pe-hint');
       var optsEl = root.querySelector('.pe-opts'), toolsEl = root.querySelector('.pe-tools'), fileIn = root.querySelector('input[type=file]'), camIn = root.querySelector('.pe-cam');
       var view = { s: 1, tx: 0, ty: 0 }, dpr = Math.min(G.devicePixelRatio || 1, 2.5);
       var hintT = null;
       function showHint(t, ms) { hint.textContent = t; hint.style.display = ''; clearTimeout(hintT); hintT = setTimeout(function () { hint.style.display = 'none'; }, ms || 2200); }
 
-      function snap() { hist.push(JSON.stringify({ objs: st.objs, crop: st.crop })); if (hist.length > 80) hist.shift(); fut = []; btnState(); }
-      function restore(j) { var x = JSON.parse(j); st.objs = x.objs; st.crop = x.crop; st.sel = -1; cropIdx = -1; if (SHEET) cropWork = null; drawOpts(); draw(); }
+      /* 戻す・やり直しは、どのページの物かも覚える */
+      function snapOf() { return JSON.stringify({ pi: pi, objs: st.objs, crop: st.crop }); }
+      function snap() { hist.push(snapOf()); if (hist.length > 80) hist.shift(); fut = []; PG[pi].dirty = true; btnState(); }
+      function restore(j) { var x = JSON.parse(j); if (x.pi != null && x.pi !== pi) setActive(x.pi); st.objs = x.objs; st.crop = x.crop; st.sel = -1; cropIdx = -1; if (SHEET) cropWork = null; PG[pi].dirty = true; if (MULTI && vis !== pi) goPage(pi); drawOpts(); draw(); }
       function btnState() { root.querySelector('[data-a=undo]').disabled = !hist.length; root.querySelector('[data-a=redo]').disabled = !fut.length; }
+      /* 書くページを替える（押したページ） */
+      function setActive(i) {
+        if (i === pi) return;
+        if (pi >= 0) { if (st.tool === 'crop') cropDone(); PG[pi].objs = st.objs; }
+        pi = i; var g = PG[i]; base = g.base; W = g.W; H = g.H; M = Math.max(W, H); st.objs = g.objs; st.sel = -1; cropIdx = -1; cropWork = null;
+        if (optsEl) drawOpts();
+      }
+      /* 書ける所（紙。切り取ったときは残した所）。2026-12-07 ユーザー指示：紙の外には書けない・はみ出して貼れない */
+      function areaOf() { return !SHEET && st.crop && st.tool !== 'crop' ? st.crop : { x: 0, y: 0, w: W, h: H }; }
+      function inArea(p) { var A = areaOf(); return p.x >= A.x && p.x <= A.x + A.w && p.y >= A.y && p.y <= A.y + A.h; }
+      function clampP(p) { var A = areaOf(); return { x: Math.max(A.x, Math.min(A.x + A.w, p.x)), y: Math.max(A.y, Math.min(A.y + A.h, p.y)) }; }
+      /* 動かす量を、紙からはみ出さない所までにする（前からはみ出している物は、それ以上は外へ出さない） */
+      function limMove(b, mx, my) {
+        var A = areaOf();
+        function lim(v, len, a0, alen, d) { var lo = Math.min(a0, v), hi = Math.max(a0 + alen - len, v); if (hi < lo) hi = lo; return Math.max(lo, Math.min(hi, v + d)) - v; }
+        return [lim(b.x, b.w, A.x, A.w, mx), lim(b.y, b.h, A.y, A.h, my)];
+      }
+      /* 物を紙の中に入れる（文字・写真。大きすぎる写真は縮める） */
+      function fitIn(o) {
+        var A = areaOf();
+        if (o.t === 'img' && (o.w > A.w || o.h > A.h)) { var k = Math.min(A.w / o.w, A.h / o.h), cx = o.x + o.w / 2, cy = o.y + o.h / 2; o.w *= k; o.h *= k; o.x = cx - o.w / 2; o.y = cy - o.h / 2; }
+        var b = bbox(o), d;
+        var nx = Math.max(A.x, Math.min(A.x + A.w - b.w, b.x)), ny = Math.max(A.y, Math.min(A.y + A.h - b.h, b.y));
+        if (b.w > A.w) nx = A.x; if (b.h > A.h) ny = A.y;
+        d = [nx - b.x, ny - b.y];
+        if (o.t === 'line' || o.t === 'arrow') { o.x1 += d[0]; o.x2 += d[0]; o.y1 += d[1]; o.y2 += d[1]; }
+        else if (o.t === 'path') o.pts.forEach(function (q) { q[0] += d[0]; q[1] += d[1]; });
+        else { o.x += d[0]; o.y += d[1]; }
+      }
 
       function size() {
         var r = stage.getBoundingClientRect();
         cv.width = Math.max(1, Math.round(r.width * dpr)); cv.height = Math.max(1, Math.round(r.height * dpr));
       }
       function fit() {
-        var r = stage.getBoundingClientRect(), cr = st.crop && st.tool !== 'crop' ? st.crop : { x: 0, y: 0, w: W, h: H };
-        var s = Math.min((r.width - 20) / cr.w, (r.height - 20) / cr.h);
-        view.s = s; view.tx = (r.width - cr.w * s) / 2 - cr.x * s; view.ty = (r.height - cr.h * s) / 2 - cr.y * s;
+        var r = stage.getBoundingClientRect(), cr = st.crop && st.tool !== 'crop' ? st.crop : { x: 0, y: 0, w: W, h: H }, g = PG[pi];
+        var s = Math.min((r.width - 20) / cr.w, (r.height - (MULTI ? 40 : 20)) / cr.h);
+        view.s = s; view.tx = (r.width - cr.w * s) / 2 - (cr.x + g.ox) * s; view.ty = (r.height - cr.h * s) / 2 - (cr.y + g.oy) * s;
         draw();
+      }
+      /* ◀ ▶：そのページを画面に合わせて出す */
+      function goPage(i) { if (i < 0 || i >= PG.length) return; setActive(i); vis = i; fit(); pagerState(); }
+      function pagerState() {
+        if (!MULTI) return;
+        var n = root.querySelector('.pe-pgn'); n.textContent = (vis + 1) + ' / ' + PG.length;
+        root.querySelector('[data-a=pgprev]').disabled = vis <= 0; root.querySelector('[data-a=pgnext]').disabled = vis >= PG.length - 1;
+        root.querySelector('.pe-t').textContent = PG[vis].title;
+      }
+      /* 画面のまん中にいちばん多く出ているページ */
+      function visPage() {
+        var r = stage.getBoundingClientRect(), top = -view.ty / view.s, bot = (r.height - view.ty) / view.s, best = vis, bv = -1;
+        PG.forEach(function (g, i) { var v = Math.min(bot, g.oy + g.H) - Math.max(top, g.oy); if (v > bv + 1) { bv = v; best = i; } });
+        return best;
       }
       var raf = 0;
       function draw() { if (!raf) raf = requestAnimationFrame(function () { raf = 0; paint(); }); }
       function paint() {
         ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = '#2b2d31'; ctx.fillRect(0, 0, cv.width, cv.height);
-        ctx.setTransform(dpr * view.s, 0, 0, dpr * view.s, dpr * view.tx, dpr * view.ty);
+        PG.forEach(function (g, i) {
+          ctx.setTransform(dpr * view.s, 0, 0, dpr * view.s, dpr * (view.tx + g.ox * view.s), dpr * (view.ty + g.oy * view.s));
+          if (MULTI && PG.length > 1) { ctx.fillStyle = '#c9ccd1'; ctx.font = 'bold ' + (14 / view.s) + 'px sans-serif'; ctx.textBaseline = 'bottom'; ctx.fillText((i + 1) + ' / ' + PG.length, 0, -6 / view.s); }
+          if (i === pi) return;
+          ctx.save(); ctx.beginPath(); ctx.rect(0, 0, g.W, g.H); ctx.clip();
+          ctx.drawImage(g.base, 0, 0, g.W, g.H);
+          g.objs.forEach(function (o) { drawObj(ctx, o, imgs); });
+          ctx.restore();
+        });
+        var ga = PG[pi];
+        ctx.setTransform(dpr * view.s, 0, 0, dpr * view.s, dpr * (view.tx + ga.ox * view.s), dpr * (view.ty + ga.oy * view.s));
+        var A = areaOf();
+        ctx.save(); ctx.beginPath(); ctx.rect(0, 0, W, H); ctx.clip();
         ctx.drawImage(base, 0, 0, W, H);
+        ctx.beginPath(); ctx.rect(A.x, A.y, A.w, A.h); ctx.clip();
         st.objs.forEach(function (o) { drawObj(ctx, o, imgs); });
         if (cur) drawObj(ctx, cur, imgs);
+        ctx.restore();
+        if (MULTI) { var v = visPage(); if (v !== vis) { vis = v; pagerState(); } }
         var px = 1 / view.s;
         // 切り取りの外側は暗くする
         var cr = st.crop;
@@ -278,7 +348,9 @@
         if (o.t === 'path') return [];
         var b = bbox(o); return [{ x: b.x + b.w, y: b.y + b.h, k: 'br' }];
       }
-      function toImg(e) { var r = cv.getBoundingClientRect(); return { x: (e.clientX - r.left - view.tx) / view.s, y: (e.clientY - r.top - view.ty) / view.s }; }
+      function worldOf(e) { var r = cv.getBoundingClientRect(); return { x: (e.clientX - r.left - view.tx) / view.s, y: (e.clientY - r.top - view.ty) / view.s }; }
+      function toImg(e) { var w = worldOf(e), g = PG[pi]; return { x: w.x - g.ox, y: w.y - g.oy }; }
+      function pageAt(w) { for (var i = 0; i < PG.length; i++) { var g = PG[i]; if (w.x >= g.ox && w.x <= g.ox + g.W && w.y >= g.oy && w.y <= g.oy + g.H) return i; } return -1; }
       function curW() { return Math.max(1, WIDTHS[st.wi][1] * M); }
       function curSize() { return Math.max(8, SIZES[st.si][1] * M); }
 
@@ -322,7 +394,7 @@
         drawTools(); drawOpts(); draw();
       }
       var cropWork = null, snapCrop = null;
-      function fitAll() { var keep = st.tool; var r = stage.getBoundingClientRect(), s = Math.min((r.width - 40) / W, (r.height - 40) / H); view.s = s; view.tx = (r.width - W * s) / 2; view.ty = (r.height - H * s) / 2; draw(); }
+      function fitAll() { var keep = st.tool; var r = stage.getBoundingClientRect(), s = Math.min((r.width - 40) / W, (r.height - 40) / H); view.s = s; view.tx = (r.width - W * s) / 2 - PG[pi].ox * s; view.ty = (r.height - H * s) / 2 - PG[pi].oy * s; draw(); }
 
       toolsEl.addEventListener('click', function (e) { var b = e.target.closest('[data-t]'); if (!b) return; if (st.tool === 'crop' && b.dataset.t !== 'crop') cropDone(); setTool(b.dataset.t); });
       optsEl.addEventListener('click', function (e) {
@@ -330,13 +402,13 @@
         var so = st.sel >= 0 && st.tool === 'move' ? st.objs[st.sel] : null;
         if (c) { if (so) { snap(); so.c = c.dataset.c; } else st.color = c.dataset.c; }
         else if (wi) st.wi = +wi.dataset.wi;
-        else if (si) { if (so && so.t === 'text') { snap(); so.size = SIZES[+si.dataset.si][1] * M; } else st.si = +si.dataset.si; }
+        else if (si) { if (so && so.t === 'text') { snap(); so.size = SIZES[+si.dataset.si][1] * M; fitIn(so); } else st.si = +si.dataset.si; }
         else if (a) {
           var k = a.dataset.a;
           if (k === 'del' && so) { snap(); st.objs.splice(st.sel, 1); st.sel = -1; }
           else if (k === 'fill' && so) { snap(); so.fill = !so.fill; }
           else if (k === 'bg' && so) { snap(); so.bg = !so.bg; }
-          else if (k === 'edittext' && so) { askText(so.text).then(function (v) { if (v == null) return; snap(); if (!v.trim()) { st.objs.splice(st.sel, 1); st.sel = -1; } else so.text = v; drawOpts(); draw(); }); }
+          else if (k === 'edittext' && so) { askText(so.text).then(function (v) { if (v == null) return; snap(); if (!v.trim()) { st.objs.splice(st.sel, 1); st.sel = -1; } else { so.text = v; fitIn(so); } drawOpts(); draw(); }); }
           else if (k === 'rot' && so && so.t === 'img') { rotImg(so); return; }
           else if (k === 'filldef') st.fill = !st.fill;
           else if (k === 'bgdef') st.bg = !st.bg;
@@ -367,6 +439,7 @@
           var cx = o.x + o.w / 2, cy = o.y + o.h / 2, w = o.h, h = o.w;
           o.x = cx - w / 2; o.y = cy - h / 2; o.w = w; o.h = h; o.key = key;
           if (o.cr) o.cr = { x: 1 - (o.cr.y + o.cr.h), y: o.cr.x, w: o.cr.h, h: o.cr.w };
+          fitIn(o);
           drawOpts(); draw();
         }).catch(function () { showHint('回せませんでした'); }).then(function () { rotBusy = false; });
       }
@@ -419,10 +492,11 @@
           var d = cvs.toDataURL('image/jpeg', 0.85), key = rid();
           return loadImg(d).then(function (im2) {
             images[key] = d; imgs[key] = im2;
+            if (MULTI && vis !== pi) setActive(vis);   // 見えているページに貼る
             var cr = st.crop || { x: 0, y: 0, w: W, h: H }, w = cr.w * 0.45, h = w * cvs.height / cvs.width;
             if (h > cr.h * 0.6) { h = cr.h * 0.6; w = h * cvs.width / cvs.height; }
-            if (SHEET && !opt.noFill && !st.objs.some(function (o) { return o.t === 'img'; })) { w = cr.w; h = w * cvs.height / cvs.width; if (h > cr.h) { h = cr.h; w = h * cvs.width / cvs.height; } }   // 白紙の1枚目は枠いっぱい
-            snap(); st.objs.push({ t: 'img', key: key, x: cr.x + (cr.w - w) / 2, y: cr.y + (cr.h - h) / 2, w: w, h: h });
+            if (SHEET && !PG[pi].noFill && !st.objs.some(function (o) { return o.t === 'img'; })) { w = cr.w; h = w * cvs.height / cvs.width; if (h > cr.h) { h = cr.h; w = h * cvs.width / cvs.height; } }   // 白紙の1枚目は枠いっぱい
+            snap(); st.objs.push({ t: 'img', key: key, x: cr.x + (cr.w - w) / 2, y: cr.y + (cr.h - h) / 2, w: w, h: h }); fitIn(st.objs[st.objs.length - 1]);
             st.tool = 'move'; st.sel = st.objs.length - 1; drawTools(); drawOpts(); draw();
             showHint('貼りました。右下の丸で大きさ、中を押して動かせます');
           });
@@ -453,8 +527,9 @@
           draw(); return;
         }
         if (ids.length > 2) return;
-        var p = toImg(e), tol = 12 / view.s, t = st.tool;
         if (e.button === 1 || (e.pointerType === 'mouse' && e.button === 2)) { drag = { k: 'pan', sx: e.clientX, sy: e.clientY, tx: view.tx, ty: view.ty }; return; }
+        if (MULTI) { var hp = pageAt(worldOf(e)); if (hp >= 0 && hp !== pi) { setActive(hp); draw(); } }   // 押したページに書く
+        var p = toImg(e), tol = 12 / view.s, t = st.tool;
         if (t === 'crop' && SHEET) {
           if (cropIdx >= 0 && cropWork) {
             var cw = cropWork, hj = -1;
@@ -488,12 +563,13 @@
           draw(); return;
         }
         if (t === 'eraser') { drag = { k: 'erase', any: false }; eraseAt(p, tol); return; }
+        if (!inArea(p)) { drag = { k: 'pan', sx: e.clientX, sy: e.clientY, tx: view.tx, ty: view.ty }; return; }   // 紙の外は書かない（押して動かすと画面が動く）
         if (t === 'image') { showHint('上のボタンから写真を選んでください'); return; }
         if (t === 'text') {
           var fs = curSize();
           askText('').then(function (v) {
             if (v == null || !v.trim()) return;
-            snap(); st.objs.push({ t: 'text', x: p.x, y: p.y - fs * 0.6, text: v, size: fs, c: st.color, bg: st.bg });
+            snap(); st.objs.push({ t: 'text', x: p.x, y: p.y - fs * 0.6, text: v, size: fs, c: st.color, bg: st.bg }); fitIn(st.objs[st.objs.length - 1]);
             st.tool = 'move'; st.sel = st.objs.length - 1; drawTools(); drawOpts(); draw();
           });
           return;
@@ -520,8 +596,8 @@
           if (cur.t === 'path') {
             var lp = cur.pts[cur.pts.length - 1];
             if (Math.hypot(lp[0] - p.x, lp[1] - p.y) * view.s >= 1.5) cur.pts.push(cur.pr ? [p.x, p.y, e.pressure || 0.5] : [p.x, p.y]);
-          } else if (cur.t === 'line' || cur.t === 'arrow') { cur.x2 = p.x; cur.y2 = p.y; }
-          else { cur.w = p.x - cur.x; cur.h = p.y - cur.y; }
+          } else if (cur.t === 'line' || cur.t === 'arrow') { var q = clampP(p); cur.x2 = q.x; cur.y2 = q.y; }
+          else { var q2 = clampP(p); cur.w = q2.x - cur.x; cur.h = q2.y - cur.y; }
           draw(); return;
         }
         if (!drag) return;
@@ -546,15 +622,17 @@
           if (!drag.snapped) { if (Math.hypot(mx, my) * view.s < 3) return; var keep = JSON.stringify(st.objs); st.objs[st.sel] = drag.o; snap(); st.objs = JSON.parse(keep); so = st.objs[st.sel]; drag.snapped = true; }
           var o0 = drag.o;
           if (drag.k === 'move') {
+            var lm = limMove(bbox(o0), mx, my); mx = lm[0]; my = lm[1];
             if (so.t === 'path') so.pts = o0.pts.map(function (q) { return q.length > 2 ? [q[0] + mx, q[1] + my, q[2]] : [q[0] + mx, q[1] + my]; });
             else if (so.t === 'line' || so.t === 'arrow') { so.x1 = o0.x1 + mx; so.y1 = o0.y1 + my; so.x2 = o0.x2 + mx; so.y2 = o0.y2 + my; }
             else { so.x = o0.x + mx; so.y = o0.y + my; }
           } else {
-            if (drag.h === 'p1') { so.x1 = o0.x1 + mx; so.y1 = o0.y1 + my; }
-            else if (drag.h === 'p2') { so.x2 = o0.x2 + mx; so.y2 = o0.y2 + my; }
-            else if (so.t === 'text') { var b0 = textBox(o0), nh = Math.max(o0.size * 0.3, b0.h + my); so.size = Math.max(8, o0.size * nh / b0.h); }
-            else if (so.t === 'img') { var b1 = bbox(o0), nw = Math.max(20, b1.w + mx); so.x = b1.x; so.y = b1.y; so.w = nw; so.h = nw * b1.h / b1.w; }
-            else { var b2 = bbox(o0); so.x = b2.x; so.y = b2.y; so.w = Math.max(6, b2.w + mx); so.h = Math.max(6, b2.h + my); }
+            var A = areaOf();
+            if (drag.h === 'p1') { var q1 = clampP({ x: o0.x1 + mx, y: o0.y1 + my }); so.x1 = q1.x; so.y1 = q1.y; }
+            else if (drag.h === 'p2') { var q3 = clampP({ x: o0.x2 + mx, y: o0.y2 + my }); so.x2 = q3.x; so.y2 = q3.y; }
+            else if (so.t === 'text') { var b0 = textBox(o0), bb0 = bbox(o0), nh = Math.max(o0.size * 0.3, b0.h + my), kx = Math.max(1, (A.x + A.w - bb0.x) / bb0.w), ky = Math.max(1, (A.y + A.h - bb0.y) / bb0.h), k0 = Math.max(Math.min(nh / b0.h, kx, ky), Math.min(1, nh / b0.h)); so.size = Math.max(8, o0.size * k0); }
+            else if (so.t === 'img') { var b1 = bbox(o0), wmax = Math.max(b1.w, Math.min(A.x + A.w - b1.x, (A.y + A.h - b1.y) * b1.w / b1.h)), nw = Math.max(20, Math.min(wmax, b1.w + mx)); so.x = b1.x; so.y = b1.y; so.w = nw; so.h = nw * b1.h / b1.w; }
+            else { var b2 = bbox(o0); so.x = b2.x; so.y = b2.y; so.w = Math.max(6, Math.min(Math.max(b2.w, A.x + A.w - b2.x), b2.w + mx)); so.h = Math.max(6, Math.min(Math.max(b2.h, A.y + A.h - b2.y), b2.h + my)); }
           }
           draw();
         }
@@ -581,8 +659,9 @@
       }
       cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
       cv.addEventListener('contextmenu', function (e) { e.preventDefault(); });
-      cv.addEventListener('wheel', function (e) {   // パソコン：ホイールで拡大・縮小
+      cv.addEventListener('wheel', function (e) {   // パソコン：ホイールで拡大・縮小（ページが並ぶメモは、ホイールで上下・Ctrl＋ホイールで拡大）
         e.preventDefault();
+        if (MULTI && !e.ctrlKey) { var dy = e.deltaMode === 1 ? e.deltaY * 30 : e.deltaY, dx = e.deltaMode === 1 ? e.deltaX * 30 : e.deltaX; if (e.shiftKey && !dx) { dx = dy; dy = 0; } view.tx -= dx; view.ty -= dy; draw(); return; }
         var r = cv.getBoundingClientRect(), mx = e.clientX - r.left, my = e.clientY - r.top, k = Math.exp(-e.deltaY * 0.0015);
         var ix = (mx - view.tx) / view.s, iy = (my - view.ty) / view.s; view.s = Math.max(0.02, view.s * k); view.tx = mx - ix * view.s; view.ty = my - iy * view.s; draw();
       }, { passive: false });
@@ -593,8 +672,9 @@
         else if ((e.key === 'Delete' || e.key === 'Backspace') && st.sel >= 0 && st.tool === 'move') { e.preventDefault(); snap(); st.objs.splice(st.sel, 1); st.sel = -1; drawOpts(); draw(); }
       }
       document.addEventListener('keydown', onKey);
-      function undo() { if (st.tool === 'crop') cropDone(); if (!hist.length) return; fut.push(JSON.stringify({ objs: st.objs, crop: st.crop })); restore(hist.pop()); if (st.tool === 'crop') setTool('pen'); btnState(); }
-      function redo() { if (!fut.length) return; hist.push(JSON.stringify({ objs: st.objs, crop: st.crop })); restore(fut.pop()); btnState(); }
+      function pageOfSnap(j) { var x = JSON.parse(j); return x.pi != null ? x.pi : pi; }
+      function undo() { if (st.tool === 'crop') cropDone(); if (!hist.length) return; setActive(pageOfSnap(hist[hist.length - 1])); fut.push(snapOf()); restore(hist.pop()); if (st.tool === 'crop') setTool('pen'); btnState(); }
+      function redo() { if (!fut.length) return; setActive(pageOfSnap(fut[fut.length - 1])); hist.push(snapOf()); restore(fut.pop()); btnState(); }
       var onResize = function () { size(); fit(); };
       G.addEventListener('resize', onResize);
 
@@ -604,11 +684,23 @@
           if (hist.length || opt.dirty) { confirmBox('書き込んだ内容を捨てて閉じますか？').then(function (y) { if (y) close(null); }); return; }
           close(null); return;
         }
-        var used = {};
-        st.objs.forEach(function (o) { if (o.t === 'img' && images[o.key]) used[o.key] = images[o.key]; });
-        render(base, st.objs, st.crop, used, opt.maxOut || 2400).then(function (c) {
-          close({ objs: st.objs, crop: st.crop, images: used, dataUrl: c.toDataURL('image/jpeg', 0.88), w: c.width, h: c.height, changed: hist.length > 0, go: go || '' });
+        PG[pi].objs = st.objs;
+        function usedOf(objs) { var u = {}; objs.forEach(function (o) { if (o.t === 'img' && images[o.key]) u[o.key] = images[o.key]; }); return u; }
+        if (!MULTI) {
+          var used = usedOf(st.objs);
+          render(base, st.objs, st.crop, used, opt.maxOut || 2400).then(function (c) {
+            close({ objs: st.objs, crop: st.crop, images: used, dataUrl: c.toDataURL('image/jpeg', 0.88), w: c.width, h: c.height, changed: hist.length > 0, go: go || '' });
+          });
+          return;
+        }
+        /* ページが並ぶとき：書いたページだけ絵を作り直す */
+        showHint('ページを用意しています…', 20000);
+        var out = PG.map(function (g) { return { objs: g.objs, images: usedOf(g.objs) }; }), chain = Promise.resolve();
+        PG.forEach(function (g, i) {
+          if (!g.dirty) return;
+          chain = chain.then(function () { return render(g.base, g.objs, null, out[i].images, g.maxOut).then(function (c) { out[i].dataUrl = c.toDataURL('image/jpeg', 0.88); out[i].w = c.width; out[i].h = c.height; }); });
         });
+        chain.then(function () { close({ pages: out, cur: vis, changed: hist.length > 0 || PG.some(function (g) { return g.dirty; }), go: go || '' }); });
       }
       function confirmBox(msg) {
         return new Promise(function (ok) {
@@ -622,14 +714,16 @@
       root.querySelector('.pe-top').addEventListener('click', function (e) {
         var b = e.target.closest('[data-a]'); if (!b) return;
         var k = b.dataset.a;
-        if (k === 'cancel') finish(false); else if (k === 'done') finish(true); else if (k === 'pgprev') finish(true, 'prev'); else if (k === 'pgnext') finish(true, 'next'); else if (k === 'pgadd') finish(true, 'add'); else if (k === 'undo') undo(); else if (k === 'redo') redo(); else if (k === 'fit') { if (st.tool === 'crop') fitAll(); else fit(); }
+        if (k === 'cancel') finish(false); else if (k === 'done') finish(true); else if (k === 'pgprev') goPage(vis - 1); else if (k === 'pgnext') goPage(vis + 1); else if (k === 'pgadd') finish(true, 'add'); else if (k === 'undo') undo(); else if (k === 'redo') redo(); else if (k === 'fit') { if (st.tool === 'crop') fitAll(); else if (MULTI) goPage(vis); else fit(); }
       });
 
+      var start = MULTI ? Math.max(0, Math.min(PG.length - 1, opt.start || 0)) : 0; setActive(start); vis = start;
       if (opt.selectLast && st.objs.length) { st.tool = 'move'; st.sel = st.objs.length - 1; }
       else if (opt.tool) st.tool = opt.tool;
       drawTools(); drawOpts(); btnState();
-      requestAnimationFrame(function () { size(); fit(); showHint('指1本で書く・指2本で拡大と移動', 2600); });
-      G.__peTest = { st: st, view: view, W: W, H: H, crop: function () { return { idx: cropIdx, work: cropWork }; } };   // 確かめ用（画面の外からは使わない）
+      pagerState();
+      requestAnimationFrame(function () { size(); fit(); showHint(MULTI && PG.length > 1 ? (G.matchMedia && G.matchMedia('(pointer:fine)').matches ? 'ホイールで上下のページへ・Ctrl＋ホイールで拡大' : '指2本で上下に動かすと次のページ') : '指1本で書く・指2本で拡大と移動', 2600); });
+      G.__peTest = { st: st, view: view, PG: PG, page: function () { return { pi: pi, vis: vis }; }, W: W, H: H, crop: function () { return { idx: cropIdx, work: cropWork }; } };   // 確かめ用（画面の外からは使わない）
     });
   }
   G.PEditor = { open: open, render: render, loadImg: loadImg };
