@@ -3,7 +3,7 @@
    ・部品（Firebase・pdf.js）：一度受け取ったら端末のものを使う
    ・写真・資料（Cloud Storage）：一度開いたものは端末に残す（電波なしでも見られる。通信料も減る） */
 const SHELL = 'ptest-shell-v1', LIB = 'ptest-lib-v1', FILES = 'ptest-files-v1', FILES_MAX = 300, BADGE = 'ptest-badge';   // BADGE：アイコンの未読の数（画面と同じ控え）
-const SHELL_FILES = ['./', 'app.css', 'i18n.js', 'logo.png', 'manifest.json', 'denpyo.html', 'maru.html', 'cons.html', 'kana.html', 'hood.html', 'kanagu.html', 'tsuika.html', 'memo.html', 'editor.js', 'pv-pinch.js'];   // 注文の画面も電波なしで開く（ユーザー指示 2026-10-31）
+const SHELL_FILES = ['./', 'app.css', 'i18n.js', 'logo.png', 'manifest.json', 'denpyo.html', 'maru.html', 'cons.html', 'kana.html', 'hood.html', 'kanagu.html', 'tsuika.html', 'memo.html', 'editor.js', 'picker.js', 'pv-pinch.js'];   // 注文の画面も電波なしで開く（ユーザー指示 2026-10-31）
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(SHELL).then(c => Promise.all(SHELL_FILES.map(u =>

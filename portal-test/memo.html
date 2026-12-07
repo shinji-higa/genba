@@ -37,6 +37,8 @@
     .opt.on { background: #111; border-color: #111; color: #fff; }
     .opt.on small { color: #ddd; }
     .src-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 10px; }
+    .src-row.three > :last-child { grid-column: 1 / -1; }
+    @media (min-width: 601px) { .src-row.three { grid-template-columns: repeat(3, minmax(0, 1fr)); } .src-row.three > :last-child { grid-column: auto; } }
     .src-name { margin-top: 8px; font-size: 0.85rem; font-weight: 700; word-break: break-all; }
     .note { font-size: 0.82rem; color: var(--muted); line-height: 1.6; }
     .pv { background: #fff; border: 1.5px solid #9e9e9e; border-radius: 6px; padding: 10px; display: flex; justify-content: center; align-items: center; }
@@ -86,20 +88,6 @@
     <div class="bottom-bar" id="bar"></div>
   </div>
 
-  <!-- 写真タブから選ぶ -->
-  <div class="sheet-bg" id="phBg">
-    <div class="sheet">
-      <div class="sheet-h"><span class="ttl">写真タブから選ぶ</span><button type="button" class="btn btn-sub" onclick="pickCancel('phBg')">閉じる</button></div>
-      <div class="sheet-b"><div class="chips" id="phFolders"></div><div id="phGrid"></div></div>
-    </div>
-  </div>
-  <!-- 資料タブのPDFから選ぶ -->
-  <div class="sheet-bg" id="dcBg">
-    <div class="sheet">
-      <div class="sheet-h"><span class="ttl">資料タブのPDFから選ぶ</span><button type="button" class="btn btn-sub" onclick="pickCancel('dcBg')">閉じる</button></div>
-      <div class="sheet-b"><div class="chips" id="dcFolders"></div><div id="dcList"></div></div>
-    </div>
-  </div>
   <!-- PDF のページを選ぶ -->
   <div class="sheet-bg" id="pgBg">
     <div class="sheet">
@@ -109,9 +97,11 @@
   </div>
 
   <input type="file" id="fileIn" style="display:none;">
+  <input type="file" id="camIn" accept="image/*" capture="environment" style="display:none;">
   <div class="toast" id="toast"></div>
 
-  <script src="editor.js?v=5"></script>
+  <script src="editor.js?v=6"></script>
+  <script src="picker.js?v=1"></script>
   <script>
     var HOST = null;
     try { HOST = window.parent !== window && window.parent.memoHost ? window.parent.memoHost : null; } catch (e) { HOST = null; }
@@ -169,7 +159,7 @@
       var main = document.getElementById('main'), bar = document.getElementById('bar');
       if (M.step === 'setup') {
         var opt = function (v, t, s, cur, fn) { return '<button type="button" class="opt' + (cur === v ? ' on' : '') + '" onclick="' + fn + '(\'' + v + '\')">' + t + (s ? '<small>' + s + '</small>' : '') + '</button>'; };
-        var srcBtns = M.base === 'photo' ? '<div class="src-row"><button type="button" class="btn btn-sub" onclick="pickDevice(\'image\')">📱 端末から選ぶ</button><button type="button" class="btn btn-sub" onclick="pickPhotoTab()">🖼 写真タブから選ぶ</button></div>'
+        var srcBtns = M.base === 'photo' ? '<div class="src-row three"><button type="button" class="btn btn-sub" onclick="pickDevice(\'image\')">📱 端末から選ぶ</button><button type="button" class="btn btn-sub" onclick="pickPhotoTab()">🖼 写真タブから選ぶ</button><button type="button" class="btn btn-sub" onclick="pickCam()">📷 その場で撮影</button></div>'
           : M.base === 'pdf' ? '<div class="src-row"><button type="button" class="btn btn-sub" onclick="pickDevice(\'pdf\')">📱 端末から選ぶ</button><button type="button" class="btn btn-sub" onclick="pickDocTab()">📁 資料タブから選ぶ</button></div><div class="note" style="margin-top:6px;">前に保存したメモに書き足すときは、そのPDFを選んでください。</div>' : '';
         main.innerHTML =
           '<div class="card"><div class="card-h">下地</div><div class="opts">' + BASES.map(function (b) { return opt(b[0], b[1], b[2], M.base, 'setBase'); }).join('') + '</div>' + srcBtns +
@@ -223,6 +213,9 @@
     var PICK_KIND = 'image';
     function pickDevice(kind) { PICK_KIND = kind; var f = document.getElementById('fileIn'); f.accept = kind === 'pdf' ? 'application/pdf' : 'image/*'; f.click(); }
     document.getElementById('fileIn').addEventListener('change', function () { var f = this.files[0]; this.value = ''; if (f) addFile(f, PICK_KIND); });
+    /* その場で撮影（2026-12-07 ユーザー指示） */
+    function pickCam() { document.getElementById('camIn').click(); }
+    document.getElementById('camIn').addEventListener('change', function () { var f = this.files[0]; this.value = ''; if (f) addFile(f, 'image'); });
     function readFile(f) { return new Promise(function (ok, ng) { var r = new FileReader(); r.onload = function () { ok(String(r.result)); }; r.onerror = function () { ng(r.error); }; r.readAsDataURL(f); }); }
     function heicFix(f) {
       var fix = null; try { fix = window.parent !== window && window.parent.heicFix; } catch (e) { }
@@ -301,56 +294,13 @@
     }
     document.getElementById('pgGrid').addEventListener('click', function (e) { var it = e.target.closest('[data-n]'); if (it) pickDone('pgBg', +it.dataset.n); });
 
-    /* ===== 写真タブから ===== */
-    var PH = { list: null, folder: '' };
-    function photoPicker(over) {
-      return new Promise(function (ok) {
-        PICK.resolve = ok;
-        var bg = document.getElementById('phBg'); bg.classList.toggle('over', !!over); openSheet('phBg');
-        if (PH.list) { phDraw(); return; }
-        document.getElementById('phGrid').innerHTML = '<div class="empty">読み込んでいます…</div>';
-        HOST.call('listSitePhotos', [HOST.site]).then(function (r) { PH.list = r; phDraw(); }).catch(function (e) { document.getElementById('phGrid').innerHTML = '<div class="empty">読み込めませんでした：' + esc((e && e.message) || '') + '</div>'; });
-      });
-    }
-    function phDraw() {
-      var r = PH.list, fs = r.folders || [], files = (r.files || []).filter(function (f) { return !PH.folder || f.folder === PH.folder; });
-      document.getElementById('phFolders').innerHTML = '<span class="chip' + (!PH.folder ? ' on' : '') + '" data-f="">すべて</span>' + fs.map(function (f) { return '<span class="chip' + (PH.folder === f.id ? ' on' : '') + '" data-f="' + esc(f.id) + '">' + esc(f.path) + '</span>'; }).join('');
-      document.getElementById('phGrid').innerHTML = files.length ? '<div class="ph-grid">' + files.map(function (f) { return '<div class="ph-it" data-id="' + esc(f.id) + '">' + (f.thumb ? '<img src="' + esc(f.thumb) + '" alt="">' : '<img alt="">') + '<div>' + esc(f.name) + '</div></div>'; }).join('') + '</div>' : '<div class="empty">写真がありません。</div>';
-    }
-    document.getElementById('phFolders').addEventListener('click', function (e) { var c = e.target.closest('[data-f]'); if (c) { PH.folder = c.dataset.f; phDraw(); } });
-    document.getElementById('phGrid').addEventListener('click', function (e) {
-      var it = e.target.closest('[data-id]'); if (!it) return;
-      var f = (PH.list.files || []).filter(function (x) { return x.id === it.dataset.id; })[0]; if (!f) return;
-      toast('写真を読み込んでいます…');
-      HOST.call('getSitePhoto', [HOST.site, f.id]).then(function (r) { pickDone('phBg', { dataUrl: r.dataUrl, name: f.name }); }).catch(function (e) { toast('読み込めませんでした：' + ((e && e.message) || '')); });
-    });
+    /* ===== 写真タブから・資料タブから（写真タブ・資料タブと同じフォルダの見せ方。picker.js）===== */
+    function photoPicker(over) { return PPick.open({ host: HOST, kind: 'photo', over: !!over }); }
+    function docPicker() { return PPick.open({ host: HOST, kind: 'doc' }); }
     function pickPhotoTab() {
       photoPicker(false).then(function (p) { if (!p) return; return shrink(p.dataUrl, 3000).then(function (d) { useSrc(d, p.name, 'photo'); }); }).catch(function (e) { toast('読み込めませんでした：' + ((e && e.message) || '')); });
     }
 
-    /* ===== 資料タブのPDFから ===== */
-    var DC = { list: null, folder: null };
-    function docPicker() {
-      return new Promise(function (ok) {
-        PICK.resolve = ok; openSheet('dcBg');
-        if (DC.list) { dcDraw(); return; }
-        document.getElementById('dcList').innerHTML = '<div class="empty">読み込んでいます…</div>';
-        HOST.call('listSiteDocs', [HOST.site]).then(function (r) { DC.list = r; dcDraw(); }).catch(function (e) { document.getElementById('dcList').innerHTML = '<div class="empty">読み込めませんでした：' + esc((e && e.message) || '') + '</div>'; });
-      });
-    }
-    function dcDraw() {
-      var r = DC.list, fs = r.folders || [], files = (r.files || []).filter(function (f) { return DC.folder == null || f.folder === DC.folder; });
-      var fname = function (id) { var f = fs.filter(function (x) { return x.id === id; })[0]; return f ? f.path : '資料（いちばん上）'; };
-      document.getElementById('dcFolders').innerHTML = '<span class="chip' + (DC.folder == null ? ' on' : '') + '" data-f="*">すべて</span><span class="chip' + (DC.folder === '' ? ' on' : '') + '" data-f="">いちばん上</span>' + fs.map(function (f) { return '<span class="chip' + (DC.folder === f.id ? ' on' : '') + '" data-f="' + esc(f.id) + '">' + esc(f.path) + '</span>'; }).join('');
-      document.getElementById('dcList').innerHTML = files.length ? files.map(function (f) { var d = new Date(f.at || 0); return '<div class="doc-row" data-id="' + esc(f.id) + '"><span class="ic">📄</span><div><div class="t">' + esc(f.name) + '</div><div class="m">' + esc(fname(f.folder)) + (f.at ? '　' + (d.getMonth() + 1) + '/' + d.getDate() + ' ' + d.getHours() + ':' + ('0' + d.getMinutes()).slice(-2) : '') + '</div></div></div>'; }).join('') : '<div class="empty">PDFがありません。</div>';
-    }
-    document.getElementById('dcFolders').addEventListener('click', function (e) { var c = e.target.closest('[data-f]'); if (c) { DC.folder = c.dataset.f === '*' ? null : c.dataset.f; dcDraw(); } });
-    document.getElementById('dcList').addEventListener('click', function (e) {
-      var it = e.target.closest('[data-id]'); if (!it) return;
-      var f = (DC.list.files || []).filter(function (x) { return x.id === it.dataset.id; })[0]; if (!f) return;
-      toast('PDFを読み込んでいます…');
-      HOST.call('getSiteDoc', [HOST.site, f.id]).then(function (r) { pickDone('dcBg', { dataUrl: r.dataUrl, name: f.name }); }).catch(function (e) { toast('読み込めませんでした：' + ((e && e.message) || '')); });
-    });
     function pickDocTab() {
       docPicker().then(function (p) {
         if (!p) return;

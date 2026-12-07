@@ -193,11 +193,11 @@
         '<button type="button" class="pe-btn" data-a="fit">全体</button><button type="button" class="pe-btn dark" data-a="done">完了</button></div>' +
         '<div class="pe-stage"><canvas></canvas><div class="pe-hint" style="display:none"></div></div>' +
         '<div class="pe-opts"></div><div class="pe-tools"></div>' +
-        '<input type="file" accept="image/*,application/pdf" style="display:none">';
+        '<input type="file" accept="image/*,application/pdf" style="display:none"><input type="file" accept="image/*" capture="environment" style="display:none" class="pe-cam">';
       document.body.appendChild(root);
       root.querySelector('.pe-t').textContent = opt.title || '書き込み';
       var stage = root.querySelector('.pe-stage'), cv = stage.querySelector('canvas'), ctx = cv.getContext('2d'), hint = root.querySelector('.pe-hint');
-      var optsEl = root.querySelector('.pe-opts'), toolsEl = root.querySelector('.pe-tools'), fileIn = root.querySelector('input[type=file]');
+      var optsEl = root.querySelector('.pe-opts'), toolsEl = root.querySelector('.pe-tools'), fileIn = root.querySelector('input[type=file]'), camIn = root.querySelector('.pe-cam');
       var view = { s: 1, tx: 0, ty: 0 }, dpr = Math.min(G.devicePixelRatio || 1, 2.5);
       var hintT = null;
       function showHint(t, ms) { hint.textContent = t; hint.style.display = ''; clearTimeout(hintT); hintT = setTimeout(function () { hint.style.display = 'none'; }, ms || 2200); }
@@ -281,7 +281,7 @@
         else if (t === 'eraser') h = '<span class="pe-note">消したい線や文字をなぞってください（1つずつ消えます）。</span>';
         else if (t === 'crop' && SHEET) h = cropIdx < 0 ? '<span class="pe-note">切り取る写真を押してください。</span>' : '<span class="pe-note">四隅の丸を動かして、写真の残す所を決めてください。</span><span class="sep"></span><button type="button" class="pe-btn" data-a="cropreset">元の写真に戻す</button><button type="button" class="pe-btn dark" data-a="cropok">決定</button>';
         else if (t === 'crop') h = '<span class="pe-note">四隅の丸を動かして、残す所を決めてください。</span><span class="sep"></span><button type="button" class="pe-btn" data-a="cropreset">切り取りをやめる</button><button type="button" class="pe-btn dark" data-a="cropok">決定</button>';
-        else if (t === 'image') h = '<button type="button" class="pe-btn dark" data-a="pickdev">端末から選ぶ</button>' + (opt.pickImage ? '<button type="button" class="pe-btn dark" data-a="pickhost">' + (opt.pickLabel || '写真タブから選ぶ') + '</button>' : '') + '<span class="pe-note">選んだ写真・PDFを真ん中に貼ります。</span>';
+        else if (t === 'image') h = '<button type="button" class="pe-btn dark" data-a="pickdev">📱 端末から選ぶ</button>' + (opt.pickImage ? '<button type="button" class="pe-btn dark" data-a="pickhost">🖼 ' + (opt.pickLabel || '写真タブから選ぶ') + '</button>' : '') + '<button type="button" class="pe-btn dark" data-a="pickcam">📷 その場で撮影</button><span class="pe-note">選んだ写真・PDFを真ん中に貼ります。</span>';
         else if (t === 'text') h = colorsHtml() + '<span class="sep"></span>' + chips(SIZES, 'si', st.si) + '<button type="button" class="pe-chip' + (st.bg ? ' on' : '') + '" data-a="bgdef">白地</button><span class="pe-note">書きたい所を押してください</span>';
         else {
           h = colorsHtml() + '<span class="sep"></span>' + chips(WIDTHS, 'wi', st.wi);
@@ -328,6 +328,7 @@
           else if (k === 'cropreset') { st.crop = null; cropWork = { x: 0, y: 0, w: W, h: H }; st.crop = cropWork; draw(); }
           else if (k === 'cropok') { var ci = cropIdx; cropDone(); if (SHEET) { setTool('move'); if (ci >= 0) { st.sel = ci; drawOpts(); draw(); } } else setTool('pen'); return; }
           else if (k === 'pickdev') { fileIn.click(); return; }
+          else if (k === 'pickcam') { camIn.click(); return; }
           else if (k === 'pickhost') { opt.pickImage().then(addImage).catch(function (e) { showHint('読み込めませんでした：' + ((e && e.message) || '')); }); return; }
         }
         drawOpts(); draw();
@@ -369,8 +370,11 @@
         if (JSON.stringify(nc) !== snapCrop) { st.crop = JSON.parse(snapCrop || 'null'); snap(); }
         st.crop = nc;
       }
-      fileIn.addEventListener('change', function () {
-        var f = fileIn.files && fileIn.files[0]; fileIn.value = ''; if (!f) return;
+      /* 端末から選ぶ・その場で撮影（2026-12-07 ユーザー指示：写真は端末・写真タブ・その場で撮影の3つ） */
+      fileIn.addEventListener('change', function () { onPick(fileIn); });
+      camIn.addEventListener('change', function () { onPick(camIn); });
+      function onPick(inp) {
+        var f = inp.files && inp.files[0]; inp.value = ''; if (!f) return;
         var fix = null; try { fix = G.parent !== G && G.parent.heicFix; } catch (e) { }
         if (!fix) try { fix = G.heicFix; } catch (e) { }
         var go = function (f2) {
@@ -384,7 +388,7 @@
           r.readAsDataURL(f2);
         };
         if (fix && (/\.hei[cf]$/i.test(f.name || '') || /hei[cf]/i.test(f.type || ''))) { showHint('写真を変換しています…'); fix(f).then(go); } else go(f);
-      });
+      }
       /* 貼る写真は長い辺 1200 にそろえる（データを軽くする） */
       function addImage(u) {
         if (!u) return;
@@ -464,7 +468,7 @@
           draw(); return;
         }
         if (t === 'eraser') { drag = { k: 'erase', any: false }; eraseAt(p, tol); return; }
-        if (t === 'image') { showHint('上の「端末から選ぶ」から写真を選んでください'); return; }
+        if (t === 'image') { showHint('上のボタンから写真を選んでください'); return; }
         if (t === 'text') {
           var fs = curSize();
           askText('').then(function (v) {
