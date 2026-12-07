@@ -275,6 +275,7 @@
           if (so.c && so.t !== 'img') h += colorsHtml() + '<span class="sep"></span>';
           if (so.t === 'text') h += chips(SIZES, 'si', SIZES.map(function (s) { return Math.round(s[1] * M); }).indexOf(Math.round(so.size))) + '<button type="button" class="pe-chip' + (so.bg ? ' on' : '') + '" data-a="bg">白地</button><button type="button" class="pe-btn" data-a="edittext">文字を直す</button>';
           if (so.t === 'rect' || so.t === 'ellipse') h += '<button type="button" class="pe-chip' + (so.fill ? ' on' : '') + '" data-a="fill">塗りつぶし</button>';
+          if (so.t === 'img') h += '<button type="button" class="pe-btn" data-a="rot">↻ 90度回す</button>';
           h += '<span class="sep"></span><button type="button" class="pe-btn" data-a="del" style="color:#b3261e;border-color:#b3261e">🗑 消す</button>';
         } else if (t === 'move') h = '<span class="pe-note">書いた物を押すと選べます。動かす・大きさを変える・消すができます。指2本で拡大・移動。</span>';
         else if (t === 'eraser') h = '<span class="pe-note">消したい線や文字をなぞってください（1つずつ消えます）。</span>';
@@ -316,6 +317,7 @@
           else if (k === 'fill' && so) { snap(); so.fill = !so.fill; }
           else if (k === 'bg' && so) { snap(); so.bg = !so.bg; }
           else if (k === 'edittext' && so) { askText(so.text).then(function (v) { if (v == null) return; snap(); if (!v.trim()) { st.objs.splice(st.sel, 1); st.sel = -1; } else so.text = v; drawOpts(); draw(); }); }
+          else if (k === 'rot' && so && so.t === 'img') { rotImg(so); return; }
           else if (k === 'filldef') st.fill = !st.fill;
           else if (k === 'bgdef') st.bg = !st.bg;
           else if (k === 'cropreset' && SHEET) {
@@ -330,6 +332,23 @@
         }
         drawOpts(); draw();
       });
+      /* 貼った写真・PDF を右に90度回す（2026-12-07 ユーザー指示）。絵そのものを回して新しい key にする。真ん中の位置はそのまま、切り取りも一緒に回す */
+      var rotBusy = false;
+      function rotImg(o) {
+        var im = imgs[o.key]; if (!im || rotBusy) { if (!im) showHint('写真を読み込み中です'); return; }
+        rotBusy = true;
+        var iw = im.naturalWidth || im.width, ih = im.naturalHeight || im.height, c = document.createElement('canvas'); c.width = ih; c.height = iw;
+        var x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, ih, iw); x.translate(ih, 0); x.rotate(Math.PI / 2); x.drawImage(im, 0, 0);
+        var d = c.toDataURL('image/jpeg', 0.9), key = rid();
+        loadImg(d).then(function (im2) {
+          images[key] = d; imgs[key] = im2;
+          snap();
+          var cx = o.x + o.w / 2, cy = o.y + o.h / 2, w = o.h, h = o.w;
+          o.x = cx - w / 2; o.y = cy - h / 2; o.w = w; o.h = h; o.key = key;
+          if (o.cr) o.cr = { x: 1 - (o.cr.y + o.cr.h), y: o.cr.x, w: o.cr.h, h: o.cr.w };
+          drawOpts(); draw();
+        }).catch(function () { showHint('回せませんでした'); }).then(function () { rotBusy = false; });
+      }
       function cropDone() {
         if (st.tool !== 'crop') return;
         if (SHEET) {
