@@ -22,6 +22,10 @@
     '.pe-top .pe-t{flex:1;min-width:0;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}' +
     '.pe-btn{font:inherit;font-weight:700;font-size:.85rem;border:1.5px solid #555;border-radius:6px;background:#fff;color:#111;padding:8px 11px;cursor:pointer;min-height:40px;white-space:nowrap}' +
     '.pe-btn.dark{background:#111;border-color:#111;color:#fff}' +
+    /* ページ（メモ。2026-12-07 ユーザー指示：2ページ以上）：◀ 2/3 ▶ ＋ページ */
+    '.pe-pg{display:flex;align-items:center;gap:4px;flex:none}' +
+    '.pe-pgn{font-weight:800;font-size:.9rem;min-width:46px;text-align:center;white-space:nowrap}' +
+    '.pe-brk{display:none}' +
     '.pe-btn:disabled{opacity:.35;cursor:default}' +
     '.pe-stage{flex:1;position:relative;overflow:hidden;min-height:0}' +
     '.pe-stage canvas{position:absolute;left:0;top:0;width:100%;height:100%;display:block}' +
@@ -53,7 +57,10 @@
     '.pe-note{white-space:normal;line-height:1.4}' +
     /* 上の段：題名がつぶれる（2026-12-07 ユーザー指示）→ スマホは題名を1行目、ボタンを2行目に */
     '.pe-top{flex-wrap:wrap;row-gap:6px;padding:6px 8px}' +
-    '.pe-top .pe-t{order:-1;flex:1 1 100%;font-size:.9rem}' +
+    '.pe-top .pe-t{order:-3;flex:1 1 100%;font-size:.9rem}' +
+    '.pe-top.has-pg .pe-t{flex:1 1 0}' +
+    '.pe-top .pe-pg{order:-2}.pe-top .pe-pg .pe-btn{flex:none;padding:8px 10px}' +
+    '.pe-top .pe-brk{display:block;order:-1;flex-basis:100%;height:0}' +
     '.pe-top .pe-btn{flex:1 1 auto;padding:8px 6px}' +
     /* 写真の3つのボタンは1行（字は2行に分ける） */
     '.pe-pick{width:100%}' +
@@ -200,7 +207,8 @@
       if (!document.getElementById('pe-css')) { var sc = document.createElement('style'); sc.id = 'pe-css'; sc.textContent = CSS; document.head.appendChild(sc); }
       var root = document.createElement('div'); root.className = 'pe-root';
       root.innerHTML =
-        '<div class="pe-top"><button type="button" class="pe-btn" data-a="cancel">キャンセル</button><div class="pe-t"></div>' +
+        '<div class="pe-top' + (opt.pager ? ' has-pg' : '') + '"><button type="button" class="pe-btn" data-a="cancel">キャンセル</button><div class="pe-t"></div>' +
+        (opt.pager ? '<div class="pe-pg"><button type="button" class="pe-btn" data-a="pgprev"' + (opt.pager.n <= 1 ? ' disabled' : '') + '>◀</button><span class="pe-pgn">' + opt.pager.n + ' / ' + opt.pager.total + '</span><button type="button" class="pe-btn" data-a="pgnext"' + (opt.pager.n >= opt.pager.total ? ' disabled' : '') + '>▶</button><button type="button" class="pe-btn" data-a="pgadd">＋ページ</button></div><span class="pe-brk"></span>' : '') +
         '<button type="button" class="pe-btn" data-a="undo">↶ 戻す</button><button type="button" class="pe-btn" data-a="redo">↷ やり直し</button>' +
         '<button type="button" class="pe-btn" data-a="fit">全体</button><button type="button" class="pe-btn dark" data-a="done">完了</button></div>' +
         '<div class="pe-stage"><canvas></canvas><div class="pe-hint" style="display:none"></div></div>' +
@@ -590,16 +598,16 @@
       var onResize = function () { size(); fit(); };
       G.addEventListener('resize', onResize);
 
-      function finish(save) {
+      function finish(save, go) {
         if (st.tool === 'crop') cropDone();
         if (!save) {
-          if (hist.length) { confirmBox('書き込んだ内容を捨てて閉じますか？').then(function (y) { if (y) close(null); }); return; }
+          if (hist.length || opt.dirty) { confirmBox('書き込んだ内容を捨てて閉じますか？').then(function (y) { if (y) close(null); }); return; }
           close(null); return;
         }
         var used = {};
         st.objs.forEach(function (o) { if (o.t === 'img' && images[o.key]) used[o.key] = images[o.key]; });
         render(base, st.objs, st.crop, used, opt.maxOut || 2400).then(function (c) {
-          close({ objs: st.objs, crop: st.crop, images: used, dataUrl: c.toDataURL('image/jpeg', 0.88), w: c.width, h: c.height, changed: hist.length > 0 });
+          close({ objs: st.objs, crop: st.crop, images: used, dataUrl: c.toDataURL('image/jpeg', 0.88), w: c.width, h: c.height, changed: hist.length > 0, go: go || '' });
         });
       }
       function confirmBox(msg) {
@@ -614,7 +622,7 @@
       root.querySelector('.pe-top').addEventListener('click', function (e) {
         var b = e.target.closest('[data-a]'); if (!b) return;
         var k = b.dataset.a;
-        if (k === 'cancel') finish(false); else if (k === 'done') finish(true); else if (k === 'undo') undo(); else if (k === 'redo') redo(); else if (k === 'fit') { if (st.tool === 'crop') fitAll(); else fit(); }
+        if (k === 'cancel') finish(false); else if (k === 'done') finish(true); else if (k === 'pgprev') finish(true, 'prev'); else if (k === 'pgnext') finish(true, 'next'); else if (k === 'pgadd') finish(true, 'add'); else if (k === 'undo') undo(); else if (k === 'redo') redo(); else if (k === 'fit') { if (st.tool === 'crop') fitAll(); else fit(); }
       });
 
       if (opt.selectLast && st.objs.length) { st.tool = 'move'; st.sel = st.objs.length - 1; }

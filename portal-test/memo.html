@@ -9,7 +9,9 @@
        下地は 写真・PDF・白紙・方眼紙（10mm・5mm・1mm）。題名などは何も付けない。
        用紙は A4・A3、縦・横。書き込みは追加変更報告と同じエディタ（editor.js）。
        保存は PDF だけ。資料タブの、保存のたびに選んだフォルダへ。ファイル名は「メモ_年月日_番号」（保存のときに直せる）。
-       一覧は作らない（ユーザー「このメモは一覧は必要ない」）。前のメモに書き足すときは、そのPDFを下地に選ぶ */
+       一覧は作らない（ユーザー「このメモは一覧は必要ない」）。前のメモに書き足すときは、そのPDFを下地に選ぶ。
+       ページ（2026-12-07 ユーザー指示）：書く画面の「◀ 1/3 ▶」「＋ページ」。足すページは押すたびに白紙・方眼・写真・PDFから選ぶ。
+       一覧で 消す・並べ替え。PDF は見本を見て使うページを5ページまで選ぶ（🔍で大きく）。保存は全部のページで1つのPDF */
     :root { --bg: #e8eaed; --text: #111; --muted: #3d3d3d; --primary: #111; --err: #b3261e; }
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Yu Gothic UI", "Hiragino Sans", Meiryo, sans-serif; }
     html, body { height: 100%; overflow: hidden; -webkit-text-size-adjust: 100%; }
@@ -76,6 +78,31 @@
     .empty { text-align: center; color: var(--muted); font-size: 0.9rem; padding: 16px 0; }
     .toast { position: fixed; left: 50%; bottom: 84px; transform: translateX(-50%); background: #111; color: #fff; padding: 10px 16px; border-radius: 6px; font-size: 0.9rem; z-index: 2147483200; opacity: 0; transition: opacity .2s; pointer-events: none; max-width: 92vw; }
     .toast.show { opacity: 1; }
+    .sheet-f { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-top: 1.5px solid #9e9e9e; background: #fff; }
+    .sheet-f .note { flex: 1; }
+    .btn-danger { color: #b3261e; border-color: #b3261e; }
+    .btn-sub:disabled { background: #e2e2e2; border-color: #bbb; color: #999; }
+    /* ページの一覧（2026-12-07 ユーザー指示：2ページ以上・消す・並べ替え） */
+    .pg-row { display: flex; gap: 10px; align-items: center; background: #fff; border: 1.5px solid #9e9e9e; border-radius: 6px; padding: 8px; margin-bottom: 8px; }
+    .pg-th { flex: none; width: 96px; height: 96px; display: flex; align-items: center; justify-content: center; background: #f3f3f5; border-radius: 4px; cursor: pointer; }
+    .pg-th img { max-width: 92px; max-height: 92px; border: 1.5px solid #555; background: #fff; display: block; }
+    .pg-i { flex: 1; min-width: 0; }
+    .pg-i b { display: block; font-size: 0.95rem; }
+    .pg-i small { display: block; font-size: 0.8rem; color: var(--muted); font-weight: 700; margin: 2px 0 6px; }
+    .pg-btns { display: flex; flex-wrap: wrap; gap: 6px; }
+    .pg-btns .btn { padding: 7px 10px; }
+    /* PDF のページ選び */
+    .pg-it { position: relative; }
+    .pg-it.on { border: 3px solid #1a5fd0; padding: 2.5px; background: #eef4ff; }
+    .pg-no { position: absolute; left: 6px; top: 6px; background: #1a5fd0; color: #fff; font-weight: 800; font-size: 0.9rem; min-width: 26px; height: 26px; border-radius: 13px; display: flex; align-items: center; justify-content: center; }
+    .pg-zb { position: absolute; right: 6px; top: 6px; width: 34px; height: 34px; border-radius: 6px; border: 1.5px solid #555; background: #fff; font-size: 1rem; cursor: pointer; }
+    .pz { position: absolute; inset: 0; background: #fff; flex-direction: column; z-index: 3; }
+    .pz-h { display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-bottom: 1.5px solid #9e9e9e; }
+    .pz-b { flex: 1; min-height: 0; overflow: auto; background: #555; display: flex; align-items: center; justify-content: center; padding: 10px; }
+    .pz-b img { max-width: 100%; max-height: 100%; object-fit: contain; background: #fff; display: block; }
+    @media (min-width: 900px) { #pgBg .sheet, #addBg .sheet { height: 92vh; } }
+    .sheet-b { min-height: 0; }
+    .pz-b .empty { color: #fff; }
     .drop-on { outline: 3px dashed #1a73e8 !important; outline-offset: 2px; background-color: #eef4ff !important; }
   </style>
 </head>
@@ -89,11 +116,21 @@
     <div class="bottom-bar" id="bar"></div>
   </div>
 
-  <!-- PDF のページを選ぶ -->
+  <!-- ページを足す -->
+  <div class="sheet-bg" id="addBg">
+    <div class="sheet">
+      <div class="sheet-h"><span class="ttl">ページを足す</span><button type="button" class="btn btn-sub" onclick="addCancel()">閉じる</button></div>
+      <div class="sheet-b" id="addBody"></div>
+      <div class="sheet-f"><button type="button" class="btn btn-dark btn-block" id="addGo" onclick="addPlain()">このページを足す</button></div>
+    </div>
+  </div>
+  <!-- PDF のページを選ぶ（見本つき・🔍で大きく） -->
   <div class="sheet-bg" id="pgBg">
     <div class="sheet">
-      <div class="sheet-h"><span class="ttl">使うページを選ぶ</span><button type="button" class="btn btn-sub" onclick="pickCancel('pgBg')">閉じる</button></div>
+      <div class="sheet-h"><span class="ttl" id="pgTtl">使うページを選ぶ</span><button type="button" class="btn btn-sub" onclick="pickCancel('pgBg')">閉じる</button></div>
       <div class="sheet-b" id="pgGrid"></div>
+      <div class="sheet-f" id="pgFoot"></div>
+      <div class="pz" id="pgZoom" style="display:none"></div>
     </div>
   </div>
 
@@ -101,7 +138,7 @@
   <input type="file" id="camIn" accept="image/*" capture="environment" style="display:none;">
   <div class="toast" id="toast"></div>
 
-  <script src="editor.js?v=8"></script>
+  <script src="editor.js?v=9"></script>
   <script src="picker.js?v=1"></script>
   <script>
     /* 「その場で撮影」は Android だけ（2026-12-07 ユーザー決定。iPhone・iPad は「端末から選ぶ」で撮れる） */
@@ -119,21 +156,28 @@
       if (HOST) HOST.close();
     }
 
-    /* ===== 用紙 ===== */
+    /* ===== 用紙 =====
+       ページ（2026-12-07 ユーザー指示：2ページ以上）。M.pages = [{ kind, size, ori, src, baseUrl, objs, images, out }]
+       kind：white・g10・g5・g1・photo・pdf。ページごとに紙（A4・A3、縦・横）を持つ */
     var PX_MM = 7;   // 1mm＝7点（A3横で 2940×2079。1mm方眼の線も見える細かさ）
     var PAPER = { A4: [210, 297], A3: [297, 420] };
     var BASES = [['white', '白紙', ''], ['g10', '方眼紙', '10mm'], ['g5', '方眼紙', '5mm'], ['g1', '方眼紙', '1mm'], ['photo', '写真', ''], ['pdf', 'PDF', '']];
-    var M = { step: 'setup', base: 'white', size: 'A4', ori: 'P', src: null, srcName: '', baseUrl: '', objs: [], images: {}, out: '', saved: false, info: null, dir: null };
-    function paperMm() { var p = PAPER[M.size]; return M.ori === 'L' ? [p[1], p[0]] : [p[0], p[1]]; }
-    function paperPx() { var p = paperMm(); return [Math.round(p[0] * PX_MM), Math.round(p[1] * PX_MM)]; }
+    var KIND_NAME = { white: '白紙', g10: '方眼10mm', g5: '方眼5mm', g1: '方眼1mm', photo: '写真', pdf: 'PDF' };
+    var PDF_MAX = 5;   // PDF から一度に入れるページは5まで（2026-12-07 ユーザー決定）
+    var M = { step: 'setup', base: 'white', size: 'A4', ori: 'P', oriSet: false, srcs: [], srcName: '', pages: [], cur: 0, saved: false, info: null, dir: null, sess: null, sessFrom: '', sessDirty: false };
+    function mmOf(size, ori) { var p = PAPER[size]; return ori === 'L' ? [p[1], p[0]] : [p[0], p[1]]; }
+    function pxOf(size, ori) { var p = mmOf(size, ori); return [Math.round(p[0] * PX_MM), Math.round(p[1] * PX_MM)]; }
+    function paperName(pg) { return pg.size + '・' + (pg.ori === 'P' ? '縦' : '横'); }
+    /* PDF の紙が A3・A4 ならそれに合わせる（前のメモに書き足すとき） */
+    function sizeFromMm(mm, dflt) { if (!mm) return dflt; var L = Math.max(mm[0], mm[1]); return L > 380 && L < 460 ? 'A3' : L > 270 && L < 320 ? 'A4' : dflt; }
 
     /* 下地の絵を作る（紙の大きさの白・方眼・写真やPDFを紙いっぱいに収める） */
-    function makeBase() {
-      var px = paperPx(), W = px[0], H = px[1], c = document.createElement('canvas'); c.width = W; c.height = H;
+    function makeBase(pg) {
+      var px = pxOf(pg.size, pg.ori), W = px[0], H = px[1], c = document.createElement('canvas'); c.width = W; c.height = H;
       var x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, W, H);
-      if (/^g/.test(M.base)) { drawGrid(x, W, H, +M.base.slice(1)); return Promise.resolve(c.toDataURL('image/png')); }
-      if ((M.base === 'photo' || M.base === 'pdf') && M.src) {
-        return PEditor.loadImg(M.src).then(function (im) {
+      if (/^g/.test(pg.kind)) { drawGrid(x, mmOf(pg.size, pg.ori), +pg.kind.slice(1)); return Promise.resolve(c.toDataURL('image/png')); }
+      if ((pg.kind === 'photo' || pg.kind === 'pdf') && pg.src) {
+        return PEditor.loadImg(pg.src).then(function (im) {
           var iw = im.naturalWidth, ih = im.naturalHeight, k = Math.min(W / iw, H / ih), w = iw * k, h = ih * k;
           x.drawImage(im, (W - w) / 2, (H - h) / 2, w, h);
           return c.toDataURL('image/jpeg', 0.9);
@@ -141,10 +185,14 @@
       }
       return Promise.resolve(c.toDataURL('image/png'));
     }
+    function ensureBase(pg) {
+      if (pg.baseUrl) return Promise.resolve(pg);
+      return makeBase(pg).then(function (u) { pg.baseUrl = u; if (!pg.out) pg.out = u; return pg; });
+    }
     /* 方眼：まわりに 7mm 以上の余白を残し、10mm の倍数の大きさで真ん中に引く。
        1mm方眼は 5mm・10mm の線を濃く、5mm方眼は 10mm の線を濃くする */
-    function drawGrid(x, W, H, step) {
-      var mm = paperMm(), cols = Math.floor((mm[0] - 14) / 10) * 10, rows = Math.floor((mm[1] - 14) / 10) * 10;
+    function drawGrid(x, mm, step) {
+      var cols = Math.floor((mm[0] - 14) / 10) * 10, rows = Math.floor((mm[1] - 14) / 10) * 10;
       var ox = (mm[0] - cols) / 2 * PX_MM, oy = (mm[1] - rows) / 2 * PX_MM, gw = cols * PX_MM, gh = rows * PX_MM;
       function lines(every, color, wd) {
         x.strokeStyle = color; x.lineWidth = wd; x.beginPath();
@@ -156,85 +204,116 @@
       else if (step === 5) { lines(5, '#c2c2c2', 1.6); lines(10, '#8f8f8f', 2.2); }
       else lines(10, '#a0a0a0', 2);
     }
+    /* はじめの画面で選んだ下地から、ページを作る */
+    function setupPages() {
+      if ((M.base === 'photo' || M.base === 'pdf') && M.srcs.length) {
+        return M.srcs.map(function (s) { return { kind: M.base, size: M.size, ori: M.oriSet ? M.ori : (s.ori || M.ori), src: s.url, objs: [], images: {} }; });
+      }
+      return [{ kind: M.base, size: M.size, ori: M.ori, src: null, objs: [], images: {} }];
+    }
 
     /* ===== はじめの画面：下地と用紙を選ぶ ===== */
+    function srcBtnsHtml(kind) {
+      return kind === 'photo' ? '<div class="src-row' + (IS_ANDROID ? ' three' : '') + '"><button type="button" class="btn btn-sub" onclick="pickDevice(\'image\')"><span>📱 端末から</span><span>選ぶ</span></button><button type="button" class="btn btn-sub" onclick="pickPhotoTab()"><span>🖼 写真タブから</span><span>選ぶ</span></button>' + (IS_ANDROID ? '<button type="button" class="btn btn-sub" onclick="pickCam()"><span>📷 その場で</span><span>撮影</span></button>' : '') + '</div>'
+        : kind === 'pdf' ? '<div class="src-row"><button type="button" class="btn btn-sub" onclick="pickDevice(\'pdf\')">📱 端末から選ぶ</button><button type="button" class="btn btn-sub" onclick="pickDocTab()">📁 資料タブから選ぶ</button></div><div class="note" style="margin-top:6px;">2ページ以上あるPDFは、使うページを' + PDF_MAX + 'ページまで選べます。</div>' : '';
+    }
+    function optHtml(v, t, s, cur, fn) { return '<button type="button" class="opt' + (cur === v ? ' on' : '') + '" onclick="' + fn + '(\'' + v + '\')">' + t + (s ? '<small>' + s + '</small>' : '') + '</button>'; }
     function render() {
       var main = document.getElementById('main'), bar = document.getElementById('bar');
       if (M.step === 'setup') {
-        var opt = function (v, t, s, cur, fn) { return '<button type="button" class="opt' + (cur === v ? ' on' : '') + '" onclick="' + fn + '(\'' + v + '\')">' + t + (s ? '<small>' + s + '</small>' : '') + '</button>'; };
-        var srcBtns = M.base === 'photo' ? '<div class="src-row' + (IS_ANDROID ? ' three' : '') + '"><button type="button" class="btn btn-sub" onclick="pickDevice(\'image\')"><span>📱 端末から</span><span>選ぶ</span></button><button type="button" class="btn btn-sub" onclick="pickPhotoTab()"><span>🖼 写真タブから</span><span>選ぶ</span></button>' + (IS_ANDROID ? '<button type="button" class="btn btn-sub" onclick="pickCam()"><span>📷 その場で</span><span>撮影</span></button>' : '') + '</div>'
-          : M.base === 'pdf' ? '<div class="src-row"><button type="button" class="btn btn-sub" onclick="pickDevice(\'pdf\')">📱 端末から選ぶ</button><button type="button" class="btn btn-sub" onclick="pickDocTab()">📁 資料タブから選ぶ</button></div><div class="note" style="margin-top:6px;">前に保存したメモに書き足すときは、そのPDFを選んでください。</div>' : '';
         main.innerHTML =
-          '<div class="card"><div class="card-h">下地</div><div class="opts">' + BASES.map(function (b) { return opt(b[0], b[1], b[2], M.base, 'setBase'); }).join('') + '</div>' + srcBtns +
-          ((M.base === 'photo' || M.base === 'pdf') ? '<div class="src-name">' + (M.src ? '選んだ物：' + esc(M.srcName) : '<span style="color:#8a0000;">まだ選んでいません</span>') + '</div>' + (M.src ? '<button type="button" class="btn btn-sub" style="margin-top:8px;" onclick="rotSrc()">↻ 90度回す</button>' : '') : '') + '</div>' +
-          '<div class="card"><div class="card-h">用紙</div><div class="opts two">' + opt('A4', 'A4', '', M.size, 'setSize') + opt('A3', 'A3', '', M.size, 'setSize') + '</div>' +
-          '<div class="opts two" style="margin-top:8px;">' + opt('P', '縦', '', M.ori, 'setOri') + opt('L', '横', '', M.ori, 'setOri') + '</div></div>' +
-          '<div class="card"><div class="card-h">見本</div><div class="pv" id="pv"><div class="empty">作っています…</div></div></div>';
+          '<div class="card"><div class="card-h">下地</div><div class="opts">' + BASES.map(function (b) { return optHtml(b[0], b[1], b[2], M.base, 'setBase'); }).join('') + '</div>' + (M.base === 'pdf' ? srcBtnsHtml('pdf') + '<div class="note" style="margin-top:2px;">前に保存したメモに書き足すときは、そのPDFを選んでください。</div>' : srcBtnsHtml(M.base)) +
+          ((M.base === 'photo' || M.base === 'pdf') ? '<div class="src-name">' + (M.srcs.length ? '選んだ物：' + esc(M.srcName) : '<span style="color:#8a0000;">まだ選んでいません</span>') + '</div>' + (M.srcs.length ? '<button type="button" class="btn btn-sub" style="margin-top:8px;" onclick="rotSrc()">↻ 90度回す' + (M.srcs.length > 1 ? '（' + M.srcs.length + 'ページとも）' : '') + '</button>' : '') : '') + '</div>' +
+          '<div class="card"><div class="card-h">用紙</div><div class="opts two">' + optHtml('A4', 'A4', '', M.size, 'setSize') + optHtml('A3', 'A3', '', M.size, 'setSize') + '</div>' +
+          '<div class="opts two" style="margin-top:8px;">' + optHtml('P', '縦', '', M.ori, 'setOri') + optHtml('L', '横', '', M.ori, 'setOri') + '</div>' +
+          (M.base === 'pdf' && M.srcs.length > 1 && !M.oriSet ? '<div class="note" style="margin-top:6px;">縦・横はページごとにPDFに合わせます。全部をそろえたいときは押してください。</div>' : '') + '</div>' +
+          '<div class="card"><div class="card-h">見本' + (M.srcs.length > 1 && (M.base === 'photo' || M.base === 'pdf') ? '（1ページ目）' : '') + '</div><div class="pv" id="pv"><div class="empty">作っています…</div></div></div>';
         bar.innerHTML = '<button type="button" class="btn btn-dark" onclick="startEdit()">✏️ 書き始める</button>';
         drawPreview();
       } else {
+        var n = M.pages.length;
         main.innerHTML =
-          '<div class="card"><div class="card-h">書いたメモ（' + M.size + '・' + (M.ori === 'P' ? '縦' : '横') + '）</div><div class="pv"><img src="' + M.out + '" alt="" onclick="editAgain()"></div>' +
-          '<div class="done-btns"><button type="button" class="btn btn-sub" onclick="editAgain()">✏️ 書き足す</button><button type="button" class="btn btn-sub" onclick="restart()">最初から書き直す</button></div></div>' +
+          '<div class="card"><div class="card-h">書いたメモ（' + n + 'ページ）</div>' +
+          M.pages.map(function (pg, i) {
+            return '<div class="pg-row"><div class="pg-th" onclick="editPage(' + i + ')"><img src="' + (pg.out || pg.baseUrl || '') + '" alt=""></div>' +
+              '<div class="pg-i"><b>' + (i + 1) + 'ページ目</b><small>' + paperName(pg) + '・' + KIND_NAME[pg.kind] + '</small>' +
+              '<div class="pg-btns"><button type="button" class="btn btn-sub" onclick="editPage(' + i + ')">✏️ 書く</button>' +
+              '<button type="button" class="btn btn-sub" onclick="movePage(' + i + ',-1)"' + (i === 0 ? ' disabled' : '') + ' title="前へ">↑</button>' +
+              '<button type="button" class="btn btn-sub" onclick="movePage(' + i + ',1)"' + (i === n - 1 ? ' disabled' : '') + ' title="後ろへ">↓</button>' +
+              '<button type="button" class="btn btn-sub btn-danger" onclick="delPage(' + i + ')"' + (n <= 1 ? ' disabled' : '') + '>🗑 消す</button></div></div></div>';
+          }).join('') +
+          '<div class="done-btns"><button type="button" class="btn btn-sub" onclick="openAdd(false)">＋ ページを足す</button><button type="button" class="btn btn-sub" onclick="restart()">最初から書き直す</button></div></div>' +
           '<div class="card" id="saveCard"><div class="card-h">PDFで保存（資料タブ）</div><div id="saveBody"><div class="empty">保存先のフォルダを読み込んでいます…</div></div></div>';
         bar.innerHTML = '<button type="button" class="btn btn-dark" id="saveGo" onclick="savePdf()">PDFで保存</button>';
-        if (M.saved) showSaved(); else loadSaveInfo();
+        if (M.saved) showSaved(); else if (M.info) drawSave(); else loadSaveInfo();
       }
     }
     var PV_N = 0;
     function drawPreview() {
       var n = ++PV_N;
-      makeBase().then(function (u) {
+      makeBase(setupPages()[0]).then(function (u) {
         if (n !== PV_N) return;
         var el = document.getElementById('pv'); if (!el) return;
         el.innerHTML = '<img src="' + u + '" alt="" style="max-height:40vh;">';
       }).catch(function () { var el = document.getElementById('pv'); if (el) el.innerHTML = '<div class="empty">見本を作れませんでした</div>'; });
     }
-    function setBase(v) { M.base = v; if ((v === 'photo' || v === 'pdf') && M.srcKind !== v) { M.src = null; M.srcName = ''; } render(); }
+    function setBase(v) { M.base = v; if ((v === 'photo' || v === 'pdf') && M.srcKind !== v) { M.srcs = []; M.srcName = ''; } render(); }
     function setSize(v) { M.size = v; render(); }
-    function setOri(v) { M.ori = v; render(); }
-    /* 写真・PDF を選んだら、その形に合わせて縦・横を決める（あとで変えられる） */
-    function useSrc(u, name, kind, mm) {
-      M.src = u; M.srcName = name || ''; M.srcKind = kind; M.base = kind;
-      if (mm) { var L = Math.max(mm[0], mm[1]); if (L > 380 && L < 460) M.size = 'A3'; else if (L > 270 && L < 320) M.size = 'A4'; }   // PDF の紙が A3・A4 ならそれに合わせる（前のメモに書き足すとき）
-      PEditor.loadImg(u).then(function (im) { M.ori = im.naturalWidth > im.naturalHeight ? 'L' : 'P'; render(); }).catch(function () { render(); });
+    function setOri(v) { M.ori = v; M.oriSet = true; render(); }
+    /* 写真・PDF を選んだら、その形に合わせて縦・横を決める（あとで変えられる）。list = [{ url, mm }] */
+    function useSrcs(list, name, kind) {
+      return Promise.all(list.map(function (s) { return PEditor.loadImg(s.url).then(function (im) { s.ori = im.naturalWidth > im.naturalHeight ? 'L' : 'P'; }, noop); })).then(function () {
+        M.srcs = list; M.srcName = name || ''; M.srcKind = kind; M.base = kind; M.oriSet = false;
+        M.size = sizeFromMm(list[0] && list[0].mm, M.size); M.ori = (list[0] && list[0].ori) || M.ori;
+        render();
+      });
     }
 
     /* 下地の写真・PDF を右に90度回す（2026-12-07 ユーザー指示）。用紙の縦・横も入れかえる */
     var ROT_BUSY = false;
-    function rotSrc() {
-      if (!M.src || ROT_BUSY) return;
-      ROT_BUSY = true;
-      PEditor.loadImg(M.src).then(function (im) {
+    function rotImgUrl(u) {
+      return PEditor.loadImg(u).then(function (im) {
         var iw = im.naturalWidth, ih = im.naturalHeight, c = document.createElement('canvas'); c.width = ih; c.height = iw;
         var x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, ih, iw); x.translate(ih, 0); x.rotate(Math.PI / 2); x.drawImage(im, 0, 0);
-        M.src = c.toDataURL('image/jpeg', 0.9); M.ori = M.ori === 'P' ? 'L' : 'P'; render();
-      }).catch(function () { toast('回せませんでした'); }).then(function () { ROT_BUSY = false; });
+        return c.toDataURL('image/jpeg', 0.9);
+      });
     }
+    function rotSrc() {
+      if (!M.srcs.length || ROT_BUSY) return;
+      ROT_BUSY = true;
+      Promise.all(M.srcs.map(function (s) { return rotImgUrl(s.url).then(function (u) { s.url = u; s.ori = s.ori === 'L' ? 'P' : 'L'; }); }))
+        .then(function () { M.ori = M.ori === 'P' ? 'L' : 'P'; render(); })
+        .catch(function () { toast('回せませんでした'); }).then(function () { ROT_BUSY = false; });
+    }
+
+    /* ===== 選んだ写真・PDF の行き先：はじめの画面（下地）か、ページを足す画面か ===== */
+    var TARGET = 'setup';
+    function deliver(list, name, kind) { return TARGET === 'add' ? addFromSrcs(list, kind) : useSrcs(list, name, kind); }
 
     /* ===== 端末から ===== */
     var PICK_KIND = 'image';
     function pickDevice(kind) { PICK_KIND = kind; var f = document.getElementById('fileIn'); f.accept = kind === 'pdf' ? 'application/pdf' : 'image/*'; f.click(); }
-    document.getElementById('fileIn').addEventListener('change', function () { var f = this.files[0]; this.value = ''; if (f) addFile(f, PICK_KIND); });
-    /* その場で撮影（2026-12-07 ユーザー指示） */
+    document.getElementById('fileIn').addEventListener('change', function () { var f = this.files[0]; this.value = ''; if (f) addFile(f); });
+    /* その場で撮影（Android だけ） */
     function pickCam() { document.getElementById('camIn').click(); }
-    document.getElementById('camIn').addEventListener('change', function () { var f = this.files[0]; this.value = ''; if (f) addFile(f, 'image'); });
+    document.getElementById('camIn').addEventListener('change', function () { var f = this.files[0]; this.value = ''; if (f) addFile(f); });
     function readFile(f) { return new Promise(function (ok, ng) { var r = new FileReader(); r.onload = function () { ok(String(r.result)); }; r.onerror = function () { ng(r.error); }; r.readAsDataURL(f); }); }
     function heicFix(f) {
       var fix = null; try { fix = window.parent !== window && window.parent.heicFix; } catch (e) { }
       if (fix && (/\.hei[cf]$/i.test(f.name || '') || /hei[cf]/i.test(f.type || ''))) { toast('写真を変換しています…'); return fix(f); }
       return Promise.resolve(f);
     }
-    function addFile(f, kind) {
+    function addFile(f) {
       heicFix(f).then(function (f2) {
         var isPdf = /pdf/i.test(f2.type) || /\.pdf$/i.test(f2.name || '');
         if (!isPdf && !/image/i.test(f2.type)) { toast('PDFか写真を選んでください'); return; }
         return readFile(f2).then(function (u) {
-          if (isPdf) return pdfPage(u).then(function (p) { if (p) useSrc(p.url, f2.name + (p.total > 1 ? '（' + p.n + 'ページ目）' : ''), 'pdf', p.mm); });
-          return shrink(u, 3000).then(function (d) { useSrc(d, f2.name, 'photo'); });
+          if (isPdf) return pdfPick(u, { max: PDF_MAX }).then(function (ps) { if (ps) return deliver(ps, pdfName(f2.name, ps), 'pdf'); });
+          return shrink(u, 3000).then(function (d) { return deliver([{ url: d }], f2.name, 'photo'); });
         });
       }).catch(function (e) { toast('読み込めませんでした：' + ((e && e.message) || '')); });
     }
+    function pdfName(name, ps) { return name + (ps.total > 1 ? '（' + ps.map(function (p) { return p.n; }).join('・') + 'ページ目）' : ''); }
     function shrink(u, max) {
       return PEditor.loadImg(u).then(function (im) {
         var k = Math.min(1, max / Math.max(im.naturalWidth, im.naturalHeight)), c = document.createElement('canvas');
@@ -243,18 +322,18 @@
         return c.toDataURL('image/jpeg', 0.9);
       });
     }
-    (function () {   // パソコン：画面に写真・PDFを落とすと下地にする
+    (function () {   // パソコン：はじめの画面に写真・PDFを落とすと下地にする
       var isF = function (e) { return [].slice.call((e.dataTransfer && e.dataTransfer.types) || []).indexOf('Files') >= 0; };
       var app = document.getElementById('main'), n = 0;
       app.addEventListener('dragenter', function (e) { if (!isF(e) || M.step !== 'setup') return; e.preventDefault(); n++; app.classList.add('drop-on'); });
       app.addEventListener('dragover', function (e) { if (!isF(e)) return; e.preventDefault(); });
       app.addEventListener('dragleave', function (e) { if (!isF(e)) return; if (--n <= 0) { n = 0; app.classList.remove('drop-on'); } });
-      app.addEventListener('drop', function (e) { if (!isF(e)) return; e.preventDefault(); n = 0; app.classList.remove('drop-on'); if (M.step === 'setup' && e.dataTransfer.files.length) { var f = e.dataTransfer.files[0]; addFile(f, /pdf/i.test(f.type) ? 'pdf' : 'photo'); } });
+      app.addEventListener('drop', function (e) { if (!isF(e)) return; e.preventDefault(); n = 0; app.classList.remove('drop-on'); if (M.step === 'setup' && e.dataTransfer.files.length) { TARGET = 'setup'; addFile(e.dataTransfer.files[0]); } });
       document.addEventListener('dragover', function (e) { if (isF(e)) e.preventDefault(); });
       document.addEventListener('drop', function (e) { if (isF(e)) e.preventDefault(); });
     })();
 
-    /* ===== PDF：1ページならそのページ、2ページ以上なら使うページを選ぶ ===== */
+    /* ===== PDF：1ページならそのページ。2ページ以上なら、見本を見ながら使うページを選ぶ（max まで。🔍 で大きく見る）===== */
     var PICK = { resolve: null };
     function pickCancel(id) { closeSheet(id); var r = PICK.resolve; PICK.resolve = null; if (r) r(null); }
     function pickDone(id, v) { closeSheet(id); var r = PICK.resolve; PICK.resolve = null; if (r) r(v); }
@@ -274,73 +353,184 @@
         return pg.render({ canvasContext: cx, viewport: vp }).promise.then(function () { return cv.toDataURL('image/jpeg', 0.9); });
       });
     }
-    function pdfPage(u, over) {
+    var PG = null;   // ページ選び中：{ pdf, total, thumbs, sel:[n...], max }
+    /* 戻り値：[{ url, mm, n }]（total も付ける）か null */
+    function pdfPick(u, o) {
+      o = o || {};
       toast('PDFを読み込んでいます…');
       return pdfDoc(u).then(function (pdf) {
-        var total = pdf.numPages;
-        if (total <= 1) return Promise.all([pageImg(pdf, 1, 3000), pageMm(pdf, 1)]).then(function (a) { return { url: a[0], n: 1, total: 1, mm: a[1] }; });
-        var n0 = Math.min(total, 60), thumbs = [], chain = Promise.resolve();
-        for (var n = 1; n <= n0; n++) (function (n) { chain = chain.then(function () { return pageImg(pdf, n, 600).then(function (t) { thumbs.push(t); }); }); })(n);
-        return chain.then(function () {
-          return new Promise(function (ok) {
-            PICK.resolve = ok;
-            var bg = document.getElementById('pgBg'); bg.classList.toggle('over', !!over);
-            document.getElementById('pgGrid').innerHTML = '<div class="note" style="margin-bottom:8px;">' + (total > n0 ? '全' + total + 'ページのうち、はじめの' + n0 + 'ページを出しています。' : '全' + total + 'ページ') + '</div><div class="ph-grid">' + thumbs.map(function (p, i) { return '<div class="ph-it" data-n="' + (i + 1) + '"><img src="' + p + '" alt="" style="aspect-ratio:auto;object-fit:contain;max-height:200px;"><div>' + (i + 1) + 'ページ目</div></div>'; }).join('') + '</div>';
-            openSheet('pgBg');
+        var total = pdf.numPages, pick;
+        if (total <= 1) pick = Promise.resolve([1]);
+        else {
+          var n0 = Math.min(total, 60), thumbs = [], chain = Promise.resolve();
+          for (var n = 1; n <= n0; n++) (function (n) { chain = chain.then(function () { return pageImg(pdf, n, 600).then(function (t) { thumbs.push(t); }); }); })(n);
+          pick = chain.then(function () {
+            return new Promise(function (ok) {
+              PICK.resolve = ok; PG = { pdf: pdf, total: total, n0: n0, thumbs: thumbs, sel: [], max: o.max || 1 };
+              document.getElementById('pgBg').classList.toggle('over', !!o.over);
+              pgDraw(); openSheet('pgBg');
+            });
           });
-        }).then(function (n) {
-          if (!n) return null;
+        }
+        return pick.then(function (ns) {
+          if (!ns || !ns.length) return null;
           toast('ページを読み込んでいます…');
-          return Promise.all([pageImg(pdf, n, 3000), pageMm(pdf, n)]).then(function (a) { return { url: a[0], n: n, total: total, mm: a[1] }; });
+          return Promise.all(ns.map(function (n) { return Promise.all([pageImg(pdf, n, 3000), pageMm(pdf, n)]).then(function (a) { return { url: a[0], mm: a[1], n: n }; }); }))
+            .then(function (list) { list.total = total; return list; });
         });
       });
     }
-    document.getElementById('pgGrid').addEventListener('click', function (e) { var it = e.target.closest('[data-n]'); if (it) pickDone('pgBg', +it.dataset.n); });
+    function pgDraw() {
+      var P = PG, multi = P.max > 1;
+      document.getElementById('pgTtl').textContent = multi ? '使うページを選ぶ（' + P.max + 'ページまで）' : '使うページを選ぶ';
+      document.getElementById('pgGrid').innerHTML = '<div class="note" style="margin-bottom:8px;">' + (P.total > P.n0 ? '全' + P.total + 'ページのうち、はじめの' + P.n0 + 'ページを出しています。' : '全' + P.total + 'ページ') + (multi ? '　押すと選べます（選んだ順に入ります）。' : '　押したページを使います。') + '　🔍で大きく見られます。</div>' +
+        '<div class="ph-grid">' + P.thumbs.map(function (t, i) {
+          var n = i + 1, k = P.sel.indexOf(n);
+          return '<div class="ph-it pg-it' + (k >= 0 ? ' on' : '') + '" data-n="' + n + '"><img src="' + t + '" alt="" style="aspect-ratio:auto;object-fit:contain;max-height:200px;">' + (k >= 0 ? '<span class="pg-no">' + (k + 1) + '</span>' : '') +
+            '<button type="button" class="pg-zb" data-z="' + n + '" title="大きく見る">🔍</button><div>' + n + 'ページ目</div></div>';
+        }).join('') + '</div>';
+      var f = document.getElementById('pgFoot');
+      f.style.display = multi ? '' : 'none';
+      f.innerHTML = '<span class="note">' + P.sel.length + ' / ' + P.max + 'ページ選んでいます</span><button type="button" class="btn btn-dark" onclick="pgOk()"' + (P.sel.length ? '' : ' disabled') + '>選んだページを使う</button>';
+    }
+    function pgToggle(n) {
+      var P = PG; if (!P) return;
+      if (P.max <= 1) { pickDone('pgBg', [n]); return; }
+      var k = P.sel.indexOf(n);
+      if (k >= 0) P.sel.splice(k, 1);
+      else if (P.sel.length >= P.max) { toast(P.max + 'ページまでです'); return; }
+      else P.sel.push(n);
+      pgDraw();
+    }
+    function pgOk() { if (PG && PG.sel.length) pickDone('pgBg', PG.sel.slice()); }
+    /* 大きく見る */
+    function pgZoom(n) {
+      var z = document.getElementById('pgZoom'), P = PG; if (!P) return;
+      z.innerHTML = '<div class="pz-h"><b>' + n + 'ページ目</b><span style="flex:1"></span><button type="button" class="btn btn-sub" onclick="pgZoomClose()">戻る</button><button type="button" class="btn btn-dark" id="pzSel">' + (P.max <= 1 ? 'このページを使う' : P.sel.indexOf(n) >= 0 ? '選ぶのをやめる' : 'このページを選ぶ') + '</button></div><div class="pz-b"><div class="empty">大きくしています…</div></div>';
+      z.style.display = 'flex';
+      document.getElementById('pzSel').onclick = function () { pgZoomClose(); pgToggle(n); };
+      pageImg(P.pdf, n, 1800).then(function (u) { var b = z.querySelector('.pz-b'); if (b && z.style.display !== 'none') b.innerHTML = '<img src="' + u + '" alt="">'; });
+    }
+    function pgZoomClose() { document.getElementById('pgZoom').style.display = 'none'; }
+    document.getElementById('pgGrid').addEventListener('click', function (e) {
+      var z = e.target.closest('[data-z]'); if (z) { pgZoom(+z.dataset.z); return; }
+      var it = e.target.closest('[data-n]'); if (it) pgToggle(+it.dataset.n);
+    });
 
     /* ===== 写真タブから・資料タブから（写真タブ・資料タブと同じフォルダの見せ方。picker.js）===== */
     function photoPicker(over) { return PPick.open({ host: HOST, kind: 'photo', over: !!over }); }
     function docPicker() { return PPick.open({ host: HOST, kind: 'doc' }); }
     function pickPhotoTab() {
-      photoPicker(false).then(function (p) { if (!p) return; return shrink(p.dataUrl, 3000).then(function (d) { useSrc(d, p.name, 'photo'); }); }).catch(function (e) { toast('読み込めませんでした：' + ((e && e.message) || '')); });
+      photoPicker(false).then(function (p) { if (!p) return; return shrink(p.dataUrl, 3000).then(function (d) { return deliver([{ url: d }], p.name, 'photo'); }); }).catch(function (e) { toast('読み込めませんでした：' + ((e && e.message) || '')); });
     }
-
     function pickDocTab() {
       docPicker().then(function (p) {
         if (!p) return;
-        return pdfPage(p.dataUrl).then(function (pg) { if (pg) useSrc(pg.url, p.name + (pg.total > 1 ? '（' + pg.n + 'ページ目）' : ''), 'pdf', pg.mm); });
+        return pdfPick(p.dataUrl, { max: PDF_MAX }).then(function (ps) { if (ps) return deliver(ps, pdfName(p.name, ps), 'pdf'); });
       }).catch(function (e) { toast('読み込めませんでした：' + ((e && e.message) || '')); });
     }
 
-    /* ===== 書く（エディタ）===== */
-    function startEdit() {
-      if ((M.base === 'photo' || M.base === 'pdf') && !M.src) { toast(M.base === 'photo' ? '写真を選んでください' : 'PDFを選んでください'); return; }
-      toast('用紙を用意しています…');
-      makeBase().then(function (u) { M.baseUrl = u; M.objs = []; M.images = {}; openEditor(); }).catch(function (e) { toast('用紙を作れませんでした：' + ((e && e.message) || '')); });
+    /* ===== 書く（エディタ）=====
+       書いている間は「ひと続き」：はじめの画面か一覧から書き始めて、完了で一覧へ。キャンセルはひと続きの間の書き込み・足したページを全部捨てる */
+    function beginSession(from) { M.sess = JSON.stringify(M.pages); M.sessFrom = from; M.sessDirty = false; }
+    function endSession() { if (M.sessDirty) { M.saved = false; M.info = null; } M.sess = null; M.step = 'save'; Promise.all(M.pages.map(ensureBase)).then(render, render); }
+    function cancelSession() {
+      if (M.sessFrom === 'setup') { M.pages = []; M.step = 'setup'; }
+      else { M.pages = JSON.parse(M.sess || '[]'); M.step = 'save'; }
+      M.sess = null; render();
     }
-    function openEditor() {
-      var px = paperPx();
-      return PEditor.open({
-        src: M.baseUrl, sheet: true, noFill: M.base === 'photo' || M.base === 'pdf', maxImg: 2400, maxOut: Math.max(px[0], px[1]),
-        objs: M.objs, images: M.images, title: 'メモ（' + M.size + '・' + (M.ori === 'P' ? '縦' : '横') + '）',
-        pickImage: HOST ? function () { return photoPicker(true).then(function (p) { return p && p.dataUrl; }); } : null,
-        pdfToImage: function (u) { return pdfPage(u, true).then(function (p) { return p && p.url; }); }
+    function startEdit() {
+      if ((M.base === 'photo' || M.base === 'pdf') && !M.srcs.length) { toast(M.base === 'photo' ? '写真を選んでください' : 'PDFを選んでください'); return; }
+      toast('用紙を用意しています…');
+      M.pages = setupPages(); M.saved = false; M.info = null; M.dir = null;
+      beginSession('setup'); openPage(0);
+    }
+    function editPage(i) { beginSession('save'); openPage(i); }
+    function openPage(i) {
+      var pg = M.pages[i]; if (!pg) return;
+      M.cur = i;
+      ensureBase(pg).then(function () {
+        var px = pxOf(pg.size, pg.ori);
+        return PEditor.open({
+          src: pg.baseUrl, sheet: true, noFill: pg.kind === 'photo' || pg.kind === 'pdf', maxImg: 2400, maxOut: Math.max(px[0], px[1]),
+          objs: pg.objs, images: pg.images, title: 'メモ（' + paperName(pg) + '）',
+          pager: { n: i + 1, total: M.pages.length }, dirty: M.sessDirty,
+          pickImage: HOST ? function () { return photoPicker(true).then(function (p) { return p && p.dataUrl; }); } : null,
+          pdfToImage: function (u) { return pdfPick(u, { max: 1, over: true }).then(function (ps) { return ps && ps[0].url; }); }
+        });
       }).then(function (r) {
-        if (!r) return;   // キャンセル：前の画面のまま
-        M.objs = r.objs; M.images = r.images; M.out = r.dataUrl; M.step = 'save'; M.saved = false; M.info = null;
-        render();
+        if (!r) { cancelSession(); return; }
+        pg.objs = r.objs; pg.images = r.images; pg.out = r.dataUrl; if (r.changed) M.sessDirty = true;
+        if (r.go === 'prev') openPage(i - 1);
+        else if (r.go === 'next') openPage(i + 1);
+        else if (r.go === 'add') openAdd(true);
+        else endSession();
       }).catch(function (e) { toast('開けませんでした：' + ((e && e.message) || '')); });
     }
-    function editAgain() {
-      if (M.saved) { M.saved = false; M.info = null; }   // 保存したあとに書き足したら、別のPDFとして保存する
-      openEditor();
+
+    /* ===== ページの並べ替え・消す ===== */
+    function movePage(i, d) {
+      var j = i + d; if (j < 0 || j >= M.pages.length) return;
+      var t = M.pages[i]; M.pages[i] = M.pages[j]; M.pages[j] = t;
+      M.saved = false; M.info = null; render();
     }
+    function delPage(i) {
+      if (M.pages.length <= 1) return;
+      askYes((i + 1) + 'ページ目を消しますか？（書いた内容も消えます）').then(function (ok) {
+        if (!ok) return;
+        M.pages.splice(i, 1); M.saved = false; M.info = null; render();
+      });
+    }
+
+    /* ===== ページを足す（2026-12-07 ユーザー決定：押すたびに白紙・方眼・写真・PDFから選ぶ）=====
+       書く画面の「＋ページ」からは、今のページの後ろに足して、そのページを書く。一覧からは、いちばん後ろに足す */
+    var A = { base: 'white', size: 'A4', ori: 'P', fromEd: false };
+    function openAdd(fromEd) {
+      var ref = M.pages[M.cur] || M.pages[M.pages.length - 1] || { size: 'A4', ori: 'P' };
+      A = { base: 'white', size: ref.size, ori: ref.ori, fromEd: !!fromEd };
+      if (!fromEd) beginSession('save');
+      addDraw(); openSheet('addBg');
+    }
+    function addDraw() {
+      var b = document.getElementById('addBody'), media = A.base === 'photo' || A.base === 'pdf';
+      b.innerHTML = '<div class="card"><div class="card-h">足すページの下地</div><div class="opts">' + BASES.map(function (x) { return optHtml(x[0], x[1], x[2], A.base, 'addBase'); }).join('') + '</div>' + srcBtnsHtml(A.base) + '</div>' +
+        (A.base === 'pdf' ? '' : '<div class="card"><div class="card-h">用紙</div><div class="opts two">' + optHtml('A4', 'A4', '', A.size, 'addSize') + optHtml('A3', 'A3', '', A.size, 'addSize') + '</div>' +
+          (A.base === 'photo' ? '<div class="note" style="margin-top:6px;">縦・横は写真に合わせます。</div>' : '<div class="opts two" style="margin-top:8px;">' + optHtml('P', '縦', '', A.ori, 'addOri') + optHtml('L', '横', '', A.ori, 'addOri') + '</div>') + '</div>') +
+        '<div class="note">' + (A.fromEd ? (M.cur + 1) + 'ページ目の後ろに足します。' : 'いちばん後ろに足します。') + '</div>';
+      document.getElementById('addGo').style.display = media ? 'none' : '';
+    }
+    function addBase(v) { A.base = v; addDraw(); }
+    function addSize(v) { A.size = v; addDraw(); }
+    function addOri(v) { A.ori = v; addDraw(); }
+    function addCancel() {
+      closeSheet('addBg'); TARGET = 'setup';
+      if (A.fromEd) openPage(M.cur); else { M.sess = null; }
+    }
+    function addPlain() { insertPages([{ kind: A.base, size: A.size, ori: A.ori, src: null, objs: [], images: {} }]); }
+    function addFromSrcs(list, kind) {
+      return Promise.all(list.map(function (s) { return PEditor.loadImg(s.url).then(function (im) { return im.naturalWidth > im.naturalHeight ? 'L' : 'P'; }, function () { return 'P'; }); })).then(function (oris) {
+        insertPages(list.map(function (s, i) { return { kind: kind, size: kind === 'pdf' ? sizeFromMm(s.mm, A.size) : A.size, ori: oris[i], src: s.url, objs: [], images: {} }; }));
+      });
+    }
+    function insertPages(pgs) {
+      closeSheet('addBg'); TARGET = 'setup';
+      var at = A.fromEd ? M.cur + 1 : M.pages.length;
+      Array.prototype.splice.apply(M.pages, [at, 0].concat(pgs));
+      M.sessDirty = true; M.saved = false; M.info = null;
+      if (pgs.length > 1) toast(pgs.length + 'ページ足しました');
+      openPage(at);
+    }
+    /* ページを足す画面の写真・PDFボタンは、選んだ物をページにする。はじめの画面のボタンは下地にする */
+    document.getElementById('addBody').addEventListener('click', function (e) { if (e.target.closest('.src-row')) TARGET = 'add'; }, true);
+    document.getElementById('main').addEventListener('click', function (e) { if (e.target.closest('.src-row')) TARGET = 'setup'; }, true);
+
     function restart() {
-      var go = function () { M.step = 'setup'; M.objs = []; M.images = {}; M.out = ''; M.saved = false; M.info = null; render(); };
+      var go = function () { M.step = 'setup'; M.pages = []; M.saved = false; M.info = null; M.dir = null; render(); };
       if (M.saved) { go(); return; }
       askYes('書いた内容を捨てて、最初からやり直しますか？').then(function (ok) { if (ok) go(); });
     }
 
-    /* ===== PDFで保存（資料タブの、選んだフォルダへ）===== */
+    /* ===== PDFで保存（資料タブの、選んだフォルダへ）。ページは全部1つのPDFに ===== */
     var LAST_DIR = 'memo.lastDir';
     function loadSaveInfo() {
       HOST.call('memoSaveInfo', [HOST.site]).then(function (r) { M.info = r; drawSave(); })
@@ -351,11 +541,12 @@
       var last = ''; try { last = localStorage.getItem(LAST_DIR) || ''; } catch (e) { }
       var fs = r.folders || [], pick = M.dir != null ? M.dir : (last === '' || fs.some(function (f) { return f.id === last; }) ? last : '');
       var radio = function (v, t) { return '<label class="dir"><input type="radio" name="dir" value="' + esc(v) + '"' + (pick === v ? ' checked' : '') + '>' + t + '</label>'; };
-      b.innerHTML = '<div style="margin-bottom:12px;"><label for="fName">ファイル名</label><input type="text" id="fName" value="' + esc(r.name) + '"></div>' +
+      b.innerHTML = '<div style="margin-bottom:12px;"><label for="fName">ファイル名</label><input type="text" id="fName" value="' + esc(M.fname || r.name) + '"></div>' +
         '<div class="lbl">保存先フォルダ</div>' + radio('', '資料（いちばん上）') + fs.map(function (f) { return radio(f.id, esc(f.path)); }).join('') +
         '<label class="dir"><input type="radio" name="dir" value="*new"' + (pick === '*new' ? ' checked' : '') + '>新しいフォルダ：<input type="text" id="newDir" placeholder="フォルダの名前" onfocus="this.parentNode.querySelector(\'input[type=radio]\').checked=true"></label>' +
         '<div class="note" style="margin-top:6px;">工場へは出さず、お知らせも出しません。</div><div class="msg" id="saveMsg"></div>';
-      b.addEventListener('change', function (e) { if (e.target.name === 'dir') M.dir = e.target.value; });
+      b.onchange = function (e) { if (e.target.name === 'dir') M.dir = e.target.value; };
+      b.oninput = function (e) { if (e.target.id === 'fName') M.fname = e.target.value; };
     }
     function savePdf() {
       if (M.saved) return;
@@ -366,19 +557,24 @@
       var name = (document.getElementById('fName').value || '').trim() || M.info.name;
       go.disabled = true; msg.className = 'msg'; msg.textContent = 'PDFを作っています…';
       var t0 = Date.now();
-      loadJsPdf().then(function () {
-        var mm = paperMm(), pdf = new window.jspdf.jsPDF({ unit: 'mm', format: M.size.toLowerCase(), orientation: M.ori === 'P' ? 'portrait' : 'landscape', compress: true });
-        pdf.addImage(M.out, 'JPEG', 0, 0, mm[0], mm[1]);
+      Promise.all(M.pages.map(ensureBase)).then(loadJsPdf).then(function () {
+        var pdf = null;
+        M.pages.forEach(function (pg, i) {
+          var mm = mmOf(pg.size, pg.ori), o = pg.ori === 'P' ? 'portrait' : 'landscape', u = pg.out || pg.baseUrl;
+          if (!i) pdf = new window.jspdf.jsPDF({ unit: 'mm', format: pg.size.toLowerCase(), orientation: o, compress: true });
+          else pdf.addPage(pg.size.toLowerCase(), o);
+          pdf.addImage(u, /^data:image\/png/.test(u) ? 'PNG' : 'JPEG', 0, 0, mm[0], mm[1]);
+        });
         msg.textContent = '保存しています…';
         return HOST.call('storeMemoPdf', [HOST.site, dir, nd, pdf.output('datauristring').split(',')[1], name]);
       }).then(function (res) {
         try { localStorage.setItem(LAST_DIR, res.folderId || ''); } catch (e) { }
-        M.saved = true; M.dir = res.folderId || ''; M.savedMsg = res.message + '（' + ((Date.now() - t0) / 1000).toFixed(1) + '秒）';
+        M.saved = true; M.dir = res.folderId || ''; M.fname = ''; M.savedMsg = res.message + '（' + M.pages.length + 'ページ・' + ((Date.now() - t0) / 1000).toFixed(1) + '秒）';
         showSaved();
       }).catch(function (e) { go.disabled = false; msg.className = 'msg err'; msg.textContent = '保存できませんでした：' + ((e && e.message) || ''); });
     }
     function showSaved() {
-      var b = document.getElementById('saveBody'); if (b) b.innerHTML = '<div class="msg">✓ ' + esc(M.savedMsg || '保存しました。') + '</div><div class="note" style="margin-top:6px;">「書き足す」で書いてもう一度保存すると、別のPDFになります。</div>';
+      var b = document.getElementById('saveBody'); if (b) b.innerHTML = '<div class="msg">✓ ' + esc(M.savedMsg || '保存しました。') + '</div><div class="note" style="margin-top:6px;">書き足したり、ページを足したりしてもう一度保存すると、別のPDFになります。</div>';
       var bar = document.getElementById('bar'); bar.innerHTML = '<button type="button" class="btn" onclick="restart()">新しいメモを書く</button><button type="button" class="btn btn-dark" onclick="closeApp()">閉じる</button>';
     }
     var JSPDF = 'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js';
