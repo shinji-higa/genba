@@ -4,7 +4,8 @@
    使い方：PEditor.open({ src: 元の絵(dataURL), objs: [...], crop: null, images: { key: dataURL }, title, pickImage: () => Promise<dataURL|null> })
           → 完了で { objs, crop, images, dataUrl(書き込んだ絵 JPEG), w, h }、キャンセルで null
           PEditor.render(元の絵, objs, crop, images) → Promise<canvas>（プレビュー・PDF 用）
-   1回目は追加変更報告の写真だけ。2回目に写真タブ・資料タブからも使う（同じ部品のまま） */
+   sheet: true＝白紙モード（12/07 追加変更報告）：切り取りは貼った写真ごと（img の cr）。maxImg＝貼る写真の長い辺、selectLast＝最後の物を選んで開く
+   1回目は追加変更報告だけ。2回目に写真タブ・資料タブからも使う（同じ部品のまま） */
 (function (G) {
   'use strict';
   if (G.PEditor) return;
@@ -134,7 +135,10 @@
     } else if (o.t === 'img') {
       var im = imgs && imgs[o.key];
       var bb = bbox(o);
-      if (im && im.complete !== false) c.drawImage(im, bb.x, bb.y, bb.w, bb.h);
+      if (im && im.complete !== false) {
+        var iw = im.naturalWidth || im.width, ih = im.naturalHeight || im.height, q = o.cr;
+        if (q) c.drawImage(im, q.x * iw, q.y * ih, q.w * iw, q.h * ih, bb.x, bb.y, bb.w, bb.h); else c.drawImage(im, bb.x, bb.y, bb.w, bb.h);
+      }
       else { c.strokeStyle = '#888'; c.lineWidth = 2; c.strokeRect(bb.x, bb.y, bb.w, bb.h); }
     }
     c.restore();
@@ -165,6 +169,8 @@
   function run(opt, base, imgs) {
     return new Promise(function (resolve) {
       var W = base.naturalWidth || base.width, H = base.naturalHeight || base.height, M = Math.max(W, H);
+      var SHEET = !!opt.sheet;   // 白紙モード（2026-12-07 ユーザー「白紙からエディタで」）：切り取りは貼った写真ごと。紙そのものは切らない
+      var cropIdx = -1;
       var images = Object.assign({}, opt.images || {});
       var st = { tool: 'pen', color: COLORS[0][1], wi: 1, si: 1, fill: false, bg: false, objs: clone(opt.objs || []), crop: opt.crop ? clone(opt.crop) : null, sel: -1 };
       var hist = [], fut = [];
@@ -186,7 +192,7 @@
       function showHint(t, ms) { hint.textContent = t; hint.style.display = ''; clearTimeout(hintT); hintT = setTimeout(function () { hint.style.display = 'none'; }, ms || 2200); }
 
       function snap() { hist.push(JSON.stringify({ objs: st.objs, crop: st.crop })); if (hist.length > 80) hist.shift(); fut = []; btnState(); }
-      function restore(j) { var x = JSON.parse(j); st.objs = x.objs; st.crop = x.crop; st.sel = -1; drawOpts(); draw(); }
+      function restore(j) { var x = JSON.parse(j); st.objs = x.objs; st.crop = x.crop; st.sel = -1; cropIdx = -1; if (SHEET) cropWork = null; drawOpts(); draw(); }
       function btnState() { root.querySelector('[data-a=undo]').disabled = !hist.length; root.querySelector('[data-a=redo]').disabled = !fut.length; }
 
       function size() {
@@ -210,7 +216,15 @@
         var px = 1 / view.s;
         // 切り取りの外側は暗くする
         var cr = st.crop;
-        if (cr || st.tool === 'crop') {
+        if (SHEET) {
+          if (st.tool === 'crop' && cropIdx >= 0 && cropWork && st.objs[cropIdx]) {
+            var A = bbox(st.objs[cropIdx]);
+            ctx.fillStyle = 'rgba(0,0,0,0.6)'; ctx.beginPath(); ctx.rect(A.x, A.y, A.w, A.h); ctx.rect(cropWork.x, cropWork.y, cropWork.w, cropWork.h); ctx.fill('evenodd');
+            ctx.strokeStyle = '#1a73e8'; ctx.lineWidth = 2 * px; ctx.setLineDash([8 * px, 6 * px]); ctx.strokeRect(cropWork.x, cropWork.y, cropWork.w, cropWork.h); ctx.setLineDash([]);
+            cornersOf(cropWork).forEach(function (p) { handle(p[0], p[1], px); });
+          }
+        }
+        else if (cr || st.tool === 'crop') {
           var c2 = cr || { x: 0, y: 0, w: W, h: H };
           ctx.fillStyle = st.tool === 'crop' ? 'rgba(0,0,0,0.55)' : 'rgba(43,45,49,0.92)';
           ctx.beginPath(); ctx.rect(-W * 4, -H * 4, W * 9, H * 9); ctx.rect(c2.x, c2.y, c2.w, c2.h); ctx.fill('evenodd');
@@ -253,8 +267,9 @@
           h += '<span class="sep"></span><button type="button" class="pe-btn" data-a="del" style="color:#b3261e;border-color:#b3261e">🗑 消す</button>';
         } else if (t === 'move') h = '<span class="pe-note">書いた物を押すと選べます。動かす・大きさを変える・消すができます。指2本で拡大・移動。</span>';
         else if (t === 'eraser') h = '<span class="pe-note">消したい線や文字をなぞってください（1つずつ消えます）。</span>';
+        else if (t === 'crop' && SHEET) h = cropIdx < 0 ? '<span class="pe-note">切り取る写真を押してください。</span>' : '<span class="pe-note">四隅の丸を動かして、写真の残す所を決めてください。</span><span class="sep"></span><button type="button" class="pe-btn" data-a="cropreset">元の写真に戻す</button><button type="button" class="pe-btn dark" data-a="cropok">決定</button>';
         else if (t === 'crop') h = '<span class="pe-note">四隅の丸を動かして、残す所を決めてください。</span><span class="sep"></span><button type="button" class="pe-btn" data-a="cropreset">切り取りをやめる</button><button type="button" class="pe-btn dark" data-a="cropok">決定</button>';
-        else if (t === 'image') h = '<button type="button" class="pe-btn dark" data-a="pickdev">端末から選ぶ</button>' + (opt.pickImage ? '<button type="button" class="pe-btn dark" data-a="pickhost">' + (opt.pickLabel || '写真タブから選ぶ') + '</button>' : '') + '<span class="pe-note">選んだ写真・PDF（1ページ目）を真ん中に貼ります。</span>';
+        else if (t === 'image') h = '<button type="button" class="pe-btn dark" data-a="pickdev">端末から選ぶ</button>' + (opt.pickImage ? '<button type="button" class="pe-btn dark" data-a="pickhost">' + (opt.pickLabel || '写真タブから選ぶ') + '</button>' : '') + '<span class="pe-note">選んだ写真・PDFを真ん中に貼ります。</span>';
         else if (t === 'text') h = colorsHtml() + '<span class="sep"></span>' + chips(SIZES, 'si', st.si) + '<button type="button" class="pe-chip' + (st.bg ? ' on' : '') + '" data-a="bgdef">白地</button><span class="pe-note">書きたい所を押してください</span>';
         else {
           h = colorsHtml() + '<span class="sep"></span>' + chips(WIDTHS, 'wi', st.wi);
@@ -264,8 +279,13 @@
       }
       function setTool(t) {
         if (t === 'image') { st.tool = t; st.sel = -1; drawTools(); drawOpts(); draw(); return; }
-        var was = st.tool; st.tool = t; st.sel = -1;
-        if (t === 'crop') { cropWork = st.crop ? clone(st.crop) : { x: 0, y: 0, w: W, h: H }; snapCrop = JSON.stringify(st.crop); st.crop = cropWork; fitAll(); }
+        var was = st.tool, prevSel = st.sel; st.tool = t; st.sel = -1;
+        if (t === 'crop' && SHEET) {
+          var po = prevSel >= 0 ? st.objs[prevSel] : null;
+          cropIdx = po && po.t === 'img' ? prevSel : -1; cropWork = cropIdx >= 0 ? clone(bbox(po)) : null;
+          if (cropIdx < 0) showHint('切り取る写真を押してください');
+        }
+        else if (t === 'crop') { cropWork = st.crop ? clone(st.crop) : { x: 0, y: 0, w: W, h: H }; snapCrop = JSON.stringify(st.crop); st.crop = cropWork; fitAll(); }
         else if (was === 'crop') { fit(); }
         drawTools(); drawOpts(); draw();
       }
@@ -287,8 +307,13 @@
           else if (k === 'edittext' && so) { askText(so.text).then(function (v) { if (v == null) return; snap(); if (!v.trim()) { st.objs.splice(st.sel, 1); st.sel = -1; } else so.text = v; drawOpts(); draw(); }); }
           else if (k === 'filldef') st.fill = !st.fill;
           else if (k === 'bgdef') st.bg = !st.bg;
+          else if (k === 'cropreset' && SHEET) {
+            var ro = cropIdx >= 0 ? st.objs[cropIdx] : null;
+            if (ro && ro.cr) { snap(); var rb = bbox(ro), c0 = ro.cr, fw = rb.w / c0.w, fh = rb.h / c0.h; ro.x = rb.x - c0.x * fw; ro.y = rb.y - c0.y * fh; ro.w = fw; ro.h = fh; ro.cr = null; }
+            if (ro) cropWork = clone(bbox(ro));
+          }
           else if (k === 'cropreset') { st.crop = null; cropWork = { x: 0, y: 0, w: W, h: H }; st.crop = cropWork; draw(); }
-          else if (k === 'cropok') { cropDone(); setTool('pen'); return; }
+          else if (k === 'cropok') { var ci = cropIdx; cropDone(); if (SHEET) { setTool('move'); if (ci >= 0) { st.sel = ci; drawOpts(); draw(); } } else setTool('pen'); return; }
           else if (k === 'pickdev') { fileIn.click(); return; }
           else if (k === 'pickhost') { opt.pickImage().then(addImage).catch(function (e) { showHint('読み込めませんでした：' + ((e && e.message) || '')); }); return; }
         }
@@ -296,6 +321,19 @@
       });
       function cropDone() {
         if (st.tool !== 'crop') return;
+        if (SHEET) {
+          var o = cropIdx >= 0 ? st.objs[cropIdx] : null, r = cropWork;
+          if (o && r) {
+            var b = bbox(o);
+            if (Math.abs(r.x - b.x) > 0.5 || Math.abs(r.y - b.y) > 0.5 || Math.abs(r.w - b.w) > 0.5 || Math.abs(r.h - b.h) > 0.5) {
+              var c0 = o.cr || { x: 0, y: 0, w: 1, h: 1 };
+              snap();
+              o.cr = { x: c0.x + (r.x - b.x) / b.w * c0.w, y: c0.y + (r.y - b.y) / b.h * c0.h, w: r.w / b.w * c0.w, h: r.h / b.h * c0.h };
+              o.x = r.x; o.y = r.y; o.w = r.w; o.h = r.h;
+            }
+          }
+          cropIdx = -1; cropWork = null; return;
+        }
         var c = cropWork, full = c.x <= 0.5 && c.y <= 0.5 && c.w >= W - 1 && c.h >= H - 1;
         var nc = full ? null : { x: Math.round(c.x), y: Math.round(c.y), w: Math.round(c.w), h: Math.round(c.h) };
         if (JSON.stringify(nc) !== snapCrop) { st.crop = JSON.parse(snapCrop || 'null'); snap(); }
@@ -321,7 +359,7 @@
       function addImage(u) {
         if (!u) return;
         loadImg(u).then(function (im) {
-          var k = Math.min(1, 1200 / Math.max(im.naturalWidth, im.naturalHeight)), cvs = document.createElement('canvas');
+          var k = Math.min(1, (opt.maxImg || 1200) / Math.max(im.naturalWidth, im.naturalHeight)), cvs = document.createElement('canvas');
           cvs.width = Math.round(im.naturalWidth * k); cvs.height = Math.round(im.naturalHeight * k);
           cvs.getContext('2d').drawImage(im, 0, 0, cvs.width, cvs.height);
           var d = cvs.toDataURL('image/jpeg', 0.85), key = rid();
@@ -329,6 +367,7 @@
             images[key] = d; imgs[key] = im2;
             var cr = st.crop || { x: 0, y: 0, w: W, h: H }, w = cr.w * 0.45, h = w * cvs.height / cvs.width;
             if (h > cr.h * 0.6) { h = cr.h * 0.6; w = h * cvs.width / cvs.height; }
+            if (SHEET && !st.objs.some(function (o) { return o.t === 'img'; })) { w = cr.w; h = w * cvs.height / cvs.width; if (h > cr.h) { h = cr.h; w = h * cvs.width / cvs.height; } }   // 白紙の1枚目は枠いっぱい
             snap(); st.objs.push({ t: 'img', key: key, x: cr.x + (cr.w - w) / 2, y: cr.y + (cr.h - h) / 2, w: w, h: h });
             st.tool = 'move'; st.sel = st.objs.length - 1; drawTools(); drawOpts(); draw();
             showHint('貼りました。右下の丸で大きさ、中を押して動かせます');
@@ -362,6 +401,18 @@
         if (ids.length > 2) return;
         var p = toImg(e), tol = 12 / view.s, t = st.tool;
         if (e.button === 1 || (e.pointerType === 'mouse' && e.button === 2)) { drag = { k: 'pan', sx: e.clientX, sy: e.clientY, tx: view.tx, ty: view.ty }; return; }
+        if (t === 'crop' && SHEET) {
+          if (cropIdx >= 0 && cropWork) {
+            var cw = cropWork, hj = -1;
+            cornersOf(cw).forEach(function (q, i) { if (Math.hypot(q[0] - p.x, q[1] - p.y) <= 24 / view.s) hj = i; });
+            if (hj >= 0) { drag = { k: 'crop', i: hj, o: clone(cw) }; return; }
+            if (p.x > cw.x && p.x < cw.x + cw.w && p.y > cw.y && p.y < cw.y + cw.h) { drag = { k: 'cropmove', p: p, o: clone(cw) }; return; }
+          }
+          var fi = -1;
+          for (var m = st.objs.length - 1; m >= 0; m--) if (st.objs[m].t === 'img' && hit(st.objs[m], p.x, p.y, tol)) { fi = m; break; }
+          if (fi >= 0 && fi !== cropIdx) { cropDone(); st.tool = 'crop'; cropIdx = fi; cropWork = clone(bbox(st.objs[fi])); drawOpts(); draw(); return; }
+          drag = { k: 'pan', sx: e.clientX, sy: e.clientY, tx: view.tx, ty: view.ty }; return;
+        }
         if (t === 'crop') {
           var c = cropWork, cs = cornersOf(c), hi = -1;
           cs.forEach(function (q, i) { if (Math.hypot(q[0] - p.x, q[1] - p.y) <= 24 / view.s) hi = i; });
@@ -424,14 +475,16 @@
         if (drag.k === 'erase') { eraseAt(p, 12 / view.s); return; }
         if (drag.k === 'crop') {
           var o = drag.o, x0 = o.x, y0 = o.y, x1 = o.x + o.w, y1 = o.y + o.h, mn = M * 0.04;
-          var px = Math.max(0, Math.min(W, p.x)), py = Math.max(0, Math.min(H, p.y));
+          var A0 = SHEET && st.objs[cropIdx] ? bbox(st.objs[cropIdx]) : { x: 0, y: 0, w: W, h: H };
+          var px = Math.max(A0.x, Math.min(A0.x + A0.w, p.x)), py = Math.max(A0.y, Math.min(A0.y + A0.h, p.y));
           if (drag.i === 0 || drag.i === 2) x0 = Math.min(px, x1 - mn); else x1 = Math.max(px, x0 + mn);
           if (drag.i === 0 || drag.i === 1) y0 = Math.min(py, y1 - mn); else y1 = Math.max(py, y0 + mn);
           cropWork.x = x0; cropWork.y = y0; cropWork.w = x1 - x0; cropWork.h = y1 - y0; draw(); return;
         }
         if (drag.k === 'cropmove') {
           var dx = p.x - drag.p.x, dy = p.y - drag.p.y;
-          cropWork.x = Math.max(0, Math.min(W - drag.o.w, drag.o.x + dx)); cropWork.y = Math.max(0, Math.min(H - drag.o.h, drag.o.y + dy)); draw(); return;
+          var A1 = SHEET && st.objs[cropIdx] ? bbox(st.objs[cropIdx]) : { x: 0, y: 0, w: W, h: H };
+          cropWork.x = Math.max(A1.x, Math.min(A1.x + A1.w - drag.o.w, drag.o.x + dx)); cropWork.y = Math.max(A1.y, Math.min(A1.y + A1.h - drag.o.h, drag.o.y + dy)); draw(); return;
         }
         if (drag.k === 'move' || drag.k === 'handle') {
           var so = st.objs[st.sel]; if (!so) return;
@@ -518,9 +571,11 @@
         if (k === 'cancel') finish(false); else if (k === 'done') finish(true); else if (k === 'undo') undo(); else if (k === 'redo') redo(); else if (k === 'fit') { if (st.tool === 'crop') fitAll(); else fit(); }
       });
 
+      if (opt.selectLast && st.objs.length) { st.tool = 'move'; st.sel = st.objs.length - 1; }
+      else if (opt.tool) st.tool = opt.tool;
       drawTools(); drawOpts(); btnState();
       requestAnimationFrame(function () { size(); fit(); showHint('指1本で書く・指2本で拡大と移動', 2600); });
-      G.__peTest = { st: st, view: view, W: W, H: H };   // 確かめ用（画面の外からは使わない）
+      G.__peTest = { st: st, view: view, W: W, H: H, crop: function () { return { idx: cropIdx, work: cropWork }; } };   // 確かめ用（画面の外からは使わない）
     });
   }
   G.PEditor = { open: open, render: render, loadImg: loadImg };
