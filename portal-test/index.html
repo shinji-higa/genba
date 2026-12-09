@@ -300,7 +300,7 @@
   </div>
 </div>
 
-<script src="i18n.js?v=17"></script>
+<script src="i18n.js?v=18"></script>
 <script>i18nStart();</script>
 <script type="module">
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
@@ -327,7 +327,7 @@ auth.languageCode = 'ja';   // パスワード再設定のメールと画面を�
 // 端末の控え（電波なしでも見られる）は1つのタブだけが持つ。2つ目からのタブは、開いている間だけの控えでサーバーと直接やりとりする。
 // 前は全部のタブで控えを分け合っていて、サーバーとやりとりするタブが裏にあると、ほかのタブに最新が届くまで約28秒待っていた（2026-11-05 確認）
 const db = initializeFirestore(app, { localCache: persistentLocalCache({ tabManager: persistentSingleTabManager() }) });
-const APP_VER = 'Ver.20261207-17（試し 12/07 16:46）';
+const APP_VER = 'Ver.20261209-01（試し 12/09 11:48）';
 /* 更新の内容（2026-11-16 ユーザー指示）。新しい Ver に入れ替わったあと最初に開いたとき、まだ見ていない Ver の分を窓で出す。設定の「更新履歴を見る」でも全部見られる。
    載せるもの（2026-11-16 ユーザー決定）：増えた機能／使う人が気づく不具合の直し（困っていた・報告が来たもの。裏の直しは載せない）／押す場所や使い方が変わる見た目の変更（色や大きさだけの変更は載せない）。
    1項目は短い1〜2文、です・ます、日本語と es（スペイン語）。who：all＝全員、mgr＝現場管理者とマスターだけ（この2つだけ）。
@@ -521,7 +521,7 @@ setInterval(() => upPump(), 30000);
 async function refreshShell() {
   if (!window.caches) return;
   const c = await caches.open('ptest-shell-v1');
-  await Promise.all(['./', 'app.css', 'i18n.js', 'denpyo.html', 'maru.html', 'cons.html', 'kana.html', 'hood.html', 'kanagu.html', 'tsuika.html', 'memo.html', 'editor.js', 'picker.js', 'pv-pinch.js'].map(async u => {
+  await Promise.all(['./', 'app.css', 'i18n.js', 'denpyo.html', 'maru.html', 'cons.html', 'kana.html', 'hood.html', 'kanagu.html', 'tsuika.html', 'memo.html', 'todoke.html', 'editor.js', 'picker.js', 'pv-pinch.js'].map(async u => {
     try { const r = await fetch(u + '?check=' + Date.now(), { cache: 'no-store' }); if (r.ok) await c.put(u, r); } catch (e) {}
   }));
 }
@@ -2838,16 +2838,33 @@ const O_KIND = {
   hood: { host: 'hoodHost', src: 'hood.html?v=42', title: 'フード注文', word: '注文書', log: 'フード', fn: 'Hood' },   // 厨房フード（箱型・山型・二重。数字入りの図の注文書。2026-11-03）
   kanagu: { host: 'kanaguHost', src: 'kanagu.html?v=20', title: '金物注文', word: '注文書', log: '金物', fn: 'Kanagu' },   // 鋼材テンプレート（三角ブラケット・穴あきアングル。図面と立体図の注文書。2026-11-04）
   memo: { host: 'memoHost', src: 'memo.html?v=10', title: 'メモ', word: 'メモ', log: 'メモ', fn: 'Memo' },   // 各種書類。写真・PDF・白紙・方眼紙に書いて PDF で資料タブの選んだフォルダへ。一覧なし（2026-12-07 ユーザー指示）
-  tsuika: { host: 'tsuikaHost', src: 'tsuika.html?v=12', title: '追加変更報告', word: '報告書', log: '追加変更', fn: 'Tsuika' }   // 各種書類の1つ目。A4縦・1報告1枚、写真・図の枠は白紙から書く（12/07）。PDFは資料タブの「追加変更報告／会社名」へ（2026-12-06 ユーザー構想）
+  tsuika: { host: 'tsuikaHost', src: 'tsuika.html?v=12', title: '追加変更報告', word: '報告書', log: '追加変更', fn: 'Tsuika' },   // 各種書類の1つ目。A4縦・1報告1枚、写真・図の枠は白紙から書く（12/07）。PDFは資料タブの「追加変更報告／会社名」へ（2026-12-06 ユーザー構想）
+  // 安全書類の届3つ（2026-12-07 ユーザー指示）。画面は todoke.html（3つ共通）。PDF は安全書類契約書アプリが作る（書き換え禁止）。保存は資料タブの「安全書類／<届の名前>」
+  mochikomi: { host: 'todokeHost', src: 'todoke.html?t=mochikomi&v=1', title: '持込機械等使用届', word: '届', log: '持込機械', fn: 'Todoke' },
+  tokka: { host: 'todokeHost', src: 'todoke.html?t=tokka&v=1', title: '有機溶剤・特定化学物質持込使用届', word: '届', log: '特定化学', fn: 'Todoke' },
+  kyatatsu: { host: 'todokeHost', src: 'todoke.html?t=kyatatsu&v=1', title: '脚立使用許可願い', word: '願い', log: '脚立', fn: 'Todoke' }
 };
+const TD_FOLDER = { mochikomi: '持込機械等使用届', tokka: '有機溶剤・特定化学物質持込使用届', kyatatsu: '脚立使用許可願い' };   // 資料タブの「安全書類」の中のフォルダ（2026-12-07 ユーザー決定：届ごとのフォルダ）
+const TD_TEST = /\/portal-test\//.test(location.pathname) || /^(localhost|127\.0\.0\.1)$/.test(location.hostname);   // 試し用URL・確認用画面は、安全書類契約書アプリの試しの版で作る
+let tdMasters = null;   // 届の選ぶ欄（DBEXD の機械・薬品・作業員・現場・会社）。開いている間は10分おぼえる
+async function tdApi(action, data) {
+  const idToken = await auth.currentUser.getIdToken();
+  const d = await fetch(PORTAL_API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ fn: 'todoke', idToken, action, data: data || {}, test: TD_TEST }) }).then(r => r.json());
+  if (!d.ok) throw new Error(d.m || '失敗しました。');
+  return d.v;
+}
 function oOpen(s) {
   const btn = (k, ic, t, sub) => '<button type="button" class="order-btn' + (k ? ' on' : '') + '"' + (k ? ' data-o="' + k + '"' : ' disabled') + '><span class="order-ic">' + ic + '</span><span class="order-t">' + t + '</span><span class="order-s">' + sub + '</span></button>';
   /* 注文資料タブの中の分け方（2026-12-07 ユーザー指示：「注文書」「各種書類」「安全書類」。安全書類は準備中で押せない。追加変更報告は各種書類） */
   const cat = (c, t) => '<button type="button" class="o-cat' + (oCat === c ? ' active' : '') + '"' + (c ? ' data-cat="' + c + '"' : ' disabled') + '>' + t + '</button>';
+  // 安全書類（2026-12-07 ユーザー指示）：今はマスターだけ押せる（ほかの人は灰色のまま）
+  if (oCat === 'safety' && !me.isMaster) oCat = 'order';
   const body = oCat === 'docs'
     ? btn('tsuika', '📝', '追加変更報告', '写真・PDF1枚＋コメント') + btn('memo', '✏️', 'メモ', '方眼紙・写真・PDFに書く')
+    : oCat === 'safety'
+    ? btn('mochikomi', '🔌', '持込機械等使用届', '機械と点検表') + btn('tokka', '🧪', '有機溶剤・特定化学物質持込使用届', '薬品・SDS付き') + btn('kyatatsu', '🪜', '脚立使用許可願い', '2m未満の脚立')
     : btn('maru', '◯', '丸ダクト注文', '注文書の入力') + (kakuOff() ? btn('', '▢', '角ダクト注文', '準備中') : btn('kaku', '▢', '角ダクト注文', '製作伝票の入力')) + btn('cons', '🧰', '消耗品注文', '注文書の入力') + btn('kana', '📎', '添付して工場へ提出', 'PDF・写真を添付') + btn('hood', '🍳', 'フード注文', '厨房フードの寸法を入力') + btn('kanagu', '🔩', '金物注文', 'テンプレートから入力') + btn('', '🌀', 'ダンパー', '準備中') + btn('', '📦', '内張チャンバー・ボックス', '準備中');
-  $('oRoot').innerHTML = '<div class="o-cats">' + cat('order', '注文書') + cat('docs', '各種書類') + cat('', '安全書類') + '</div><div class="order-grid">' + body + '</div>';
+  $('oRoot').innerHTML = '<div class="o-cats">' + cat('order', '注文書') + cat('docs', '各種書類') + cat(me.isMaster ? 'safety' : '', '安全書類') + '</div><div class="order-grid">' + body + '</div>';
   $('oRoot').querySelectorAll('[data-cat]').forEach(b => { b.onclick = () => { oCat = b.dataset.cat; oOpen(s); }; });
   $('oRoot').querySelectorAll('[data-o]').forEach(b => { b.onclick = () => oShow(s, b.dataset.o); });
   // 電波が切れても一覧・会社の情報・ダクト仕様が出るように、電波のあるうちに読んで端末に控える
@@ -2857,7 +2874,7 @@ function oOpen(s) {
     getDocs(collection(db, 'ductSpecs')).catch(() => {});
   }
 }
-let oCat = 'order';   // 注文資料タブで選んでいる分け（注文書＝order／各種書類＝docs）。報告書を閉じても同じ分けのまま
+let oCat = 'order';   // 注文資料タブで選んでいる分け（注文書＝order／各種書類＝docs／安全書類＝safety）。報告書を閉じても同じ分けのまま
 function oShow(s, k) {
   const K = O_KIND[k];
   let ov = $('denpyoOverlay');
@@ -3155,6 +3172,54 @@ function oHost(s, k) {
       const url = await getDownloadURL(r);
       await setDoc(ref, { kind: 'doc', folder: fid, name, mime: 'application/pdf', size: blob.size, thumb: '', by: me.uid, byName: me.name || me.uid, at: Date.now(), driveId: '', url, path, uploading: false, deleted: false, comment: '', memoPdf: true });
       return { message: '「' + pathOf(fid) + '」に「' + name + '」を保存しました。', url, pdfId: ref.id, folderId: fid };
+    },
+    /* 届（安全書類 2026-12-07）：はじめに要る物。選ぶ欄（DBEXD）・自分の会社・この現場の情報・前回の入力（この現場のこの届で1つだけ。上書き） */
+    async todokeInit(type) {
+      if (isOffline()) throw new Error('届は、電波のある所で作ってください。');
+      if (!tdMasters || Date.now() - tdMasters.at > 600000) tdMasters = { at: Date.now(), v: await tdApi('masters') };
+      const home = homeOf(me.group), c = doc(db, 'companies', home);
+      const co = home === 'エクスケア' ? null : await oRead(() => getDoc(c), () => getDocFromCache(c)).catch(() => null);
+      const lastRef = doc(db, 'sites', s.id, 'orderBody', 'todokeLast_' + type), ld = await getDoc(lastRef).catch(() => null);
+      let last = null; try { last = ld && ld.exists() ? JSON.parse(ld.data().json) : null; } catch (e) {}
+      return {
+        masters: tdMasters.v,
+        me: { name: me.name || '', uid: me.uid, isMaster: !!me.isMaster, home, coName: home === 'エクスケア' ? tdMasters.v.issuer : ((co && co.exists() && co.data().name) || '') },
+        site: { id: s.id, name: s.siteName || '', agentCompany: s.agentCompany || '', agentName: s.agentName || '', startDate: s.startDate || '', endDate: s.endDate || '' },
+        last, folder: '資料 / 安全書類 / ' + TD_FOLDER[type], test: TD_TEST
+      };
+    },
+    /* 届の PDF を作る（サーバー → 安全書類契約書アプリ。10〜30秒）。書き換え禁止の鍵はサーバーでかける */
+    async todokeMake(type, f) {
+      if (isOffline()) throw new Error('届は、電波のある所で作ってください。');
+      return tdApi('make', { siteId: s.id, f: Object.assign({}, f, { docType: type }) });
+    },
+    /* 前回の入力を残す（この現場のこの届で1つだけ。上書きなので溜まらない） */
+    async setTodokeLast(type, json) {
+      if (new Blob([json]).size > 900000) return {};
+      fire(setDoc(doc(db, 'sites', s.id, 'orderBody', 'todokeLast_' + type), { json }), '届の前回の入力');
+      return {};
+    },
+    /* 届の PDF を資料タブの「安全書類／<届の名前>」へ（無ければ作る）。同じ名前があれば（2）を付ける。工場へは出さない・お知らせなし */
+    async storeTodokePdf(type, b64, fileName) {
+      if (isOffline()) throw new Error('PDFの保存は、電波のある所で行ってください。');
+      const sub = TD_FOLDER[type]; if (!sub) throw new Error('届の種類がちがいます。');
+      const fc = col('folders'), fs = (await getDocs(fc)).docs.map(d => ({ id: d.id, ...d.data() })).filter(f => f.kind === 'doc' && !f.deleted);
+      const folderOf = async (name, parent) => {
+        const hit = fs.find(f => (f.parent || '') === parent && f.name === name);
+        if (hit) return hit.id;
+        const ref = doc(fc); const data = { kind: 'doc', name, parent, at: Date.now(), by: me.uid, deleted: false };
+        await setDoc(ref, data); fs.push({ id: ref.id, ...data }); return ref.id;
+      };
+      const top = await folderOf('安全書類', ''), fid = await folderOf(sub, top);
+      const used = (await getDocs(query(col('files'), where('folder', '==', fid)))).docs.map(d => d.data()).filter(f => !f.deleted).map(f => f.name);
+      const base = String(fileName || sub).replace(/[\\/:*?"<>|#\[\]]/g, '').replace(/\.pdf$/i, '').trim() || sub;
+      let name = base + '.pdf';
+      for (let n = 2; used.includes(name); n++) name = base + '（' + n + '）.pdf';
+      const blob = new Blob([Uint8Array.from(atob(b64), c => c.charCodeAt(0))], { type: 'application/pdf' }), ref = doc(col('files')), path = 'sites/' + s.id + '/' + ref.id + '/' + name, r = stRef(storage, path);
+      await uploadBytesResumable(r, blob, { contentType: 'application/pdf' });
+      const url = await getDownloadURL(r);
+      await setDoc(ref, { kind: 'doc', folder: fid, name, mime: 'application/pdf', size: blob.size, thumb: '', by: me.uid, byName: me.name || me.uid, at: Date.now(), driveId: '', url, path, uploading: false, deleted: false, comment: '', todokePdf: type });
+      return { message: '「資料 / 安全書類 / ' + sub + '」に「' + name + '」を保存しました。', url, pdfId: ref.id, folderId: fid, name };
     },
     /* 工場へ提出：PDF を資料の選んだフォルダへ。前の版は削除の印を付ける（今の現場管理の削除フォルダと同じ扱い） */
     async ['save' + K.fn + 'Pdf'](site, dir, newName, b64, fileName, replaceId, rev, no) {
@@ -4481,6 +4546,11 @@ async function setOpen() {
     '<div class="info-card"><div class="card-header-row"><span style="font-weight: 700;">🛠 不具合の報告</span></div><button type="button" id="bugGo" class="btn btn-dark">不具合を報告する</button><div class="set-note">おかしな所を見つけたら、説明と画面の写真を送ってください。</div>' +
     (me.isMaster ? '<div class="set-sub-title">マスター</div><label class="switch-row"><span>各画面に不具合修正ボタンを出す（テスト運用の間）</span><input type="checkbox" id="bugSw"' + (bugShow ? ' checked' : '') + '></label><button type="button" id="bugAll" class="btn btn-outline" style="margin-top: 8px;">不具合報告の一覧</button>' : '') + '</div>' +
     (me.isMaster ? '<div class="info-card"><button type="button" id="goUsers" class="btn btn-outline">人の管理</button></div>' +
+      // 安全書類の届のPDFの書き換え禁止パスワード（2026-12-07 ユーザー指示：マスターの設定で入れて覚えておく）。サーバーにだけ置き、画面には出さない
+      '<div class="info-card"><div class="card-header-row"><span style="font-weight: 700;">🔒 安全書類の届のPDF</span></div>' +
+      '<div class="form-group"><label for="tdPw">書き換え禁止のパスワード</label><input type="password" id="tdPw" autocomplete="new-password" placeholder="入れ直すときだけ入れてください"></div>' +
+      '<button type="button" id="tdPwSave" class="btn btn-dark">パスワードを保存</button><div id="tdPwInfo" class="set-note" style="font-weight:700;">読み込んでいます…</div>' +
+      '<div class="set-note">届のPDFを書き換えできないようにするパスワードです。PDFを開く・印刷するのにパスワードはいりません。入れたパスワードはサーバーにだけ置き、この画面には出しません。</div></div>' +
       '<div class="info-card"><div style="font-weight:700; margin-bottom:8px;">担当者の丸の並び（マスターだけ・この端末だけ）</div>' +
       '<label class="check-row"><input type="radio" name="avOrd" value="reg"' + (avOrder() === 'reg' ? ' checked' : '') + '>登録順（担当に付けた順）</label>' +
       '<label class="check-row"><input type="radio" name="avOrd" value="group"' + (avOrder() === 'group' ? ' checked' : '') + '>現場管理者 → グループ順</label>' +
@@ -4522,6 +4592,19 @@ async function setOpen() {
   if ($('bugSw')) $('bugSw').onchange = e => fire(setDoc(bugRef(), { on: e.target.checked, at: Date.now(), by: me.uid }), '不具合修正ボタンの設定');
   if ($('bugAll')) $('bugAll').onclick = () => bugList();
   if ($('goUsers')) $('goUsers').onclick = () => showUsers();
+  if ($('tdPwSave')) {
+    const pwShow = v => { if ($('tdPwInfo')) $('tdPwInfo').textContent = v.set ? '入っています（' + (v.at ? new Date(v.at).toLocaleString('ja-JP', { timeZone: 'Asia/Tokyo' }) : '') + (v.by ? '・' + v.by : '') + '）' + (TD_TEST ? '　※試し用URLと本番は同じパスワードです' : '') : 'まだ入っていません。入れるまで届のPDFは作れません。'; };
+    tdApi('pwInfo').then(pwShow).catch(e => { if ($('tdPwInfo')) $('tdPwInfo').textContent = '読み込めませんでした：' + ((e && e.message) || ''); });
+    $('tdPwSave').onclick = async () => {
+      const v = $('tdPw').value;
+      if (v.length < 4) { uiAlert('パスワードは4文字以上にしてください。'); return; }
+      $('tdPwSave').disabled = true; $('tdPwSave').textContent = '保存しています…';
+      try { pwShow(await tdApi('setPw', { pw: v })); $('tdPw').value = ''; $('tdPwSave').textContent = '保存しました ✓'; }
+      catch (e) { uiAlert('保存できませんでした：' + ((e && e.message) || '')); $('tdPwSave').textContent = 'パスワードを保存'; }
+      $('tdPwSave').disabled = false;
+      setTimeout(() => { if ($('tdPwSave')) $('tdPwSave').textContent = 'パスワードを保存'; }, 1500);
+    };
+  }
 }
 /* ---------- お知らせ（見た目は今の現場管理と同じ）----------
    現場の人とマスターに届く。自分の操作は自分には出さない。30日より古いものは出さない。未読は現場カードにも出す（案 E）。
@@ -4938,7 +5021,7 @@ document.getElementById('ptestNotify').onclick = async function () {
 };
 </script>
 <div style="position:fixed;top:0;left:0;right:0;height:3px;background:#c00;z-index:99999;pointer-events:none;"></div>
-<div id="ptestLabel" style="position:fixed;top:calc(env(safe-area-inset-top) + 6px);left:50%;transform:translateX(-50%);z-index:99999;pointer-events:none;background:#c00;color:#fff;font-weight:800;font-size:12px;padding:2px 10px;border-radius:10px;white-space:nowrap;transition:opacity .5s;">試し用（本番ではありません）12/07 16:46</div>
+<div id="ptestLabel" style="position:fixed;top:calc(env(safe-area-inset-top) + 6px);left:50%;transform:translateX(-50%);z-index:99999;pointer-events:none;background:#c00;color:#fff;font-weight:800;font-size:12px;padding:2px 10px;border-radius:10px;white-space:nowrap;transition:opacity .5s;">試し用（本番ではありません）12/09 11:48</div>
 <script>setTimeout(function () { var l = document.getElementById('ptestLabel'); if (l) { l.style.opacity = '0'; setTimeout(function () { l.remove(); }, 600); } }, 4000);</script>
 </body>
 </html>

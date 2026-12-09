@@ -1,0 +1,472 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>届</title>
+  <style>
+    /* 安全書類の届3つ（2026-12-07 ユーザー指示：注文資料タブ → 安全書類。安全書類契約書アプリの届をポータルの見た目で作り直し）。
+       持込機械等使用届（?t=mochikomi）・有機溶剤・特定化学物質持込使用届（?t=tokka）・脚立使用許可願い（?t=kyatatsu）。
+       PDF は安全書類契約書アプリが今までと同じひな形で作り、書き換え禁止の鍵をかける（パスワードはマスターが設定で入れた物。サーバーにだけある）。
+       宛先・会社は DBEXD（現場情報・会社情報）から自動で入れ、直せる。無ければその場で入れる（2026-12-07 ユーザー決定）。
+       保存は資料タブの「安全書類／<届の名前>」。ファイル名は「届の名前 現場名 年月日」で、保存のときに直せる。
+       前回の入力は、この現場のこの届で1つだけ残す（上書き。溜まらない） */
+    :root { --bg: #e8eaed; --text: #111; --muted: #3d3d3d; --primary: #111; --err: #b3261e; }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Yu Gothic UI", "Hiragino Sans", Meiryo, sans-serif; }
+    html, body { height: 100%; overflow: hidden; -webkit-text-size-adjust: 100%; }
+    body { background: var(--bg); color: var(--text); }
+    #app { height: 100%; overflow-y: auto; overflow-x: hidden; -webkit-overflow-scrolling: touch; display: flex; flex-direction: column; }
+    button { font: inherit; color: inherit; }
+    input, select, textarea { min-width: 0; max-width: 100%; }
+    .top { position: sticky; top: 0; z-index: 30; background: #fff; border-bottom: 2px solid #111; padding: 8px 12px; display: flex; align-items: center; gap: 8px; }
+    .top-title { font-weight: 700; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .btn { display: inline-flex; align-items: center; justify-content: center; font-size: 0.9rem; font-weight: 700; border-radius: 4px; border: 1.5px solid var(--primary); cursor: pointer; padding: 10px 14px; background: #fff; color: var(--primary); white-space: nowrap; }
+    .btn-dark { background: var(--primary); color: #fff; }
+    .btn-sub { border-color: #6e6e6e; color: #222; font-size: 0.85rem; padding: 8px 10px; }
+    .btn:disabled { background: #8a8a8a; border-color: #8a8a8a; color: #f2f2f2; }
+    .btn-block { width: 100%; }
+    .btn-danger { color: #b3261e; border-color: #b3261e; }
+    .main { flex: 1; width: 100%; max-width: 760px; margin: 0 auto; padding: 12px; }
+    .card { border: 1.5px solid #a3a7ad; border-radius: 8px; background: #eceef1; padding: 12px; margin-bottom: 12px; }
+    .card-h { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; padding-bottom: 8px; border-bottom: 1.5px solid #a3a7ad; font-weight: 700; font-size: 0.95rem; }
+    .card-h .t { flex: 1; min-width: 0; }
+    .card-h .btn { padding: 6px 10px; font-size: 0.8rem; }
+    label, .lbl { display: block; font-size: 0.85rem; font-weight: 700; margin-bottom: 4px; color: #222; }
+    .f { margin-bottom: 10px; }
+    .f:last-child { margin-bottom: 0; }
+    input[type="text"], input[type="date"], input[type="tel"], input[type="number"], select, textarea { width: 100%; padding: 9px 10px; border: 1.5px solid #8d9298; border-radius: 4px; font-size: 1rem; background: #fff; color: #111; outline: none; }
+    input:focus, select:focus, textarea:focus { border-color: #111; }
+    input[type="date"] { min-height: 42px; }
+    textarea { resize: vertical; line-height: 1.5; }
+    .g2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 10px; }
+    .g3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px 10px; }
+    @media (max-width: 520px) { .g3 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    .note { font-size: 0.82rem; color: var(--muted); line-height: 1.6; }
+    .note b { color: #111; }
+    .src { font-size: 0.82rem; font-weight: 700; background: #fff; border: 1.5px solid #9e9e9e; border-radius: 6px; padding: 8px 10px; margin-bottom: 10px; line-height: 1.6; }
+    .src.warn { border-color: #b3261e; }
+    .src select { margin-top: 6px; font-size: 0.9rem; padding: 7px 8px; }
+    .chips { display: flex; gap: 6px; flex-wrap: wrap; }
+    .chip { padding: 8px 16px; border-radius: 18px; border: 1.5px solid #6e6e6e; background: #fff; font-size: 0.95rem; font-weight: 700; color: #222; cursor: pointer; user-select: none; }
+    .chip.on { background: #111; border-color: #111; color: #fff; }
+    .chk { display: flex; align-items: center; gap: 8px; font-size: 0.9rem; font-weight: 700; margin-top: 8px; cursor: pointer; }
+    .chk input { width: 22px; height: 22px; flex: none; }
+    .sub-h { font-size: 0.85rem; font-weight: 700; background: #e0e2e6; border-radius: 3px; padding: 3px 8px; margin: 12px 0 8px; display: inline-block; }
+    /* 点検表：1台の中で 18 項目を押す（押すたびに 空→レ→／） */
+    .tk { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+    @media (max-width: 600px) { .tk { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    .tk-b { display: flex; align-items: center; gap: 6px; background: #fff; border: 1.5px solid #8d9298; border-radius: 6px; padding: 6px 8px; cursor: pointer; text-align: left; min-height: 42px; user-select: none; }
+    .tk-b .m { flex: none; width: 28px; height: 28px; border: 1.5px solid #555; border-radius: 4px; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 1.05rem; background: #fff; }
+    .tk-b .n { flex: 1; min-width: 0; font-size: 0.8rem; font-weight: 700; line-height: 1.3; }
+    .tk-b.s1 { border-color: #111; background: #f2f2f2; }
+    .tk-b.s1 .m { background: #111; color: #fff; border-color: #111; }
+    .tk-b.s2 .m { background: #d9d9d9; }
+    .tk-b.s2 .n { color: #666; }
+    .tk-in { display: flex; align-items: center; gap: 6px; background: #fff; border: 1.5px solid #8d9298; border-radius: 6px; padding: 5px 8px; }
+    .tk-in .n { font-size: 0.8rem; font-weight: 700; flex: none; }
+    .tk-in input { width: 70px; flex: 1; padding: 6px; font-size: 0.95rem; }
+    .tk-in .na { flex: none; width: 34px; height: 32px; border: 1.5px solid #555; border-radius: 4px; background: #fff; font-weight: 800; cursor: pointer; }
+    .tk-in .na.on { background: #111; color: #fff; }
+    .tk-all { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 8px; }
+    .tk-all .btn { padding: 6px 10px; font-size: 0.8rem; }
+    .row-card { background: #fff; border: 1.5px solid #9e9e9e; border-radius: 6px; padding: 10px; margin-bottom: 8px; }
+    .row-h { display: flex; align-items: center; gap: 8px; font-weight: 800; font-size: 0.9rem; margin-bottom: 8px; }
+    .row-h .t { flex: 1; }
+    .row-h .btn { padding: 5px 9px; font-size: 0.78rem; }
+    .add-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 4px; }
+    .add-row .note { flex: 1; min-width: 160px; }
+    .bottom-bar { position: sticky; bottom: 0; z-index: 25; background: #fff; border-top: 1.5px solid #9e9e9e; padding: 10px 12px; display: flex; gap: 8px; }
+    .bottom-bar .btn { flex: 1; min-width: 0; padding: 13px 6px; font-size: 0.95rem; }
+    .msg { margin-top: 10px; font-size: 0.9rem; font-weight: 700; line-height: 1.6; white-space: pre-wrap; }
+    .msg.err { color: #c62828; }
+    .empty { text-align: center; color: var(--muted); font-size: 0.9rem; padding: 24px 0; line-height: 1.7; }
+    .sheet-bg { position: fixed; inset: 0; background: rgba(0,0,0,0.45); z-index: 50; display: none; }
+    .sheet-bg.open { display: block; }
+    .sheet { position: absolute; inset: 0; background: #fff; display: flex; flex-direction: column; }
+    @media (min-width: 900px) { .sheet { inset: 3vh auto auto 50%; transform: translateX(-50%); width: min(900px, 94vw); height: 94vh; border-radius: 8px; } }
+    .sheet-h { display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-bottom: 1.5px solid #9e9e9e; font-weight: 700; }
+    .sheet-h .ttl { flex: 1; min-width: 0; }
+    .sheet-b { flex: 1; min-height: 0; overflow: auto; padding: 12px; background: #eceef1; -webkit-overflow-scrolling: touch; }
+    .sheet-f { display: flex; flex-direction: column; gap: 8px; padding: 10px 12px; border-top: 1.5px solid #9e9e9e; background: #fff; }
+    .pv-pg { background: #fff; border: 1.5px solid #555; margin: 0 auto 10px; display: block; max-width: 100%; }
+    .pv-no { text-align: center; font-size: 0.8rem; font-weight: 700; color: var(--muted); margin: -4px 0 12px; }
+    .wait { text-align: center; padding: 40px 10px; font-weight: 700; line-height: 1.8; }
+    .done-btns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+    .toast { position: fixed; left: 50%; bottom: 84px; transform: translateX(-50%); background: #111; color: #fff; padding: 10px 16px; border-radius: 6px; font-size: 0.9rem; z-index: 2147483200; opacity: 0; transition: opacity .2s; pointer-events: none; max-width: 92vw; }
+    .toast.show { opacity: 1; }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <div class="top">
+      <div class="top-title" id="ttl">届</div>
+      <button type="button" class="btn btn-sub" onclick="closeApp()">閉じる</button>
+    </div>
+    <div class="main" id="main"><div class="empty">読み込んでいます…</div></div>
+    <div class="bottom-bar" id="bar"></div>
+  </div>
+
+  <!-- PDF を作って確かめる → 名前を決めて保存 -->
+  <div class="sheet-bg" id="outBg">
+    <div class="sheet">
+      <div class="sheet-h"><span class="ttl" id="outTtl">PDFを確かめて保存</span><button type="button" class="btn btn-sub" id="outClose" onclick="outClose()">入力に戻る</button></div>
+      <div class="sheet-b" id="outBody"></div>
+      <div class="sheet-f" id="outFoot"></div>
+    </div>
+  </div>
+  <datalist id="wl"></datalist>
+  <div class="toast" id="toast"></div>
+
+  <script>
+    var HOST = null;
+    try { HOST = window.parent !== window && window.parent.todokeHost ? window.parent.todokeHost : null; } catch (e) { HOST = null; }
+    var TYPE = (location.search.match(/[?&]t=(\w+)/) || [])[1] || '';
+    var TD = {
+      mochikomi: { label: '持込機械等使用届', per: 10, unit: '台' },
+      tokka: { label: '有機溶剤・特定化学物質持込使用届' },
+      kyatatsu: { label: '脚立使用許可願い', per: 3, unit: '人' }
+    };
+    var K = TD[TYPE];
+    var TENKEN = ['アース線', '接地クランプ', 'キャブタイヤ', 'コネクタ', '接続端子の締結', '充電部の絶縁', '自動電撃防止装置', '絶縁ホルダー', '溶接保護面', '操作スイッチ', '絶縁抵抗測定値', '各種ブレーキの作動', '手すり・囲い', 'フックのはずれ止め', 'ワイヤーロープ・チェーン', '滑車', '回転部の囲い等', '危険表示'];
+    var ZETSU = TENKEN.indexOf('絶縁抵抗測定値');
+    var MCAT_ORDER = ['インパクトドライバ・レンチ', 'ドリル・ドライバ', 'ハンマドリル・コア', 'グラインダ・切断', '丸のこ・のこぎり', 'ルータ・トリマ・マルチツール', '集じん・クリーナー', '釘打ち・鋲打ち', 'コーキング・ヒートガン', 'コンクリート・水', '照明・ラジオ', '測定・探知', 'バッテリー・充電器', 'その他'];
+    var CHEM_MAX = 5;
+    var D = null;   // はじめに読む物（選ぶ欄・自分の会社・現場・前回の入力）
+    var F = null;   // 入力の中身（前回の入力として残す形）
+    var OUT = null; // 作った PDF { name, b64, pages }
+
+    function $(id) { return document.getElementById(id); }
+    function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+    function toast(m) { var t = $('toast'); t.textContent = m; t.classList.add('show'); clearTimeout(t._h); t._h = setTimeout(function () { t.classList.remove('show'); }, 2000); }
+    function askYes(msg) { return HOST && HOST.confirm ? HOST.confirm(msg) : Promise.resolve(window.confirm(msg)); }
+    function closeApp() { if (HOST) HOST.close(); }
+    function pad(n) { return String(n).padStart(2, '0'); }
+    function today() { var d = new Date(); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
+    function addMonth(s) { if (!s) return ''; var d = new Date(s + 'T00:00:00'); if (isNaN(d)) return ''; d.setMonth(d.getMonth() + 1); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
+    function isoDate(s) { var m = String(s || '').match(/(\d{4})[\/\-.年](\d{1,2})[\/\-.月](\d{1,2})/); return m ? m[1] + '-' + pad(m[2]) + '-' + pad(m[3]) : ''; }
+    function norm(s) { return String(s || '').normalize('NFKC').replace(/\s/g, ''); }
+    function coNorm(s) { return norm(s).replace(/株式会社|有限会社|合同会社|\(株\)|\(有\)/g, ''); }
+
+    /* ===== 値の出し入れ：入力欄は data-p に F の中の場所（例 ov.shocho・machines.0.kanri）を持つ ===== */
+    function getP(p) { var o = F; p.split('.').forEach(function (k) { o = o == null ? undefined : o[k]; }); return o; }
+    function setP(p, v) { var ks = p.split('.'), o = F; for (var i = 0; i < ks.length - 1; i++) o = o[ks[i]]; o[ks[ks.length - 1]] = v; }
+    function inp(p, type, ph, extra) { var v = getP(p); return '<input type="' + (type || 'text') + '" data-p="' + p + '" value="' + esc(v == null ? '' : v) + '"' + (ph ? ' placeholder="' + esc(ph) + '"' : '') + (extra || '') + '>'; }
+    function fld(label, html, cls) { return '<div class="f' + (cls ? ' ' + cls : '') + '"><label>' + label + '</label>' + html + '</div>'; }
+    function person(p, ph) { return inp(p, 'text', ph || '名前（選ぶか入れる）', ' list="wl" autocomplete="off"'); }
+
+    /* ===== はじめの値 ===== */
+    function blankRow(kind, i) {
+      if (kind === 'm') return { mk: '', cat: '', sel: null, hand: { maker: '', name: '', kikaku: '', seino: '', reg: false }, kanri: '', inDate: F ? F.date : today(), outDate: '', tenken: '', atsukai: '', checks: TENKEN.map(function () { return ''; }), naZ: false };
+      if (kind === 'c') return { sel: null, amount: '' };
+      return { no: 'EXD-' + (i + 1), size: '', name: '', bp: '' };
+    }
+    function myCo() {
+      var nm = D.me.coName || '', cs = D.masters.companies || [];
+      var hit = cs.filter(function (c) { return norm(c.name) === norm(nm); })[0] || cs.filter(function (c) { return nm && coNorm(c.name) === coNorm(nm); })[0];
+      return { name: nm || (hit && hit.name) || '', rep: (hit && hit.rep) || '', tel: (hit && hit.tel) || '', agent: (hit && hit.agent) || '' };
+    }
+    function isEx() { return D.me.home === 'エクスケア'; }
+    function dbSite() { var n = F.dbSite; return n ? (D.masters.sites || []).filter(function (s) { return s.name === n; })[0] || null : null; }
+    /* DBEXD の現場から宛先を入れる（force＝入っている値も入れかえる。DBEXD の現場を選び直したとき） */
+    function fillFromDb(force) {
+      var s = dbSite() || {}, set = function (p, v) { if (force || !getP(p)) setP(p, v || ''); };
+      var direct = !s.motouke || s.motouke === s.gen;
+      set('ov.shocho', s.shocho);
+      set('ov.ichiji', direct ? D.masters.issuer : s.motouke);
+      if (force || !F.ov.ji) F.ov.ji = isEx() ? (direct ? '一' : '二') : (direct ? '二' : '三');
+      set('ov.motouke', s.motouke || D.site.agentCompany);
+      set('ov.dairi', s.dairi || D.site.agentName);
+      if (TYPE === 'tokka') { set('from', isoDate(s.start) || isoDate(D.site.startDate)); set('to', isoDate(s.end) || isoDate(D.site.endDate)); }
+    }
+    function freshForm() {
+      var co = myCo();
+      F = { v: 1, date: today(), dbSite: '', ov: { siteName: D.site.name, shocho: '', ichiji: '', ji: '', company: co.name, rep: co.rep, tel: co.tel, motouke: '', dairi: '' } };
+      var hit = (D.masters.sites || []).filter(function (s) { return norm(s.name) === norm(D.site.name); })[0];
+      F.dbSite = hit ? hit.name : '';
+      if (TYPE === 'mochikomi') { F.tenkenDate = F.date; F.machines = [blankRow('m')]; F.tokusei = ''; F.tokEdited = false; }
+      if (TYPE === 'tokka') { F.chems = [blankRow('c')]; F.basho = D.site.name; F.hokan = ''; F.kikai = ''; F.from = ''; F.to = ''; F.sekinin = co.agent || D.me.name; F.shunin = ''; F.kanrisha = ''; F.hogogu = ''; F.kanki = ''; F.kankiAuto = ''; }
+      if (TYPE === 'kyatatsu') { F.naiyou = 'ダクト施工工事'; F.basho = ''; F.from = F.date; F.to = addMonth(F.date); F.shokucho = co.agent || D.me.name; F.users = [blankRow('u', 0)]; }
+      fillFromDb(true);
+    }
+
+    /* ===== 画面 ===== */
+    function render() {
+      var app = $('app'), y = app.scrollTop;
+      $('main').innerHTML = cardHead() + (TYPE === 'mochikomi' ? cardMochi() : TYPE === 'tokka' ? cardTokka() : cardKya()) +
+        '<div class="note" style="margin:4px 2px 14px;">保存先：<b>' + esc(D.folder) + '</b>。PDF は書き換えできないようにして保存します（開く・印刷はそのままできます）。工場へは出さず、お知らせも出しません。</div>';
+      $('bar').innerHTML = '<button type="button" class="btn btn-dark" onclick="makePdf()">PDFを作る</button>';
+      app.scrollTop = y;
+    }
+    function cardHead() {
+      var s = dbSite(), sites = D.masters.sites || [];
+      var src = '<div class="src' + (s ? '' : ' warn') + '">' + (s ? 'DBEXD 現場情報の「' + esc(s.name) + '」から入れました。下で直せます。' : 'DBEXD 現場情報に同じ名前の現場がありません。下の欄に入れてください。') +
+        '<select data-act="dbSite"><option value="">' + (s ? '（DBEXD を使わない）' : 'DBEXD の現場から入れる') + '</option>' + sites.map(function (x) { return '<option' + (x.name === F.dbSite ? ' selected' : '') + '>' + esc(x.name) + '</option>'; }).join('') + '</select></div>';
+      var h = '<div class="card"><div class="card-h"><span class="t">宛先・会社</span></div>' + (F.restored ? '<div class="note" style="margin-bottom:8px;"><b>前回の入力を入れました</b>（' + esc(F.restored) + '）。届の日付は今日にしました。<button type="button" class="btn btn-sub" style="margin-left:6px;padding:4px 8px;font-size:0.78rem;" onclick="resetForm()">空にして始める</button></div>' : '') + src +
+        '<div class="g2">' + fld(TYPE === 'kyatatsu' ? '願いの日付' : '届の日付', inp('date', 'date')) + fld(TYPE === 'kyatatsu' ? '作業所（現場名）' : '事業所の名称（現場名）', inp('ov.siteName')) + '</div>';
+      if (TYPE === 'kyatatsu') {
+        h += '<div class="g2">' + fld('宛先の会社（元請・確認欄）', inp('ov.motouke', 'text', '例：○○建設株式会社')) + fld('現場代理人（殿）', inp('ov.dairi')) + '</div>' +
+          '<div class="g2">' + fld('協力会社名', inp('ov.company')) + fld('職長（安責者）', person('shokucho')) + '</div>';
+      } else {
+        h += fld('所長名（殿）', inp('ov.shocho', 'text', '元請の所長の名前')) +
+          '<div class="g2">' + fld('一次企業名', inp('ov.ichiji')) + fld(TYPE === 'tokka' ? '使用企業名' : '持込企業名', inp('ov.company')) + '</div>' +
+          fld((TYPE === 'tokka' ? '使用企業' : '持込企業') + 'は何次', '<div class="chips">' + ['一', '二', '三', '四'].map(function (j) { return '<button type="button" class="chip' + (F.ov.ji === j ? ' on' : '') + '" data-act="ji" data-v="' + j + '">' + j + '次</button>'; }).join('') + '</div>');
+        if (TYPE === 'mochikomi') h += '<div class="g2">' + fld('代表者名', inp('ov.rep')) + fld('電話', inp('ov.tel', 'tel')) + '</div>';
+        else h += fld('現場代理人（現場責任者）', person('sekinin'));
+      }
+      return h + '</div>';
+    }
+
+    /* --- 持込機械 --- */
+    function makers() { var a = []; (D.masters.machines || []).forEach(function (x) { var g = x.maker || 'その他'; if (a.indexOf(g) < 0) a.push(g); }); return a; }
+    function mcOrd(c) { var n = MCAT_ORDER.indexOf(c); return n < 0 ? 99 : n; }
+    function mKey(x) { return (x.maker || '') + '|' + x.name + '|' + (x.kikaku || ''); }
+    function machineOf(m) { if (m.mk === '__hand') { var h = m.hand; return h.name.trim() ? { name: h.name.trim(), kikaku: h.kikaku.trim(), seino: h.seino.trim(), maker: h.maker.trim(), chui: '', hand: true, reg: !!h.reg } : null; } return m.sel; }
+    function cardMochi() {
+      var n = F.machines.length, pages = Math.max(1, Math.ceil(n / 10));
+      var h = '<div class="card"><div class="card-h"><span class="t">持ち込む機械と点検</span></div>' +
+        '<div class="g2">' + fld('点検日', inp('tenkenDate', 'date')) + '<div></div></div>';
+      F.machines.forEach(function (m, i) { h += machineCard(m, i); });
+      h += '<div class="add-row"><button type="button" class="btn btn-sub" data-act="addM">＋ 機械を足す</button><span class="note">いま ' + n + '台＝届は ' + pages + '枚（1枚に10台まで。11台目から2枚目）</span></div></div>';
+      h += '<div class="card"><div class="card-h"><span class="t">機械等の特性・その他使用上注意すべき事項</span></div>' +
+        '<textarea data-p="tokusei" data-act="tok" rows="4" placeholder="機械を選ぶと、DBEXD の注意が「機械名：注意」で入ります。直せます">' + esc(F.tokusei) + '</textarea></div>';
+      return h;
+    }
+    function machineCard(m, i) {
+      var mk = m.mk, list = D.masters.machines || [];
+      var h = '<div class="row-card"><div class="row-h"><span class="t">' + (i + 1) + '台目' + (F.machines.length > 10 ? '（' + (Math.floor(i / 10) + 1) + '枚目）' : '') + '</span>' + (F.machines.length > 1 ? '<button type="button" class="btn btn-sub btn-danger" data-act="delM" data-i="' + i + '">外す</button>' : '') + '</div>';
+      h += '<div class="f"><select data-act="mk" data-i="' + i + '"><option value="">メーカーを選ぶ</option><option value="__hand"' + (mk === '__hand' ? ' selected' : '') + '>一覧に無い機械を手で入力</option>' + makers().map(function (g) { return '<option' + (g === mk ? ' selected' : '') + '>' + esc(g) + '</option>'; }).join('') + '</select></div>';
+      if (mk === '__hand') {
+        h += '<div class="g2">' + fld('メーカー', inp('machines.' + i + '.hand.maker')) + fld('機械名', inp('machines.' + i + '.hand.name')) + fld('規格（形名）', inp('machines.' + i + '.hand.kikaku')) + fld('性能（例 18V）', inp('machines.' + i + '.hand.seino')) + '</div>' +
+          '<label class="chk"><input type="checkbox" data-act="reg" data-i="' + i + '"' + (m.hand.reg ? ' checked' : '') + '>一覧に登録（次から選べるようにする）</label>';
+      } else if (mk) {
+        var cats = []; list.forEach(function (x) { if ((x.maker || 'その他') === mk) { var c = x.cat || 'その他'; if (cats.indexOf(c) < 0) cats.push(c); } });
+        cats.sort(function (a, b) { return mcOrd(a) - mcOrd(b); });
+        var g = {}; list.forEach(function (x, j) { var c = x.cat || 'その他'; if ((x.maker || 'その他') !== mk || (m.cat && c !== m.cat)) return; (g[c] = g[c] || []).push('<option value="' + j + '"' + (m.sel && mKey(m.sel) === mKey(x) ? ' selected' : '') + '>' + esc(x.name) + (x.kikaku ? '　' + esc(x.kikaku) : '') + '</option>'); });
+        var ks = Object.keys(g).sort(function (a, b) { return mcOrd(a) - mcOrd(b); });
+        h += '<div><div class="f"><select data-act="cat" data-i="' + i + '"><option value="">カテゴリ（全部）</option>' + cats.map(function (c) { return '<option' + (c === m.cat ? ' selected' : '') + '>' + esc(c) + '</option>'; }).join('') + '</select></div>' +
+          '<div class="f"><select data-act="mc" data-i="' + i + '"><option value="">機械を選ぶ</option>' + (m.cat ? (g[m.cat] || []).join('') : ks.map(function (c) { return '<optgroup label="' + esc(c) + '">' + g[c].join('') + '</optgroup>'; }).join('')) + '</select></div></div>';
+        if (m.sel) h += '<div class="note" style="margin:-2px 0 8px;">規格・性能：<b>' + esc([m.sel.kikaku, m.sel.seino].filter(Boolean).join('　') || '（なし）') + '</b></div>';
+      }
+      h += '<div class="g3">' + fld('管理番号', inp('machines.' + i + '.kanri', 'text', '例 A-1')) + fld('持込日', inp('machines.' + i + '.inDate', 'date')) + fld('搬出予定日', inp('machines.' + i + '.outDate', 'date')) + '</div>' +
+        '<div class="g2">' + fld('点検者', person('machines.' + i + '.tenken')) + fld('取扱者', person('machines.' + i + '.atsukai')) + '</div>';
+      h += '<div class="sub-h">持込時の点検（押すたびに 空 → レ → ／）</div>' +
+        '<div class="tk-all"><button type="button" class="btn btn-sub" data-act="tkAll" data-i="' + i + '" data-v="1">空の所を全部 レ</button><button type="button" class="btn btn-sub" data-act="tkAll" data-i="' + i + '" data-v="／">空の所を全部 ／</button><button type="button" class="btn btn-sub" data-act="tkAll" data-i="' + i + '" data-v="">全部 空に戻す</button></div><div class="tk">';
+      TENKEN.forEach(function (t, k) {
+        if (k === ZETSU) { h += '<div class="tk-in"><span class="n">絶縁抵抗<br>(MΩ)</span><input type="text" inputmode="decimal" data-p="machines.' + i + '.checks.' + k + '" value="' + esc(m.naZ ? '' : m.checks[k]) + '"' + (m.naZ ? ' disabled placeholder="／"' : ' placeholder="値"') + '><button type="button" class="na' + (m.naZ ? ' on' : '') + '" data-act="naZ" data-i="' + i + '" title="測らないときは／">／</button></div>'; return; }
+        var v = m.checks[k], s = v === 1 ? 1 : v === '／' ? 2 : 0;
+        h += '<button type="button" class="tk-b s' + s + '" data-act="tk" data-i="' + i + '" data-k="' + k + '"><span class="m">' + (s === 1 ? 'レ' : s === 2 ? '／' : '') + '</span><span class="n">' + esc(t) + '</span></button>';
+      });
+      return h + '</div></div>';
+    }
+    /* 特性：選んだ機械の注意を「機械名：注意」で入れる。手で直したあとは新しく選んだ機械の分だけ足す（前のアプリと同じ） */
+    function tokFill() {
+      var ls = []; F.machines.forEach(function (m) { var x = machineOf(m); if (x && x.chui) { var l = x.name + '：' + x.chui; if (ls.indexOf(l) < 0) ls.push(l); } });
+      if (!F.tokEdited) { F.tokusei = ls.join('\n'); return; }
+      var add = ls.filter(function (l) { return F.tokusei.indexOf(l) < 0; });
+      if (add.length) F.tokusei = (F.tokusei.replace(/\s+$/, '') + '\n' + add.join('\n')).replace(/^\n/, '');
+    }
+
+    /* --- 特定化学 --- */
+    function chemKey(c) { return c.name + '|' + (c.maker || ''); }
+    function cardTokka() {
+      var cs = D.masters.chems || [];
+      var h = '<div class="card"><div class="card-h"><span class="t">使用材料</span></div>';
+      if (!cs.length) h += '<div class="msg err">DBEXD の「化学物質」シートに薬品が1つもありません。</div>';
+      F.chems.forEach(function (c, i) {
+        h += '<div class="row-card"><div class="row-h"><span class="t">' + (i + 1) + 'つ目</span>' + (F.chems.length > 1 ? '<button type="button" class="btn btn-sub btn-danger" data-act="delC" data-i="' + i + '">外す</button>' : '') + '</div>' +
+          '<div class="f"><select data-act="chem" data-i="' + i + '"><option value="">薬品を選ぶ（DBEXD 化学物質）</option>' + cs.map(function (x, j) { return '<option value="' + j + '"' + (c.sel && chemKey(c.sel) === chemKey(x) ? ' selected' : '') + '>' + esc(x.name) + (x.maker ? '（' + esc(x.maker) + '）' : '') + '</option>'; }).join('') + '</select></div>' +
+          (c.sel ? '<div class="note" style="margin:-2px 0 8px;">種別：<b>' + esc(c.sel.shubetsu || '―') + '</b>　含有成分：<b>' + esc(c.sel.seibun || '―') + '</b></div>' : '') +
+          fld('搬入量', inp('chems.' + i + '.amount', 'text', '例：18L×2缶')) + '</div>';
+      });
+      h += F.chems.length < CHEM_MAX ? '<div class="add-row"><button type="button" class="btn btn-sub" data-act="addC">＋ 薬品を足す</button><span class="note">5つまで</span></div>' : '<div class="note">5つまでです（届の欄の数）。</div>';
+      h += '<div class="note" style="margin-top:10px;"><b>作業手順書と、選んだ薬品の SDS を、届の後ろに付けて1つの PDF にします。</b>（届の「添付」は2つとも「有」）</div></div>';
+      h += '<div class="card"><div class="card-h"><span class="t">使う場所・期間・担当</span></div>' +
+        '<div class="g3">' + fld('使用場所', inp('basho')) + fld('保管場所', inp('hokan')) + fld('使用機械又は工具', inp('kikai')) + '</div>' +
+        '<div class="g2">' + fld('使用期間（から）', inp('from', 'date')) + fld('使用期間（まで・予定）', inp('to', 'date')) + '</div>' +
+        '<div class="g3">' + fld('作業主任者等', person('shunin')) + fld('化学物質管理者', person('kanrisha')) + fld('保護具着用管理責任者', person('hogogu')) + '</div>' +
+        fld('換気等対策', '<textarea data-p="kanki" rows="2" placeholder="薬品を選ぶと、その「換気等対策」が入ります。現場ごとの対策は後ろに書き足せます">' + esc(F.kanki) + '</textarea>') + '</div>';
+      return h;
+    }
+    /* 換気等対策：選んだ薬品の分を入れる。書き足した分（自動の後ろ）は残す（前のアプリと同じ） */
+    function kankiFill() {
+      var kk = []; F.chems.forEach(function (c) { if (c.sel && c.sel.kanki) String(c.sel.kanki).split(/[、,，]/).map(function (x) { return x.trim(); }).filter(Boolean).forEach(function (x) { if (kk.indexOf(x) < 0) kk.push(x); }); });
+      var a = kk.join('、'), cur = F.kanki || '', auto = F.kankiAuto || '';
+      if (!cur || cur === auto) F.kanki = a; else if (auto && cur.indexOf(auto) === 0) F.kanki = a + cur.slice(auto.length); else if (!auto) F.kanki = a + (a ? '、' : '') + cur;
+      F.kankiAuto = a;
+    }
+
+    /* --- 脚立 --- */
+    function cardKya() {
+      var n = F.users.length, pages = Math.max(1, Math.ceil(n / 3));
+      var h = '<div class="card"><div class="card-h"><span class="t">作業と期間</span></div>' +
+        '<div class="g2">' + fld('作業内容', inp('naiyou')) + fld('使用場所', inp('basho', 'text', '例：狭所部')) + '</div>' +
+        '<div class="g2">' + fld('使用期間（から）', inp('from', 'date')) + fld('使用期間（まで）', inp('to', 'date')) + '</div></div>';
+      h += '<div class="card"><div class="card-h"><span class="t">使う人と脚立</span></div>';
+      F.users.forEach(function (u, i) {
+        h += '<div class="row-card"><div class="row-h"><span class="t">' + (i + 1) + '人目' + (n > 3 ? '（' + (Math.floor(i / 3) + 1) + '枚目）' : '') + '</span>' + (n > 1 ? '<button type="button" class="btn btn-sub btn-danger" data-act="delU" data-i="' + i + '">外す</button>' : '') + '</div>' +
+          '<div class="g2">' + fld('使用者', person('users.' + i + '.name')) + fld('健康状態（血圧）', inp('users.' + i + '.bp', 'text', '例：128/78', ' inputmode="numeric"')) + fld('使用脚立 No.', inp('users.' + i + '.no')) + fld('大きさ', inp('users.' + i + '.size', 'text', '例：6尺')) + '</div></div>';
+      });
+      h += '<div class="add-row"><button type="button" class="btn btn-sub" data-act="addU">＋ 人を足す</button><span class="note">いま ' + n + '人＝願いは ' + pages + '枚（1枚に3人まで）</span></div>' +
+        '<div class="note" style="margin-top:8px;">使用者を入れた人だけ出ます。2m以上（7尺以上）の脚立は、この願いでは出せません。</div></div>';
+      return h;
+    }
+
+    /* ===== 押した・入れた ===== */
+    document.addEventListener('input', function (e) {
+      var t = e.target; if (!t.dataset || !t.dataset.p || !F) return;
+      setP(t.dataset.p, t.type === 'checkbox' ? t.checked : t.value);
+      if (t.dataset.act === 'tok') F.tokEdited = !!t.value.trim();
+    });
+    document.addEventListener('change', function (e) {
+      var t = e.target, a = t.dataset && t.dataset.act; if (!a || !F) return;
+      var i = +t.dataset.i, m = F.machines ? F.machines[i] : null;
+      if (a === 'dbSite') { F.dbSite = t.value; fillFromDb(true); render(); if (t.value) toast('DBEXD の「' + t.value + '」から宛先を入れました'); return; }
+      if (a === 'mk') { m.mk = t.value; m.cat = ''; m.sel = null; tokFill(); render(); return; }
+      if (a === 'cat') { m.cat = t.value; m.sel = null; tokFill(); render(); return; }
+      if (a === 'mc') { m.sel = t.value === '' ? null : D.masters.machines[+t.value]; tokFill(); render(); return; }
+      if (a === 'reg') { m.hand.reg = t.checked; return; }
+      if (a === 'chem') { F.chems[i].sel = t.value === '' ? null : D.masters.chems[+t.value]; kankiFill(); render(); return; }
+    });
+    document.addEventListener('click', function (e) {
+      var t = e.target.closest('[data-act]'); if (!t || t.tagName === 'SELECT' || t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || !F) return;
+      var a = t.dataset.act, i = +t.dataset.i;
+      if (a === 'ji') { F.ov.ji = t.dataset.v; render(); return; }
+      if (a === 'tk') { var k = +t.dataset.k, c = F.machines[i].checks, v = c[k]; c[k] = v === 1 ? '／' : v === '／' ? '' : 1; render(); return; }
+      if (a === 'tkAll') { var mm = F.machines[i], val = t.dataset.v === '1' ? 1 : t.dataset.v; mm.checks = mm.checks.map(function (x, k) { if (k === ZETSU) return x; return val === '' ? '' : (x === '' || x === 0 || x == null) ? val : x; }); render(); return; }
+      if (a === 'naZ') { var m2 = F.machines[i]; m2.naZ = !m2.naZ; if (m2.naZ) m2.checks[ZETSU] = ''; render(); return; }
+      if (a === 'addM') { var nm = blankRow('m'); nm.inDate = F.date; F.machines.push(nm); render(); return; }
+      if (a === 'delM') { askYes((i + 1) + '台目を外しますか？').then(function (ok) { if (!ok) return; F.machines.splice(i, 1); tokFill(); render(); }); return; }
+      if (a === 'addC') { if (F.chems.length < CHEM_MAX) F.chems.push(blankRow('c')); render(); return; }
+      if (a === 'delC') { F.chems.splice(i, 1); kankiFill(); render(); return; }
+      if (a === 'addU') { F.users.push(blankRow('u', F.users.length)); render(); return; }
+      if (a === 'delU') { askYes((i + 1) + '人目を外しますか？').then(function (ok) { if (!ok) return; F.users.splice(i, 1); render(); }); return; }
+    });
+    function resetForm() { askYes('入っている内容を消して、はじめから入れますか？').then(function (ok) { if (!ok) return; freshForm(); render(); toast('はじめからにしました'); }); }
+
+    /* ===== サーバーへ渡す形（安全書類契約書アプリの届と同じ形） ===== */
+    function buildF() {
+      var ov = F.ov, td = {}, err = '';
+      var o = { siteName: (ov.siteName || '').trim(), shocho: ov.shocho || '', motouke: ov.motouke || '', dairi: ov.dairi || '', company: (ov.company || '').trim(), rep: ov.rep || '', tel: ov.tel || '' };
+      if (!o.siteName) err = '現場名を入れてください。';
+      if (TYPE !== 'kyatatsu') { o.ichiji = (ov.ichiji || '').trim(); o.ji = ov.ji || '一'; if (!err && !o.ichiji) err = '一次企業名を入れてください。'; }
+      if (!err && !o.company) err = (TYPE === 'kyatatsu' ? '協力会社名' : TYPE === 'tokka' ? '使用企業名' : '持込企業名') + 'を入れてください。';
+      if (TYPE === 'mochikomi') {
+        td.tenkenDate = F.tenkenDate; td.tokusei = F.tokusei || '';
+        td.machines = [];
+        F.machines.forEach(function (m) {
+          var x = machineOf(m); if (!x) return;
+          var checks = m.checks.map(function (v, k) { if (k === ZETSU) return m.naZ ? '／' : String(v || '').trim(); return v === 1 ? 1 : v === '／' ? '／' : 0; });
+          td.machines.push({ name: x.name, kikaku: x.kikaku || '', seino: x.seino || '', chui: x.chui || '', maker: x.maker || '', hand: !!x.hand, reg: !!x.reg, kanri: (m.kanri || '').trim(), inDate: m.inDate || '', outDate: m.outDate || '', tenken: m.tenken || '', atsukai: m.atsukai || '', checks: checks });
+        });
+        if (!err && !td.machines.length) err = '機械を1台以上選んでください。';
+      }
+      if (TYPE === 'tokka') {
+        td.chems = F.chems.filter(function (c) { return c.sel; }).map(function (c) { var s = c.sel; return { name: s.name, maker: s.maker || '', shubetsu: s.shubetsu || '', seibun: s.seibun || '', kanki: s.kanki || '', sdsPath: s.sdsPath || '', amount: c.amount || '' }; });
+        ['basho', 'hokan', 'kikai', 'from', 'to', 'sekinin', 'shunin', 'kanrisha', 'hogogu', 'kanki'].forEach(function (k) { td[k] = F[k] || ''; });
+        td.tejun = '有'; td.sds = '有';
+        if (!err && !td.chems.length) err = '薬品を1つ以上選んでください。';
+      }
+      if (TYPE === 'kyatatsu') {
+        td.users = F.users.map(function (u) { return { no: u.no || '', size: u.size || '', name: (u.name || '').trim(), bp: u.bp || '' }; });
+        ['naiyou', 'basho', 'from', 'to', 'shokucho'].forEach(function (k) { td[k] = F[k] || ''; });
+        if (!err && !td.users.some(function (u) { return u.name; })) err = '使用者を1人以上入れてください。';
+      }
+      return { err: err, f: { date: F.date, site: o.siteName, ov: o, td: td } };
+    }
+
+    /* ===== PDF を作る → 見る → 名前を決めて保存 ===== */
+    var timer = null;
+    function makePdf() {
+      var b = buildF();
+      if (b.err) { toast(b.err); return; }
+      OUT = null;
+      $('outTtl').textContent = 'PDFを作っています';
+      $('outClose').textContent = '入力に戻る';
+      var t0 = Date.now();
+      $('outBody').innerHTML = '<div class="wait">PDFを作っています…<br><span id="sec">0</span>秒<br><span class="note">' + (TYPE === 'tokka' ? '作業手順書・SDS を付けるので 20〜40秒' : '10〜30秒') + 'ほどかかります</span></div>';
+      $('outFoot').innerHTML = '';
+      $('outBg').classList.add('open');
+      clearInterval(timer); timer = setInterval(function () { var s = $('sec'); if (s) s.textContent = Math.round((Date.now() - t0) / 1000); }, 500);
+      HOST.call('todokeMake', [TYPE, b.f]).then(function (r) {
+        clearInterval(timer);
+        OUT = r; OUT.sec = ((Date.now() - t0) / 1000).toFixed(1);
+        try { var keep = JSON.parse(JSON.stringify(F)); delete keep.restored; keep.savedAt = Date.now(); keep.savedBy = D.me.name; HOST.call('setTodokeLast', [TYPE, JSON.stringify(keep)]); } catch (e) { }
+        showOut();
+      }).catch(function (e) {
+        clearInterval(timer);
+        $('outTtl').textContent = 'PDFを作れませんでした';
+        $('outBody').innerHTML = '<div class="msg err">' + esc((e && e.message) || String(e)) + '</div>';
+        $('outFoot').innerHTML = '<button type="button" class="btn btn-dark btn-block" onclick="makePdf()">もう一度作る</button>';
+      });
+    }
+    function defName() { var d = String(F.date || today()).replace(/-/g, ''); return K.label + ' ' + (F.ov.siteName || '').trim() + ' ' + d; }
+    function showOut() {
+      $('outTtl').textContent = 'PDFを確かめて保存（' + OUT.pages + '枚' + (TYPE === 'tokka' ? '＋作業手順書・SDS' : '') + '）';
+      $('outBody').innerHTML = '<div class="note" style="margin-bottom:10px;">できたPDFです（' + OUT.sec + '秒）。直すときは「入力に戻る」で直して、もう一度「PDFを作る」を押してください。</div><div id="pv"><div class="empty">見本を出しています…</div></div>';
+      $('outFoot').innerHTML = '<div><label for="fName">ファイル名</label><input type="text" id="fName" value="' + esc(defName()) + '"></div>' +
+        '<div class="note">保存先：<b>' + esc(D.folder) + '</b></div><div class="msg" id="saveMsg" style="margin-top:0;"></div>' +
+        '<button type="button" class="btn btn-dark btn-block" id="saveGo" onclick="savePdf()">資料に保存</button>';
+      drawPreview();
+    }
+    function drawPreview() {
+      var bin = atob(OUT.b64), buf = new Uint8Array(bin.length);
+      for (var i = 0; i < bin.length; i++) buf[i] = bin.charCodeAt(i);
+      HOST.pdfjs().then(function (lib) {
+        // ownerDocument：字の形をこの画面に読み込む（無いと字が ⊠ に化ける。2026-12-07 不具合報告）
+        return lib.getDocument(Object.assign({ data: buf, ownerDocument: document }, HOST.pdfOpts || {})).promise;
+      }).then(function (pdf) {
+        var pv = $('pv'); if (!pv) return;
+        pv.innerHTML = '';
+        var n = pdf.numPages, show = Math.min(n, 30), w = Math.min(1600, Math.round(pv.clientWidth * (window.devicePixelRatio || 1)));
+        var chain = Promise.resolve();
+        for (var p = 1; p <= show; p++) (function (p) {
+          chain = chain.then(function () { return pdf.getPage(p); }).then(function (pg) {
+            var v0 = pg.getViewport({ scale: 1 }), vp = pg.getViewport({ scale: w / v0.width }), cv = document.createElement('canvas');
+            cv.width = Math.round(vp.width); cv.height = Math.round(vp.height); cv.className = 'pv-pg'; cv.style.width = '100%';
+            var cx = cv.getContext('2d'); cx.fillStyle = '#fff'; cx.fillRect(0, 0, cv.width, cv.height);
+            var box = $('pv'); if (!box) return;
+            box.appendChild(cv); var no = document.createElement('div'); no.className = 'pv-no'; no.textContent = p + ' / ' + n + 'ページ'; box.appendChild(no);
+            return pg.render({ canvasContext: cx, viewport: vp }).promise;
+          });
+        })(p);
+        return chain.then(function () { if (n > show) { var d = document.createElement('div'); d.className = 'note'; d.textContent = '（' + (n - show) + 'ページは見本を省きました。保存するPDFには全部入っています）'; $('pv').appendChild(d); } });
+      }).catch(function (e) { var pv = $('pv'); if (pv) pv.innerHTML = '<div class="msg err">見本を出せませんでした：' + esc((e && e.message) || '') + '（保存はできます）</div>'; });
+    }
+    function savePdf() {
+      if (!OUT || OUT.saved) return;
+      var go = $('saveGo'), msg = $('saveMsg'), name = ($('fName').value || '').trim() || defName();
+      go.disabled = true; msg.className = 'msg'; msg.textContent = '保存しています…';
+      HOST.call('storeTodokePdf', [TYPE, OUT.b64, name]).then(function (r) {
+        OUT.saved = true;
+        $('outTtl').textContent = '保存しました';
+        $('outFoot').innerHTML = '<div class="msg">✓ ' + esc(r.message) + '</div><div class="done-btns"><button type="button" class="btn" onclick="outClose()">入力に戻る</button><button type="button" class="btn btn-dark" onclick="closeApp()">閉じる</button></div>';
+      }).catch(function (e) { go.disabled = false; msg.className = 'msg err'; msg.textContent = '保存できませんでした：' + ((e && e.message) || ''); });
+    }
+    function outClose() {
+      if (OUT && !OUT.saved && $('saveGo')) { askYes('このPDFはまだ保存していません。入力に戻りますか？').then(function (ok) { if (ok) $('outBg').classList.remove('open'); }); return; }
+      clearInterval(timer); $('outBg').classList.remove('open');
+    }
+
+    /* ===== はじめ ===== */
+    function start() {
+      if (!HOST) { $('main').innerHTML = '<div class="empty">現場管理ポータルの中で開いてください。</div>'; return; }
+      if (!K) { $('main').innerHTML = '<div class="empty">届の種類がちがいます。</div>'; return; }
+      $('ttl').textContent = K.label; document.title = K.label;
+      HOST.call('todokeInit', [TYPE]).then(function (r) {
+        D = r;
+        $('wl').innerHTML = (D.masters.workers || []).map(function (w) { return '<option value="' + esc(w.name) + '">' + esc(/^エクスケア/.test(w.company) ? '' : w.company) + '</option>'; }).join('');
+        if (D.last && D.last.v === 1) {
+          F = D.last; var at = F.savedAt ? new Date(F.savedAt) : null;
+          F.restored = (at ? (at.getMonth() + 1) + '/' + at.getDate() + ' ' + pad(at.getHours()) + ':' + pad(at.getMinutes()) : '') + (F.savedBy ? '・' + F.savedBy : '');
+          var old = F.date; F.date = today(); if (TYPE === 'mochikomi' && (!F.tenkenDate || F.tenkenDate === old)) F.tenkenDate = F.date;
+          delete F.savedAt; delete F.savedBy;
+        } else freshForm();
+        render();
+      }).catch(function (e) {
+        $('main').innerHTML = '<div class="empty">読み込めませんでした：' + esc((e && e.message) || String(e)) + '<br><button type="button" class="btn btn-sub" style="margin-top:10px;" onclick="location.reload()">もう一度読み込む</button></div>';
+      });
+    }
+    start();
+  </script>
+</body>
+</html>
