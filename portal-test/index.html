@@ -327,7 +327,7 @@ auth.languageCode = 'ja';   // パスワード再設定のメールと画面を�
 // 端末の控え（電波なしでも見られる）は1つのタブだけが持つ。2つ目からのタブは、開いている間だけの控えでサーバーと直接やりとりする。
 // 前は全部のタブで控えを分け合っていて、サーバーとやりとりするタブが裏にあると、ほかのタブに最新が届くまで約28秒待っていた（2026-11-05 確認）
 const db = initializeFirestore(app, { localCache: persistentLocalCache({ tabManager: persistentSingleTabManager() }) });
-const APP_VER = 'Ver.20261210-02（試し 12/10 13:30）';
+const APP_VER = 'Ver.20261210-03（試し 12/10 14:30）';
 /* 更新の内容（2026-11-16 ユーザー指示）。新しい Ver に入れ替わったあと最初に開いたとき、まだ見ていない Ver の分を窓で出す。設定の「更新履歴を見る」でも全部見られる。
    載せるもの（2026-11-16 ユーザー決定）：増えた機能／使う人が気づく不具合の直し（困っていた・報告が来たもの。裏の直しは載せない）／押す場所や使い方が変わる見た目の変更（色や大きさだけの変更は載せない）。
    1項目は短い1〜2文、です・ます、日本語と es（スペイン語）。who：all＝全員、mgr＝現場管理者とマスターだけ（この2つだけ）。
@@ -2887,7 +2887,26 @@ const O_KIND = {
 };
 const TD_FOLDER = { mochikomi: '持込機械等使用届', tokka: '有機溶剤・特定化学物質持込使用届', kyatatsu: '脚立使用許可願い' };   // 資料タブの「安全書類」の中のフォルダ（2026-12-07 ユーザー決定：届ごとのフォルダ）
 const TD_TEST = /\/portal-test\//.test(location.pathname) || /^(localhost|127\.0\.0\.1)$/.test(location.hostname);   // 試し用URL・確認用画面は、安全書類契約書アプリの試しの版で作る
-let tdMasters = null;   // 届の選ぶ欄（DBEXD の機械・薬品・作業員・現場・会社）。開いている間は10分おぼえる
+let tdMasters = null;   // 届の選ぶ欄（DBEXD の機械・薬品・作業員・会社）。開いている間は10分おぼえる
+/* 届の一覧を速く出す（2026-12-10 ユーザー「1と2でお願い」）
+   1：サーバーが DBEXD から写した meta/todokeMasters を直接読む（前は開くたびにサーバー2つ＋DBEXD で11秒）
+   2：端末の控え（読んだ物は端末に残る）があれば、それですぐ開き、新しい物は裏で読む */
+const TD_M = doc(db, 'meta', 'todokeMasters');
+const tdParse = (d, at) => { try { return d && d.exists() ? { at, v: JSON.parse(d.data().json) } : null; } catch (e) { return null; } };
+const TD_LS = 'portalTodokeMasters';   // 端末の控え（写しを直接読めないとき＝サーバー経由のときの分）
+const tdKeep = v => { try { localStorage.setItem(TD_LS, JSON.stringify(v)); } catch (e) {} };
+async function tdMastersGet() {
+  if (tdMasters && Date.now() - tdMasters.at < 600000) return tdMasters.v;
+  // 新しい物：写しを直接 → 読めなければサーバー経由（サーバーも同じ写しを読む）
+  const fresh = getDoc(TD_M).then(d => tdParse(d, Date.now()))
+    .catch(() => null)
+    .then(m => m || tdApi('masters').then(v => { tdKeep(v); return { at: Date.now(), v }; }))
+    .then(m => { tdMasters = m; return m; });
+  if (!tdMasters) tdMasters = await getDocFromCache(TD_M).then(d => tdParse(d, 0)).catch(() => null);
+  if (!tdMasters) { try { const v = JSON.parse(localStorage.getItem(TD_LS) || 'null'); if (v) tdMasters = { at: 0, v }; } catch (e) {} }
+  if (tdMasters) { fresh.catch(() => {}); return tdMasters.v; }   // 端末の控えですぐ開く。新しい物は裏で読む
+  return (await fresh).v;
+}
 async function tdApi(action, data) {
   const idToken = await auth.currentUser.getIdToken();
   const d = await fetch(PORTAL_API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ fn: 'todoke', idToken, action, data: data || {}, test: TD_TEST }) }).then(r => r.json());
@@ -3217,14 +3236,14 @@ function oHost(s, k) {
     /* 届（安全書類 2026-12-07）：はじめに要る物。選ぶ欄（DBEXD）・自分の会社・この現場の情報・前回の入力（この現場のこの届で1つだけ。上書き） */
     async todokeInit(type) {
       if (isOffline()) throw new Error('届は、電波のある所で作ってください。');
-      if (!tdMasters || Date.now() - tdMasters.at > 600000) tdMasters = { at: Date.now(), v: await tdApi('masters') };
+      const M = await tdMastersGet();
       const home = homeOf(me.group), c = doc(db, 'companies', home);
       const co = home === 'エクスケア' ? null : await oRead(() => getDoc(c), () => getDocFromCache(c)).catch(() => null);
       const lastRef = doc(db, 'sites', s.id, 'orderBody', 'todokeLast_' + type), ld = await getDoc(lastRef).catch(() => null);
       let last = null; try { last = ld && ld.exists() ? JSON.parse(ld.data().json) : null; } catch (e) {}
       return {
-        masters: tdMasters.v,
-        me: { name: me.name || '', uid: me.uid, isMaster: !!me.isMaster, home, coName: home === 'エクスケア' ? tdMasters.v.issuer : ((co && co.exists() && co.data().name) || '') },
+        masters: M,
+        me: { name: me.name || '', uid: me.uid, isMaster: !!me.isMaster, home, coName: home === 'エクスケア' ? M.issuer : ((co && co.exists() && co.data().name) || '') },
         site: { id: s.id, name: s.siteName || '', officialName: s.officialName || '', chain: Array.isArray(s.chain) ? s.chain : [], startDate: s.startDate || '', endDate: s.endDate || '' },
         last, folder: '資料 / 安全書類 / ' + TD_FOLDER[type], test: TD_TEST
       };
@@ -3232,7 +3251,10 @@ function oHost(s, k) {
     /* 届の PDF を作る（サーバー → 安全書類契約書アプリ。10〜30秒）。書き換え禁止の鍵はサーバーでかける */
     async todokeMake(type, f) {
       if (isOffline()) throw new Error('届は、電波のある所で作ってください。');
-      return tdApi('make', { siteId: s.id, f: Object.assign({}, f, { docType: type }) });
+      const out = await tdApi('make', { siteId: s.id, f: Object.assign({}, f, { docType: type }) });
+      // 「一覧に登録」した機械があれば、サーバーが写し直した一覧を読み直す（次に開いたときに選べるように）
+      if (((f.td || {}).machines || []).some(m => m && m.reg)) { tdMasters = null; try { localStorage.removeItem(TD_LS); } catch (e) {} await tdMastersGet().catch(() => {}); }
+      return out;
     },
     /* 前回の入力を残す（この現場のこの届で1つだけ。上書きなので溜まらない） */
     async setTodokeLast(type, json) {
@@ -5062,7 +5084,7 @@ document.getElementById('ptestNotify').onclick = async function () {
 };
 </script>
 <div style="position:fixed;top:0;left:0;right:0;height:3px;background:#c00;z-index:99999;pointer-events:none;"></div>
-<div id="ptestLabel" style="position:fixed;top:calc(env(safe-area-inset-top) + 6px);left:50%;transform:translateX(-50%);z-index:99999;pointer-events:none;background:#c00;color:#fff;font-weight:800;font-size:12px;padding:2px 10px;border-radius:10px;white-space:nowrap;transition:opacity .5s;">試し用（本番ではありません）12/10 13:30</div>
+<div id="ptestLabel" style="position:fixed;top:calc(env(safe-area-inset-top) + 6px);left:50%;transform:translateX(-50%);z-index:99999;pointer-events:none;background:#c00;color:#fff;font-weight:800;font-size:12px;padding:2px 10px;border-radius:10px;white-space:nowrap;transition:opacity .5s;">試し用（本番ではありません）12/10 14:30</div>
 <script>setTimeout(function () { var l = document.getElementById('ptestLabel'); if (l) { l.style.opacity = '0'; setTimeout(function () { l.remove(); }, 600); } }, 4000);</script>
 </body>
 </html>
