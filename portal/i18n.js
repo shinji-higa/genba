@@ -371,6 +371,11 @@ Object.assign(I18N_ES, {
   '注文資料': 'Pedidos y documentos', '各種資料作成': 'Crear documentos', '🗂 各種資料作成': '🗂 Crear documentos', '追加変更報告など': 'Informe de adicionales, etc.',
   '← 注文資料へ戻る': '← Volver a pedidos y documentos', '各種書類': 'Documentos varios', '安全書類': 'Documentos de seguridad', '追加変更報告': 'Informe de adicionales y cambios', '写真・PDF1枚＋コメント': '1 foto o PDF + comentario', '方眼紙・写真・PDFに書く': 'Escribir en cuadrícula, foto o PDF'
 });
+/* ---------- 2026-12-07 安全書類の届3つ（届の中身は日本語のまま。届の様式が日本語のため） ---------- */
+Object.assign(I18N_ES, {
+  '持込機械等使用届': 'Aviso de uso de maquinaria traída', '機械と点検表': 'Máquinas e inspección', '有機溶剤・特定化学物質持込使用届': 'Aviso de uso de disolventes y químicos', '薬品・SDS付き': 'Productos químicos con SDS', '脚立使用許可願い': 'Solicitud de uso de escalera', '2m未満の脚立': 'Escalera de menos de 2 m',
+  '🔒 安全書類の届のPDF': '🔒 PDF de avisos de seguridad', '書き換え禁止のパスワード': 'Contraseña contra edición', 'パスワードを保存': 'Guardar contraseña'
+});
 
 /* ---------- 2026-11-14 日本語のまま残っていた所（現場カードの未読・注文メニュー・日報・体調） ---------- */
 Object.assign(I18N_ES, {

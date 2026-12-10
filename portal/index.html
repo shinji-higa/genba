@@ -299,7 +299,7 @@
   </div>
 </div>
 
-<script src="i18n.js?v=17"></script>
+<script src="i18n.js?v=18"></script>
 <script>i18nStart();</script>
 <script type="module">
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
@@ -326,7 +326,7 @@ auth.languageCode = 'ja';   // パスワード再設定のメールと画面を�
 // 端末の控え（電波なしでも見られる）は1つのタブだけが持つ。2つ目からのタブは、開いている間だけの控えでサーバーと直接やりとりする。
 // 前は全部のタブで控えを分け合っていて、サーバーとやりとりするタブが裏にあると、ほかのタブに最新が届くまで約28秒待っていた（2026-11-05 確認）
 const db = initializeFirestore(app, { localCache: persistentLocalCache({ tabManager: persistentSingleTabManager() }) });
-const APP_VER = 'Ver.20261207-17';
+const APP_VER = 'Ver.20261210-06';
 /* 更新の内容（2026-11-16 ユーザー指示）。新しい Ver に入れ替わったあと最初に開いたとき、まだ見ていない Ver の分を窓で出す。設定の「更新履歴を見る」でも全部見られる。
    載せるもの（2026-11-16 ユーザー決定）：増えた機能／使う人が気づく不具合の直し（困っていた・報告が来たもの。裏の直しは載せない）／押す場所や使い方が変わる見た目の変更（色や大きさだけの変更は載せない）。
    1項目は短い1〜2文、です・ます、日本語と es（スペイン語）。who：all＝全員、mgr＝現場管理者とマスターだけ（この2つだけ）。
@@ -336,6 +336,10 @@ const APP_VER = 'Ver.20261207-17';
    画像（img）：押す場所が変わったもの・新しいボタンができたものだけ、その所に赤い枠を付けた画面の画像を rel/ に置いて付ける（名前・電話番号は見本にする。ユーザー決定 2026-11-16）。
    本番に入れるときは、いちばん上の ver: 'NEXT' を本当の Ver（APP_VER と同じ）に、date をその日に書きかえる */
 const RELEASES = [
+  { ver: 'Ver.20261210-06', date: '2026/12/10', items: [
+    { who: 'mgr', k: 'new', ja: '注文資料タブの「**安全書類**」が使えるようになりました（現場管理者とマスター）。「**持込機械等使用届**」「**有機溶剤・特定化学物質持込使用届**」「**脚立使用許可願い**」を作れます。現場情報の元請・協力会社が宛先に入り、書き換え禁止のPDFが資料タブの「安全書類」に保存されます。パソコンでは入力しながら右に見本が出ます。', es: 'Ya se puede usar «**Documentos de seguridad**» en la pestaña Documentos de pedido (encargados y maestros). Puede crear el «**Aviso de uso de maquinaria traída**», el «**Aviso de uso de solventes orgánicos y sustancias químicas especificadas**» y la «**Solicitud de permiso de uso de escalera**». El contratista principal y los subcontratistas de la información de la obra se ponen como destinatarios, y el PDF protegido contra cambios se guarda en «Documentos de seguridad» de la pestaña Documentos. En la computadora, mientras escribe se ve una muestra a la derecha.' },
+    { who: 'mgr', k: 'new', ja: '「**現場情報編集**」に「**正式現場名称**」と「**元請・協力会社**」（元請と所長、1次・2次…の会社と代理人）を足しました。安全書類の届の宛先に使います。直せるのはマスターと新規現場追加者で、ほかの現場管理者は見るだけです。', es: 'En «**Editar información de la obra**» se agregaron «**Nombre oficial de la obra**» y «**Contratista principal y subcontratistas**» (el contratista principal con su jefe de obra, y las empresas de 1.er, 2.º… nivel con su representante). Se usan como destinatarios de los formularios de seguridad. Solo los maestros y quienes pueden agregar obras nuevas pueden editarlos; los demás encargados solo pueden verlos.' }
+  ] },
   { ver: 'Ver.20261207-17', date: '2026/12/07', items: [
     { who: 'all', k: 'new', ja: '「**添付して工場へ提出**」の添付に「**↺ 左へ回す**」「**↻ 右へ回す**」を足しました。押すたびに90度回り、注文書と提出するPDFも回した向きで出ます（書き込みがある添付は、回すと書き込みが消えます）。', es: 'En «**Adjuntar y enviar a fábrica**» se agregaron «**↺ Girar a la izquierda**» y «**↻ Girar a la derecha**» a cada adjunto. Cada vez que lo pulsa gira 90 grados, y el pedido y el PDF enviado salen con esa orientación (si el adjunto tiene escritura, al girarlo se borra).' },
     { who: 'all', k: 'fix', ja: '添付したPDFの中の文字が「⊠」に化けることがあったのを直しました（スキャンしたPDFは前から大丈夫でした）。', es: 'Se corrigió que el texto dentro de un PDF adjunto a veces aparecía como «⊠» (los PDF escaneados ya se veían bien).' },
@@ -520,7 +524,7 @@ setInterval(() => upPump(), 30000);
 async function refreshShell() {
   if (!window.caches) return;
   const c = await caches.open('portal-shell-v1');
-  await Promise.all(['./', 'app.css', 'i18n.js', 'denpyo.html', 'maru.html', 'cons.html', 'kana.html', 'hood.html', 'kanagu.html', 'tsuika.html', 'memo.html', 'editor.js', 'picker.js', 'pv-pinch.js'].map(async u => {
+  await Promise.all(['./', 'app.css', 'i18n.js', 'denpyo.html', 'maru.html', 'cons.html', 'kana.html', 'hood.html', 'kanagu.html', 'tsuika.html', 'memo.html', 'todoke.html', 'editor.js', 'picker.js', 'pv-pinch.js'].map(async u => {
     try { const r = await fetch(u + '?check=' + Date.now(), { cache: 'no-store' }); if (r.ok) await c.put(u, r); } catch (e) {}
   }));
 }
@@ -1165,6 +1169,11 @@ const person = (co, n, t) => {
   return (co ? '<div class="dt-person-co">' + esc(co) + '</div>' : '') +
     '<div class="dt-person-main"><span>' + esc(n || '未設定') + '</span>' + (t ? '<a href="tel:' + esc(t) + '">' + esc(t) + '</a>' : '') + '</div>';
 };
+/* 正式現場名称と、元請・1次・2次…の並び（2026-12-10 ユーザー指示）。届の宛先に使う。現場詳細には出さず、現場情報編集と届の画面で見る（2026-12-10 案1）。
+   直せる人：正式現場名称＝マスター・新規現場追加者だけ。並びも同じくマスター・新規現場追加者だけ（2026-12-10 ユーザー指示：グループでの編集はやめる） */
+const CH_LV = i => i === 0 ? '元請' : i + '次', CH_P = i => i === 0 ? '所長' : '代理人';
+const canOfficial = () => me.isMaster || me.canAddSite;
+const chainOf = s => Array.isArray(s.chain) ? s.chain : [];
 /* 外観画像：写真・資料と同じ Cloud Storage に置く。コピーしたデータの分はドライブのアドレスのまま。送信前は見本画像を出す */
 const extItem = (s, n) => {
   const url = String(s['imageUrl' + n] || ''), thumb = s['imageThumb' + n] || '', store = /firebasestorage/.test(url);
@@ -1222,6 +1231,7 @@ function renderDetail(s) {
       '<div class="form-group"><div style="margin-bottom:6px;"><span style="font-size:0.7rem; font-weight:600; background:#eee; padding:1px 4px; border-radius:2px; white-space:nowrap;">工事概要</span></div><div class="dt-multiline">' + (s.workContent ? trShow(s.workContent, (s.tr || {}).workContent, rtShow(s.workContent, s.workContentFmt, linkText)) : '未設定') + '</div></div>' +
       '<div class="form-group"><label>担当者</label><div id="dtAv">' + dtAv(s) + '</div></div>' +
     '</div>' +
+    // 正式現場名称・元請と協力会社は現場詳細には出さない（現場情報編集と届の画面だけ。2026-12-10 ユーザー決定 案1）
     '<div class="info-card">' +
       '<div class="form-group"><label>EXD案件担当者 / 連絡先</label><div>' + person('', s.exdChargeName, s.exdChargeTel) + '</div></div>' +
       '<div class="form-group"><label>現場代理人 / 連絡先</label><div>' + person(s.agentCompany, s.agentName, s.agentTel) + '</div></div>' +
@@ -2695,7 +2705,7 @@ async function siteDup(s) {
   let name = s.siteName + '（コピー）', i = 2;
   while (allSites.some(o => o.siteName === name)) name = s.siteName + '（コピー' + (i++) + '）';
   if (!await uiConfirm('「' + s.siteName + '」の現場情報だけを写して、新しい現場「' + name + '」を作ります。\n担当者・写真・資料・報告・注文・外観画像は写しません。作ったあと、現場情報編集で直してください。', '複製する')) return;
-  const keep = ['flow', 'startDate', 'endDate', 'workContent', 'notes', 'ruleOther', 'workContentFmt', 'notesFmt', 'ruleOtherFmt', ...TEXTS, ...RULES.map(r => r[0])], data = {};
+  const keep = ['flow', 'startDate', 'endDate', 'workContent', 'notes', 'ruleOther', 'workContentFmt', 'notesFmt', 'ruleOtherFmt', 'officialName', 'chain', ...TEXTS, ...RULES.map(r => r[0])], data = {};
   keep.forEach(k => { if (s[k] !== undefined) data[k] = s[k]; });
   const ref = doc(collection(db, 'sites'));
   const w = fire(setDoc(ref, { ...data, siteName: name, imageUrl1: '', imageUrl2: '', order: Date.now(), members: [me.uid], roles: { [me.uid]: '現場管理者' }, managers: [me.uid] }), name);
@@ -2704,7 +2714,12 @@ async function siteDup(s) {
 }
 function showSiteForm(s) {
   stopWatch();
-  const isNew = !s, v = s || {}, inp = (k, ph, type) => '<input type="' + (type || 'text') + '" id="f_' + k + '" value="' + esc(v[k]) + '"' + (ph ? ' placeholder="' + ph + '"' : '') + (type === 'tel' ? ' inputmode="numeric"' : '') + '>';
+  const isNew = !s, v = s || {}, chFull = isNew || canOfficial();
+  const chClean = a => a.map(r => ({ co: String(r.co || '').trim(), person: String(r.person || '').trim(), g: r.g || '' }));
+  let CH = chClean(chainOf(v));
+  if (!CH.length) CH = [{ co: '', person: '', g: '' }];
+  const chOld = JSON.stringify(chClean(chainOf(v)));
+  const inp =(k, ph, type) => '<input type="' + (type || 'text') + '" id="f_' + k + '" value="' + esc(v[k]) + '"' + (ph ? ' placeholder="' + ph + '"' : '') + (type === 'tel' ? ' inputmode="numeric"' : '') + '>';
   const staff = (label, k) => '<div class="form-group" style="padding-top: 10px; border-top: 1px solid #f0f0f0;"><label>' + label + '</label>' +
     '<div class="grid-two-col" style="margin-bottom: 8px;"><div>' + inp(k + 'Company', '会社名') + '</div><div>' + inp(k + 'Name', '姓名') + '</div></div>' + inp(k + 'Tel', '連絡先 09012345678', 'tel') + '</div>';
   const date = (id, val, label) => '<div class="form-group"><label>' + label + '</label><div class="date-pick"><input type="date" id="' + id + '" class="date-input" value="' + val + '"><button type="button" class="btn btn-sub" data-clear="' + id + '">未定</button></div></div>';
@@ -2723,6 +2738,12 @@ function showSiteForm(s) {
       '<div class="form-group"><label>現場住所</label>' + inp('address', '例: 大阪府大阪市住之江区...') + '</div>' +
       '<div class="form-group"><label>工事内容</label>' + rtBox('f_workContent', '工事内容を記入', rtEdHtml(v.workContent, v.workContentFmt)) + '</div>' +
       '<div class="form-group"><label>案件フロー</label><select id="f_flow">' + opts(FLOWS, v.flow || '作業前') + '</select></div></div>' +
+    '<div class="info-card"><div class="card-header-row"><span style="font-weight: 700;">🏢 正式現場名称・元請と協力会社</span></div>' +
+      '<div class="form-group"><label>正式現場名称</label><input type="text" id="f_officialName" value="' + esc(v.officialName || '') + '" placeholder="例: （仮称）DPL大阪南港Ⅰ新築工事"' + (chFull ? '' : ' disabled') + '>' +
+        '<div style="font-size:0.75rem; color:var(--muted); margin-top:4px;">安全書類の届の現場名に入ります。' + (chFull ? '' : '<b>マスター・新規現場追加者だけが直せます。</b>') + '</div></div>' +
+      '<div class="form-group" style="margin-bottom:0;"><label>元請・協力会社</label><div style="font-size:0.75rem; color:var(--muted);">届の宛先（所長・一次企業・すぐ上の会社）に入ります。' +
+        (chFull ? '' : '<b>マスター・新規現場追加者だけが直せます。</b>') + '</div></div>' +
+      '<div id="chainBox"></div></div>' +
     '<div class="info-card"><div class="card-header-row"><span style="font-weight: 700;">📅 工期</span></div>' + date('f_start', toIso(v.startDate), '工期 着手') + date('f_end', toIso(v.endDate), '工期 完成') + '</div>' +
     '<div class="info-card"><div class="card-header-row"><span style="font-weight: 700;">👤 担当者情報</span></div>' +
       '<div class="grid-two-col form-group"><div><label>EXD案件担当者</label><select id="f_exdChargeName"><option value="">未設定</option>' + (v.exdChargeName ? '<option value="' + esc(v.exdChargeName) + '" selected>' + esc(v.exdChargeName) + '</option>' : '') + '</select>' +
@@ -2735,6 +2756,21 @@ function showSiteForm(s) {
       '<button type="button" id="save" class="btn btn-dark">' + (isNew ? 'この内容で現場を登録' : 'この内容で現場情報を編集する') + '</button>' +
       '<button type="button" id="cancelForm" class="btn btn-sub">キャンセルして戻る</button><div id="err" style="font-size:0.85rem;"></div></div>';
   autoGrow($('panelNewSite'));
+  // 元請・協力会社の行（[0]＝元請と所長、[n]＝n次の会社と代理人）。直せるのはマスター・新規現場追加者だけ、ほかの人は見るだけ（2026-12-10 ユーザー指示：グループでの編集はやめる）
+  const drawChain = () => {
+    $('chainBox').innerHTML = CH.map((r, i) => {
+      const ed = chFull, dis = ed ? '' : ' disabled';
+      return '<div class="form-group" style="padding-top:10px; border-top:1px solid #f0f0f0;"><label>' + CH_LV(i) + (ed ? '' : '（見るだけ）') + '</label>' +
+        '<div class="grid-two-col" style="margin-bottom:8px;"><div><input type="text" data-ch="' + i + '" data-k="co" value="' + esc(r.co) + '" placeholder="' + (i ? i + '次の会社名' : '元請の会社名') + '"' + dis + '></div>' +
+        '<div><input type="text" data-ch="' + i + '" data-k="person" value="' + esc(r.person) + '" placeholder="' + CH_P(i) + 'の名前"' + dis + '></div></div>' +
+        (chFull && i && i === CH.length - 1 ? '<div style="text-align:right;"><button type="button" class="btn btn-sub" data-chdel="1">✕ この行を消す</button></div>' : '') + '</div>';
+    }).join('') + (chFull && CH.length < 7 ? '<button type="button" class="btn btn-sub" id="chAdd" style="width:100%; margin-top:6px;">＋ ' + CH_LV(CH.length) + 'の会社を足す</button>' : '');
+    $('chainBox').querySelectorAll('[data-ch]').forEach(el => { el.oninput = el.onchange = () => { CH[+el.dataset.ch][el.dataset.k] = el.value; }; });
+    const del = $('chainBox').querySelector('[data-chdel]');
+    if (del) del.onclick = () => { CH.pop(); drawChain(); };
+    if ($('chAdd')) $('chAdd').onclick = () => { CH.push({ co: '', person: '', g: '' }); drawChain(); };
+  };
+  drawChain();
   // EXD案件担当者の候補：この現場の担当者のうち、グループが EXD社員 の人（2026-11-15 ユーザー指示）。選ぶと携帯番号を連絡先に入れる
   (async () => {
     const ids = isNew ? [me.uid] : (s.members || []);
@@ -2795,6 +2831,11 @@ function showSiteForm(s) {
     data.flow = $('f_flow').value;
     data.startDate = toJp($('f_start').value); data.endDate = toJp($('f_end').value);
     TEXTS.forEach(k => { data[k] = $('f_' + k).value.trim(); });
+    // 正式現場名称と元請・協力会社の並びは、マスター・新規現場追加者だけ送る。並びは変わったときだけ（決まり firestore.rules も同じ）
+    if (chFull) data.officialName = $('f_officialName').value.trim();
+    const ch = chClean(CH);
+    while (ch.length > 1 && !ch[ch.length - 1].co && !ch[ch.length - 1].person) ch.pop();
+    if (chFull && JSON.stringify(ch) !== chOld && !(ch.length === 1 && !ch[0].co && !ch[0].person && chOld === '[]')) data.chain = ch;
     const wc = rtVal($('f_workContent')), nt = rtVal($('f_notes'));
     data.workContent = wc.text; data.workContentFmt = wc.fmt; data.notes = nt.text; data.notesFmt = nt.fmt;
     if (isNew) {
@@ -2837,16 +2878,52 @@ const O_KIND = {
   hood: { host: 'hoodHost', src: 'hood.html?v=42', title: 'フード注文', word: '注文書', log: 'フード', fn: 'Hood' },   // 厨房フード（箱型・山型・二重。数字入りの図の注文書。2026-11-03）
   kanagu: { host: 'kanaguHost', src: 'kanagu.html?v=20', title: '金物注文', word: '注文書', log: '金物', fn: 'Kanagu' },   // 鋼材テンプレート（三角ブラケット・穴あきアングル。図面と立体図の注文書。2026-11-04）
   memo: { host: 'memoHost', src: 'memo.html?v=10', title: 'メモ', word: 'メモ', log: 'メモ', fn: 'Memo' },   // 各種書類。写真・PDF・白紙・方眼紙に書いて PDF で資料タブの選んだフォルダへ。一覧なし（2026-12-07 ユーザー指示）
-  tsuika: { host: 'tsuikaHost', src: 'tsuika.html?v=12', title: '追加変更報告', word: '報告書', log: '追加変更', fn: 'Tsuika' }   // 各種書類の1つ目。A4縦・1報告1枚、写真・図の枠は白紙から書く（12/07）。PDFは資料タブの「追加変更報告／会社名」へ（2026-12-06 ユーザー構想）
+  tsuika: { host: 'tsuikaHost', src: 'tsuika.html?v=12', title: '追加変更報告', word: '報告書', log: '追加変更', fn: 'Tsuika' },   // 各種書類の1つ目。A4縦・1報告1枚、写真・図の枠は白紙から書く（12/07）。PDFは資料タブの「追加変更報告／会社名」へ（2026-12-06 ユーザー構想）
+  // 安全書類の届3つ（2026-12-07 ユーザー指示）。画面は todoke.html（3つ共通）。PDF は安全書類契約書アプリが作る（書き換え禁止）。保存は資料タブの「安全書類／<届の名前>」
+  mochikomi: { host: 'todokeHost', src: 'todoke.html?t=mochikomi&v=2', title: '持込機械等使用届', word: '届', log: '持込機械', fn: 'Todoke' },
+  tokka: { host: 'todokeHost', src: 'todoke.html?t=tokka&v=2', title: '有機溶剤・特定化学物質持込使用届', word: '届', log: '特定化学', fn: 'Todoke' },
+  kyatatsu: { host: 'todokeHost', src: 'todoke.html?t=kyatatsu&v=2', title: '脚立使用許可願い', word: '願い', log: '脚立', fn: 'Todoke' }
 };
+const TD_FOLDER = { mochikomi: '持込機械等使用届', tokka: '有機溶剤・特定化学物質持込使用届', kyatatsu: '脚立使用許可願い' };   // 資料タブの「安全書類」の中のフォルダ（2026-12-07 ユーザー決定：届ごとのフォルダ）
+const TD_TEST = /\/portal-test\//.test(location.pathname) || /^(localhost|127\.0\.0\.1)$/.test(location.hostname);   // 試し用URL・確認用画面は、安全書類契約書アプリの試しの版で作る
+let tdMasters = null;   // 届の選ぶ欄（DBEXD の機械・薬品・作業員・会社）。開いている間は10分おぼえる
+/* 届の一覧を速く出す（2026-12-10 ユーザー「1と2でお願い」）
+   1：サーバーが DBEXD から写した meta/todokeMasters を直接読む（前は開くたびにサーバー2つ＋DBEXD で11秒）
+   2：端末の控え（読んだ物は端末に残る）があれば、それですぐ開き、新しい物は裏で読む */
+const TD_M = doc(db, 'meta', 'todokeMasters');
+const tdParse = (d, at) => { try { return d && d.exists() ? { at, v: JSON.parse(d.data().json) } : null; } catch (e) { return null; } };
+const TD_LS = 'portalTodokeMasters';   // 端末の控え（写しを直接読めないとき＝サーバー経由のときの分）
+const tdKeep = v => { try { localStorage.setItem(TD_LS, JSON.stringify(v)); } catch (e) {} };
+async function tdMastersGet() {
+  if (tdMasters && Date.now() - tdMasters.at < 600000) return tdMasters.v;
+  // 新しい物：写しを直接 → 読めなければサーバー経由（サーバーも同じ写しを読む）
+  const fresh = getDoc(TD_M).then(d => tdParse(d, Date.now()))
+    .catch(() => null)
+    .then(m => m || tdApi('masters').then(v => { tdKeep(v); return { at: Date.now(), v }; }))
+    .then(m => { tdMasters = m; return m; });
+  if (!tdMasters) tdMasters = await getDocFromCache(TD_M).then(d => tdParse(d, 0)).catch(() => null);
+  if (!tdMasters) { try { const v = JSON.parse(localStorage.getItem(TD_LS) || 'null'); if (v) tdMasters = { at: 0, v }; } catch (e) {} }
+  if (tdMasters) { fresh.catch(() => {}); return tdMasters.v; }   // 端末の控えですぐ開く。新しい物は裏で読む
+  return (await fresh).v;
+}
+async function tdApi(action, data) {
+  const idToken = await auth.currentUser.getIdToken();
+  const d = await fetch(PORTAL_API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ fn: 'todoke', idToken, action, data: data || {}, test: TD_TEST }) }).then(r => r.json());
+  if (!d.ok) throw new Error(d.m || '失敗しました。');
+  return d.v;
+}
 function oOpen(s) {
   const btn = (k, ic, t, sub) => '<button type="button" class="order-btn' + (k ? ' on' : '') + '"' + (k ? ' data-o="' + k + '"' : ' disabled') + '><span class="order-ic">' + ic + '</span><span class="order-t">' + t + '</span><span class="order-s">' + sub + '</span></button>';
   /* 注文資料タブの中の分け方（2026-12-07 ユーザー指示：「注文書」「各種書類」「安全書類」。安全書類は準備中で押せない。追加変更報告は各種書類） */
   const cat = (c, t) => '<button type="button" class="o-cat' + (oCat === c ? ' active' : '') + '"' + (c ? ' data-cat="' + c + '"' : ' disabled') + '>' + t + '</button>';
+  // 安全書類：押せるのはマスターと、この現場の現場管理者（2026-12-10 ユーザー指示。ほかの人は灰色のまま）
+  if (oCat === 'safety' && !isManagerOf(s)) oCat = 'order';
   const body = oCat === 'docs'
     ? btn('tsuika', '📝', '追加変更報告', '写真・PDF1枚＋コメント') + btn('memo', '✏️', 'メモ', '方眼紙・写真・PDFに書く')
+    : oCat === 'safety'
+    ? btn('mochikomi', '🔌', '持込機械等使用届', '機械と点検表') + btn('tokka', '🧪', '有機溶剤・特定化学物質持込使用届', '薬品・SDS付き') + btn('kyatatsu', '🪜', '脚立使用許可願い', '2m未満の脚立')
     : btn('maru', '◯', '丸ダクト注文', '注文書の入力') + (kakuOff() ? btn('', '▢', '角ダクト注文', '準備中') : btn('kaku', '▢', '角ダクト注文', '製作伝票の入力')) + btn('cons', '🧰', '消耗品注文', '注文書の入力') + btn('kana', '📎', '添付して工場へ提出', 'PDF・写真を添付') + btn('hood', '🍳', 'フード注文', '厨房フードの寸法を入力') + btn('kanagu', '🔩', '金物注文', 'テンプレートから入力') + btn('', '🌀', 'ダンパー', '準備中') + btn('', '📦', '内張チャンバー・ボックス', '準備中');
-  $('oRoot').innerHTML = '<div class="o-cats">' + cat('order', '注文書') + cat('docs', '各種書類') + cat('', '安全書類') + '</div><div class="order-grid">' + body + '</div>';
+  $('oRoot').innerHTML = '<div class="o-cats">' + cat('order', '注文書') + cat('docs', '各種書類') + cat(isManagerOf(s) ? 'safety' : '', '安全書類') + '</div><div class="order-grid">' + body + '</div>';
   $('oRoot').querySelectorAll('[data-cat]').forEach(b => { b.onclick = () => { oCat = b.dataset.cat; oOpen(s); }; });
   $('oRoot').querySelectorAll('[data-o]').forEach(b => { b.onclick = () => oShow(s, b.dataset.o); });
   // 電波が切れても一覧・会社の情報・ダクト仕様が出るように、電波のあるうちに読んで端末に控える
@@ -2856,7 +2933,7 @@ function oOpen(s) {
     getDocs(collection(db, 'ductSpecs')).catch(() => {});
   }
 }
-let oCat = 'order';   // 注文資料タブで選んでいる分け（注文書＝order／各種書類＝docs）。報告書を閉じても同じ分けのまま
+let oCat = 'order';   // 注文資料タブで選んでいる分け（注文書＝order／各種書類＝docs／安全書類＝safety）。報告書を閉じても同じ分けのまま
 function oShow(s, k) {
   const K = O_KIND[k];
   let ov = $('denpyoOverlay');
@@ -3154,6 +3231,67 @@ function oHost(s, k) {
       const url = await getDownloadURL(r);
       await setDoc(ref, { kind: 'doc', folder: fid, name, mime: 'application/pdf', size: blob.size, thumb: '', by: me.uid, byName: me.name || me.uid, at: Date.now(), driveId: '', url, path, uploading: false, deleted: false, comment: '', memoPdf: true });
       return { message: '「' + pathOf(fid) + '」に「' + name + '」を保存しました。', url, pdfId: ref.id, folderId: fid };
+    },
+    /* 届（安全書類 2026-12-07）：はじめに要る物。選ぶ欄（DBEXD）・自分の会社・この現場の情報・前回の入力（この現場のこの届で1つだけ。上書き） */
+    async todokeInit(type) {
+      if (isOffline()) throw new Error('届は、電波のある所で作ってください。');
+      const M = await tdMastersGet();
+      if (!isManagerOf(s)) throw new Error('届を作れるのは、この現場の現場管理者とマスターです。');
+      const home = homeOf(me.group), c = doc(db, 'companies', home);
+      const co = home === 'エクスケア' ? null : await oRead(() => getDoc(c), () => getDocFromCache(c)).catch(() => null);
+      /* 自分の会社（2026-12-10 ユーザー指示：会社は自分のグループの会社だけ）。エクスケアは届の一覧の写しの issuer、ほかは companies/<グループ> */
+      const is0 = typeof M.issuer === 'string' ? { name: M.issuer } : (M.issuer || {}), cd = co && co.exists() ? co.data() : {};
+      const myCo = home === 'エクスケア' ? { name: is0.name || '', rep: is0.rep || '', agent: is0.agent || '', tel: is0.tel || '' } : { name: cd.name || '', rep: cd.repName || '', agent: cd.agent || '', tel: cd.tel || '' };
+      /* 作業員の候補はポータルのアカウントだけ（2026-12-10 ユーザー指示）。マスターは全員、現場管理者は同じグループの人とこの現場の担当者 */
+      await new Promise(r => { if (avPeople) return r(); avLoad(r); setTimeout(r, 8000); });
+      const P = avPeople || {}, mem = s.members || [];
+      const workers = Object.keys(P).filter(id => P[id].n && (me.isMaster || homeOf(P[id].g) === home || mem.includes(id)))
+        .map(id => ({ name: P[id].n, company: homeOf(P[id].g) === 'エクスケア' ? '' : gLabel(P[id].g), own: homeOf(P[id].g) === home }))
+        .sort((a, b) => (b.own - a.own) || a.name.localeCompare(b.name, 'ja'));
+      const lastRef = doc(db, 'sites', s.id, 'orderBody', 'todokeLast_' + type), ld = await getDoc(lastRef).catch(() => null);
+      let last = null; try { last = ld && ld.exists() ? JSON.parse(ld.data().json) : null; } catch (e) {}
+      return {
+        masters: M, workers,
+        me: { name: me.name || '', uid: me.uid, isMaster: !!me.isMaster, home, coName: myCo.name, co: myCo },
+        site: { id: s.id, name: s.siteName || '', officialName: s.officialName || '', chain: Array.isArray(s.chain) ? s.chain : [], startDate: s.startDate || '', endDate: s.endDate || '' },
+        last, folder: '資料 / 安全書類 / ' + TD_FOLDER[type], test: TD_TEST
+      };
+    },
+    /* 届の PDF を作る（サーバー → 安全書類契約書アプリ。10〜30秒）。書き換え禁止の鍵はサーバーでかける */
+    async todokeMake(type, f) {
+      if (isOffline()) throw new Error('届は、電波のある所で作ってください。');
+      const out = await tdApi('make', { siteId: s.id, f: Object.assign({}, f, { docType: type }) });
+      // 「一覧に登録」した機械があれば、サーバーが写し直した一覧を読み直す（次に開いたときに選べるように）
+      if (((f.td || {}).machines || []).some(m => m && m.reg)) { tdMasters = null; try { localStorage.removeItem(TD_LS); } catch (e) {} await tdMastersGet().catch(() => {}); }
+      return out;
+    },
+    /* 前回の入力を残す（この現場のこの届で1つだけ。上書きなので溜まらない） */
+    async setTodokeLast(type, json) {
+      if (new Blob([json]).size > 900000) return {};
+      fire(setDoc(doc(db, 'sites', s.id, 'orderBody', 'todokeLast_' + type), { json }), '届の前回の入力');
+      return {};
+    },
+    /* 届の PDF を資料タブの「安全書類／<届の名前>」へ（無ければ作る）。同じ名前があれば（2）を付ける。工場へは出さない・お知らせなし */
+    async storeTodokePdf(type, b64, fileName) {
+      if (isOffline()) throw new Error('PDFの保存は、電波のある所で行ってください。');
+      const sub = TD_FOLDER[type]; if (!sub) throw new Error('届の種類がちがいます。');
+      const fc = col('folders'), fs = (await getDocs(fc)).docs.map(d => ({ id: d.id, ...d.data() })).filter(f => f.kind === 'doc' && !f.deleted);
+      const folderOf = async (name, parent) => {
+        const hit = fs.find(f => (f.parent || '') === parent && f.name === name);
+        if (hit) return hit.id;
+        const ref = doc(fc); const data = { kind: 'doc', name, parent, at: Date.now(), by: me.uid, deleted: false };
+        await setDoc(ref, data); fs.push({ id: ref.id, ...data }); return ref.id;
+      };
+      const top = await folderOf('安全書類', ''), fid = await folderOf(sub, top);
+      const used = (await getDocs(query(col('files'), where('folder', '==', fid)))).docs.map(d => d.data()).filter(f => !f.deleted).map(f => f.name);
+      const base = String(fileName || sub).replace(/[\\/:*?"<>|#\[\]]/g, '').replace(/\.pdf$/i, '').trim() || sub;
+      let name = base + '.pdf';
+      for (let n = 2; used.includes(name); n++) name = base + '（' + n + '）.pdf';
+      const blob = new Blob([Uint8Array.from(atob(b64), c => c.charCodeAt(0))], { type: 'application/pdf' }), ref = doc(col('files')), path = 'sites/' + s.id + '/' + ref.id + '/' + name, r = stRef(storage, path);
+      await uploadBytesResumable(r, blob, { contentType: 'application/pdf' });
+      const url = await getDownloadURL(r);
+      await setDoc(ref, { kind: 'doc', folder: fid, name, mime: 'application/pdf', size: blob.size, thumb: '', by: me.uid, byName: me.name || me.uid, at: Date.now(), driveId: '', url, path, uploading: false, deleted: false, comment: '', todokePdf: type });
+      return { message: '「資料 / 安全書類 / ' + sub + '」に「' + name + '」を保存しました。', url, pdfId: ref.id, folderId: fid, name };
     },
     /* 工場へ提出：PDF を資料の選んだフォルダへ。前の版は削除の印を付ける（今の現場管理の削除フォルダと同じ扱い） */
     async ['save' + K.fn + 'Pdf'](site, dir, newName, b64, fileName, replaceId, rev, no) {
@@ -4480,6 +4618,11 @@ async function setOpen() {
     '<div class="info-card"><div class="card-header-row"><span style="font-weight: 700;">🛠 不具合の報告</span></div><button type="button" id="bugGo" class="btn btn-dark">不具合を報告する</button><div class="set-note">おかしな所を見つけたら、説明と画面の写真を送ってください。</div>' +
     (me.isMaster ? '<div class="set-sub-title">マスター</div><label class="switch-row"><span>各画面に不具合修正ボタンを出す（テスト運用の間）</span><input type="checkbox" id="bugSw"' + (bugShow ? ' checked' : '') + '></label><button type="button" id="bugAll" class="btn btn-outline" style="margin-top: 8px;">不具合報告の一覧</button>' : '') + '</div>' +
     (me.isMaster ? '<div class="info-card"><button type="button" id="goUsers" class="btn btn-outline">人の管理</button></div>' +
+      // 安全書類の届のPDFの書き換え禁止パスワード（2026-12-07 ユーザー指示：マスターの設定で入れて覚えておく）。サーバーにだけ置き、画面には出さない
+      '<div class="info-card"><div class="card-header-row"><span style="font-weight: 700;">🔒 安全書類の届のPDF</span></div>' +
+      '<div class="form-group"><label for="tdPw">書き換え禁止のパスワード</label><input type="password" id="tdPw" autocomplete="new-password" placeholder="入れ直すときだけ入れてください"></div>' +
+      '<button type="button" id="tdPwSave" class="btn btn-dark">パスワードを保存</button><div id="tdPwInfo" class="set-note" style="font-weight:700;">読み込んでいます…</div>' +
+      '<div class="set-note">届のPDFを書き換えできないようにするパスワードです。PDFを開く・印刷するのにパスワードはいりません。入れたパスワードはサーバーにだけ置き、この画面には出しません。</div></div>' +
       '<div class="info-card"><div style="font-weight:700; margin-bottom:8px;">担当者の丸の並び（マスターだけ・この端末だけ）</div>' +
       '<label class="check-row"><input type="radio" name="avOrd" value="reg"' + (avOrder() === 'reg' ? ' checked' : '') + '>登録順（担当に付けた順）</label>' +
       '<label class="check-row"><input type="radio" name="avOrd" value="group"' + (avOrder() === 'group' ? ' checked' : '') + '>現場管理者 → グループ順</label>' +
@@ -4521,6 +4664,19 @@ async function setOpen() {
   if ($('bugSw')) $('bugSw').onchange = e => fire(setDoc(bugRef(), { on: e.target.checked, at: Date.now(), by: me.uid }), '不具合修正ボタンの設定');
   if ($('bugAll')) $('bugAll').onclick = () => bugList();
   if ($('goUsers')) $('goUsers').onclick = () => showUsers();
+  if ($('tdPwSave')) {
+    const pwShow = v => { if ($('tdPwInfo')) $('tdPwInfo').textContent = v.set ? '入っています（' + (v.at ? new Date(v.at).toLocaleString('ja-JP', { timeZone: 'Asia/Tokyo' }) : '') + (v.by ? '・' + v.by : '') + '）' + (TD_TEST ? '　※試し用URLと本番は同じパスワードです' : '') : 'まだ入っていません。入れるまで届のPDFは作れません。'; };
+    tdApi('pwInfo').then(pwShow).catch(e => { if ($('tdPwInfo')) $('tdPwInfo').textContent = '読み込めませんでした：' + ((e && e.message) || ''); });
+    $('tdPwSave').onclick = async () => {
+      const v = $('tdPw').value;
+      if (v.length < 4) { uiAlert('パスワードは4文字以上にしてください。'); return; }
+      $('tdPwSave').disabled = true; $('tdPwSave').textContent = '保存しています…';
+      try { pwShow(await tdApi('setPw', { pw: v })); $('tdPw').value = ''; $('tdPwSave').textContent = '保存しました ✓'; }
+      catch (e) { uiAlert('保存できませんでした：' + ((e && e.message) || '')); $('tdPwSave').textContent = 'パスワードを保存'; }
+      $('tdPwSave').disabled = false;
+      setTimeout(() => { if ($('tdPwSave')) $('tdPwSave').textContent = 'パスワードを保存'; }, 1500);
+    };
+  }
 }
 /* ---------- お知らせ（見た目は今の現場管理と同じ）----------
    現場の人とマスターに届く。自分の操作は自分には出さない。30日より古いものは出さない。未読は現場カードにも出す（案 E）。
