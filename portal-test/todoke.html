@@ -108,7 +108,7 @@
     .lp-b { flex: 1; min-height: 0; overflow: auto; padding: 12px; }
     .lp-pg { position: relative; background: #fff; border: 1.5px solid #555; margin: 0 auto 6px; overflow: hidden; }
     .lp-pg img, .lp-pg svg { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
-    .lp-t { font-family: "BIZ UDPMincho", "Yu Mincho", "YuMincho", "Hiragino Mincho ProN", serif; fill: #000; }
+    .lp-t, .lp-t text { font-family: "BIZ UDPMincho", "Yu Mincho", "YuMincho", "Hiragino Mincho ProN", serif; fill: #000; }
     .lp-no { text-align: center; font-size: 0.8rem; font-weight: 700; color: #333; margin: 0 0 12px; }
   </style>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=BIZ+UDPMincho&display=swap">
@@ -490,7 +490,7 @@
        白紙の届（todoke-pv/<種類>.pdf）の上に、入力中の字を重ねて見せる。白紙とマスの位置（todoke-pv/<種類>.json）は
        安全書類契約書アプリの ?admin=todokeLayout で作った物（ひな形を直したら作り直す）。
        字の入れ方・小さくし方は安全書類契約書アプリ（届.js の todokeCells_・fitCalc_）と同じにしてある。本物の PDF は今までどおり「PDFを作る」で作る */
-    var LP = { lay: null, bg: null, t: null, busy: false, ng: '' };
+    var LP = { lay: null, bg: null, t: null, busy: false, ng: '' }, LP_VER = '20261210-3';   // 白紙・マスの位置を作り直したら上げる
     var LP_MQ = window.matchMedia('(min-width: 1100px)');
     var LP_FIT = {
       mochikomi: { fit: /^(D4|D5|I5|I6|I7|[CHJK](1[4-9]|2\d|3[0-3])|E3[4-6])$/, wrap2: /^(C(1[4-9]|2\d|3[0-3])|E3[4-6])$/, same: [['E34', 'E35', 'E36']] },
@@ -566,9 +566,9 @@
     function lpLoad() {
       if (LP.lay || LP.busy) return Promise.resolve();
       LP.busy = true;
-      return fetch('todoke-pv/' + TYPE + '.json').then(function (r) { if (!r.ok) throw new Error('マスの位置を読めません'); return r.json(); }).then(function (lay) {
+      return fetch('todoke-pv/' + TYPE + '.json?v=' + LP_VER).then(function (r) { if (!r.ok) throw new Error('マスの位置を読めません'); return r.json(); }).then(function (lay) {
         LP.lay = lay;
-        return Promise.all([fetch('todoke-pv/' + TYPE + '.pdf').then(function (r) { if (!r.ok) throw new Error('白紙の届を読めません'); return r.arrayBuffer(); }), HOST.pdfjs()]);
+        return Promise.all([fetch('todoke-pv/' + TYPE + '.pdf?v=' + LP_VER).then(function (r) { if (!r.ok) throw new Error('白紙の届を読めません'); return r.arrayBuffer(); }), HOST.pdfjs()]);
       }).then(function (a) {
         return a[1].getDocument(Object.assign({ data: new Uint8Array(a[0]), ownerDocument: document }, HOST.pdfOpts || {})).promise;
       }).then(function (pdf) { return pdf.getPage(1); }).then(function (pg) {
@@ -603,13 +603,16 @@
         var kv = L.kv || 1, T0 = L.T0 || 0, Y = function (y) { return T0 + kv * (y - T0); };
         var cellsH = Object.keys(res).map(function (a) {
           var m = L.cells[a], r = res[a], text = r.o.text !== undefined ? r.o.text : r.v, ts = (r.o.size || m.fs) * z * 0.963;
-          var lines = r.o.wrap ? lpWrap(text, ts, m.w - 4) : String(text).split('\n'), n = lines.length, top = Y(m.y), hh = m.h * kv;
+          // 折り返し：シートの欄が「折り返す（WRAP）」か、入らない字を2行にした（o.wrap）ときは欄の幅で折る。「はみ出す（OVERFLOW）」はそのまま。「切る（CLIP）」は欄の外を見せない
+          var lines = (r.o.wrap || m.wrap === 'WRAP') ? lpWrap(text, ts, m.w - 4) : String(text).split('\n'), n = lines.length, top = Y(m.y), hh = m.h * kv;
           var ha = m.ha === 'center' ? 'middle' : m.ha === 'right' ? 'end' : (m.ha === 'general' && /^-?\d+(\.\d+)?$/.test(text)) ? 'end' : 'start';
           var x = ha === 'middle' ? m.x + m.w / 2 : ha === 'end' ? m.x + m.w - 2 : m.x + 2, b0;
           if (m.va === 'top') b0 = top + 1.5 + ts * 0.88;
           else if (m.va === 'middle') b0 = top + hh / 2 + ts * 0.34 - (n - 1) * ts / 2;
           else b0 = top + hh - (2.2 + 0.08 * ts) - (n - 1) * ts;
-          return lines.map(function (ln, i) { return '<text x="' + x.toFixed(2) + '" y="' + (b0 + i * ts).toFixed(2) + '" font-size="' + ts.toFixed(2) + '" text-anchor="' + ha + '" xml:space="preserve">' + esc(ln) + '</text>'; }).join('');
+          var dx = m.wrap === 'CLIP' ? m.x : 0, dy = m.wrap === 'CLIP' ? top : 0;
+          var tx = lines.map(function (ln, i) { return '<text x="' + (x - dx).toFixed(2) + '" y="' + (b0 + i * ts - dy).toFixed(2) + '" font-size="' + ts.toFixed(2) + '" text-anchor="' + ha + '" xml:space="preserve">' + esc(ln) + '</text>'; }).join('');
+          return m.wrap === 'CLIP' ? '<svg x="' + m.x.toFixed(2) + '" y="' + top.toFixed(2) + '" width="' + m.w.toFixed(2) + '" height="' + hh.toFixed(2) + '" overflow="hidden">' + tx + '</svg>' : tx;
         }).join('');
         html += '<div class="lp-pg" style="width:' + pw + 'px;height:' + ph + 'px;"><img src="' + LP.bg + '" alt=""><svg viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="none">' + lpDeco(L, W, H, p, np) + '<g class="lp-t">' + cellsH + '</g></svg></div><div class="lp-no">' + (p + 1) + ' / ' + np + '枚' + (TYPE === 'tokka' ? '（作業手順書・SDS は本物の PDF の後ろに付きます）' : '') + '</div>';
       }
