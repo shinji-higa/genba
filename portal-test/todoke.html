@@ -97,7 +97,7 @@
     .toast.show { opacity: 1; }
     /* PC の入力中の見本（2026-12-10 ユーザー「PC画面では入力中もプレビュー」案1）：画面が広いときだけ右に出す */
     #livePv { display: none; }
-    @media (min-width: 1100px) {
+    @media (min-width: 1100px) and (hover: hover) and (pointer: fine) {
       body.pv-on #app { margin-right: var(--pvw); }
       body.pv-on #livePv { display: flex; flex-direction: column; position: fixed; top: 0; right: 0; bottom: 0; width: var(--pvw); border-left: 2px solid #111; background: #cfd3d8; z-index: 20; }
     }
@@ -490,8 +490,8 @@
        白紙の届（todoke-pv/<種類>.pdf）の上に、入力中の字を重ねて見せる。白紙とマスの位置（todoke-pv/<種類>.json）は
        安全書類契約書アプリの ?admin=todokeLayout で作った物（ひな形を直したら作り直す）。
        字の入れ方・小さくし方は安全書類契約書アプリ（届.js の todokeCells_・fitCalc_）と同じにしてある。本物の PDF は今までどおり「PDFを作る」で作る */
-    var LP = { lay: null, bg: null, t: null, busy: false, ng: '' }, LP_VER = '20261210-3';   // 白紙・マスの位置を作り直したら上げる
-    var LP_MQ = window.matchMedia('(min-width: 1100px)');
+    var LP = { lay: null, bg: null, t: null, busy: false, ng: '' }, LP_VER = '20261210-4';   // 白紙・マスの位置を作り直したら上げる
+    var LP_MQ = window.matchMedia('(min-width: 1100px) and (hover: hover) and (pointer: fine)');   // PC だけ（マウスで使う広い画面。iPad・スマホは出さない）
     var LP_FIT = {
       mochikomi: { fit: /^(D4|D5|I5|I6|I7|[CHJK](1[4-9]|2\d|3[0-3])|E3[4-6])$/, wrap2: /^(C(1[4-9]|2\d|3[0-3])|E3[4-6])$/, same: [['E34', 'E35', 'E36']] },
       tokka: { fit: /^(B5|B6|G6|G7|G9|[BDEGH]1[4-8]|B19|B20|G20|D23|D26|H26|B29)$/, wrap2: /^(B20|G20|D26|H26|B29)$/ },
@@ -575,7 +575,7 @@
         var v0 = pg.getViewport({ scale: 1 }), sc = 2200 / v0.width, vp = pg.getViewport({ scale: sc }), cv = document.createElement('canvas');
         cv.width = Math.round(vp.width); cv.height = Math.round(vp.height);
         var cx = cv.getContext('2d'); cx.fillStyle = '#fff'; cx.fillRect(0, 0, cv.width, cv.height);
-        return pg.render({ canvasContext: cx, viewport: vp }).promise.then(function () { LP.bg = cv.toDataURL('image/png'); });
+        return pg.render({ canvasContext: cx, viewport: vp }).promise.then(function () { return new Promise(function (ok) { cv.toBlob(function (b) { LP.bg = URL.createObjectURL(b); ok(); }, 'image/png'); }); });   // 短い名前（blob:）にして、打つたびに描き直しても重くしない
       }).catch(function (e) { LP.ng = (e && e.message) || String(e); }).then(function () { LP.busy = false; });
     }
     function lpDraw() {
