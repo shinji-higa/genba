@@ -327,7 +327,7 @@ auth.languageCode = 'ja';   // パスワード再設定のメールと画面を�
 // 端末の控え（電波なしでも見られる）は1つのタブだけが持つ。2つ目からのタブは、開いている間だけの控えでサーバーと直接やりとりする。
 // 前は全部のタブで控えを分け合っていて、サーバーとやりとりするタブが裏にあると、ほかのタブに最新が届くまで約28秒待っていた（2026-11-05 確認）
 const db = initializeFirestore(app, { localCache: persistentLocalCache({ tabManager: persistentSingleTabManager() }) });
-const APP_VER = 'Ver.20261210-05（試し 12/10 17:10）';
+const APP_VER = 'Ver.20261210-06（試し 12/10 17:37）';
 /* 更新の内容（2026-11-16 ユーザー指示）。新しい Ver に入れ替わったあと最初に開いたとき、まだ見ていない Ver の分を窓で出す。設定の「更新履歴を見る」でも全部見られる。
    載せるもの（2026-11-16 ユーザー決定）：増えた機能／使う人が気づく不具合の直し（困っていた・報告が来たもの。裏の直しは載せない）／押す場所や使い方が変わる見た目の変更（色や大きさだけの変更は載せない）。
    1項目は短い1〜2文、です・ます、日本語と es（スペイン語）。who：all＝全員、mgr＝現場管理者とマスターだけ（この2つだけ）。
@@ -337,6 +337,10 @@ const APP_VER = 'Ver.20261210-05（試し 12/10 17:10）';
    画像（img）：押す場所が変わったもの・新しいボタンができたものだけ、その所に赤い枠を付けた画面の画像を rel/ に置いて付ける（名前・電話番号は見本にする。ユーザー決定 2026-11-16）。
    本番に入れるときは、いちばん上の ver: 'NEXT' を本当の Ver（APP_VER と同じ）に、date をその日に書きかえる */
 const RELEASES = [
+  { ver: 'Ver.20261210-06', date: '2026/12/10', items: [
+    { who: 'mgr', k: 'new', ja: '注文資料タブの「**安全書類**」が使えるようになりました（現場管理者とマスター）。「**持込機械等使用届**」「**有機溶剤・特定化学物質持込使用届**」「**脚立使用許可願い**」を作れます。現場情報の元請・協力会社が宛先に入り、書き換え禁止のPDFが資料タブの「安全書類」に保存されます。パソコンでは入力しながら右に見本が出ます。', es: 'Ya se puede usar «**Documentos de seguridad**» en la pestaña Documentos de pedido (encargados y maestros). Puede crear el «**Aviso de uso de maquinaria traída**», el «**Aviso de uso de solventes orgánicos y sustancias químicas especificadas**» y la «**Solicitud de permiso de uso de escalera**». El contratista principal y los subcontratistas de la información de la obra se ponen como destinatarios, y el PDF protegido contra cambios se guarda en «Documentos de seguridad» de la pestaña Documentos. En la computadora, mientras escribe se ve una muestra a la derecha.' },
+    { who: 'mgr', k: 'new', ja: '「**現場情報編集**」に「**正式現場名称**」と「**元請・協力会社**」（元請と所長、1次・2次…の会社と代理人）を足しました。安全書類の届の宛先に使います。直せるのはマスターと新規現場追加者で、ほかの現場管理者は見るだけです。', es: 'En «**Editar información de la obra**» se agregaron «**Nombre oficial de la obra**» y «**Contratista principal y subcontratistas**» (el contratista principal con su jefe de obra, y las empresas de 1.er, 2.º… nivel con su representante). Se usan como destinatarios de los formularios de seguridad. Solo los maestros y quienes pueden agregar obras nuevas pueden editarlos; los demás encargados solo pueden verlos.' }
+  ] },
   { ver: 'Ver.20261207-17', date: '2026/12/07', items: [
     { who: 'all', k: 'new', ja: '「**添付して工場へ提出**」の添付に「**↺ 左へ回す**」「**↻ 右へ回す**」を足しました。押すたびに90度回り、注文書と提出するPDFも回した向きで出ます（書き込みがある添付は、回すと書き込みが消えます）。', es: 'En «**Adjuntar y enviar a fábrica**» se agregaron «**↺ Girar a la izquierda**» y «**↻ Girar a la derecha**» a cada adjunto. Cada vez que lo pulsa gira 90 grados, y el pedido y el PDF enviado salen con esa orientación (si el adjunto tiene escritura, al girarlo se borra).' },
     { who: 'all', k: 'fix', ja: '添付したPDFの中の文字が「⊠」に化けることがあったのを直しました（スキャンしたPDFは前から大丈夫でした）。', es: 'Se corrigió que el texto dentro de un PDF adjunto a veces aparecía como «⊠» (los PDF escaneados ya se veían bien).' },
@@ -1167,7 +1171,7 @@ const person = (co, n, t) => {
     '<div class="dt-person-main"><span>' + esc(n || '未設定') + '</span>' + (t ? '<a href="tel:' + esc(t) + '">' + esc(t) + '</a>' : '') + '</div>';
 };
 /* 正式現場名称と、元請・1次・2次…の並び（2026-12-10 ユーザー指示）。届の宛先に使う。現場詳細には出さず、現場情報編集と届の画面で見る（2026-12-10 案1）。
-   直せる人：正式現場名称＝マスター・新規現場追加者だけ。並び＝マスター・新規現場追加者は全部、現場管理者は自分のグループの行だけ（行を足す・消すのはマスター・新規現場追加者） */
+   直せる人：正式現場名称＝マスター・新規現場追加者だけ。並びも同じくマスター・新規現場追加者だけ（2026-12-10 ユーザー指示：グループでの編集はやめる） */
 const CH_LV = i => i === 0 ? '元請' : i + '次', CH_P = i => i === 0 ? '所長' : '代理人';
 const canOfficial = () => me.isMaster || me.canAddSite;
 const chainOf = s => Array.isArray(s.chain) ? s.chain : [];
@@ -2877,9 +2881,9 @@ const O_KIND = {
   memo: { host: 'memoHost', src: 'memo.html?v=10', title: 'メモ', word: 'メモ', log: 'メモ', fn: 'Memo' },   // 各種書類。写真・PDF・白紙・方眼紙に書いて PDF で資料タブの選んだフォルダへ。一覧なし（2026-12-07 ユーザー指示）
   tsuika: { host: 'tsuikaHost', src: 'tsuika.html?v=12', title: '追加変更報告', word: '報告書', log: '追加変更', fn: 'Tsuika' },   // 各種書類の1つ目。A4縦・1報告1枚、写真・図の枠は白紙から書く（12/07）。PDFは資料タブの「追加変更報告／会社名」へ（2026-12-06 ユーザー構想）
   // 安全書類の届3つ（2026-12-07 ユーザー指示）。画面は todoke.html（3つ共通）。PDF は安全書類契約書アプリが作る（書き換え禁止）。保存は資料タブの「安全書類／<届の名前>」
-  mochikomi: { host: 'todokeHost', src: 'todoke.html?t=mochikomi&v=1', title: '持込機械等使用届', word: '届', log: '持込機械', fn: 'Todoke' },
-  tokka: { host: 'todokeHost', src: 'todoke.html?t=tokka&v=1', title: '有機溶剤・特定化学物質持込使用届', word: '届', log: '特定化学', fn: 'Todoke' },
-  kyatatsu: { host: 'todokeHost', src: 'todoke.html?t=kyatatsu&v=1', title: '脚立使用許可願い', word: '願い', log: '脚立', fn: 'Todoke' }
+  mochikomi: { host: 'todokeHost', src: 'todoke.html?t=mochikomi&v=2', title: '持込機械等使用届', word: '届', log: '持込機械', fn: 'Todoke' },
+  tokka: { host: 'todokeHost', src: 'todoke.html?t=tokka&v=2', title: '有機溶剤・特定化学物質持込使用届', word: '届', log: '特定化学', fn: 'Todoke' },
+  kyatatsu: { host: 'todokeHost', src: 'todoke.html?t=kyatatsu&v=2', title: '脚立使用許可願い', word: '願い', log: '脚立', fn: 'Todoke' }
 };
 const TD_FOLDER = { mochikomi: '持込機械等使用届', tokka: '有機溶剤・特定化学物質持込使用届', kyatatsu: '脚立使用許可願い' };   // 資料タブの「安全書類」の中のフォルダ（2026-12-07 ユーザー決定：届ごとのフォルダ）
 const TD_TEST = /\/portal-test\//.test(location.pathname) || /^(localhost|127\.0\.0\.1)$/.test(location.hostname);   // 試し用URL・確認用画面は、安全書類契約書アプリの試しの版で作る
@@ -2913,14 +2917,14 @@ function oOpen(s) {
   const btn = (k, ic, t, sub) => '<button type="button" class="order-btn' + (k ? ' on' : '') + '"' + (k ? ' data-o="' + k + '"' : ' disabled') + '><span class="order-ic">' + ic + '</span><span class="order-t">' + t + '</span><span class="order-s">' + sub + '</span></button>';
   /* 注文資料タブの中の分け方（2026-12-07 ユーザー指示：「注文書」「各種書類」「安全書類」。安全書類は準備中で押せない。追加変更報告は各種書類） */
   const cat = (c, t) => '<button type="button" class="o-cat' + (oCat === c ? ' active' : '') + '"' + (c ? ' data-cat="' + c + '"' : ' disabled') + '>' + t + '</button>';
-  // 安全書類（2026-12-07 ユーザー指示）：今はマスターだけ押せる（ほかの人は灰色のまま）
-  if (oCat === 'safety' && !me.isMaster) oCat = 'order';
+  // 安全書類：押せるのはマスターと、この現場の現場管理者（2026-12-10 ユーザー指示。ほかの人は灰色のまま）
+  if (oCat === 'safety' && !isManagerOf(s)) oCat = 'order';
   const body = oCat === 'docs'
     ? btn('tsuika', '📝', '追加変更報告', '写真・PDF1枚＋コメント') + btn('memo', '✏️', 'メモ', '方眼紙・写真・PDFに書く')
     : oCat === 'safety'
     ? btn('mochikomi', '🔌', '持込機械等使用届', '機械と点検表') + btn('tokka', '🧪', '有機溶剤・特定化学物質持込使用届', '薬品・SDS付き') + btn('kyatatsu', '🪜', '脚立使用許可願い', '2m未満の脚立')
     : btn('maru', '◯', '丸ダクト注文', '注文書の入力') + (kakuOff() ? btn('', '▢', '角ダクト注文', '準備中') : btn('kaku', '▢', '角ダクト注文', '製作伝票の入力')) + btn('cons', '🧰', '消耗品注文', '注文書の入力') + btn('kana', '📎', '添付して工場へ提出', 'PDF・写真を添付') + btn('hood', '🍳', 'フード注文', '厨房フードの寸法を入力') + btn('kanagu', '🔩', '金物注文', 'テンプレートから入力') + btn('', '🌀', 'ダンパー', '準備中') + btn('', '📦', '内張チャンバー・ボックス', '準備中');
-  $('oRoot').innerHTML = '<div class="o-cats">' + cat('order', '注文書') + cat('docs', '各種書類') + cat(me.isMaster ? 'safety' : '', '安全書類') + '</div><div class="order-grid">' + body + '</div>';
+  $('oRoot').innerHTML = '<div class="o-cats">' + cat('order', '注文書') + cat('docs', '各種書類') + cat(isManagerOf(s) ? 'safety' : '', '安全書類') + '</div><div class="order-grid">' + body + '</div>';
   $('oRoot').querySelectorAll('[data-cat]').forEach(b => { b.onclick = () => { oCat = b.dataset.cat; oOpen(s); }; });
   $('oRoot').querySelectorAll('[data-o]').forEach(b => { b.onclick = () => oShow(s, b.dataset.o); });
   // 電波が切れても一覧・会社の情報・ダクト仕様が出るように、電波のあるうちに読んで端末に控える
@@ -3233,13 +3237,23 @@ function oHost(s, k) {
     async todokeInit(type) {
       if (isOffline()) throw new Error('届は、電波のある所で作ってください。');
       const M = await tdMastersGet();
+      if (!isManagerOf(s)) throw new Error('届を作れるのは、この現場の現場管理者とマスターです。');
       const home = homeOf(me.group), c = doc(db, 'companies', home);
       const co = home === 'エクスケア' ? null : await oRead(() => getDoc(c), () => getDocFromCache(c)).catch(() => null);
+      /* 自分の会社（2026-12-10 ユーザー指示：会社は自分のグループの会社だけ）。エクスケアは届の一覧の写しの issuer、ほかは companies/<グループ> */
+      const is0 = typeof M.issuer === 'string' ? { name: M.issuer } : (M.issuer || {}), cd = co && co.exists() ? co.data() : {};
+      const myCo = home === 'エクスケア' ? { name: is0.name || '', rep: is0.rep || '', agent: is0.agent || '', tel: is0.tel || '' } : { name: cd.name || '', rep: cd.repName || '', agent: cd.agent || '', tel: cd.tel || '' };
+      /* 作業員の候補はポータルのアカウントだけ（2026-12-10 ユーザー指示）。マスターは全員、現場管理者は同じグループの人とこの現場の担当者 */
+      await new Promise(r => { if (avPeople) return r(); avLoad(r); setTimeout(r, 8000); });
+      const P = avPeople || {}, mem = s.members || [];
+      const workers = Object.keys(P).filter(id => P[id].n && (me.isMaster || homeOf(P[id].g) === home || mem.includes(id)))
+        .map(id => ({ name: P[id].n, company: homeOf(P[id].g) === 'エクスケア' ? '' : gLabel(P[id].g), own: homeOf(P[id].g) === home }))
+        .sort((a, b) => (b.own - a.own) || a.name.localeCompare(b.name, 'ja'));
       const lastRef = doc(db, 'sites', s.id, 'orderBody', 'todokeLast_' + type), ld = await getDoc(lastRef).catch(() => null);
       let last = null; try { last = ld && ld.exists() ? JSON.parse(ld.data().json) : null; } catch (e) {}
       return {
-        masters: M,
-        me: { name: me.name || '', uid: me.uid, isMaster: !!me.isMaster, home, coName: home === 'エクスケア' ? M.issuer : ((co && co.exists() && co.data().name) || '') },
+        masters: M, workers,
+        me: { name: me.name || '', uid: me.uid, isMaster: !!me.isMaster, home, coName: myCo.name, co: myCo },
         site: { id: s.id, name: s.siteName || '', officialName: s.officialName || '', chain: Array.isArray(s.chain) ? s.chain : [], startDate: s.startDate || '', endDate: s.endDate || '' },
         last, folder: '資料 / 安全書類 / ' + TD_FOLDER[type], test: TD_TEST
       };
@@ -5080,7 +5094,7 @@ document.getElementById('ptestNotify').onclick = async function () {
 };
 </script>
 <div style="position:fixed;top:0;left:0;right:0;height:3px;background:#c00;z-index:99999;pointer-events:none;"></div>
-<div id="ptestLabel" style="position:fixed;top:calc(env(safe-area-inset-top) + 6px);left:50%;transform:translateX(-50%);z-index:99999;pointer-events:none;background:#c00;color:#fff;font-weight:800;font-size:12px;padding:2px 10px;border-radius:10px;white-space:nowrap;transition:opacity .5s;">試し用（本番ではありません）12/10 17:10</div>
+<div id="ptestLabel" style="position:fixed;top:calc(env(safe-area-inset-top) + 6px);left:50%;transform:translateX(-50%);z-index:99999;pointer-events:none;background:#c00;color:#fff;font-weight:800;font-size:12px;padding:2px 10px;border-radius:10px;white-space:nowrap;transition:opacity .5s;">試し用（本番ではありません）12/10 17:37</div>
 <script>setTimeout(function () { var l = document.getElementById('ptestLabel'); if (l) { l.style.opacity = '0'; setTimeout(function () { l.remove(); }, 600); } }, 4000);</script>
 </body>
 </html>

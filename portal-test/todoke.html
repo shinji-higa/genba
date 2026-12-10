@@ -180,10 +180,10 @@
       if (kind === 'c') return { sel: null, amount: '' };
       return { no: 'EXD-' + (i + 1), size: '', name: '', bp: '' };
     }
+    /* 自分の会社：ポータルが渡す（自分のグループの会社だけ。2026-12-10 ユーザー指示） */
     function myCo() {
-      var nm = D.me.coName || '', cs = D.masters.companies || [];
-      var hit = cs.filter(function (c) { return norm(c.name) === norm(nm); })[0] || cs.filter(function (c) { return nm && coNorm(c.name) === coNorm(nm); })[0];
-      return { name: nm || (hit && hit.name) || '', rep: (hit && hit.rep) || '', tel: (hit && hit.tel) || '', agent: (hit && hit.agent) || '' };
+      var c = D.me.co || {};
+      return { name: c.name || D.me.coName || '', rep: c.rep || '', tel: c.tel || '', agent: c.agent || '' };
     }
     function isEx() { return D.me.home === 'エクスケア'; }
     /* 会社名の後ろの「本社」「○○支店」などは届に書かない（今までの届アプリと同じ見え方。「有限会社 ○○」は切らない） */
@@ -655,7 +655,7 @@
       $('ttl').textContent = K.label; document.title = K.label;
       HOST.call('todokeInit', [TYPE]).then(function (r) {
         D = r;
-        $('wl').innerHTML = (D.masters.workers || []).map(function (w) { return '<option value="' + esc(w.name) + '">' + esc(/^エクスケア/.test(w.company) ? '' : w.company) + '</option>'; }).join('');
+        $('wl').innerHTML = (D.workers || []).map(function (w) { return '<option value="' + esc(w.name) + '">' + esc(/^エクスケア/.test(w.company) ? '' : w.company) + '</option>'; }).join('');
         if (D.last && D.last.v === 1) {
           F = D.last; var at = F.savedAt ? new Date(F.savedAt) : null;
           F.restored = (at ? (at.getMonth() + 1) + '/' + at.getDate() + ' ' + pad(at.getHours()) + ':' + pad(at.getMinutes()) : '') + (F.savedBy ? '・' + F.savedBy : '');
