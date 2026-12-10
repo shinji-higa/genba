@@ -95,7 +95,25 @@
     .done-btns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
     .toast { position: fixed; left: 50%; bottom: 84px; transform: translateX(-50%); background: #111; color: #fff; padding: 10px 16px; border-radius: 6px; font-size: 0.9rem; z-index: 2147483200; opacity: 0; transition: opacity .2s; pointer-events: none; max-width: 92vw; }
     .toast.show { opacity: 1; }
+    /* PC の入力中の見本（2026-12-10 ユーザー「PC画面では入力中もプレビュー」案1）：画面が広いときだけ右に出す */
+    #livePv { display: none; }
+    @media (min-width: 1100px) {
+      body.pv-on #app { margin-right: var(--pvw); }
+      body.pv-on #livePv { display: flex; flex-direction: column; position: fixed; top: 0; right: 0; bottom: 0; width: var(--pvw); border-left: 2px solid #111; background: #cfd3d8; z-index: 20; }
+    }
+    :root { --pvw: min(52vw, 980px); }
+    .lp-h { background: #fff; border-bottom: 2px solid #111; padding: 8px 12px; }
+    .lp-h .t { font-weight: 700; }
+    .lp-h .note { margin-top: 2px; }
+    .lp-b { flex: 1; min-height: 0; overflow: auto; padding: 12px; }
+    .lp-pg { position: relative; background: #fff; border: 1.5px solid #555; margin: 0 auto 6px; overflow: hidden; }
+    .lp-pg img, .lp-pg svg { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
+    .lp-c { position: absolute; display: flex; flex-direction: column; font-family: "BIZ UDPMincho", "Yu Mincho", "YuMincho", "Hiragino Mincho ProN", serif; color: #000; line-height: 1.18; }
+    .lp-c > div { white-space: pre; }
+    .lp-c.w > div { white-space: pre-wrap; word-break: break-all; width: 100%; }
+    .lp-no { text-align: center; font-size: 0.8rem; font-weight: 700; color: #333; margin: 0 0 12px; }
   </style>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=BIZ+UDPMincho&display=swap">
 </head>
 <body>
   <div id="app">
@@ -106,6 +124,9 @@
     <div class="main" id="main"><div class="empty">読み込んでいます…</div></div>
     <div class="bottom-bar" id="bar"></div>
   </div>
+
+  <!-- PC の入力中の見本（画面が広いときだけ） -->
+  <div id="livePv"><div class="lp-h"><div class="t">見本（入力しながら変わります）</div><div class="note" id="lpNote">画面で描いた見本です。字の位置や大きさが本物と少しずれることがあります。本物は「PDFを作る」で確かめてください。</div></div><div class="lp-b" id="lpBody"><div class="empty">見本を用意しています…</div></div></div>
 
   <!-- PDF を作って確かめる → 名前を決めて保存 -->
   <div class="sheet-bg" id="outBg">
@@ -208,6 +229,7 @@
         '<div class="note" style="margin:4px 2px 14px;">保存先：<b>' + esc(D.folder) + '</b>。PDF は書き換えできないようにして保存します（開く・印刷はそのままできます）。工場へは出さず、お知らせも出しません。</div>';
       $('bar').innerHTML = '<button type="button" class="btn btn-dark" onclick="makePdf()">PDFを作る</button>';
       app.scrollTop = y;
+      lpSchedule();
     }
     function cardHead() {
       var miss = [];
@@ -465,6 +487,151 @@
       if (OUT && !OUT.saved && $('saveGo')) { askYes('このPDFはまだ保存していません。入力に戻りますか？').then(function (ok) { if (ok) $('outBg').classList.remove('open'); }); return; }
       clearInterval(timer); $('outBg').classList.remove('open');
     }
+
+    /* ===== PC の入力中の見本（2026-12-10 ユーザー「PC画面では入力中もプレビュー」→ 案1） =====
+       白紙の届（todoke-pv/<種類>.pdf）の上に、入力中の字を重ねて見せる。白紙とマスの位置（todoke-pv/<種類>.json）は
+       安全書類契約書アプリの ?admin=todokeLayout で作った物（ひな形を直したら作り直す）。
+       字の入れ方・小さくし方は安全書類契約書アプリ（届.js の todokeCells_・fitCalc_）と同じにしてある。本物の PDF は今までどおり「PDFを作る」で作る */
+    var LP = { lay: null, bg: null, t: null, busy: false, ng: '' };
+    var LP_MQ = window.matchMedia('(min-width: 1100px)');
+    var LP_FIT = {
+      mochikomi: { fit: /^(D4|D5|I5|I6|I7|[CHJK](1[4-9]|2\d|3[0-3])|E3[4-6])$/, wrap2: /^(C(1[4-9]|2\d|3[0-3])|E3[4-6])$/, same: [['E34', 'E35', 'E36']] },
+      tokka: { fit: /^(B5|B6|G6|G7|G9|[BDEGH]1[4-8]|B19|B20|G20|D23|D26|H26|B29)$/, wrap2: /^(B20|G20|D26|H26|B29)$/ },
+      kyatatsu: { fit: /^(B6|B7|C8|I9|I10|D23|D25|[DGI](29|31|33|35))$/, wrap2: /^(D23|D25)$/, shrinkAll: ['B40', 'B38'] }
+    };
+    function pvDate(s) { if (!s) return null; var d = new Date(String(s).replace(/\//g, '-') + 'T00:00:00+09:00'); return isNaN(d) ? null : d; }
+    function pvWa(s) { var d = pvDate(s); if (!s) return ''; if (!d) return String(s); return '令和' + (d.getFullYear() - 2018) + '年' + (d.getMonth() + 1) + '月' + d.getDate() + '日'; }
+    function pvSei(s) { var d = pvDate(s); if (!s) return ''; if (!d) return String(s); return d.getFullYear() + '年' + (d.getMonth() + 1) + '月' + d.getDate() + '日'; }
+    function pvTel(s) { return String(s || '').replace(/^\((\d+)\)/, '$1-'); }
+    function pvUsers(t) { return (t.users || []).filter(function (u) { return u && String(u.name || '').trim(); }); }
+    function pvPages(f) { var t = f.td || {}, per = TYPE === 'mochikomi' ? 10 : TYPE === 'kyatatsu' ? 3 : 0; if (!per) return 1; var n = TYPE === 'mochikomi' ? (t.machines || []).filter(function (m) { return m && m.name; }).length : pvUsers(t).length; return Math.max(1, Math.ceil(n / per)); }
+    /* 届.js todokeCells_ と同じ（エラーで止めない所だけ違う） */
+    function pvCells(f, site, is, pg) {
+      var t = f.td || {}, c = {}, isName = String(is.name || '').trim();
+      var ichiji = function () { return { ichiji: String(f.ov.ichiji || '').trim(), ji: String(f.ov.ji || '一').trim() }; };
+      if (TYPE === 'mochikomi') {
+        var o = ichiji();
+        c.J1 = pvWa(f.date); c.Q1 = '点検　' + pvWa(t.tenkenDate || f.date); c.D4 = site.name; c.D5 = site.shocho || ''; c.I5 = o.ichiji;
+        c.G6 = '持込企業名\n（ ' + o.ji + ' 次）'; c.I6 = isName; c.I7 = is.rep || ''; c.I8 = pvTel(is.tel);
+        var all = (t.machines || []).filter(function (m) { return m && m.name; }), rows = all.slice(pg * 10, pg * 10 + 10), notes = [];
+        if (pg > 0) for (var i = 0; i < 10; i++) { c['B' + (14 + i * 2)] = String(pg * 10 + i + 1); c[String.fromCharCode(78 + i) + '3'] = String(pg * 10 + i + 1); }
+        rows.forEach(function (m, i) {
+          var r = 14 + i * 2, col = String.fromCharCode(78 + i);
+          c['C' + r] = m.name; c['E' + r] = [m.kikaku, m.seino].filter(function (x) { return x; }).join('\n'); c['H' + r] = m.kanri || '';
+          c['I' + r] = m.inDate ? pvWa(m.inDate) : '　　　　年　　 月　　 日'; c['I' + (r + 1)] = m.outDate ? pvWa(m.outDate) : '　　　　年　　 月　　 日';
+          c['J' + r] = m.tenken || ''; c['K' + r] = m.atsukai || '';
+          (m.checks || []).forEach(function (v, k) { if (k < TENKEN.length && v) c[col + (4 + k)] = v === '／' ? '／' : TENKEN[k] === '絶縁抵抗測定値' ? String(v) : 'レ'; });
+          if (m.chui) notes.push(m.name + '：' + m.chui);
+        });
+        var tk = typeof t.tokusei === 'string' ? t.tokusei.split('\n').map(function (x) { return x.trim(); }).filter(function (x) { return x; }) : null;
+        if (tk) {
+          notes.length = 0;
+          var onPage = function (l) { var nm = l.split(/[：:]/)[0].trim(), at = -1; all.forEach(function (m, j) { if (at < 0 && m.name === nm) at = j; }); return (at < 0 ? 0 : Math.floor(at / 10)) === pg; };
+          tk.filter(function (l) { return all.length <= 10 || onPage(l); }).forEach(function (x) { notes.push(x); });
+        }
+        ['E34', 'E35', 'E36'].forEach(function (a, i) { c[a] = notes[i] || ''; });
+        if (notes.length > 3) c.E36 = notes.slice(2).join('　');
+      } else if (TYPE === 'tokka') {
+        var o2 = ichiji();
+        c.H3 = pvWa(f.date); c.B5 = site.name; c.B6 = site.shocho || ''; c.G6 = o2.ichiji; c.E7 = '　　　使用企業名\n　　　( 　' + o2.ji + '　 次）'; c.G7 = isName; c.G9 = t.sekinin || is.agent || '';
+        c.B19 = t.basho || site.name; c.B20 = t.hokan || ''; c.G20 = t.kikai || '';
+        c.B22 = (t.from ? pvWa(t.from) : '　　年　　　月　　　日') + '　　～　　' + (t.to ? pvWa(t.to) : '　　年　　　月　　　日') + '　（予定）';
+        c.D23 = t.shunin || ''; c.D25 = '　　　　　添付　（　有　）'; c.D26 = t.kanrisha || ''; c.H26 = t.hogogu || ''; c.D28 = '　　　　　添付　（　有　）'; c.B29 = t.kanki || '';
+        (t.chems || []).filter(function (x) { return x && x.name; }).slice(0, 5).forEach(function (x, i) { var r = 14 + i; c['B' + r] = x.name; c['D' + r] = x.maker || ''; c['E' + r] = x.amount || ''; c['G' + r] = x.shubetsu || ''; c['H' + r] = x.seibun || ''; });
+      } else if (TYPE === 'kyatatsu') {
+        c.I4 = pvSei(f.date); c.B6 = site.motouke || ''; c.B7 = site.name; c.C8 = site.dairi || ''; c.I9 = isName; c.I10 = t.shokucho || is.agent || '';
+        c.D23 = t.naiyou || 'ダクト施工工事'; c.D25 = t.basho || ''; c.D27 = pvSei(t.from); c.I27 = pvSei(t.to); c.B40 = (site.motouke || '元請') + '確認欄';
+        var cols = ['D', 'G', 'I'];
+        pvUsers(t).slice(pg * 3, pg * 3 + 3).forEach(function (u, i) { var k = cols[i]; c[k + '29'] = u.no || ''; c[k + '31'] = u.size || ''; c[k + '33'] = u.name || ''; c[k + '35'] = u.bp || ''; });
+      }
+      return c;
+    }
+    /* 届.js fitCalc_ と同じ：入らない字は2行に折る・小さくする（w は シートの px、fs は pt） */
+    function pvFit(text, w, fs, two) {
+      var u = function (l) { return Array.from(l).reduce(function (n, ch) { return n + (/[\x20-\x7e｡-ﾟ]/.test(ch) ? 0.55 : 1); }, 0); };
+      var lines = text.split('\n'), units = Math.max.apply(null, lines.map(u));
+      if (!units) return {};
+      if (units * fs * 1.2 + 8 <= w) return {};
+      var o = {};
+      if (two && lines.length === 1) {
+        var sp = units <= 16 && text.match(/^(\S+)[ 　]+(.+)$/);
+        if (sp) { o.text = sp[1] + '\n' + sp[2]; units = Math.max(u(sp[1]), u(sp[2])); }
+        else { o.wrap = true; units = Math.ceil(units / 2 + 0.5); }
+        if (units * fs * 1.2 + 8 <= w) return o;
+      }
+      o.size = Math.max(6, Math.floor((w - 8) / (units * 1.2) * 2) / 2);
+      return o;
+    }
+    function lpWanted() { return !!(HOST && K && LP_MQ.matches); }
+    function lpSchedule() { if (!lpWanted() || !F || !D) return; clearTimeout(LP.t); LP.t = setTimeout(lpDraw, 120); }
+    /* 白紙とマスの位置を読む（はじめの1回だけ） */
+    function lpLoad() {
+      if (LP.lay || LP.busy) return Promise.resolve();
+      LP.busy = true;
+      return fetch('todoke-pv/' + TYPE + '.json').then(function (r) { if (!r.ok) throw new Error('マスの位置を読めません'); return r.json(); }).then(function (lay) {
+        LP.lay = lay;
+        return Promise.all([fetch('todoke-pv/' + TYPE + '.pdf').then(function (r) { if (!r.ok) throw new Error('白紙の届を読めません'); return r.arrayBuffer(); }), HOST.pdfjs()]);
+      }).then(function (a) {
+        return a[1].getDocument(Object.assign({ data: new Uint8Array(a[0]), ownerDocument: document }, HOST.pdfOpts || {})).promise;
+      }).then(function (pdf) { return pdf.getPage(1); }).then(function (pg) {
+        var v0 = pg.getViewport({ scale: 1 }), sc = 2200 / v0.width, vp = pg.getViewport({ scale: sc }), cv = document.createElement('canvas');
+        cv.width = Math.round(vp.width); cv.height = Math.round(vp.height);
+        var cx = cv.getContext('2d'); cx.fillStyle = '#fff'; cx.fillRect(0, 0, cv.width, cv.height);
+        return pg.render({ canvasContext: cx, viewport: vp }).promise.then(function () { LP.bg = cv.toDataURL('image/png'); });
+      }).catch(function (e) { LP.ng = (e && e.message) || String(e); }).then(function () { LP.busy = false; });
+    }
+    function lpDraw() {
+      if (!lpWanted() || !F || !D) return;
+      document.body.classList.add('pv-on');
+      if (!LP.lay || !LP.bg) { if (LP.ng) { $('lpBody').innerHTML = '<div class="msg err">見本を出せませんでした：' + esc(LP.ng) + '</div>'; return; } lpLoad().then(lpDraw); return; }
+      var L = LP.lay, W = L.page[0], H = L.page[1], z = L.z, box = $('lpBody'), pw = Math.max(200, box.clientWidth - 24), s = pw / W, ph = Math.round(H * s);
+      var R = LP_FIT[TYPE], f = buildF().f;
+      var site = { name: f.ov.siteName, shocho: f.ov.shocho, motouke: f.ov.motouke, dairi: f.ov.dairi }, is = { name: f.ov.company, rep: f.ov.rep, tel: f.ov.tel, agent: '' };
+      var np = pvPages(f), html = '';
+      for (var p = 0; p < np; p++) {
+        var c = pvCells(f, site, is, p), res = {};
+        Object.keys(L.cells).forEach(function (a) {
+          if (a in L.statics) return;
+          var m = L.cells[a], v = a in c ? c[a] : m.tpl; if (!v) return;
+          v = String(v);
+          var two = !!(R.wrap2 && R.wrap2.test(a)), fitOn = (R.fit && R.fit.test(a)) || (R.shrinkAll && R.shrinkAll.indexOf(a) < 0 && v.indexOf('\n') < 0);
+          res[a] = { v: v, o: (a in c) && fitOn ? pvFit(v, m.wpx, m.fs, R.fit && R.fit.test(a) ? two : false) : {} };
+        });
+        // 並んだ行（特性3行）は一番小さい字にそろえる
+        (R.same || []).forEach(function (g) { var on = g.filter(function (a) { return res[a] && (a in c); }); if (on.length < 2) return; var min = Math.min.apply(null, on.map(function (a) { return res[a].o.size || L.cells[a].fs; })); on.forEach(function (a) { if (min < L.cells[a].fs) res[a].o.size = min; }); });
+        var cellsH = Object.keys(res).map(function (a) {
+          var m = L.cells[a], r = res[a], text = r.o.text !== undefined ? r.o.text : r.v, size = (r.o.size || m.fs) * z * s;
+          var ha = m.ha === 'center' ? 'center' : m.ha === 'right' ? 'flex-end' : (m.ha === 'general' && /^[\d.,\-]+$/.test(text)) ? 'flex-end' : 'flex-start';
+          var va = m.va === 'top' ? 'flex-start' : m.va === 'middle' ? 'center' : 'flex-end', padX = 2.25 * z * s, padY = 1.5 * z * s;
+          return '<div class="lp-c' + (r.o.wrap ? ' w' : '') + '" style="left:' + (m.x * s).toFixed(1) + 'px;top:' + (m.y * s).toFixed(1) + 'px;width:' + (m.w * s).toFixed(1) + 'px;height:' + (m.h * s).toFixed(1) + 'px;font-size:' + size.toFixed(2) + 'px;justify-content:' + va + ';align-items:' + ha + ';text-align:' + (ha === 'center' ? 'center' : ha === 'flex-end' ? 'right' : 'left') + ';padding:' + (m.va === 'bottom' ? '0 ' + padX.toFixed(1) + 'px ' + padY.toFixed(1) + 'px' : '0 ' + padX.toFixed(1) + 'px') + ';"><div>' + esc(text) + '</div></div>';
+        }).join('');
+        html += '<div class="lp-pg" style="width:' + pw + 'px;height:' + ph + 'px;"><img src="' + LP.bg + '" alt="">' + lpDeco(L, W, H, p, np) + cellsH + '</div><div class="lp-no">' + (p + 1) + ' / ' + np + '枚' + (TYPE === 'tokka' ? '（作業手順書・SDS は本物の PDF の後ろに付きます）' : '') + '</div>';
+      }
+      var y = box.scrollTop; box.innerHTML = html; box.scrollTop = y;
+    }
+    /* Excel の図形（かっこ・斜め線・枠・ページ番号）。安全書類契約書アプリの drawDecoSrv_ と同じ形 */
+    function lpDeco(L, W, H, p, np) {
+      var F2 = function (v) { return (Math.round(v * 100) / 100).toString(); };
+      var h = (L.deco || []).map(function (d) {
+        if (d.pageNo && np > 1) { var zs = d.pageNo.size; return '<text x="' + F2(d.pageNo.cx) + '" y="' + F2(d.pageNo.cy + zs * 0.34) + '" font-size="' + F2(zs) + '" font-family="Times New Roman, serif" text-anchor="middle">' + (p + 1) + ' / ' + np + '</text>'; }
+        var lw = F2(d.lw || 0.75);
+        if (d.t === 'rect') return '<rect x="' + F2(d.x) + '" y="' + F2(d.y) + '" width="' + F2(d.w) + '" height="' + F2(d.h) + '" fill="none" stroke="#000" stroke-width="' + lw + '"/>';
+        if (d.t === 'line') return '<line x1="' + F2(d.x) + '" y1="' + F2(d.y) + '" x2="' + F2(d.x + d.w) + '" y2="' + F2(d.y + d.h) + '" stroke="#000" stroke-width="' + lw + '"/>';
+        if (d.t === 'brL' || d.t === 'brR') {
+          var w = d.w, hh = d.h, r = Math.min(w, hh / 2), k = 0.552;
+          var path = d.t === 'brL' ? 'M ' + F2(w) + ' 0 C ' + F2(w - w * k) + ' 0 0 ' + F2(r - r * k) + ' 0 ' + F2(r) + ' L 0 ' + F2(hh - r) + ' C 0 ' + F2(hh - r + r * k) + ' ' + F2(w - w * k) + ' ' + F2(hh) + ' ' + F2(w) + ' ' + F2(hh)
+            : 'M 0 0 C ' + F2(w * k) + ' 0 ' + F2(w) + ' ' + F2(r - r * k) + ' ' + F2(w) + ' ' + F2(r) + ' L ' + F2(w) + ' ' + F2(hh - r) + ' C ' + F2(w) + ' ' + F2(hh - r + r * k) + ' ' + F2(w * k) + ' ' + F2(hh) + ' 0 ' + F2(hh);
+          return '<path transform="translate(' + F2(d.x) + ' ' + F2(d.y) + ')" d="' + path + '" fill="none" stroke="#000" stroke-width="' + lw + '"/>';
+        }
+        if (d.t === 'img' && d.b64) return '<image href="data:image/png;base64,' + d.b64 + '" x="' + F2(d.x) + '" y="' + F2(d.y) + '" width="' + F2(d.w) + '" height="' + F2(d.h) + '"/>';
+        return '';
+      }).join('');
+      return '<svg viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="none">' + h + '</svg>';
+    }
+    document.addEventListener('input', lpSchedule);
+    document.addEventListener('change', lpSchedule);
+    document.addEventListener('click', function () { setTimeout(lpSchedule, 0); });
+    window.addEventListener('resize', function () { if (lpWanted()) lpSchedule(); else document.body.classList.remove('pv-on'); });
 
     /* ===== はじめ ===== */
     function start() {
