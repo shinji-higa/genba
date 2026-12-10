@@ -108,9 +108,7 @@
     .lp-b { flex: 1; min-height: 0; overflow: auto; padding: 12px; }
     .lp-pg { position: relative; background: #fff; border: 1.5px solid #555; margin: 0 auto 6px; overflow: hidden; }
     .lp-pg img, .lp-pg svg { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
-    .lp-c { position: absolute; display: flex; flex-direction: column; font-family: "BIZ UDPMincho", "Yu Mincho", "YuMincho", "Hiragino Mincho ProN", serif; color: #000; line-height: 1.18; }
-    .lp-c > div { white-space: pre; }
-    .lp-c.w > div { white-space: pre-wrap; word-break: break-all; width: 100%; }
+    .lp-t { font-family: "BIZ UDPMincho", "Yu Mincho", "YuMincho", "Hiragino Mincho ProN", serif; fill: #000; }
     .lp-no { text-align: center; font-size: 0.8rem; font-weight: 700; color: #333; margin: 0 0 12px; }
   </style>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=BIZ+UDPMincho&display=swap">
@@ -599,15 +597,29 @@
         });
         // 並んだ行（特性3行）は一番小さい字にそろえる
         (R.same || []).forEach(function (g) { var on = g.filter(function (a) { return res[a] && (a in c); }); if (on.length < 2) return; var min = Math.min.apply(null, on.map(function (a) { return res[a].o.size || L.cells[a].fs; })); on.forEach(function (a) { if (min < L.cells[a].fs) res[a].o.size = min; }); });
+        // 字は SVG で、PDF と同じ単位（pt）の上に置く。位置の決め方は本物の PDF の字の位置を測って合わせた（2026-12-10）：
+        //  字の大きさ＝シートの字の大きさ×z×0.963／縦の位置は上端 T からの距離を kv 倍（Google の PDF は行が少し詰まる。届ごとに測った値）
+        //  下寄せ：一番下の行の字の基準線を下端から 2.2＋0.08×字の大きさ 上／中央：基準線＝中心＋0.34×字の大きさ（行が2つ以上なら行の間は字の大きさと同じ）／左右の空き 2pt
+        var kv = L.kv || 1, T0 = L.T0 || 0, Y = function (y) { return T0 + kv * (y - T0); };
         var cellsH = Object.keys(res).map(function (a) {
-          var m = L.cells[a], r = res[a], text = r.o.text !== undefined ? r.o.text : r.v, size = (r.o.size || m.fs) * z * s;
-          var ha = m.ha === 'center' ? 'center' : m.ha === 'right' ? 'flex-end' : (m.ha === 'general' && /^[\d.,\-]+$/.test(text)) ? 'flex-end' : 'flex-start';
-          var va = m.va === 'top' ? 'flex-start' : m.va === 'middle' ? 'center' : 'flex-end', padX = 2.25 * z * s, padY = 1.5 * z * s;
-          return '<div class="lp-c' + (r.o.wrap ? ' w' : '') + '" style="left:' + (m.x * s).toFixed(1) + 'px;top:' + (m.y * s).toFixed(1) + 'px;width:' + (m.w * s).toFixed(1) + 'px;height:' + (m.h * s).toFixed(1) + 'px;font-size:' + size.toFixed(2) + 'px;justify-content:' + va + ';align-items:' + ha + ';text-align:' + (ha === 'center' ? 'center' : ha === 'flex-end' ? 'right' : 'left') + ';padding:' + (m.va === 'bottom' ? '0 ' + padX.toFixed(1) + 'px ' + padY.toFixed(1) + 'px' : '0 ' + padX.toFixed(1) + 'px') + ';"><div>' + esc(text) + '</div></div>';
+          var m = L.cells[a], r = res[a], text = r.o.text !== undefined ? r.o.text : r.v, ts = (r.o.size || m.fs) * z * 0.963;
+          var lines = r.o.wrap ? lpWrap(text, ts, m.w - 4) : String(text).split('\n'), n = lines.length, top = Y(m.y), hh = m.h * kv;
+          var ha = m.ha === 'center' ? 'middle' : m.ha === 'right' ? 'end' : (m.ha === 'general' && /^-?\d+(\.\d+)?$/.test(text)) ? 'end' : 'start';
+          var x = ha === 'middle' ? m.x + m.w / 2 : ha === 'end' ? m.x + m.w - 2 : m.x + 2, b0;
+          if (m.va === 'top') b0 = top + 1.5 + ts * 0.88;
+          else if (m.va === 'middle') b0 = top + hh / 2 + ts * 0.34 - (n - 1) * ts / 2;
+          else b0 = top + hh - (2.2 + 0.08 * ts) - (n - 1) * ts;
+          return lines.map(function (ln, i) { return '<text x="' + x.toFixed(2) + '" y="' + (b0 + i * ts).toFixed(2) + '" font-size="' + ts.toFixed(2) + '" text-anchor="' + ha + '" xml:space="preserve">' + esc(ln) + '</text>'; }).join('');
         }).join('');
-        html += '<div class="lp-pg" style="width:' + pw + 'px;height:' + ph + 'px;"><img src="' + LP.bg + '" alt="">' + lpDeco(L, W, H, p, np) + cellsH + '</div><div class="lp-no">' + (p + 1) + ' / ' + np + '枚' + (TYPE === 'tokka' ? '（作業手順書・SDS は本物の PDF の後ろに付きます）' : '') + '</div>';
+        html += '<div class="lp-pg" style="width:' + pw + 'px;height:' + ph + 'px;"><img src="' + LP.bg + '" alt=""><svg viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="none">' + lpDeco(L, W, H, p, np) + '<g class="lp-t">' + cellsH + '</g></svg></div><div class="lp-no">' + (p + 1) + ' / ' + np + '枚' + (TYPE === 'tokka' ? '（作業手順書・SDS は本物の PDF の後ろに付きます）' : '') + '</div>';
       }
       var y = box.scrollTop; box.innerHTML = html; box.scrollTop = y;
+    }
+    var LP_CV = null;
+    function lpWrap(text, ts, w) {
+      LP_CV = LP_CV || document.createElement('canvas').getContext('2d'); LP_CV.font = ts + 'px "BIZ UDPMincho", serif';
+      var out = []; String(text).split('\n').forEach(function (para) { var cur = ''; Array.from(para).forEach(function (ch) { if (cur && LP_CV.measureText(cur + ch).width > w) { out.push(cur); cur = ch; } else cur += ch; }); out.push(cur); });
+      return out;
     }
     /* Excel の図形（かっこ・斜め線・枠・ページ番号）。安全書類契約書アプリの drawDecoSrv_ と同じ形 */
     function lpDeco(L, W, H, p, np) {
@@ -626,7 +638,7 @@
         if (d.t === 'img' && d.b64) return '<image href="data:image/png;base64,' + d.b64 + '" x="' + F2(d.x) + '" y="' + F2(d.y) + '" width="' + F2(d.w) + '" height="' + F2(d.h) + '"/>';
         return '';
       }).join('');
-      return '<svg viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="none">' + h + '</svg>';
+      return h;
     }
     document.addEventListener('input', lpSchedule);
     document.addEventListener('change', lpSchedule);
