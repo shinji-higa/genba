@@ -327,7 +327,7 @@ auth.languageCode = 'ja';   // パスワード再設定のメールと画面を�
 // 端末の控え（電波なしでも見られる）は1つのタブだけが持つ。2つ目からのタブは、開いている間だけの控えでサーバーと直接やりとりする。
 // 前は全部のタブで控えを分け合っていて、サーバーとやりとりするタブが裏にあると、ほかのタブに最新が届くまで約28秒待っていた（2026-11-05 確認）
 const db = initializeFirestore(app, { localCache: persistentLocalCache({ tabManager: persistentSingleTabManager() }) });
-const APP_VER = 'Ver.20261209-02（試し 12/09 11:58）';
+const APP_VER = 'Ver.20261210-01（試し 12/10 13:22）';
 /* 更新の内容（2026-11-16 ユーザー指示）。新しい Ver に入れ替わったあと最初に開いたとき、まだ見ていない Ver の分を窓で出す。設定の「更新履歴を見る」でも全部見られる。
    載せるもの（2026-11-16 ユーザー決定）：増えた機能／使う人が気づく不具合の直し（困っていた・報告が来たもの。裏の直しは載せない）／押す場所や使い方が変わる見た目の変更（色や大きさだけの変更は載せない）。
    1項目は短い1〜2文、です・ます、日本語と es（スペイン語）。who：all＝全員、mgr＝現場管理者とマスターだけ（この2つだけ）。
@@ -1166,6 +1166,21 @@ const person = (co, n, t) => {
   return (co ? '<div class="dt-person-co">' + esc(co) + '</div>' : '') +
     '<div class="dt-person-main"><span>' + esc(n || '未設定') + '</span>' + (t ? '<a href="tel:' + esc(t) + '">' + esc(t) + '</a>' : '') + '</div>';
 };
+/* 正式現場名称と、元請・1次・2次…の並び（2026-12-10 ユーザー指示）。届の宛先に使う。見るのは担当者全員。
+   直せる人：正式現場名称＝マスター・新規現場追加者だけ。並び＝マスター・新規現場追加者は全部、現場管理者は自分のグループの行だけ（行を足す・消すのはマスター・新規現場追加者） */
+const CH_LV = i => i === 0 ? '元請' : i + '次', CH_P = i => i === 0 ? '所長' : '代理人';
+const canOfficial = () => me.isMaster || me.canAddSite;
+const chainOf = s => Array.isArray(s.chain) ? s.chain : [];
+const chainView = s => {
+  const ch = chainOf(s).filter(r => r && (r.co || r.person)).length ? chainOf(s) : [];
+  const rows = ch.map((r, i) => '<div style="display:flex; gap:8px; align-items:baseline; padding:6px 0;' + (i ? ' border-top:1px solid #f0f0f0;' : '') + '">' +
+    '<span style="flex:0 0 auto; font-size:0.72rem; font-weight:700; background:#eee; padding:1px 6px; border-radius:2px;">' + CH_LV(i) + '</span>' +
+    '<div style="flex:1; min-width:0;"><div style="font-weight:700;">' + esc(r.co || '未設定') + (r.g ? ' <span style="font-size:0.72rem; color:var(--muted); font-weight:600;">（' + esc(gLabel(r.g)) + '）</span>' : '') + '</div>' +
+    '<div style="font-size:0.85rem;">' + CH_P(i) + '：' + esc(r.person || '未設定') + '</div></div></div>').join('');
+  return '<div class="info-card">' +
+    '<div class="form-group"><label>正式現場名称</label><div style="font-size:0.95rem; font-weight:700;">' + esc(s.officialName || '未設定') + '</div></div>' +
+    '<div class="form-group" style="margin-bottom:0;"><label>元請・協力会社</label><div>' + (rows || '<div class="dt-person-main">未設定</div>') + '</div></div></div>';
+};
 /* 外観画像：写真・資料と同じ Cloud Storage に置く。コピーしたデータの分はドライブのアドレスのまま。送信前は見本画像を出す */
 const extItem = (s, n) => {
   const url = String(s['imageUrl' + n] || ''), thumb = s['imageThumb' + n] || '', store = /firebasestorage/.test(url);
@@ -1223,6 +1238,7 @@ function renderDetail(s) {
       '<div class="form-group"><div style="margin-bottom:6px;"><span style="font-size:0.7rem; font-weight:600; background:#eee; padding:1px 4px; border-radius:2px; white-space:nowrap;">工事概要</span></div><div class="dt-multiline">' + (s.workContent ? trShow(s.workContent, (s.tr || {}).workContent, rtShow(s.workContent, s.workContentFmt, linkText)) : '未設定') + '</div></div>' +
       '<div class="form-group"><label>担当者</label><div id="dtAv">' + dtAv(s) + '</div></div>' +
     '</div>' +
+    chainView(s) +
     '<div class="info-card">' +
       '<div class="form-group"><label>EXD案件担当者 / 連絡先</label><div>' + person('', s.exdChargeName, s.exdChargeTel) + '</div></div>' +
       '<div class="form-group"><label>現場代理人 / 連絡先</label><div>' + person(s.agentCompany, s.agentName, s.agentTel) + '</div></div>' +
@@ -2696,7 +2712,7 @@ async function siteDup(s) {
   let name = s.siteName + '（コピー）', i = 2;
   while (allSites.some(o => o.siteName === name)) name = s.siteName + '（コピー' + (i++) + '）';
   if (!await uiConfirm('「' + s.siteName + '」の現場情報だけを写して、新しい現場「' + name + '」を作ります。\n担当者・写真・資料・報告・注文・外観画像は写しません。作ったあと、現場情報編集で直してください。', '複製する')) return;
-  const keep = ['flow', 'startDate', 'endDate', 'workContent', 'notes', 'ruleOther', 'workContentFmt', 'notesFmt', 'ruleOtherFmt', ...TEXTS, ...RULES.map(r => r[0])], data = {};
+  const keep = ['flow', 'startDate', 'endDate', 'workContent', 'notes', 'ruleOther', 'workContentFmt', 'notesFmt', 'ruleOtherFmt', 'officialName', 'chain', ...TEXTS, ...RULES.map(r => r[0])], data = {};
   keep.forEach(k => { if (s[k] !== undefined) data[k] = s[k]; });
   const ref = doc(collection(db, 'sites'));
   const w = fire(setDoc(ref, { ...data, siteName: name, imageUrl1: '', imageUrl2: '', order: Date.now(), members: [me.uid], roles: { [me.uid]: '現場管理者' }, managers: [me.uid] }), name);
@@ -2705,7 +2721,12 @@ async function siteDup(s) {
 }
 function showSiteForm(s) {
   stopWatch();
-  const isNew = !s, v = s || {}, inp = (k, ph, type) => '<input type="' + (type || 'text') + '" id="f_' + k + '" value="' + esc(v[k]) + '"' + (ph ? ' placeholder="' + ph + '"' : '') + (type === 'tel' ? ' inputmode="numeric"' : '') + '>';
+  const isNew = !s, v = s || {}, chFull = isNew || canOfficial(), chHome = homeOf(me.group);
+  const chClean = a => a.map(r => ({ co: String(r.co || '').trim(), person: String(r.person || '').trim(), g: r.g || '' }));
+  let CH = chClean(chainOf(v));
+  if (!CH.length) CH = [{ co: '', person: '', g: '' }];
+  const chOld = JSON.stringify(chClean(chainOf(v)));
+  const inp =(k, ph, type) => '<input type="' + (type || 'text') + '" id="f_' + k + '" value="' + esc(v[k]) + '"' + (ph ? ' placeholder="' + ph + '"' : '') + (type === 'tel' ? ' inputmode="numeric"' : '') + '>';
   const staff = (label, k) => '<div class="form-group" style="padding-top: 10px; border-top: 1px solid #f0f0f0;"><label>' + label + '</label>' +
     '<div class="grid-two-col" style="margin-bottom: 8px;"><div>' + inp(k + 'Company', '会社名') + '</div><div>' + inp(k + 'Name', '姓名') + '</div></div>' + inp(k + 'Tel', '連絡先 09012345678', 'tel') + '</div>';
   const date = (id, val, label) => '<div class="form-group"><label>' + label + '</label><div class="date-pick"><input type="date" id="' + id + '" class="date-input" value="' + val + '"><button type="button" class="btn btn-sub" data-clear="' + id + '">未定</button></div></div>';
@@ -2724,6 +2745,12 @@ function showSiteForm(s) {
       '<div class="form-group"><label>現場住所</label>' + inp('address', '例: 大阪府大阪市住之江区...') + '</div>' +
       '<div class="form-group"><label>工事内容</label>' + rtBox('f_workContent', '工事内容を記入', rtEdHtml(v.workContent, v.workContentFmt)) + '</div>' +
       '<div class="form-group"><label>案件フロー</label><select id="f_flow">' + opts(FLOWS, v.flow || '作業前') + '</select></div></div>' +
+    '<div class="info-card"><div class="card-header-row"><span style="font-weight: 700;">🏢 正式現場名称・元請と協力会社</span></div>' +
+      '<div class="form-group"><label>正式現場名称</label><input type="text" id="f_officialName" value="' + esc(v.officialName || '') + '" placeholder="例: （仮称）DPL大阪南港Ⅰ新築工事"' + (chFull ? '' : ' disabled') + '>' +
+        '<div style="font-size:0.75rem; color:var(--muted); margin-top:4px;">安全書類の届の現場名に入ります。' + (chFull ? '' : '<b>マスター・新規現場追加者だけが直せます。</b>') + '</div></div>' +
+      '<div class="form-group" style="margin-bottom:0;"><label>元請・協力会社</label><div style="font-size:0.75rem; color:var(--muted);">届の宛先（所長・一次企業・すぐ上の会社）に入ります。' +
+        (chFull ? 'グループを付けた行は、そのグループの現場管理者も直せます。' : '<b>自分のグループの行だけ直せます。</b>行を足す・消すのはマスター・新規現場追加者です。') + '</div></div>' +
+      '<div id="chainBox"></div></div>' +
     '<div class="info-card"><div class="card-header-row"><span style="font-weight: 700;">📅 工期</span></div>' + date('f_start', toIso(v.startDate), '工期 着手') + date('f_end', toIso(v.endDate), '工期 完成') + '</div>' +
     '<div class="info-card"><div class="card-header-row"><span style="font-weight: 700;">👤 担当者情報</span></div>' +
       '<div class="grid-two-col form-group"><div><label>EXD案件担当者</label><select id="f_exdChargeName"><option value="">未設定</option>' + (v.exdChargeName ? '<option value="' + esc(v.exdChargeName) + '" selected>' + esc(v.exdChargeName) + '</option>' : '') + '</select>' +
@@ -2736,6 +2763,25 @@ function showSiteForm(s) {
       '<button type="button" id="save" class="btn btn-dark">' + (isNew ? 'この内容で現場を登録' : 'この内容で現場情報を編集する') + '</button>' +
       '<button type="button" id="cancelForm" class="btn btn-sub">キャンセルして戻る</button><div id="err" style="font-size:0.85rem;"></div></div>';
   autoGrow($('panelNewSite'));
+  // 元請・協力会社の行（[0]＝元請と所長、[n]＝n次の会社と代理人）。直せない行は見るだけ
+  const CH_G = ['', 'エクスケア', 'マルトク', 'NAFA', 'Other'];
+  const drawChain = () => {
+    $('chainBox').innerHTML = CH.map((r, i) => {
+      const ed = chFull || (!!r.g && r.g === chHome), dis = ed ? '' : ' disabled';
+      return '<div class="form-group" style="padding-top:10px; border-top:1px solid #f0f0f0;"><label>' + CH_LV(i) + (ed ? '' : '（見るだけ）') + '</label>' +
+        '<div class="grid-two-col" style="margin-bottom:8px;"><div><input type="text" data-ch="' + i + '" data-k="co" value="' + esc(r.co) + '" placeholder="' + (i ? i + '次の会社名' : '元請の会社名') + '"' + dis + '></div>' +
+        '<div><input type="text" data-ch="' + i + '" data-k="person" value="' + esc(r.person) + '" placeholder="' + CH_P(i) + 'の名前"' + dis + '></div></div>' +
+        (chFull ? '<div style="display:flex; gap:8px; align-items:center;"><span style="font-size:0.8rem; font-weight:600; white-space:nowrap;">グループ</span><select data-ch="' + i + '" data-k="g" style="flex:1;">' +
+            CH_G.concat(r.g && !CH_G.includes(r.g) ? [r.g] : []).map(g => '<option value="' + esc(g) + '"' + (g === r.g ? ' selected' : '') + '>' + (g ? esc(gLabel(g)) : 'なし') + '</option>').join('') + '</select>' +
+            (i && i === CH.length - 1 ? '<button type="button" class="btn btn-sub" data-chdel="1" style="flex:0 0 auto;">✕ この行を消す</button>' : '') + '</div>'
+          : (r.g ? '<div style="font-size:0.78rem; color:var(--muted);">グループ：' + esc(gLabel(r.g)) + '</div>' : '')) + '</div>';
+    }).join('') + (chFull && CH.length < 7 ? '<button type="button" class="btn btn-sub" id="chAdd" style="width:100%; margin-top:6px;">＋ ' + CH_LV(CH.length) + 'の会社を足す</button>' : '');
+    $('chainBox').querySelectorAll('[data-ch]').forEach(el => { el.oninput = el.onchange = () => { CH[+el.dataset.ch][el.dataset.k] = el.value; }; });
+    const del = $('chainBox').querySelector('[data-chdel]');
+    if (del) del.onclick = () => { CH.pop(); drawChain(); };
+    if ($('chAdd')) $('chAdd').onclick = () => { CH.push({ co: '', person: '', g: '' }); drawChain(); };
+  };
+  drawChain();
   // EXD案件担当者の候補：この現場の担当者のうち、グループが EXD社員 の人（2026-11-15 ユーザー指示）。選ぶと携帯番号を連絡先に入れる
   (async () => {
     const ids = isNew ? [me.uid] : (s.members || []);
@@ -2796,6 +2842,11 @@ function showSiteForm(s) {
     data.flow = $('f_flow').value;
     data.startDate = toJp($('f_start').value); data.endDate = toJp($('f_end').value);
     TEXTS.forEach(k => { data[k] = $('f_' + k).value.trim(); });
+    // 正式現場名称はマスター・新規現場追加者だけ送る。並びは、変わったときだけ送る（現場管理者は自分のグループの行だけ。決まり firestore.rules も同じ）
+    if (chFull) data.officialName = $('f_officialName').value.trim();
+    const ch = chClean(CH);
+    if (chFull) while (ch.length > 1 && !ch[ch.length - 1].co && !ch[ch.length - 1].person) ch.pop();
+    if (JSON.stringify(ch) !== chOld && !(ch.length === 1 && !ch[0].co && !ch[0].person && chOld === '[]')) data.chain = ch;
     const wc = rtVal($('f_workContent')), nt = rtVal($('f_notes'));
     data.workContent = wc.text; data.workContentFmt = wc.fmt; data.notes = nt.text; data.notesFmt = nt.fmt;
     if (isNew) {
@@ -3184,7 +3235,7 @@ function oHost(s, k) {
       return {
         masters: tdMasters.v,
         me: { name: me.name || '', uid: me.uid, isMaster: !!me.isMaster, home, coName: home === 'エクスケア' ? tdMasters.v.issuer : ((co && co.exists() && co.data().name) || '') },
-        site: { id: s.id, name: s.siteName || '', agentCompany: s.agentCompany || '', agentName: s.agentName || '', startDate: s.startDate || '', endDate: s.endDate || '' },
+        site: { id: s.id, name: s.siteName || '', officialName: s.officialName || '', chain: Array.isArray(s.chain) ? s.chain : [], startDate: s.startDate || '', endDate: s.endDate || '' },
         last, folder: '資料 / 安全書類 / ' + TD_FOLDER[type], test: TD_TEST
       };
     },
@@ -5021,7 +5072,7 @@ document.getElementById('ptestNotify').onclick = async function () {
 };
 </script>
 <div style="position:fixed;top:0;left:0;right:0;height:3px;background:#c00;z-index:99999;pointer-events:none;"></div>
-<div id="ptestLabel" style="position:fixed;top:calc(env(safe-area-inset-top) + 6px);left:50%;transform:translateX(-50%);z-index:99999;pointer-events:none;background:#c00;color:#fff;font-weight:800;font-size:12px;padding:2px 10px;border-radius:10px;white-space:nowrap;transition:opacity .5s;">試し用（本番ではありません）12/09 11:58</div>
+<div id="ptestLabel" style="position:fixed;top:calc(env(safe-area-inset-top) + 6px);left:50%;transform:translateX(-50%);z-index:99999;pointer-events:none;background:#c00;color:#fff;font-weight:800;font-size:12px;padding:2px 10px;border-radius:10px;white-space:nowrap;transition:opacity .5s;">試し用（本番ではありません）12/10 13:22</div>
 <script>setTimeout(function () { var l = document.getElementById('ptestLabel'); if (l) { l.style.opacity = '0'; setTimeout(function () { l.remove(); }, 600); } }, 4000);</script>
 </body>
 </html>

@@ -8,7 +8,8 @@
     /* 安全書類の届3つ（2026-12-07 ユーザー指示：注文資料タブ → 安全書類。安全書類契約書アプリの届をポータルの見た目で作り直し）。
        持込機械等使用届（?t=mochikomi）・有機溶剤・特定化学物質持込使用届（?t=tokka）・脚立使用許可願い（?t=kyatatsu）。
        PDF は安全書類契約書アプリが今までと同じひな形で作り、書き換え禁止の鍵をかける（パスワードはマスターが設定で入れた物。サーバーにだけある）。
-       宛先・会社は DBEXD（現場情報・会社情報）から自動で入れ、直せる。無ければその場で入れる（2026-12-07 ユーザー決定）。
+       宛先はポータルの現場情報（正式現場名称・元請と協力会社）から自動で入れ、直せる。無ければその場で入れる（2026-12-10 ユーザー指示。DBEXD の現場情報は使わない）。
+       脚立の宛先は自分の会社のすぐ上の会社（1次なら元請と所長）。自分の会社の代表者・電話は DBEXD の会社情報から。
        保存は資料タブの「安全書類／<届の名前>」。ファイル名は「届の名前 現場名 年月日」で、保存のときに直せる。
        前回の入力は、この現場のこの届で1つだけ残す（上書き。溜まらない） */
     :root { --bg: #e8eaed; --text: #111; --muted: #3d3d3d; --primary: #111; --err: #b3261e; }
@@ -168,27 +169,36 @@
     function isEx() { return D.me.home === 'エクスケア'; }
     /* 会社名の後ろの「本社」「○○支店」などは届に書かない（今までの届アプリと同じ見え方。「有限会社 ○○」は切らない） */
     function shortCo(s) { return String(s || '').trim().replace(/[\s　]+(本社|本店|\S*(支店|支社|営業所|事業所|出張所|工場))$/, ''); }
-    function dbSite() { var n = F.dbSite; return n ? (D.masters.sites || []).filter(function (s) { return s.name === n; })[0] || null : null; }
-    /* DBEXD の現場から宛先を入れる（force＝入っている値も入れかえる。DBEXD の現場を選び直したとき） */
-    function fillFromDb(force) {
-      var s = dbSite() || {}, set = function (p, v) { if (force || !getP(p)) setP(p, v || ''); };
-      var direct = !s.motouke || s.motouke === s.gen;
-      set('ov.shocho', s.shocho);
-      set('ov.ichiji', direct ? shortCo(D.masters.issuer) : s.motouke);
-      if (force || !F.ov.ji) F.ov.ji = isEx() ? (direct ? '一' : '二') : (direct ? '二' : '三');
-      set('ov.motouke', s.motouke || D.site.agentCompany);
-      set('ov.dairi', s.dairi || D.site.agentName);
-      if (TYPE === 'tokka') { set('from', isoDate(s.start) || isoDate(D.site.startDate)); set('to', isoDate(s.end) || isoDate(D.site.endDate)); }
+    /* 宛先はポータルの現場情報から入れる（2026-12-10 ユーザー指示「DBEXD からは入れない、現場情報から」）。
+       正式現場名称（officialName）と、元請・1次・2次…の並び（chain：[0]＝元請と所長、[n]＝n次の会社と代理人） */
+    var JI = ['', '一', '二', '三', '四', '五', '六'];
+    function chain() { return (D.site.chain || []).filter(function (r) { return r && (r.co || r.person); }).length ? (D.site.chain || []) : []; }
+    /* 自分の会社が何次か：並びの中で会社名が同じ行。無ければ並びの一番下のすぐ下（並びが無ければ1次） */
+    function myLevel(co) {
+      var ch = chain(), k = -1;
+      for (var i = 1; i < ch.length; i++) if (ch[i] && ch[i].co && coNorm(shortCo(ch[i].co)) === coNorm(shortCo(co))) { k = i; break; }
+      if (k < 0) { k = ch.length || 1; while (k > 1 && !(ch[k - 1] && (ch[k - 1].co || ch[k - 1].person))) k--; }
+      return Math.min(k, JI.length - 1);
+    }
+    /* force＝入っている値も入れかえる（空にして始める・はじめて開いたとき）。前回の入力を戻したときは、現場情報に入っている所だけ入れかえる */
+    function fillFromSite(force) {
+      var ch = chain(), set = function (p, v) { if (force || (v && v !== getP(p))) setP(p, v || ''); };
+      var k = myLevel(F.ov.company), up = ch[k - 1] || {};
+      set('ov.siteName', D.site.officialName || '');
+      set('ov.shocho', (ch[0] || {}).person || '');
+      set('ov.ichiji', k <= 1 ? F.ov.company : (ch[1] || {}).co || '');
+      if (force || ch.length) F.ov.ji = JI[k] || '一';
+      set('ov.motouke', up.co || '');
+      set('ov.dairi', up.person || '');
+      if (TYPE === 'tokka') { set('from', isoDate(D.site.startDate)); set('to', isoDate(D.site.endDate)); }
     }
     function freshForm() {
       var co = myCo();
-      F = { v: 1, date: today(), dbSite: '', ov: { siteName: D.site.name, shocho: '', ichiji: '', ji: '', company: shortCo(co.name), rep: co.rep, tel: co.tel, motouke: '', dairi: '' } };
-      var hit = (D.masters.sites || []).filter(function (s) { return norm(s.name) === norm(D.site.name); })[0];
-      F.dbSite = hit ? hit.name : '';
+      F = { v: 1, date: today(), ov: { siteName: '', shocho: '', ichiji: '', ji: '', company: shortCo(co.name), rep: co.rep, tel: co.tel, motouke: '', dairi: '' } };
       if (TYPE === 'mochikomi') { F.tenkenDate = F.date; F.machines = [blankRow('m')]; F.tokusei = ''; F.tokEdited = false; }
       if (TYPE === 'tokka') { F.chems = [blankRow('c')]; F.basho = D.site.name; F.hokan = ''; F.kikai = ''; F.from = ''; F.to = ''; F.sekinin = co.agent || D.me.name; F.shunin = ''; F.kanrisha = ''; F.hogogu = ''; F.kanki = ''; F.kankiAuto = ''; }
       if (TYPE === 'kyatatsu') { F.naiyou = 'ダクト施工工事'; F.basho = ''; F.from = F.date; F.to = addMonth(F.date); F.shokucho = co.agent || D.me.name; F.users = [blankRow('u', 0)]; }
-      fillFromDb(true);
+      fillFromSite(true);
     }
 
     /* ===== 画面 ===== */
@@ -200,9 +210,12 @@
       app.scrollTop = y;
     }
     function cardHead() {
-      var s = dbSite(), sites = D.masters.sites || [];
-      var src = '<div class="src' + (s ? '' : ' warn') + '">' + (s ? 'DBEXD 現場情報の「' + esc(s.name) + '」から入れました。下で直せます。' : 'DBEXD 現場情報に同じ名前の現場がありません。下の欄に入れてください。') +
-        '<select data-act="dbSite"><option value="">' + (s ? '（DBEXD を使わない）' : 'DBEXD の現場から入れる') + '</option>' + sites.map(function (x) { return '<option' + (x.name === F.dbSite ? ' selected' : '') + '>' + esc(x.name) + '</option>'; }).join('') + '</select></div>';
+      var miss = [];
+      if (!D.site.officialName) miss.push('正式現場名称');
+      if (!chain().length) miss.push('元請・協力会社');
+      var src = '<div class="src' + (miss.length ? ' warn' : '') + '">' + (miss.length
+        ? '現場情報に「' + miss.join('」「') + '」が入っていません。下の欄に入れてください（現場情報には残りません。現場情報に入れるのはマスター・新規現場追加者・現場管理者です）。'
+        : '現場情報の正式現場名称と元請・協力会社から入れました。下で直せます。') + '</div>';
       var h = '<div class="card"><div class="card-h"><span class="t">宛先・会社</span></div>' + (F.restored ? '<div class="note" style="margin-bottom:8px;"><b>前回の入力を入れました</b>（' + esc(F.restored) + '）。届の日付は今日にしました。<button type="button" class="btn btn-sub" style="margin-left:6px;padding:4px 8px;font-size:0.78rem;" onclick="resetForm()">空にして始める</button></div>' : '') + src +
         '<div class="g2">' + fld(TYPE === 'kyatatsu' ? '願いの日付' : '届の日付', inp('date', 'date')) + fld(TYPE === 'kyatatsu' ? '作業所（現場名）' : '事業所の名称（現場名）', inp('ov.siteName')) + '</div>';
       if (TYPE === 'kyatatsu') {
@@ -322,7 +335,6 @@
     document.addEventListener('change', function (e) {
       var t = e.target, a = t.dataset && t.dataset.act; if (!a || !F) return;
       var i = +t.dataset.i, m = F.machines ? F.machines[i] : null;
-      if (a === 'dbSite') { F.dbSite = t.value; fillFromDb(true); render(); if (t.value) toast('DBEXD の「' + t.value + '」から宛先を入れました'); return; }
       if (a === 'mk') { m.mk = t.value; m.cat = ''; m.sel = null; tokFill(); render(); return; }
       if (a === 'cat') { m.cat = t.value; m.sel = null; tokFill(); render(); return; }
       if (a === 'mc') { m.sel = t.value === '' ? null : D.masters.machines[+t.value]; tokFill(); render(); return; }
@@ -461,7 +473,8 @@
           F = D.last; var at = F.savedAt ? new Date(F.savedAt) : null;
           F.restored = (at ? (at.getMonth() + 1) + '/' + at.getDate() + ' ' + pad(at.getHours()) + ':' + pad(at.getMinutes()) : '') + (F.savedBy ? '・' + F.savedBy : '');
           var old = F.date; F.date = today(); if (TYPE === 'mochikomi' && (!F.tenkenDate || F.tenkenDate === old)) F.tenkenDate = F.date;
-          delete F.savedAt; delete F.savedBy;
+          delete F.savedAt; delete F.savedBy; delete F.dbSite;
+          fillFromSite(false);   // 現場情報が後から入った・直ったときは、そちらを使う
         } else freshForm();
         render();
       }).catch(function (e) {
