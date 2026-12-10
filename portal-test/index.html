@@ -327,7 +327,7 @@ auth.languageCode = 'ja';   // パスワード再設定のメールと画面を�
 // 端末の控え（電波なしでも見られる）は1つのタブだけが持つ。2つ目からのタブは、開いている間だけの控えでサーバーと直接やりとりする。
 // 前は全部のタブで控えを分け合っていて、サーバーとやりとりするタブが裏にあると、ほかのタブに最新が届くまで約28秒待っていた（2026-11-05 確認）
 const db = initializeFirestore(app, { localCache: persistentLocalCache({ tabManager: persistentSingleTabManager() }) });
-const APP_VER = 'Ver.20261210-06（試し 12/10 17:37）';
+const APP_VER = 'Ver.20261210-07（試し 12/10 18:16）';
 /* 更新の内容（2026-11-16 ユーザー指示）。新しい Ver に入れ替わったあと最初に開いたとき、まだ見ていない Ver の分を窓で出す。設定の「更新履歴を見る」でも全部見られる。
    載せるもの（2026-11-16 ユーザー決定）：増えた機能／使う人が気づく不具合の直し（困っていた・報告が来たもの。裏の直しは載せない）／押す場所や使い方が変わる見た目の変更（色や大きさだけの変更は載せない）。
    1項目は短い1〜2文、です・ます、日本語と es（スペイン語）。who：all＝全員、mgr＝現場管理者とマスターだけ（この2つだけ）。
@@ -2881,9 +2881,9 @@ const O_KIND = {
   memo: { host: 'memoHost', src: 'memo.html?v=10', title: 'メモ', word: 'メモ', log: 'メモ', fn: 'Memo' },   // 各種書類。写真・PDF・白紙・方眼紙に書いて PDF で資料タブの選んだフォルダへ。一覧なし（2026-12-07 ユーザー指示）
   tsuika: { host: 'tsuikaHost', src: 'tsuika.html?v=12', title: '追加変更報告', word: '報告書', log: '追加変更', fn: 'Tsuika' },   // 各種書類の1つ目。A4縦・1報告1枚、写真・図の枠は白紙から書く（12/07）。PDFは資料タブの「追加変更報告／会社名」へ（2026-12-06 ユーザー構想）
   // 安全書類の届3つ（2026-12-07 ユーザー指示）。画面は todoke.html（3つ共通）。PDF は安全書類契約書アプリが作る（書き換え禁止）。保存は資料タブの「安全書類／<届の名前>」
-  mochikomi: { host: 'todokeHost', src: 'todoke.html?t=mochikomi&v=2', title: '持込機械等使用届', word: '届', log: '持込機械', fn: 'Todoke' },
-  tokka: { host: 'todokeHost', src: 'todoke.html?t=tokka&v=2', title: '有機溶剤・特定化学物質持込使用届', word: '届', log: '特定化学', fn: 'Todoke' },
-  kyatatsu: { host: 'todokeHost', src: 'todoke.html?t=kyatatsu&v=2', title: '脚立使用許可願い', word: '願い', log: '脚立', fn: 'Todoke' }
+  mochikomi: { host: 'todokeHost', src: 'todoke.html?t=mochikomi&v=3', title: '持込機械等使用届', word: '届', log: '持込機械', fn: 'Todoke' },
+  tokka: { host: 'todokeHost', src: 'todoke.html?t=tokka&v=3', title: '有機溶剤・特定化学物質持込使用届', word: '届', log: '特定化学', fn: 'Todoke' },
+  kyatatsu: { host: 'todokeHost', src: 'todoke.html?t=kyatatsu&v=3', title: '脚立使用許可願い', word: '願い', log: '脚立', fn: 'Todoke' }
 };
 const TD_FOLDER = { mochikomi: '持込機械等使用届', tokka: '有機溶剤・特定化学物質持込使用届', kyatatsu: '脚立使用許可願い' };   // 資料タブの「安全書類」の中のフォルダ（2026-12-07 ユーザー決定：届ごとのフォルダ）
 const TD_TEST = /\/portal-test\//.test(location.pathname) || /^(localhost|127\.0\.0\.1)$/.test(location.hostname);   // 試し用URL・確認用画面は、安全書類契約書アプリの試しの版で作る
@@ -5094,7 +5094,7 @@ document.getElementById('ptestNotify').onclick = async function () {
 };
 </script>
 <div style="position:fixed;top:0;left:0;right:0;height:3px;background:#c00;z-index:99999;pointer-events:none;"></div>
-<div id="ptestLabel" style="position:fixed;top:calc(env(safe-area-inset-top) + 6px);left:50%;transform:translateX(-50%);z-index:99999;pointer-events:none;background:#c00;color:#fff;font-weight:800;font-size:12px;padding:2px 10px;border-radius:10px;white-space:nowrap;transition:opacity .5s;">試し用（本番ではありません）12/10 17:37</div>
+<div id="ptestLabel" style="position:fixed;top:calc(env(safe-area-inset-top) + 6px);left:50%;transform:translateX(-50%);z-index:99999;pointer-events:none;background:#c00;color:#fff;font-weight:800;font-size:12px;padding:2px 10px;border-radius:10px;white-space:nowrap;transition:opacity .5s;">試し用（本番ではありません）12/10 18:16</div>
 <script>setTimeout(function () { var l = document.getElementById('ptestLabel'); if (l) { l.style.opacity = '0'; setTimeout(function () { l.remove(); }, 600); } }, 4000);</script>
 </body>
 </html>
