@@ -11,7 +11,7 @@
 <link rel="icon" href="icon.png">
 <link rel="apple-touch-icon" href="icon192.png">
 <link rel="manifest" href="manifest.json">
-<link id="appcss" rel="stylesheet" href="app.css?v=20261211-01t12111241">
+<link id="appcss" rel="stylesheet" href="app.css?v=20261211-01t12111304">
 </head>
 <body>
 <header id="top">
@@ -48,12 +48,6 @@
     <div class="scaleBox" id="drawBox">
       <div class="row">この図面</div>
       <label class="kv"><span>名前</span><input id="dName" type="text"></label>
-      <label class="kv"><span id="dKL0">区分1</span><input id="dK0" type="text" list="dkl0"></label>
-      <label class="kv"><span id="dKL1">区分2</span><input id="dK1" type="text" list="dkl1"></label>
-      <label class="kv"><span id="dKL2">区分3</span><input id="dK2" type="text" list="dkl2"></label>
-      <datalist id="dkl0"></datalist><datalist id="dkl1"></datalist><datalist id="dkl2"></datalist>
-      <button id="btnKubunNames">区分の名前を変える</button>
-      <div class="hint">この図面の拾いに、区分が入ります。拾いごとに変えるときは右の欄で入れます。</div>
     </div>
     <div class="optBox">
       <h3>なぞり方</h3>
@@ -73,6 +67,12 @@
   </aside>
 
   <section id="center">
+    <div id="selBar" title="拾った物は、ここで選んでいる 工事区分・系統・区分 に入ります。拾っている途中で変えると、そこで区切って続けます">
+      <label>工事区分 <select id="selKouji"></select></label>
+      <label>系統 <select id="selSys"></select></label>
+      <label>区分 <select id="selKb"></select></label>
+      <button id="btnSelEdit" type="button">系統・区分の名前を直す</button>
+    </div>
     <div id="viewWrap">
       <canvas id="view"></canvas>
       <button id="tglLeft" class="ptgl ptgl-l" title="左のメニューを隠す／出す">‹</button>
@@ -135,7 +135,7 @@
 
 <div id="masterPane" class="modal" hidden>
   <div class="box wide">
-    <div class="sumHead"><h2>登録（この現場の 仕様・品目）</h2><div><button id="masterSave" class="go">保存して閉じる</button> <button id="masterCancel">閉じる</button></div></div>
+    <div class="sumHead"><h2>登録（この現場の 仕様・品目・工事区分）</h2><div><button id="masterSave" class="go">保存して閉じる</button> <button id="masterCancel">閉じる</button></div></div>
     <div class="mtpl">
       <span id="masterProj" class="mtplname"></span>
       <span class="mtplsp"></span>
@@ -144,7 +144,7 @@
       <button id="masterToTemplate" title="今の登録を、新しい現場のきほんにする">★ ひな形に保存</button>
     </div>
     <p class="hint" style="margin:6px 0 2px">登録は<b>この現場（物件）ごと</b>です。現場を保存すると<b>現場名で自動で覚え</b>、上の「保存した登録」から呼び出せます。よく使う内容は「ひな形に保存」すると、新しい現場がそれで始まります。</p>
-    <div id="masterTabs" class="tabs"><button data-tab="rect" class="on">角ダクトの仕様</button><button data-tab="round">丸ダクトの仕様</button><button data-tab="hin">品目（ダンパーなど）</button></div>
+    <div id="masterTabs" class="tabs"><button data-tab="rect" class="on">角ダクトの仕様</button><button data-tab="round">丸ダクトの仕様</button><button data-tab="hin">品目（ダンパーなど）</button><button data-tab="kouji">工事区分</button></div>
     <div id="masterBody"></div>
   </div>
 </div>
@@ -197,7 +197,7 @@
 <script src="lib/xlsx.full.min.js"></script>
 <script>
 /* 版番号。公開するとき（公開.js）は、下の ?v= もこの番号にそろえる */
-var APP_VER = 'Ver.20261211-01（試し 12/11 12:41）';
+var APP_VER = 'Ver.20261211-01（試し 12/11 13:04）';
 /* 新しい版の知らせ（ポータルと同じ）：表に出たときと10分ごとに、公開中の版番号を確かめる。押すと端末の控えを入れ替えて開き直す */
 (function () {
   var CACHE = location.pathname.split('/').filter(Boolean)[0] + '-shell-v1';   // nazotte-shell-v1（試し用は nazotte-test-shell-v1）。sw.js と同じ名前
@@ -234,11 +234,11 @@ var APP_VER = 'Ver.20261211-01（試し 12/11 12:41）';
   }
 })();
 </script>
-<script src="calc.js?v=20261211-01t12111241"></script>
-<script src="app.js?v=20261211-01t12111241"></script>
-<script type="module" src="login.js?v=20261211-01t12111241"></script>
+<script src="calc.js?v=20261211-01t12111304"></script>
+<script src="app.js?v=20261211-01t12111304"></script>
+<script type="module" src="login.js?v=20261211-01t12111304"></script>
 <div style="position:fixed;top:0;left:0;right:0;height:3px;background:#c00;z-index:99999;pointer-events:none;"></div>
-<div id="ntestLabel" style="position:fixed;bottom:8px;left:50%;transform:translateX(-50%);z-index:99999;pointer-events:none;background:#c00;color:#fff;font-weight:800;font-size:12px;padding:2px 10px;border-radius:10px;white-space:nowrap;transition:opacity .5s;">試し用（本番ではありません）12/11 12:41</div>
+<div id="ntestLabel" style="position:fixed;bottom:8px;left:50%;transform:translateX(-50%);z-index:99999;pointer-events:none;background:#c00;color:#fff;font-weight:800;font-size:12px;padding:2px 10px;border-radius:10px;white-space:nowrap;transition:opacity .5s;">試し用（本番ではありません）12/11 13:04</div>
 <script>setTimeout(function () { var l = document.getElementById('ntestLabel'); if (l) { l.style.opacity = '0'; setTimeout(function () { l.remove(); }, 600); } }, 4000);</script>
 </body>
 </html>
