@@ -43,21 +43,41 @@
   // sizeType: none=サイズなし / text=自由に入れる / WH=W×H / D=呼び径φ
   // calc: count=クリックで数える / length=なぞって長さ(m) / area=なぞった長さ×周長 2(W+H)（W×H のときだけ）
   var DEFAULT_HIN = [
-    { id: 'h_seikiguchi', name: '制気口', sizeType: 'text', calc: 'count', unit: '個', sizes: '' },
-    { id: 'h_box', name: '制気口ボックス', sizeType: 'text', calc: 'count', unit: '個', sizes: '' },
-    { id: 'h_vd', name: 'ダンパー VD', sizeType: 'WH', calc: 'count', unit: '台', sizes: '' },
-    { id: 'h_vd_r', name: 'ダンパー VD（丸）', sizeType: 'D', calc: 'count', unit: '台', sizes: '' },
-    { id: 'h_fd', name: 'ダンパー FD', sizeType: 'WH', calc: 'count', unit: '台', sizes: '' },
-    { id: 'h_cd', name: 'ダンパー CD', sizeType: 'WH', calc: 'count', unit: '台', sizes: '' },
-    { id: 'h_sfd', name: 'ダンパー SFD', sizeType: 'WH', calc: 'count', unit: '台', sizes: '' },
-    { id: 'h_vc', name: 'ベントキャップ', sizeType: 'D', calc: 'count', unit: '個', sizes: '100,150,200' },
-    { id: 'h_chamber', name: 'チャンバー', sizeType: 'text', calc: 'count', unit: '台', sizes: '' },
-    { id: 'h_elbow', name: '消音エルボ', sizeType: 'WH', calc: 'count', unit: '個', sizes: '' },
-    { id: 'h_canvas', name: 'キャンバス', sizeType: 'WH', calc: 'count', unit: '個', sizes: '' },
-    { id: 'h_hood', name: 'フード', sizeType: 'text', calc: 'count', unit: '台', sizes: '' },
-    { id: 'h_fan', name: '換気扇', sizeType: 'text', calc: 'count', unit: '台', sizes: '' },
-    { id: 'h_toridashi', name: '取出口', sizeType: 'D', calc: 'count', unit: '個', sizes: '' }
+    { id: 'h_seikiguchi', cat: 'kigu', name: '制気口', sizeType: 'text', calc: 'count', unit: '個', sizes: '' },
+    { id: 'h_box', cat: 'rect', name: '制気口ボックス', sizeType: 'text', calc: 'count', unit: '個', sizes: '' },
+    { id: 'h_vd', cat: 'damper', name: 'ダンパー VD', sizeType: 'WH', calc: 'count', unit: '台', sizes: '' },
+    { id: 'h_vd_r', cat: 'damper', name: 'ダンパー VD（丸）', sizeType: 'D', calc: 'count', unit: '台', sizes: '' },
+    { id: 'h_fd', cat: 'damper', name: 'ダンパー FD', sizeType: 'WH', calc: 'count', unit: '台', sizes: '' },
+    { id: 'h_cd', cat: 'damper', name: 'ダンパー CD', sizeType: 'WH', calc: 'count', unit: '台', sizes: '' },
+    { id: 'h_sfd', cat: 'damper', name: 'ダンパー SFD', sizeType: 'WH', calc: 'count', unit: '台', sizes: '' },
+    { id: 'h_vc', cat: 'kigu', name: 'ベントキャップ', sizeType: 'D', calc: 'count', unit: '個', sizes: '100,150,200' },
+    { id: 'h_chamber', cat: 'rect', name: 'チャンバー', sizeType: 'text', calc: 'count', unit: '台', sizes: '' },
+    { id: 'h_elbow', cat: 'rect', name: '消音エルボ', sizeType: 'WH', calc: 'count', unit: '個', sizes: '' },
+    { id: 'h_canvas', cat: 'rect', name: 'キャンバス', sizeType: 'WH', calc: 'count', unit: '個', sizes: '' },
+    { id: 'h_hood', cat: 'kigu', name: 'フード', sizeType: 'text', calc: 'count', unit: '台', sizes: '' },
+    { id: 'h_fan', cat: 'kiki', name: '換気扇', sizeType: 'text', calc: 'count', unit: '台', sizes: '' },
+    { id: 'h_toridashi', cat: 'rect', name: '取出口', sizeType: 'D', calc: 'count', unit: '個', sizes: '' }
   ];
+  // 拾う資材の分け方（2026-12-11 ユーザー指示）：カテゴリ ダクト・機器・配管・保温・その他。ダクトの中は 角ダクト・丸ダクト・フレキ・ダンパー・器具・その他。
+  // 品目（hin）の cat はこの tab の id。角ダクトの cat の品目は、らくらくと同じく角ダクトの「形状」（制気口ボックス・チャンバーなど）として選ぶ
+  var GROUPS = [{ id: 'duct', name: 'ダクト' }, { id: 'kiki', name: '機器' }, { id: 'haikan', name: '配管' }, { id: 'hoon', name: '保温' }, { id: 'other', name: 'その他' }];
+  var TABS = [
+    { id: 'rect', g: 'duct', name: '角ダクト' }, { id: 'round', g: 'duct', name: '丸ダクト' }, { id: 'flex', g: 'duct', name: 'フレキ' },
+    { id: 'damper', g: 'duct', name: 'ダンパー' }, { id: 'kigu', g: 'duct', name: '器具' }, { id: 'dother', g: 'duct', name: 'その他' },
+    { id: 'kiki', g: 'kiki', name: '機器' }, { id: 'haikan', g: 'haikan', name: '配管' }, { id: 'hoon', g: 'hoon', name: '保温' }, { id: 'other', g: 'other', name: 'その他' }
+  ];
+  var HIN_CAT_BY_ID = {"h_seikiguchi":"kigu","h_box":"rect","h_vd":"damper","h_vd_r":"damper","h_fd":"damper","h_cd":"damper","h_sfd":"damper","h_vc":"kigu","h_chamber":"rect","h_elbow":"rect","h_canvas":"rect","h_hood":"kigu","h_fan":"kiki","h_toridashi":"rect"};
+  function tabById(id) { return TABS.find(function (t) { return t.id === id; }) || null; }
+  function hinCat(h) {   // 品目のカテゴリ。前の登録（cat なし）は決まった品目なら決まった所、ほかはダクトのその他
+    if (h && h.cat && tabById(h.cat) && h.cat !== 'round' && h.cat !== 'flex') return h.cat;
+    if (h && HIN_CAT_BY_ID[h.id]) return HIN_CAT_BY_ID[h.id];
+    if (h && /ダンパー/.test(h.name || '')) return 'damper';
+    return 'dother';
+  }
+  function itemTab(it) { return it.kind === 'rect' || it.kind === 'round' || it.kind === 'flex' ? it.kind : hinCat({ cat: it.cat, id: it.hinId, name: it.name }); }
+  function tabOrder(id) { var i = TABS.findIndex(function (t) { return t.id === id; }); return i < 0 ? 99 : i; }
+  // 集計・Excel の「カテゴリ」「種類」。ダクトの中だけ種類が付く
+  function catNames(tab) { var t = tabById(tab) || tabById('dother'); var g = GROUPS.find(function (x) { return x.id === t.g; }); return [g.name, t.g === 'duct' ? t.name : '']; }
   var SIZE_TYPES = { none: 'サイズなし', text: '自由に入れる', WH: 'W×H（mm）', D: '呼び径（φ）' };
   var CALCS = { count: '個数（クリックで数える）', length: '長さ（なぞる・m）', area: '面積（なぞった長さ×周長・㎡）' };
 
@@ -212,7 +232,8 @@
       } else if (it.kind === 'hin' || it.kind === 'count') {
         var calc = it.kind === 'count' ? 'count' : (it.calc || 'count'), unit = it.unit || '個', sz = sizeText(it);
         var v = it.kind === 'count' ? q.count : hinValue(it, q);
-        add(hin, [it.name || '', sz, unit, calc].join('|'), { name: it.name || '', size: sz, unit: unit, calc: calc, qty: 0 }, function (r) { r.qty += v || 0; });
+        var cat = itemTab(it);
+        add(hin, [cat, it.name || '', sz, unit, calc].join('|'), { cat: cat, name: it.name || '', size: sz, unit: unit, calc: calc, qty: 0 }, function (r) { r.qty += v || 0; });
       }
     });
     function vals(m) { return Object.keys(m).map(function (k) { return m[k]; }); }
@@ -221,7 +242,7 @@
     var o = vals(round).map(function (x) { x.len = round1(x.len); return x; }).sort(function (a, b) { return a.D - b.D; });
     var f = vals(flex).map(function (x) { x.len = round1(x.len); return x; }).sort(function (a, b) { return a.D - b.D || (a.insul - b.insul); });
     var h = vals(hin).map(function (x) { x.qty = x.calc === 'count' ? x.qty : (x.calc === 'area' ? round2(x.qty) : round1(x.qty)); return x; })
-      .sort(function (a, b) { return (a.name + a.size).localeCompare(b.name + b.size); });
+      .sort(function (a, b) { return tabOrder(a.cat) - tabOrder(b.cat) || (a.name + a.size).localeCompare(b.name + b.size); });
     var totalArea = round2(r.reduce(function (s, x) { return s + x.area; }, 0));
     return { rect: r, round: o, flex: f, hin: h, totalArea: totalArea, warn: warn };
   }
@@ -275,7 +296,7 @@
 
   var api = {
     PT_MM: PT_MM, DEFAULT_SPECS: DEFAULT_SPECS, DEFAULT_HIN: DEFAULT_HIN, SIZE_TYPES: SIZE_TYPES, CALCS: CALCS,
-    get SPECS() { return cur.specs; }, setSpecs: setSpecs, defaultMaster: defaultMaster, checkSpec: checkSpec, checkHin: checkHin,
+    get SPECS() { return cur.specs; }, GROUPS: GROUPS, TABS: TABS, tabById: tabById, hinCat: hinCat, itemTab: itemTab, tabOrder: tabOrder, catNames: catNames, setSpecs: setSpecs, defaultMaster: defaultMaster, checkSpec: checkSpec, checkHin: checkHin,
     findSpec: findSpec, thicknessFor: thicknessFor, specName: specName,
     segLenM: segLenM, itemLenM: itemLenM, itemThickness: itemThickness, rectAreaM2: rectAreaM2,
     itemQty: itemQty, hinValue: hinValue, sizeText: sizeText, kubunOf: kubunOf, migrateItem: migrateItem,
