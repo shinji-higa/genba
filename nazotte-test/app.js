@@ -112,6 +112,7 @@
   function modal(html, onOk, okText, noCancel) {
     $('modalBody').innerHTML = html;
     $('modalOk').textContent = okText || 'OK';
+    $('modalOk').hidden = false;
     $('modalCancel').hidden = !!noCancel;
     $('modal').hidden = false;
     modalCb = onOk;
@@ -1186,8 +1187,21 @@
     return btoa(s);
   }
   function bytesFromB64(b) { var s = atob(b), u = new Uint8Array(s.length); for (var i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return u; }
-  async function saveFile() {
+  // 保存先を選ぶ小窓（Web版。2026-12-11 ユーザー決定）：Googleドライブに保存できるのはユーザーだけ。ほかの人は今までどおりPCの場所を選んで保存
+  function choose(title, btns) {
+    modal('<p>' + title + '</p><div class="choiceBtns">' + btns.map(function (b, i) { return '<button type="button" data-ch="' + i + '"' + (i === 0 ? ' class="go"' : '') + '>' + esc(b[0]) + '</button>'; }).join('') + '</div>', null, '', false);
+    $('modalOk').hidden = true;
+    Array.prototype.forEach.call($('modalBody').querySelectorAll('[data-ch]'), function (el) {
+      el.onclick = function () { closeModal(); btns[Number(el.getAttribute('data-ch'))][1](); };
+    });
+  }
+  function driveOk() { return !!(window.NTSM && window.NTSM.driveOk && window.NTSM.driveOk()); }
+  function saveFile() {
     if (!S.proj.drawings.length) return toast('まだ図面がありません', true);
+    if (!driveOk()) return savePC();
+    choose('どこに保存しますか？', [['Googleドライブ（DBNTSM）に保存', saveDrive], ['場所を選んでPCに保存', savePC]]);
+  }
+  async function buildSave() {
     await rememberCurrent(); // 現場名で登録を覚える
     // 物件名が空だと「保存した登録」に覚えられない（呼び出せない）ので、一言そえる
     var nameHint = (S.proj.name || '').trim() ? '' : '　※物件名を入れて保存すると、この登録を後で「呼び出す」で使えます';
@@ -1196,6 +1210,19 @@
     Object.keys(used).forEach(function (k) { if (S.pdfs[k]) pdfs[k] = { name: S.pdfs[k].name, b64: b64FromBytes(S.pdfs[k].bytes) }; });
     var text = JSON.stringify({ app: 'nazotte-hiroi', ver: 2, savedAt: new Date().toISOString(), appVer: VER, proj: S.proj, pdfs: pdfs, master: S.master });
     var fn = (S.proj.name || '拾い') + '_' + ymd() + '.hiroi.json';
+    return { text: text, fn: fn, nameHint: nameHint };
+  }
+  async function saveDrive() {
+    var b = await buildSave();
+    if (b.text.length > 45000000) return toast('大きすぎてドライブに送れません（' + Math.round(b.text.length / 1e6) + 'MB）。PCに保存してください', true);
+    toast('ドライブに保存しています…');
+    try {
+      var r = await window.NTSM.drive('driveSave', { proj: S.proj.name || '', fileName: b.fn, text: b.text });
+      toast('保存しました：' + r.path + b.nameHint);
+    } catch (e) { toast('ドライブに保存できませんでした：' + e.message, true); }
+  }
+  async function savePC() {
+    var b = await buildSave(), text = b.text, fn = b.fn, nameHint = b.nameHint;
     var blob = new Blob([text], { type: 'application/json' });
     if (window.showSaveFilePicker) {
       try {
@@ -1209,19 +1236,45 @@
     toast('保存しました：' + fn + '（ダウンロードのフォルダ）' + nameHint);
   }
   $('btnSave').onclick = saveFile;
-  $('btnOpen').onclick = function () { $('fileProj').click(); };
+  $('btnOpen').onclick = function () {
+    if (!driveOk()) return $('fileProj').click();
+    choose('どこから開きますか？', [['Googleドライブ（DBNTSM）から開く', openDriveList], ['PCのファイルを開く', function () { $('fileProj').click(); }]]);
+  };
+  async function openDriveList() {
+    modal('<p>ドライブの拾いファイルを読んでいます…</p>', null, '', false); $('modalOk').hidden = true;
+    var r;
+    try { r = await window.NTSM.drive('driveList'); } catch (e) { closeModal(); return toast('ドライブを読めませんでした：' + e.message, true); }
+    if ($('modal').hidden) return;   // 待っている間に閉じた
+    var files = r.files || [];
+    if (!files.length) { closeModal(); return toast('ドライブ（DBNTSM／拾いファイル）に拾いファイルがありません', true); }
+    var fmt = function (t) { var d = new Date(t); return (d.getMonth() + 1) + '/' + d.getDate() + ' ' + d.getHours() + ':' + ('0' + d.getMinutes()).slice(-2); };
+    $('modalBody').innerHTML = '<p><b>ドライブから開く</b>（DBNTSM／拾いファイル。新しい順）</p><div class="driveList">' + files.map(function (f, i) {
+      return '<button type="button" data-df="' + i + '"><b>' + esc(f.folder) + '</b><span>' + esc(f.name) + '</span><span class="dfat">' + fmt(f.at) + '　' + (Math.round(f.size / 100000) / 10) + 'MB</span></button>';
+    }).join('') + '</div>';
+    Array.prototype.forEach.call($('modalBody').querySelectorAll('[data-df]'), function (el) {
+      el.onclick = async function () {
+        var f = files[Number(el.getAttribute('data-df'))];
+        closeModal(); toast('ドライブから読んでいます…');
+        try { var g = await window.NTSM.drive('driveGet', { id: f.id }); await openText(g.text, f.folder + '／' + f.name); }
+        catch (e) { toast('開けませんでした：' + e.message, true); }
+      };
+    });
+  }
   $('fileProj').onchange = async function () {
     var f = $('fileProj').files[0]; $('fileProj').value = '';
     if (!f) return;
+    await openText(await f.text(), f.name);
+  };
+  async function openText(text, label) {
     try {
-      var o = JSON.parse(await f.text());
+      var o = JSON.parse(text);
       if (o.app !== 'nazotte-hiroi' || !o.proj) throw new Error('なぞって拾いのファイルではありません');
       // この現場ファイルの登録をそのまま使う（古いファイルは昔の形から拾う）
       if (!o.proj.master) o.proj.master = o.master ? cleanMaster(o.master) : cloneMaster(TEMPLATE || cleanMaster(null));
       await loadProject(o.proj, o.pdfs || {}, true);
-      toast('開きました：' + f.name);
+      toast('開きました：' + label);
     } catch (e) { toast('開けませんでした：' + e.message, true); }
-  };
+  }
   async function loadProject(proj, pdfsB64, writeIdb) {
     if (S.tracing) stopTracing(true);
     S.proj = fixProj(proj); S.master = S.proj.master; applyMaster(); // この現場の登録を使う
