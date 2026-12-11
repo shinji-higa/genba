@@ -299,7 +299,7 @@
   </div>
 </div>
 
-<script src="i18n.js?v=18"></script>
+<script src="i18n.js?v=23"></script>
 <script>i18nStart();</script>
 <script type="module">
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
@@ -326,7 +326,7 @@ auth.languageCode = 'ja';   // パスワード再設定のメールと画面を�
 // 端末の控え（電波なしでも見られる）は1つのタブだけが持つ。2つ目からのタブは、開いている間だけの控えでサーバーと直接やりとりする。
 // 前は全部のタブで控えを分け合っていて、サーバーとやりとりするタブが裏にあると、ほかのタブに最新が届くまで約28秒待っていた（2026-11-05 確認）
 const db = initializeFirestore(app, { localCache: persistentLocalCache({ tabManager: persistentSingleTabManager() }) });
-const APP_VER = 'Ver.20261211-01';
+const APP_VER = 'Ver.20261211-07';
 /* 更新の内容（2026-11-16 ユーザー指示）。新しい Ver に入れ替わったあと最初に開いたとき、まだ見ていない Ver の分を窓で出す。設定の「更新履歴を見る」でも全部見られる。
    載せるもの（2026-11-16 ユーザー決定）：増えた機能／使う人が気づく不具合の直し（困っていた・報告が来たもの。裏の直しは載せない）／押す場所や使い方が変わる見た目の変更（色や大きさだけの変更は載せない）。
    1項目は短い1〜2文、です・ます、日本語と es（スペイン語）。who：all＝全員、mgr＝現場管理者とマスターだけ（この2つだけ）。
@@ -336,6 +336,9 @@ const APP_VER = 'Ver.20261211-01';
    画像（img）：押す場所が変わったもの・新しいボタンができたものだけ、その所に赤い枠を付けた画面の画像を rel/ に置いて付ける（名前・電話番号は見本にする。ユーザー決定 2026-11-16）。
    本番に入れるときは、いちばん上の ver: 'NEXT' を本当の Ver（APP_VER と同じ）に、date をその日に書きかえる */
 const RELEASES = [
+  { ver: 'Ver.20261211-07', date: '2026/12/11', items: [
+    { who: 'all', k: 'new', ja: '「**練習用現場**」ができました（現場一覧の薄緑のカード）。通知はだれにも届かず、毎朝4時ごろ最初の状態に戻ります。写真・報告・注文書などを自由に試してください。', es: 'Se creó la «**obra de práctica**» (la tarjeta verde claro en la lista de obras). No se envían avisos a nadie y cada mañana hacia las 4 vuelve a su estado inicial. Pruebe libremente fotos, informes, pedidos, etc.' }
+  ] },
   { ver: 'Ver.20261210-06', date: '2026/12/10', items: [
     { who: 'mgr', k: 'new', ja: '注文資料タブの「**安全書類**」が使えるようになりました（現場管理者とマスター）。「**持込機械等使用届**」「**有機溶剤・特定化学物質持込使用届**」「**脚立使用許可願い**」を作れます。現場情報の元請・協力会社が宛先に入り、書き換え禁止のPDFが資料タブの「安全書類」に保存されます。パソコンでは入力しながら右に見本が出ます。', es: 'Ya se puede usar «**Documentos de seguridad**» en la pestaña Documentos de pedido (encargados y maestros). Puede crear el «**Aviso de uso de maquinaria traída**», el «**Aviso de uso de solventes orgánicos y sustancias químicas especificadas**» y la «**Solicitud de permiso de uso de escalera**». El contratista principal y los subcontratistas de la información de la obra se ponen como destinatarios, y el PDF protegido contra cambios se guarda en «Documentos de seguridad» de la pestaña Documentos. En la computadora, mientras escribe se ve una muestra a la derecha.' },
     { who: 'mgr', k: 'new', ja: '「**現場情報編集**」に「**正式現場名称**」と「**元請・協力会社**」（元請と所長、1次・2次…の会社と代理人）を足しました。安全書類の届の宛先に使います。直せるのはマスターと新規現場追加者で、ほかの現場管理者は見るだけです。', es: 'En «**Editar información de la obra**» se agregaron «**Nombre oficial de la obra**» y «**Contratista principal y subcontratistas**» (el contratista principal con su jefe de obra, y las empresas de 1.er, 2.º… nivel con su representante). Se usan como destinatarios de los formularios de seguridad. Solo los maestros y quienes pueden agregar obras nuevas pueden editarlos; los demás encargados solo pueden verlos.' }
@@ -1140,9 +1143,10 @@ function renderSites() {
   avLoad(renderSites);
   if (!list.length) { box.innerHTML = '<div class="info-card" style="text-align:center; color:var(--muted);">該当する現場がありません。</div>'; return; }
   box.innerHTML = list.map(s =>
-    '<button type="button" class="site-card-btn" data-id="' + esc(s.id) + '" style="position:relative;">' + avRow(s, 5) +
+    '<button type="button" class="site-card-btn" data-id="' + esc(s.id) + '" style="position:relative;' + (isPractice(s) ? ' background:#e6f4ea;' : '') + '">' + avRow(s, 5) +   // 練習用現場だけ薄緑（2026-12-11 ユーザー指示）
       '<div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:8px;">' +
         '<div style="font-size:1.02rem; font-weight:700; flex:1; padding-right:8px;">' + esc(s.siteName) + '</div>' +
+        (isPractice(s) ? '<span style="font-size:0.74rem; font-weight:800; padding:1px 7px; border-radius:3px; background:#111; color:#fff; white-space:nowrap; margin-right:6px;">🧪 練習用</span>' : '') +   // 練習用現場（2026-12-11）
         '<span class="flow-badge flow-color-' + esc(s.flow) + '">' + esc(s.flow) + '</span>' +
       '</div>' + (nSiteUnread(s.id) ? '<div style="margin-bottom:6px;"><span class="notice-new">未読 ' + nSiteUnread(s.id) + '</span></div>' : '') +
       '<div style="font-size:0.8rem; color:var(--muted); display:flex; flex-direction:column; gap:3px;">' +
@@ -1150,6 +1154,41 @@ function renderSites() {
         '<div><span style="font-size:0.7rem; font-weight:600; background:#eee; padding:1px 4px; border-radius:2px;">完成</span> ' + esc(s.endDate) + '</div>' +
       '</div></button>').join('');
   box.querySelectorAll('.site-card-btn').forEach(b => { b.onclick = () => showDetail(b.dataset.id); });
+}
+
+/* ---------- 練習用現場（2026-12-11 ユーザー指示：多機能なので練習したい）----------
+   sites の practice: true（マスターがサーバーの practiceStart で決める）。
+   ・通知（お知らせの一覧・音の出る通知）は出さない。かわりに「本番ならだれに届くか」を窓で知らせる（ユーザー決定）
+   ・現場は消せない（窓で知らせる）。消した写真・資料もドライブへ移さない。毎朝4時台に元の状態へ戻る（gas 練習.js）
+   ・届は作れるが、発行履歴と機械の一覧には書かない（サーバーが現場を読んで決める）。日報の現場の候補には出さない
+   ・全員が現場管理者になるので、体調・緊急連絡先・更新のお知らせの「現場管理者向け」などの計算には入れない（realSites。サーバーは functions の fixMgrs） */
+const isPractice = s => !!(s && s.practice === true);
+const realSites = () => (allSites || []).filter(s => !isPractice(s));
+/** 練習用の知らせの窓。rows は HTML（文字は esc 済みで渡す）。文の言葉は i18n.js の辞書で訳す */
+function pxPop(title, rows, foot) {
+  const back = document.createElement('div'), prev = document.activeElement;
+  back.style.cssText = 'position:fixed;inset:0;z-index:10001;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:16px;';
+  back.innerHTML = '<div role="dialog" aria-modal="true" style="background:#fff;color:#111;border:1px solid #333;border-radius:8px;max-width:460px;width:100%;max-height:86vh;overflow:auto;padding:16px 16px 14px;box-shadow:0 6px 24px rgba(0,0,0,.35);font-size:15px;line-height:1.6;">' +
+    '<div style="font-weight:800;font-size:16px;margin-bottom:8px;">🧪 <span>' + esc(title) + '</span></div>' +
+    rows.map(r => '<div style="margin:3px 0;">' + r + '</div>').join('') +
+    (foot ? '<div style="margin-top:10px;font-size:13px;color:#333;">' + esc(foot) + '</div>' : '') +
+    '<div style="display:flex;justify-content:flex-end;margin-top:12px;"><button type="button" class="btn btn-dark" style="width:auto;padding:8px 22px;">OK</button></div></div>';
+  const end = () => { back.remove(); try { prev && prev.focus && prev.focus(); } catch (e) {} };
+  back.querySelector('button').onclick = end;
+  back.onclick = e => { if (e.target === back) end(); };
+  document.body.appendChild(back);
+  back.querySelector('button').focus();
+}
+/** 通知のかわりの窓。届く人の決め方は functions の pushNotice と同じ（担当者全員。@・コメント先・レスの相手は設定に関係なく届く）。マスターは窓に書かない（ユーザー指示） */
+function pxNotify(type, opt) {
+  const o = opt || {}, nm = id => { const u = ((X && X.people) || []).find(p => p.id === id); return (u && u.name) || id; };
+  const who = ids => '<b data-i18n-skip>' + esc(ids.map(nm).join('、')) + '</b>';
+  const rows = ['<span>' + esc('本番の現場なら、次の人にお知らせが届きます。') + '</span>', '<span>' + esc('種類：') + '</span><b>' + esc(N_TYPES[type] || 'お知らせ') + '</b>',
+    '<b>' + esc('・この現場の担当者全員（現場管理者・一般作業員）') + '</b>'];   // マスターは書かない（2026-12-11 ユーザー「通知先のマスターは不要」）
+  if ((o.mentions || []).length) rows.push('<span>' + esc('・@で指定した人（設定に関係なく必ず届く）：') + '</span>' + who(o.mentions));
+  if (o.owner) rows.push('<span>' + esc('・コメントした先を載せた人（設定に関係なく必ず届く）：') + '</span>' + who([o.owner]));
+  if ((o.replies || []).length) rows.push('<span>' + esc('・前にここへコメントした人（設定に関係なく必ず届く）：') + '</span>' + who(o.replies));
+  pxPop('練習用現場なので、通知はだれにも送っていません', rows, 'あなた自身には届きません。音の出る通知は、各自の設定（種類・現場・鳴らさない時間）で止めている人には鳴りません。');
 }
 
 /* ---------- 現場詳細 ---------- */
@@ -1214,6 +1253,7 @@ function renderDetail(s) {
   $('panelDetail').classList.toggle('dt-view', detailTab === '現場詳細');   // 現場詳細のときだけ、見出しを薄いグレーの札にする（css の #panelDetail.dt-view label）
   $('panelDetail').innerHTML =
     '<nav class="nav-tabs" style="margin: -16px -16px 14px -16px;">' + tabsOf(s).map(n => '<button type="button" class="nav-tab-item' + (n === detailTab ? ' active' : '') + '" data-t="' + n + '"' + (OFF_TABS.includes(n) ? ' disabled title="今は使えません" style="opacity:0.35; cursor:not-allowed;"' : '') + '>' + (n === '注文' ? '注文資料' : n) + '</button>').join('') + '</nav>' +
+    (isPractice(s) ? '<div style="margin:-4px 0 12px; font-weight:800; font-size:0.9rem; line-height:1.5;">🧪 <span>' + esc('練習用現場です。自由に試してください。通知はだれにも届きません。毎朝4時ごろ、最初の状態に戻ります。') + '</span></div>' : '') +   // 練習用現場（2026-12-11）。どのタブでも出す
     (detailTab === '注文' ? '<div id="oRoot"></div>' : detailTab === '担当' ? '<div id="sRoot"></div>' : detailTab === '報告' ? '<div id="rRoot"></div>' : detailTab === '写真' || detailTab === '資料' ? '<div id="xRoot"></div>' :
      detailTab !== '現場詳細' ? '<div class="info-card" style="text-align:center; color:var(--muted);">「' + detailTab + '」はこれから作ります。</div>' :
     '<div style="margin-bottom: 14px; display: flex; gap: 8px; align-items: center;">' +
@@ -1539,8 +1579,11 @@ document.addEventListener('click', e => {
 let sSite = null, sPeople = [], sPending = {}, sAdd = {}, sEm = {};   // sAdd：「担当を追加」を開いているグループ   // sEm：開いている緊急連絡先（人 → 'load'・'none'・'err'・{ name, tel }）。押したときだけ読む
 async function sOpen(s) {
   sSite = s; sPending = {}; sEm = {}; sAdd = {};
-  $('sRoot').innerHTML = '<div id="sBox" style="display: flex; flex-direction: column; gap: 8px;"><div class="info-card" style="text-align: center; color: var(--muted);">担当者一覧を読み込んでいます...</div></div><div class="form-foot"><button type="button" id="sSave" class="btn btn-dark">編集を完了</button></div>';
-  $('sSave').onclick = sSubmit;
+  // 練習用現場の担当タブは見るだけ（2026-12-11 ユーザー決定 ⭐4：全員が現場管理者なので、ほかの人を外せてしまうため）
+  const px = isPractice(s);
+  $('sRoot').innerHTML = (px ? '<div style="font-weight:800; font-size:0.9rem; line-height:1.6; margin:2px 0 8px;">' + esc('練習用現場の担当は見るだけです。全員が現場管理者として入っています（新しく登録した人は、次の朝4時ごろに入ります）。') + '</div>' : '') +
+    '<div id="sBox" style="display: flex; flex-direction: column; gap: 8px;"><div class="info-card" style="text-align: center; color: var(--muted);">担当者一覧を読み込んでいます...</div></div>' + (px ? '' : '<div class="form-foot"><button type="button" id="sSave" class="btn btn-dark">編集を完了</button></div>');
+  if (!px) $('sSave').onclick = sSubmit;
   try {
     const c = collection(db, 'users'), seeAll = me.isMaster || me.group === 'エクスケア社員';
     const q = seeAll ? c : query(c, where('home', '==', homeOf(me.group)));
@@ -1548,7 +1591,9 @@ async function sOpen(s) {
     const list = snap.docs.map(d => ({ id: d.id, ...d.data() }));
     // 今この現場にいる、ほかの会社の人も出す（現場管理者は会社に関係なく、自分の現場の担当者を外せる。ルールは users の mgrs）
     const have = new Set(list.map(u => u.id)), more = (s.members || []).filter(id => !have.has(id) && id !== me.uid);
-    const got = await Promise.allSettled(more.map(id => getDoc(doc(db, 'users', id))));
+    if (px) await new Promise(r => { if (avPeople) return r(); avLoad(r); setTimeout(r, 8000); });
+    const P = px ? (avPeople || {}) : {};
+    const got = await Promise.allSettled(more.map(id => P[id] ? Promise.resolve({ exists: () => true, data: () => ({ name: P[id].n, group: P[id].g }) }) : getDoc(doc(db, 'users', id))));
     got.forEach((g, i) => { if (g.status === 'fulfilled' && g.value.exists()) list.push({ id: more[i], ...g.value.data() }); else list.push({ id: more[i], name: more[i], unknown: true }); });
     sPeople = list.filter(u => (!u.isMaster && u.id !== me.uid) || (s.members || []).includes(u.id)).sort((a, b) => String(a.name).localeCompare(String(b.name), 'ja'));
     sList();
@@ -1611,7 +1656,7 @@ function sList() {
     const tag = (t, st, cls) => '<span' + (cls ? ' class="' + cls + '"' : '') + ' style="font-size:0.72rem; font-weight:700; padding:2px 6px; border-radius:3px; white-space:nowrap; flex:0 0 auto; ' + st + '">' + t + '</span>';
     // 1段目：名前｜札（新規現場追加者・現場管理者・一般作業員・担当なし）｜選択窓。2段目：携帯｜Google。折り返さない。ログインのメールは出さない（2026-11-14 ユーザー指示）
     // スマホの幅では、選択窓と同じ言葉になる札（s-roletag）は出さない（1段に入りきらないため）。マスターでない人が現場管理者を見る行は選択窓が無いので札を残す
-    const noSel = (!me.isMaster && base === '現場管理者') || u.isMaster === true || u.id === me.uid;   // 自分とマスターは名前と札だけ（ここでは変えない）
+    const noSel = isPractice(sSite) || (!me.isMaster && base === '現場管理者') || u.isMaster === true || u.id === me.uid;   // 練習用現場は見るだけ   // 自分とマスターは名前と札だけ（ここでは変えない）
     const em = isManagerOf(sSite) && isIn(u);   // 緊急連絡先：担当に入っている人の行だけ。その現場の現場管理者とマスターに出す（ルールでも断る）
     return '<div class="info-card" style="padding:10px 14px; margin-bottom:0;">' +
       '<div style="display:flex; align-items:center; gap:6px;"><div style="flex:1 1 auto; min-width:0; font-weight:700; font-size:0.92rem; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;" data-i18n-skip>' + esc(u.name || u.id) + '</div>' +
@@ -1632,8 +1677,8 @@ function sList() {
   // グループごとに：見出し → 担当者 → 一番下に点線の枠（そのグループの「担当を追加」。押すと、まだ入っていない人がその場に開く）
   box.innerHTML = G_LIST.map(g => {
     const l = inList.filter(u => gOf(u) === g), c = addList.filter(u => gOf(u) === g);
-    if (!l.length && !c.length) return '';
-    return gHead(g, l.length) + l.map(row).join('') + (c.length ? '<div style="border:2px dashed #9e9e9e; border-radius:6px; padding:10px; display:flex; flex-direction:column; gap:8px;">' +
+    if (!l.length && (!c.length || isPractice(sSite))) return '';
+    return gHead(g, l.length) + l.map(row).join('') + (c.length && !isPractice(sSite) ? '<div style="border:2px dashed #9e9e9e; border-radius:6px; padding:10px; display:flex; flex-direction:column; gap:8px;">' +
       '<button type="button" data-add="' + esc(g) + '" class="btn btn-sub" style="width:100%; font-weight:700;"><span>' + (sAdd[g] ? '▲ 閉じる' : '＋ 担当を追加') + '</span></button>' +
       (sAdd[g] ? c.map(row).join('') : '') + '</div>' : '');
   }).join('');
@@ -1642,6 +1687,8 @@ function sList() {
   box.querySelectorAll('[data-copy]').forEach(b => { b.onclick = async () => { try { await navigator.clipboard.writeText(b.dataset.copy); b.textContent = 'コピーしました'; } catch (e) { b.textContent = 'コピーできません'; } setTimeout(() => { b.textContent = 'コピー'; }, 1500); }; });
   box.querySelectorAll('[data-em]').forEach(b => { b.onclick = async () => {
     const id = b.dataset.em;
+    // 練習用現場：中身は読まずに、本番ならだれが見られるかだけ窓で知らせる（2026-12-11 ユーザー「緊急連絡先も見せないがどの権限が見れるか知らせる」）
+    if (isPractice(sSite)) { pxPop('練習用現場なので、緊急連絡先は出しません', ['<span>' + esc('本番の現場なら、担当者の緊急連絡先（氏名・電話番号）を見られるのは次の人だけです。') + '</span>', '<span>' + esc('・この現場の現場管理者') + '</span>', '<span>' + esc('・マスター') + '</span>', '<span>' + esc('一般作業員と、この現場の担当でない人には出ません。') + '</span>']); return; }
     if (sEm[id]) { delete sEm[id]; sList(); return; }
     sEm[id] = 'load'; sList();
     try { const d = await getDoc(doc(db, 'emergency', id)); if (sEm[id] === 'load') sEm[id] = d.exists() ? { name: d.data().name || '', tel: d.data().tel || '' } : 'none'; }
@@ -2853,6 +2900,8 @@ function showSiteForm(s) {
     }
   };
   if ($('delSite')) $('delSite').onclick = async () => {
+    // 練習用現場は消せない。本番ならどうなるかを窓で知らせるだけ（2026-12-11 ユーザー決定。決まり firestore.rules でも止める）
+    if (isPractice(s)) { pxPop('練習用現場は消せません', ['<span>' + esc('本番の現場なら、「削除」を押すと現場が一覧から消え、写真・資料・報告などはドライブへ移して保管されます。') + '</span>', '<span>' + esc('同時に、担当者全員に「現場を削除しました」のお知らせが届きます。') + '</span>']); return; }
     if (!await uiConfirm('「' + s.siteName + '」を削除します。よろしいですか？', '削除')) return;
     // 削除した現場は、サーバー（gas の archiveSites）が10分ごとにドライブへ全部写し、ポータルからは何も残さず消す（大きいファイルも分けて写す。2026-11-03）
     const b = writeBatch(db), { id, ...rest } = s;
@@ -3009,7 +3058,9 @@ function oHost(s, k) {
     async saveDuctSpec(json) {
       const x = JSON.parse(json || '{}'), name = String(x.name || '').trim();
       if (!name) throw new Error('題名を入れてください。');
-      fire(setDoc(doc(db, 'ductSpecs', encodeURIComponent(name)), { name, spec: x.spec || {}, up: !!x.up, updated: Date.now(), by: me.uid }), 'ダクト仕様');
+      // 練習用現場：ダクト仕様の一覧は全現場で共通なので足さない。窓で知らせる（2026-12-11 届の「一覧に登録」と同じ扱い）
+      if (isPractice(s)) { pxPop('練習用現場なので、ダクト仕様の一覧には保存していません', ['<span>' + esc('本番の現場なら、この仕様が「ダクト仕様」の一覧に保存され、ほかの現場の注文でも選べるようになります。') + '</span>', '<b data-i18n-skip>' + esc(name) + '</b>']); return fns.getDuctSpecs(); }
+      fire(setDoc(doc(db, 'ductSpecs', encodeURIComponent(name)),{ name, spec: x.spec || {}, up: !!x.up, updated: Date.now(), by: me.uid }), 'ダクト仕様');
       return fns.getDuctSpecs();
     },
     // 写真は端末に貯めて、番号（置き場）だけ先に返す。電波が戻ったら送る
@@ -3261,6 +3312,12 @@ function oHost(s, k) {
     async todokeMake(type, f) {
       if (isOffline()) throw new Error('届は、電波のある所で作ってください。');
       const out = await tdApi('make', { siteId: s.id, f: Object.assign({}, f, { docType: type }) });
+      // 練習用現場：サーバーは発行履歴と機械の一覧に書かない（2026-12-11 ユーザー決定）。「一覧に登録」した機械があれば窓で知らせる
+      if (isPractice(s)) {
+        const reg = ((f.td || {}).machines || []).filter(m => m && m.reg);
+        if (reg.length) pxPop('練習用現場なので、機械の一覧には登録していません', ['<span>' + esc('本番の現場なら、「一覧に登録」にチェックした機械が持込機械の一覧に足され、次からは選ぶだけで入れられます。') + '</span>', '<b data-i18n-skip>' + esc(reg.map(m => m.name || m.kikaku || '').filter(Boolean).join('、')) + '</b>']);
+        return out;
+      }
       // 「一覧に登録」した機械があれば、サーバーが写し直した一覧を読み直す（次に開いたときに選べるように）
       if (((f.td || {}).machines || []).some(m => m && m.reg)) { tdMasters = null; try { localStorage.removeItem(TD_LS); } catch (e) {} await tdMastersGet().catch(() => {}); }
       return out;
@@ -3518,7 +3575,7 @@ function dOpen() {
     '<div class="form-group"><label>区分</label><div id="dKubun" class="daily-kb-row">' + ['出勤', '欠勤', '有給', '午前有給', '午後有給'].map(k => '<button type="button" class="daily-kb" data-k="' + k + '">' + k + '</button>').join('') + '</div></div>' +
     '<div id="dTime" class="grid-two-col form-group"><div><label for="dStart">出勤時刻</label><select id="dStart">' + hours + '</select></div><div><label for="dEnd">退勤時刻</label><select id="dEnd">' + hours + '</select></div></div>' +
     '<label id="dNightW" class="daily-check"><input type="checkbox" id="dNight"> <span>夜間作業</span></label>' +
-    '<div class="form-group"><label for="dSite">現場</label><div id="dChips" class="daily-chips"></div><div class="daily-site-add"><input type="text" id="dSite" list="dSites" placeholder="現場名を入力して「追加」" autocomplete="off"><button type="button" class="btn btn-sub" id="dAdd">追加</button></div><datalist id="dSites">' + allSites.map(s => '<option value="' + esc(s.siteName) + '"></option>').join('') + '</datalist></div>' +
+    '<div class="form-group"><label for="dSite">現場</label><div id="dChips" class="daily-chips"></div><div class="daily-site-add"><input type="text" id="dSite" list="dSites" placeholder="現場名を入力して「追加」" autocomplete="off"><button type="button" class="btn btn-sub" id="dAdd">追加</button></div><datalist id="dSites">' + realSites().map(s => '<option value="' + esc(s.siteName) + '"></option>').join('') + '</datalist></div>' +
     '<div class="form-group"><label for="dMemo">メモ</label><textarea id="dMemo" class="auto-expand" placeholder="作業内容など（任意）"></textarea></div>' +
     '<div class="daily-save-row" style="display: flex; gap: 8px;"><button type="button" id="dSave" class="btn btn-dark" style="flex: 1;">この内容で保存</button><button type="button" id="dDel" class="btn btn-sub" style="display: none;">削除</button>' + (me.isMaster ? '<button type="button" id="dFormX" class="btn btn-sub">閉じる</button>' : '') + '</div></div>',
     navHtml = '<div class="daily-month"><button type="button" class="dp-nav" id="dPrev" aria-label="前の期間">‹</button><div id="dLabel" class="daily-month-label"></div><button type="button" class="dp-nav" id="dNext" aria-label="次の期間">›</button></div>' +
@@ -3539,7 +3596,7 @@ function dOpen() {
   $('dNext').onclick = () => dMove(1);
   $('dAdd').onclick = dAddSite;
   $('dSite').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); dAddSite(); } };
-  $('dSite').onchange = () => { const v = $('dSite').value.trim(); if (v && allSites.some(s => s.siteName === v)) dAddSite(); };
+  $('dSite').onchange = () => { const v = $('dSite').value.trim(); if (v && realSites().some(s => s.siteName === v)) dAddSite(); };
   $('dSave').onclick = dSave;
   $('dDel').onclick = async () => {
     if (!await uiConfirm('この日の日報を削除しますか？', '削除')) return;
@@ -3712,8 +3769,8 @@ function dRender() {
   // 保存済みの日はその現場。新しく入れる日は、前回入れた現場（無ければ担当の最初の現場）
   let lastS = [];
   try { lastS = JSON.parse(localStorage.getItem('portalDailySites:' + D.uid) || '[]') || []; } catch (x) {}
-  lastS = lastS.filter(n => allSites.some(s => s.siteName === n));   // 削除した現場は出さない（2026-11-05 運用テスト No.1）
-  D.sites = e ? String(e.site || '').split('、').map(x => x.trim()).filter(Boolean) : (lastS.length ? lastS.slice() : (allSites[0] ? [allSites[0].siteName] : []));
+  lastS = lastS.filter(n => realSites().some(s => s.siteName === n));   // 削除した現場は出さない（2026-11-05 運用テスト No.1）。練習用現場も出さない（日報は練習に入れない。2026-12-11 ユーザー決定）
+  D.sites = e ? String(e.site || '').split('、').map(x => x.trim()).filter(Boolean) : (lastS.length ? lastS.slice() : (realSites()[0] ? [realSites()[0].siteName] : []));
   $('dSite').value = '';
   dChips();
   $('dDel').style.display = e ? '' : 'none';
@@ -3870,7 +3927,7 @@ async function hPeople() {
     list = Object.values(m);
   }
   else {
-    const ids = [...new Set(allSites.filter(s => (s.managers || []).includes(me.uid)).flatMap(s => s.members || []))];
+    const ids = [...new Set(realSites().filter(s => (s.managers || []).includes(me.uid)).flatMap(s => s.members || []))];   // 練習用現場は入れない（全員が現場管理者なので。2026-12-11）
     const got = await Promise.allSettled(ids.map(id => { const r = doc(db, 'users', id); return oRead(() => getDoc(r), () => getDocFromCache(r)); }));
     list = got.filter(g => g.status === 'fulfilled' && g.value.exists() && hOld(g.value.data())).map(g => ({ uid: g.value.id, ...g.value.data() }));
   }
@@ -3880,7 +3937,7 @@ async function hPeople() {
 async function hPortal() {
   const b = $('btnGoHealth'), mine = hTarget(me);
   let show_ = mine;
-  if (!show_ && allSites.some(s => (s.managers || []).includes(me.uid))) { try { show_ = (await hPeople()).length > 0; } catch (e) {} }
+  if (!show_ && realSites().some(s => (s.managers || []).includes(me.uid))) { try { show_ = (await hPeople()).length > 0; } catch (e) {} }
   b.style.display = show_ ? 'inline-flex' : 'none';
   if (!mine) { $('healthDot').style.display = 'none'; return; }
   const today = dsOf(new Date()), key = 'portalHealthDone:' + me.uid;
@@ -4211,7 +4268,7 @@ function hSave() {
   const avg = l => { const a = l.filter(x => x !== ''); return a.length ? Math.round(a.reduce((s, x) => s + x, 0) / a.length) : ''; };
   f.sys = avg([f.sys1, f.sys2]); f.dia = avg([f.dia1, f.dia2]); f.pulse = avg([f.pulse1, f.pulse2]);
   const j = hJudge(f, summer), prev = hTodayRec(), id = hId(today, me.uid);
-  const viewers = [...new Set(allSites.filter(s => (s.members || []).includes(me.uid)).flatMap(s => s.managers || []))].filter(x => x !== me.uid);
+  const viewers = [...new Set(realSites().filter(s => (s.members || []).includes(me.uid)).flatMap(s => s.managers || []))].filter(x => x !== me.uid);   // 練習用現場の現場管理者には見せない（2026-12-11）
   // 書き換えたときは「確認済み」を外す（内容が変わったため）
   const rec = { ...f, uid: me.uid, name: me.name || me.uid, date: today, level: j.level, ...(j.grade ? { grade: j.grade } : {}), reasons: j.reasons, savedAt: Date.now(), checks: [], viewers, ...(prev ? { editedAt: Date.now() } : {}) };   // 修正したときは、その時刻も残す（2026-11-16 徳川さんの不具合報告）
   fire(setDoc(doc(db, 'health', id), rec), '体調チェック');
@@ -4600,7 +4657,7 @@ async function setOpen() {
     '<table class="pf-tbl"><tr class="pf-head"><td></td><td>追加・編集</td><td>コメント</td></tr>' + types.map(a => '<tr><td>' + a[1] + '</td><td><input type="checkbox" id="pf_' + a[0] + '"' + (allOn || tOn(a[0]) ? ' checked' : '') + '></td><td>' + (a[2] ? '<input type="checkbox" id="pf_' + a[0] + '_cm"' + (allOn || tOn(a[0] + '_cm') ? ' checked' : '') + '>' : '<span class="pf-none">－</span>') + '</td></tr>').join('') + '</table>' +
     '<div class="set-note">コメントの列は、ほかの人が出した報告・写真・資料へのコメントです。</div>' +
     '<div class="set-sub-title">必ず届くもの（オフにできません）</div><ul class="pf-must"><li>自分を「@」で指定したコメント</li><li>自分のコメントへのレス</li><li>自分が出した報告・写真・資料へのコメント</li><li>体調の知らせ</li></ul>' +
-    '<div class="set-sub-title">通知する現場</div>' + (allSites.length ? allSites.map(s => '<label class="switch-row"><span>' + esc(s.siteName) + '</span><input type="checkbox" data-site="' + esc(s.id) + '"' + (muted.includes(s.id) ? '' : ' checked') + '></label>').join('') : '<div class="set-note">担当の現場はありません。</div>') +
+    '<div class="set-sub-title">通知する現場</div>' + (realSites().length ? realSites().map(s => '<label class="switch-row"><span>' + esc(s.siteName) + '</span><input type="checkbox" data-site="' + esc(s.id) + '"' + (muted.includes(s.id) ? '' : ' checked') + '></label>').join('') : '<div class="set-note">担当の現場はありません。</div>') +
     '<div class="set-note">オフにした内容・現場は端末に通知しません（お知らせ一覧には表示されます）。自分が行った操作は通知されません。「必ず届くもの」は、現場をオフにしても届きます。</div>' +
     '<div class="set-sub-title">鳴らさない時間</div>' + sw('pfQ', '鳴らさない時間帯を使う', !!q.on) +
     '<div class="q-row"><select id="pfQFrom" aria-label="始まり">' + tOpts(q.from || '20:00') + '</select><span>〜</span><select id="pfQTo" aria-label="終わり">' + tOpts(q.to || '7:00') + '</select></div>' +
@@ -4688,6 +4745,7 @@ const nIsRead = it => (it.at || 0) <= (nReads.all || 0) || !!(nReads.ids || {})[
 const nMine = () => nItems.filter(it => it.by !== me.uid);
 const nSiteUnread = id => nMine().filter(it => it.site === id && !nIsRead(it)).length;
 function notify(s, type, text, opt) {
+  if (isPractice(s)) { pxNotify(type, opt); return; }   // 練習用現場は通知を出さない（お知らせの一覧にも出さない）。本番ならだれに届くかを窓で知らせる（2026-12-11 ユーザー決定）
   fire(setDoc(doc(collection(db, 'notices')), { site: s.id, siteName: s.siteName, type, text, by: me.uid, byName: me.name || me.uid, at: Date.now(), members: s.members || [], mentions: (opt && opt.mentions) || [], ...(opt && opt.go ? { go: opt.go } : {}), ...(opt && opt.replies && opt.replies.length ? { replies: opt.replies } : {}), ...(opt && opt.owner ? { owner: opt.owner } : {}) }), 'お知らせ');
 }
 /* 通知から飛ぶ（2026-11-16 ユーザー指示）。報告ならその報告、写真・資料ならそのフォルダを開いてそのファイルを青い枠で知らせる。
@@ -4800,7 +4858,7 @@ function appBadge(n) {
 const REL_KINDS = [['new', '増えたこと', 'Novedades'], ['change', '変わったこと', 'Cambios'], ['fix', '直したこと', 'Correcciones']];
 // 設定の更新履歴は直近1年分（日付の無いのは次の版）
 const relRecent = r => { if (!r.date) return true; const p = r.date.split('/').map(Number), d = new Date(p[0], p[1] - 1, p[2]); return Date.now() - d.getTime() <= 366 * 86400000; };
-const relMgr = () => !!me && (me.isMaster || (allSites || []).some(s => (s.managers || []).includes(me.uid)));
+const relMgr = () => !!me && (me.isMaster || realSites().some(s => (s.managers || []).includes(me.uid)));   // 練習用現場の現場管理者は数えない（2026-12-11）
 const relItems = (r, all) => r.items.filter(i => all || (i.who === 'health' ? !!me && (hTarget(me) || relMgr()) : (i.who !== 'mgr' || relMgr())));
 function relShow(list, title) {
   const es = portalLang() === 'es', master = me && me.isMaster;
@@ -4942,7 +5000,7 @@ async function langSync() {
   } catch (e) {}
 }
 // 人の管理の1行。名前の横に、その人に付いている権限を札で出す（2026-11-14 ユーザー指示）
-const U_TAGS = [['isMaster', 'マスター'], ['canAddSite', '新規現場追加者'], ['canDaily', '日報'], ['isSenior', '60歳以上'], ...(H_SEM ? [['isOver65', '65歳以上']] : []), ['canPayroll', '給与管理'], ['canInvoice', '請求管理']];
+const U_TAGS = [['isMaster', 'マスター'], ['canAddSite', '新規現場追加者'], ['canDaily', '日報'], ['isSenior', '60歳以上'], ...(H_SEM ? [['isOver65', '65歳以上']] : []), ['canPayroll', '給与管理'], ['canInvoice', '請求管理'], ['canHiroi', '拾い']];
 const uRow = u => '<button type="button" class="site-card-btn" data-id="' + esc(u.id) + '" style="margin-top:8px; display:flex; justify-content:space-between; align-items:center; gap:8px; text-align:left;"><div style="min-width:0; overflow:hidden; flex:1 1 auto;"><div style="font-size:1.02rem; font-weight:700;" data-i18n-skip>' + esc(u.name || u.id) + '</div><div style="font-size:0.8rem; color:var(--muted);">' + esc(u.id) + '</div></div>' +
   '<div style="display:flex; flex-wrap:wrap; justify-content:flex-end; align-items:center; gap:4px 6px; flex:0 1 auto;">' + U_TAGS.filter(t => u[t[0]] === true).map(t => '<span style="font-size:0.74rem; font-weight:700; padding:1px 7px; border-radius:3px; border:1px solid #333; white-space:nowrap; ' + (t[0] === 'isMaster' ? 'background:#111; color:#fff;' : 'background:#fff; color:#111;') + '">' + t[1] + '</span>').join('') + '</div></button>';
 async function showUsers(note) {
@@ -5003,6 +5061,7 @@ async function showUser(uid, note) {
       (H_SEM ? '<label class="check-row" style="margin-top: 8px;"><input id="o65" type="checkbox"' + (d.isOver65 ? ' checked' : '') + '>65歳以上（体調の判定に使います）</label>' : '') +
       '<label class="check-row" style="margin-top: 8px;"><input id="cp" type="checkbox"' + (d.canPayroll ? ' checked' : '') + '>給与管理</label>' +
       '<label class="check-row" style="margin-top: 8px;"><input id="ci" type="checkbox"' + (d.canInvoice ? ' checked' : '') + '>請求管理</label>' +
+      '<label class="check-row" style="margin-top: 8px;"><input id="ch" type="checkbox"' + (d.canHiroi ? ' checked' : '') + '>拾い（なぞって君 genba.excureduct.com/nazotte/ に入れる）</label>' +
       '<div class="form-group" style="margin-top: 10px;"><label>携帯番号（伝票・注文書の注文者の欄に出ます）</label><input type="tel" id="mb" value="' + esc(d.mobile) + '" placeholder="例: 090-1234-5678"></div>' +
       '<div class="form-group" style="margin-top: 10px;"><label>グループ</label><select id="g">' + ['', ...G_LIST].map(g => '<option value="' + g + '"' + ((d.group || '') === g ? ' selected' : '') + '>' + (g ? gLabel(g) : '（空欄：EXDとして扱う）') + '</option>').join('') + '</select></div></div>' +
       '<div class="info-card"><div class="card-header-row"><span style="font-weight: 700;">担当現場</span></div>' + list.map(s => {
@@ -5020,7 +5079,7 @@ async function showUser(uid, note) {
       try {
         const b = writeBatch(db);
         const g = $('g').value;
-        b.update(doc(db, 'users', uid), { name: $('n').value.trim(), isMaster: $('m').checked, canAddSite: $('ca').checked, canDaily: $('cd').checked, isSenior: $('sn').checked, ...($('o65') ? { isOver65: $('o65').checked } : {}), canPayroll: $('cp').checked, canInvoice: $('ci').checked, mobile: $('mb').value.trim(), group: g, home: homeOf(g) });
+        b.update(doc(db, 'users', uid), { name: $('n').value.trim(), isMaster: $('m').checked, canAddSite: $('ca').checked, canDaily: $('cd').checked, isSenior: $('sn').checked, ...($('o65') ? { isOver65: $('o65').checked } : {}), canPayroll: $('cp').checked, canInvoice: $('ci').checked, canHiroi: $('ch').checked, mobile: $('mb').value.trim(), group: g, home: homeOf(g) });
         list.forEach(s => {
           const on = P.querySelector('[data-s="' + s.id + '"]').checked, role = P.querySelector('[data-r="' + s.id + '"]').value;
           const members = on ? (s.members || []).slice() : (s.members || []).filter(x => x !== uid), roles = { ...(s.roles || {}) };

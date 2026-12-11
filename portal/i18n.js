@@ -438,6 +438,32 @@ Object.assign(I18N_ES, {
   '担当者を読み込めませんでした（電波がないか、権限がありません）。': 'No se pudo cargar el personal (sin señal o sin permiso).',
   'フォルダ名を変えられるのは、マスター・現場管理者、または自分が作ったフォルダだけです。': 'Solo el maestro, el encargado de obra o quien creó la carpeta puede cambiar su nombre.'
 });
+/* ---------- 2026-12-11 練習用現場 ---------- */
+Object.assign(I18N_ES, {
+  '🧪 練習用': '🧪 Práctica',
+  '練習用現場です。自由に試してください。通知はだれにも届きません。毎朝4時ごろ、最初の状態に戻ります。': 'Esta es la obra de práctica. Pruebe con libertad. No se envía ningún aviso a nadie. Cada mañana hacia las 4:00 vuelve a su estado inicial.',
+  '練習用現場なので、通知はだれにも送っていません': 'Como es la obra de práctica, no se envió ningún aviso',
+  '本番の現場なら、次の人にお知らせが届きます。': 'En una obra real, el aviso llegaría a estas personas:',
+  '種類：': 'Tipo:', 'お知らせ': 'Aviso',
+  '・この現場の担当者全員（現場管理者・一般作業員）': '・Todo el personal asignado a esta obra (encargados y trabajadores)',
+  '・@で指定した人（設定に関係なく必ず届く）：': '・Personas mencionadas con @ (siempre les llega, sin importar su configuración): ',
+  '・コメントした先を載せた人（設定に関係なく必ず届く）：': '・Quien subió lo que usted comentó (siempre le llega, sin importar su configuración): ',
+  '・前にここへコメントした人（設定に関係なく必ず届く）：': '・Quienes comentaron aquí antes (siempre les llega, sin importar su configuración): ',
+  'あなた自身には届きません。音の出る通知は、各自の設定（種類・現場・鳴らさない時間）で止めている人には鳴りません。': 'A usted no le llega. La notificación con sonido no suena a quienes la desactivaron en su configuración (tipo, obra u horario sin sonido).',
+  '練習用現場は消せません': 'La obra de práctica no se puede eliminar',
+  '本番の現場なら、「削除」を押すと現場が一覧から消え、写真・資料・報告などはドライブへ移して保管されます。': 'En una obra real, al pulsar «Eliminar» la obra desaparece de la lista y las fotos, documentos, informes, etc. se guardan en Drive.',
+  '同時に、担当者全員に「現場を削除しました」のお知らせが届きます。': 'Al mismo tiempo, todo el personal asignado recibe el aviso «Se eliminó la obra».',
+  '練習用現場なので、機械の一覧には登録していません': 'Como es la obra de práctica, no se registró en la lista de máquinas',
+  '本番の現場なら、「一覧に登録」にチェックした機械が持込機械の一覧に足され、次からは選ぶだけで入れられます。': 'En una obra real, las máquinas marcadas con «Registrar en la lista» se agregan a la lista de máquinas y la próxima vez basta con elegirlas.',
+  '練習用現場なので、緊急連絡先は出しません': 'Como es la obra de práctica, no se muestra el contacto de emergencia',
+  '本番の現場なら、担当者の緊急連絡先（氏名・電話番号）を見られるのは次の人だけです。': 'En una obra real, el contacto de emergencia (nombre y teléfono) del personal asignado solo lo pueden ver:',
+  '・この現場の現場管理者': '・Los encargados de esta obra',
+  '・マスター': '・Los maestros',
+  '一般作業員と、この現場の担当でない人には出ません。': 'No se muestra a los trabajadores ni a quienes no están asignados a esta obra.',
+  '練習用現場なので、ダクト仕様の一覧には保存していません': 'Como es la obra de práctica, no se guardó en la lista de especificaciones de ducto',
+  '本番の現場なら、この仕様が「ダクト仕様」の一覧に保存され、ほかの現場の注文でも選べるようになります。': 'En una obra real, esta especificación se guarda en la lista «Especificaciones de ducto» y se puede elegir también en los pedidos de otras obras.',
+  '練習用現場の担当は見るだけです。全員が現場管理者として入っています（新しく登録した人は、次の朝4時ごろに入ります）。': 'En la obra de práctica, el personal asignado solo se puede ver. Todos están como encargados (quien se registre nuevo entra a la mañana siguiente hacia las 4:00).'
+});
 I18N_ES_RE.unshift([/^入れる先：「(.+)」（下のフォルダを押すと変わります。フォルダの名前の上に落とすと、そのフォルダに入ります）$/, 'Destino: "$1" (toque otra carpeta para cambiar; si suelta sobre el nombre de una carpeta, se guarda allí)']);
 I18N_ES_RE.unshift([/^次のものは追加できませんでした（フォルダは、中のファイルを選んで落としてください）：\n([\s\S]*)$/, 'No se pudo agregar (para carpetas, suelte los archivos de adentro):\n$1']);
 I18N_ES_RE.unshift([/^削除するフォルダにチェックを入れて、「削除する」を押してください。中の(写真|資料)もいっしょに削除されます。$/, 'Marque las carpetas a eliminar y pulse «Eliminar». También se eliminará su contenido.']);
