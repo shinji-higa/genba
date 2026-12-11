@@ -1176,6 +1176,18 @@
     sum.hin.forEach(function (r) { rows.push(['品目', r.name, '', r.size, '', '', '', '', r.qty, r.unit]); });
     return rows;
   }
+  // 列の幅を中身に合わせる（全角は2つ分で数える。見出しや「VHS 300×300」が切れないように）
+  function fitCols(aoa) {
+    var w = [];
+    aoa.forEach(function (row) {
+      (row || []).forEach(function (v, i) {
+        var s = v == null ? '' : String(v), n = 0;
+        for (var k = 0; k < s.length; k++) n += s.charCodeAt(k) > 0xff ? 2 : 1;
+        w[i] = Math.max(w[i] || 6, Math.min(n + 2, 50));
+      });
+    });
+    return w.map(function (x) { return { wch: x || 6 }; });
+  }
   function sumRows(sum, drawName) { return sumRowsCore(sum).map(function (r) { return [drawName].concat(r); }); }
   $('btnXlsx').onclick = function () {
     if (!window.XLSX) return toast('Excel の部品が読めていません', true);
@@ -1215,10 +1227,10 @@
     var r3 = [['図面', '系統', 'W×H', '長辺', '板厚(t)', '長さ(m)', '面積(㎡)']];
     Object.keys(bySize).forEach(function (k) { var r = bySize[k]; r[5] = C.round1(r[5]); r[6] = C.round2(r[6]); r3.push(r); });
     var wb = XLSX.utils.book_new();
-    var s1 = XLSX.utils.aoa_to_sheet(r1); s1['!cols'] = [{ wch: 30 }, { wch: 10 }, { wch: 30 }, { wch: 16 }, { wch: 10 }, { wch: 8 }, { wch: 10 }, { wch: 10 }, { wch: 14 }, { wch: 8 }, { wch: 6 }];
-    var s4 = XLSX.utils.aoa_to_sheet(r4); s4['!cols'] = [{ wch: 12 }, { wch: 12 }, { wch: 12 }, { wch: 10 }, { wch: 30 }, { wch: 16 }, { wch: 10 }, { wch: 8 }, { wch: 10 }, { wch: 10 }, { wch: 14 }, { wch: 8 }, { wch: 6 }];
-    var s2 = XLSX.utils.aoa_to_sheet(r2); s2['!cols'] = [{ wch: 26 }, { wch: 10 }, { wch: 10 }, { wch: 10 }, { wch: 8 }, { wch: 10 }, { wch: 16 }, { wch: 14 }, { wch: 6 }, { wch: 30 }, { wch: 16 }, { wch: 8 }, { wch: 9 }, { wch: 9 }, { wch: 7 }, { wch: 6 }, { wch: 6 }, { wch: 16 }];
-    var s3 = XLSX.utils.aoa_to_sheet(r3); s3['!cols'] = [{ wch: 26 }, { wch: 8 }, { wch: 12 }, { wch: 6 }, { wch: 8 }, { wch: 9 }, { wch: 9 }];
+    var s1 = XLSX.utils.aoa_to_sheet(r1); s1['!cols'] = fitCols(r1.slice(3));   // 上の「物件名・作成」の行は幅に入れない（作成の日時で列が広がらないように）
+    var s4 = XLSX.utils.aoa_to_sheet(r4); s4['!cols'] = fitCols(r4);
+    var s2 = XLSX.utils.aoa_to_sheet(r2); s2['!cols'] = fitCols(r2);
+    var s3 = XLSX.utils.aoa_to_sheet(r3); s3['!cols'] = fitCols(r3);
     XLSX.utils.book_append_sheet(wb, s1, '集計');
     // 工事区分ごとのシート（2026-12-11 ユーザー指示）：使っている工事区分ごとに1枚。中身は「集計」と同じ形＋その工事区分の 区分・系統ごと
     var used = {}, nameOrder = [];
@@ -1241,7 +1253,7 @@
           sumRowsCore(x.sum).forEach(function (r) { rk.push([lb].concat(r)); });
         });
       }
-      var sk = XLSX.utils.aoa_to_sheet(rk); sk['!cols'] = s1['!cols'];
+      var sk = XLSX.utils.aoa_to_sheet(rk); sk['!cols'] = fitCols(rk.slice(4));
       // シート名：Excel で使えない文字を外し、31文字まで。同じ名前にならないように
       var sn = (kj || '工事区分なし').replace(/[\\\/?*\[\]:]/g, '_').slice(0, 31), base = sn, i = 2;
       while (sheetNames.indexOf(sn) >= 0) { var sf = '(' + (i++) + ')'; sn = base.slice(0, 31 - sf.length) + sf; }
