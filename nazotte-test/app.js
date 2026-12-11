@@ -1201,7 +1201,10 @@
     if (!S.proj.items.length) return toast('まだ拾っていません', true);
     var dmap = {}; ds.forEach(function (d) { dmap[d.id] = d; });
     var head = ['図面', '種類', '仕様・名称', '材質', 'サイズ', '板厚(t)', '長さ(m)', '面積(㎡)', '面積 切り上げ(㎡)', '数量', '単位'];
-    var r1 = [['物件名', S.proj.name || ''], ['作成', new Date().toLocaleString('ja-JP')], [], head];
+    // 上の見出し：物件番号・物件名・客先（2026-12-11 ユーザー指示）
+    var pinfo = S.proj.info || {};
+    var projRows = [['物件番号', pinfo.no || ''], ['物件名', S.proj.name || ''], ['客先', pinfo.client || '']];
+    var r1 = projRows.concat([['作成', new Date().toLocaleString('ja-JP')], [], head]);
     sumRows(C.summarize(ds, S.proj.items), '全部の図面').forEach(function (r) { r1.push(r); });
     r1.push([]);
     C.summarizeByDrawing(ds, S.proj.items).forEach(function (x) { sumRows(x.sum, x.drawing.name + '（1/' + x.drawing.scale + '）').forEach(function (r) { r1.push(r); }); });
@@ -1233,7 +1236,7 @@
     var r3 = [['図面', '系統', 'W×H', '長辺', '板厚(t)', '長さ(m)', '面積(㎡)']];
     Object.keys(bySize).forEach(function (k) { var r = bySize[k]; r[5] = C.round1(r[5]); r[6] = C.round2(r[6]); r3.push(r); });
     var wb = XLSX.utils.book_new();
-    var s1 = XLSX.utils.aoa_to_sheet(r1); s1['!cols'] = fitCols(r1.slice(3));   // 上の「物件名・作成」の行は幅に入れない（作成の日時で列が広がらないように）
+    var s1 = XLSX.utils.aoa_to_sheet(r1); s1['!cols'] = fitCols(r1.slice(projRows.length + 2));   // 上の「物件番号・物件名・客先・作成」の行は幅に入れない（作成の日時で列が広がらないように）
     var s4 = XLSX.utils.aoa_to_sheet(r4); s4['!cols'] = fitCols(r4);
     var s2 = XLSX.utils.aoa_to_sheet(r2); s2['!cols'] = fitCols(r2);
     var s3 = XLSX.utils.aoa_to_sheet(r3); s3['!cols'] = fitCols(r3);
@@ -1247,7 +1250,7 @@
     var sheetNames = ['集計', '区分別', '角ダクト サイズ別', '明細'];
     nameOrder.forEach(function (kj) {
       var its = S.proj.items.filter(function (it) { return (it.kouji || '') === kj; });
-      var rk = [['物件名', S.proj.name || ''], ['工事区分', kj || '（なし）'], ['作成', new Date().toLocaleString('ja-JP')], [], head];
+      var rk = projRows.concat([['工事区分', kj || '（なし）'], ['作成', new Date().toLocaleString('ja-JP')], [], head]);
       sumRows(C.summarize(ds, its), '全部の図面').forEach(function (r) { rk.push(r); });
       rk.push([]);
       C.summarizeByDrawing(ds, its).forEach(function (x) { if (x.sum.rect.length + x.sum.round.length + x.sum.flex.length + x.sum.hin.length) sumRows(x.sum, x.drawing.name + '（1/' + x.drawing.scale + '）').forEach(function (r) { rk.push(r); }); });
@@ -1259,7 +1262,7 @@
           sumRowsCore(x.sum).forEach(function (r) { rk.push([lb].concat(r)); });
         });
       }
-      var sk = XLSX.utils.aoa_to_sheet(rk); sk['!cols'] = fitCols(rk.slice(4));
+      var sk = XLSX.utils.aoa_to_sheet(rk); sk['!cols'] = fitCols(rk.slice(projRows.length + 3));
       // シート名：Excel で使えない文字を外し、31文字まで。同じ名前にならないように
       var sn = (kj || '工事区分なし').replace(/[\\\/?*\[\]:]/g, '_').slice(0, 31), base = sn, i = 2;
       while (sheetNames.indexOf(sn) >= 0) { var sf = '(' + (i++) + ')'; sn = base.slice(0, 31 - sf.length) + sf; }
