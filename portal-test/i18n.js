@@ -454,7 +454,12 @@ Object.assign(I18N_ES, {
   '本番の現場なら、「削除」を押すと現場が一覧から消え、写真・資料・報告などはドライブへ移して保管されます。': 'En una obra real, al pulsar «Eliminar» la obra desaparece de la lista y las fotos, documentos, informes, etc. se guardan en Drive.',
   '同時に、担当者全員に「現場を削除しました」のお知らせが届きます。': 'Al mismo tiempo, todo el personal asignado recibe el aviso «Se eliminó la obra».',
   '練習用現場なので、機械の一覧には登録していません': 'Como es la obra de práctica, no se registró en la lista de máquinas',
-  '本番の現場なら、「一覧に登録」にチェックした機械が持込機械の一覧に足され、次からは選ぶだけで入れられます。': 'En una obra real, las máquinas marcadas con «Registrar en la lista» se agregan a la lista de máquinas y la próxima vez basta con elegirlas.'
+  '本番の現場なら、「一覧に登録」にチェックした機械が持込機械の一覧に足され、次からは選ぶだけで入れられます。': 'En una obra real, las máquinas marcadas con «Registrar en la lista» se agregan a la lista de máquinas y la próxima vez basta con elegirlas.',
+  '練習用現場なので、緊急連絡先は出しません': 'Como es la obra de práctica, no se muestra el contacto de emergencia',
+  '本番の現場なら、担当者の緊急連絡先（氏名・電話番号）を見られるのは次の人だけです。': 'En una obra real, el contacto de emergencia (nombre y teléfono) del personal asignado solo lo pueden ver:',
+  '・この現場の現場管理者': '・Los encargados de esta obra',
+  '・マスター': '・Los maestros',
+  '一般作業員と、この現場の担当でない人には出ません。': 'No se muestra a los trabajadores ni a quienes no están asignados a esta obra.'
 });
 I18N_ES_RE.unshift([/^入れる先：「(.+)」（下のフォルダを押すと変わります。フォルダの名前の上に落とすと、そのフォルダに入ります）$/, 'Destino: "$1" (toque otra carpeta para cambiar; si suelta sobre el nombre de una carpeta, se guarda allí)']);
 I18N_ES_RE.unshift([/^次のものは追加できませんでした（フォルダは、中のファイルを選んで落としてください）：\n([\s\S]*)$/, 'No se pudo agregar (para carpetas, suelte los archivos de adentro):\n$1']);
