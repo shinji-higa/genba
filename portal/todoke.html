@@ -239,7 +239,7 @@
         row('正式現場名称', D.site.officialName ? esc(D.site.officialName) : '未設定') +
         (ch.length ? ch.map(function (r, i) { return row(i ? i + '次' : '元請', esc(r.co || '未設定') + '（' + (i ? '代理人' : '所長') + '：' + esc(r.person || '未設定') + '）'); }).join('') : row('元請・協力会社', '未設定')) +
         '<div style="margin-top:6px;font-weight:600;">' + (miss.length
-          ? '「' + miss.join('」「') + '」が入っていません。下の欄に入れてください（現場情報には残りません。現場情報に入れるのはマスター・新規現場追加者・現場管理者です）。'
+          ? '「' + miss.join('」「') + '」が入っていません。下の欄に入れてください（現場情報には残りません。現場情報に入れるのはマスター・新規現場追加者です）。'
           : '下の欄はここから入れました。この届だけ変えるときは下で直せます。') + '</div></div>';
       var h = '<div class="card"><div class="card-h"><span class="t">宛先・会社</span></div>' + (F.restored ? '<div class="note" style="margin-bottom:8px;"><b>前回の入力を入れました</b>（' + esc(F.restored) + '）。届の日付は今日にしました。<button type="button" class="btn btn-sub" style="margin-left:6px;padding:4px 8px;font-size:0.78rem;" onclick="resetForm()">空にして始める</button></div>' : '') + src +
         '<div class="g2">' + fld(TYPE === 'kyatatsu' ? '願いの日付' : '届の日付', inp('date', 'date')) + fld(TYPE === 'kyatatsu' ? '作業所（現場名）' : '事業所の名称（現場名）', inp('ov.siteName')) + '</div>';
