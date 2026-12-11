@@ -11,7 +11,7 @@
 <link rel="icon" href="icon.png">
 <link rel="apple-touch-icon" href="icon192.png">
 <link rel="manifest" href="manifest.json">
-<link id="appcss" rel="stylesheet" href="app.css?v=20261211-02">
+<link id="appcss" rel="stylesheet" href="app.css?v=20261211-04">
 </head>
 <body>
 <header id="top">
@@ -21,7 +21,6 @@
   <button id="btnInfo" class="pinfo" title="物件番号・客先・工事場所・工期・担当者・メモ・工事区分">物件情報</button>
   <div class="tb">
     <button id="btnAddPdf" class="strong">図面を追加</button>
-    <button id="btnFeedback">フィードバック</button>
     <span class="tbsep"></span>
     <button id="btnOpen">開く</button>
     <button id="btnSave">保存</button>
@@ -32,6 +31,7 @@
     <button id="btnXlsx" class="strong">Excel</button>
     <span class="tbsep"></span>
     <button id="btnSettings">設定</button>
+    <button id="btnFeedback">フィードバック</button>
     <button id="btnHelp">使い方</button>
   </div>
   <input id="filePdf" type="file" accept=".pdf,application/pdf" multiple hidden>
@@ -100,11 +100,21 @@
       <span id="rInfo" class="rinfo">拾う資材</span>
       <button id="rDock" class="rdock" hidden>▣ 右にもどす</button>
     </div>
+    <!-- 拾う資材の分け方（2026-12-11 ユーザー指示）：上の段がカテゴリ、ダクトのときだけ下の段に種類 -->
+    <div class="cats" id="cats">
+      <button data-g="duct" class="on">ダクト</button>
+      <button data-g="kiki">機器</button>
+      <button data-g="haikan">配管</button>
+      <button data-g="hoon">保温</button>
+      <button data-g="other">その他</button>
+    </div>
     <div class="kinds" id="kinds">
-      <button data-kind="rect" class="on">角ダクト</button>
-      <button data-kind="round">スパイラル</button>
-      <button data-kind="flex">フレキ</button>
-      <button data-kind="hin">品目</button>
+      <button data-tab="rect" class="on">角ダクト</button>
+      <button data-tab="round">丸ダクト</button>
+      <button data-tab="flex">フレキ</button>
+      <button data-tab="damper">ダンパー</button>
+      <button data-tab="kigu">器具</button>
+      <button data-tab="dother">その他</button>
     </div>
     <div id="form"></div>
     <button id="btnStart" class="go">この資材で拾いはじめる</button>
@@ -149,7 +159,7 @@
       <button id="masterToTemplate" title="今の登録を、新しい現場のきほんにする">★ ひな形に保存</button>
     </div>
     <p class="hint" style="margin:6px 0 2px">登録は<b>この現場（物件）ごと</b>です。現場を保存すると<b>現場名で自動で覚え</b>、上の「保存した登録」から呼び出せます。よく使う内容は「ひな形に保存」すると、新しい現場がそれで始まります。</p>
-    <div id="masterTabs" class="tabs"><button data-tab="rect" class="on">角ダクトの仕様</button><button data-tab="round">丸ダクトの仕様</button><button data-tab="hin">品目（ダンパーなど）</button><button data-tab="kouji">工事区分</button></div>
+    <div id="masterTabs" class="tabs"><button data-tab="rect" class="on">角ダクトの仕様</button><button data-tab="round">丸ダクトの仕様</button><button data-tab="hin">品目（ダンパー・器具・機器など）</button><button data-tab="kouji">工事区分</button></div>
     <div id="masterBody"></div>
   </div>
 </div>
@@ -242,7 +252,7 @@
 <script src="lib/xlsx.full.min.js"></script>
 <script>
 /* 版番号。公開するとき（公開.js）は、下の ?v= もこの番号にそろえる */
-var APP_VER = 'Ver.20261211-02';
+var APP_VER = 'Ver.20261211-04';
 /* 新しい版の知らせ（ポータルと同じ）：表に出たときと10分ごとに、公開中の版番号を確かめる。押すと端末の控えを入れ替えて開き直す */
 (function () {
   var CACHE = location.pathname.split('/').filter(Boolean)[0] + '-shell-v1';   // nazotte-shell-v1（試し用は nazotte-test-shell-v1）。sw.js と同じ名前
@@ -279,8 +289,8 @@ var APP_VER = 'Ver.20261211-02';
   }
 })();
 </script>
-<script src="calc.js?v=20261211-02"></script>
-<script src="app.js?v=20261211-02"></script>
-<script type="module" src="login.js?v=20261211-02"></script>
+<script src="calc.js?v=20261211-04"></script>
+<script src="app.js?v=20261211-04"></script>
+<script type="module" src="login.js?v=20261211-04"></script>
 </body>
 </html>

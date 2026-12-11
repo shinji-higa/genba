@@ -73,7 +73,11 @@ main { display: flex; height: calc(100% - 56px); }
 #drawList .d .x { float: right; font-size: 12px; padding: 2px 8px; }
 
 /* 拾う資材の種類 */
-.kinds { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.cats { display: grid; grid-template-columns: repeat(5, 1fr); gap: 5px; margin-bottom: 6px; }
+.cats button { padding: 9px 1px; font-weight: bold; font-size: 14px; border-radius: 9px; }
+.cats button.on { background: #334155; color: #fff; border: none; }
+.kinds { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; }
+.kinds[hidden] { display: none; }
 .kinds button { padding: 10px 2px; font-weight: bold; font-size: 14px; border-radius: 9px; }
 .kinds button.on { background: var(--grad-btn); color: #fff; border: none; box-shadow: 0 2px 6px rgba(13,148,136,.35); }
 #form { margin: 10px 0; padding: 10px 12px; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 1px 3px rgba(15,23,42,.06); }
@@ -228,7 +232,7 @@ main.hideR #right { display: none; }
 .scaleBox, .optBox { padding: 7px 9px; margin-top: 9px; }
 .scaleBox input { width: 72px; }
 .kv { margin: 4px 0; } .kv span { width: 46px; font-size: 13px; }
-.kinds { gap: 4px; } .kinds button { padding: 7px 1px; font-size: 13px; }
+.kinds, .cats { gap: 4px; } .kinds button, .cats button { padding: 7px 1px; font-size: 13px; }
 #form { padding: 7px 9px; margin: 7px 0; }
 #form .f { margin: 5px 0; gap: 5px; }
 #form .f > span { width: 54px; font-size: 13px; }
@@ -266,7 +270,7 @@ main.hideR #right { display: none; }
 .kv input { font-size: 12.5px; }
 #form .f > span { width: 50px; font-size: 12px; }
 #form .f { margin: 4px 0; }
-.kinds button { font-size: 12.5px; padding: 7px 1px; }
+.kinds button, .cats button { font-size: 12.5px; padding: 7px 1px; }
 #form .auto { font-size: 12.5px; }
 .vbtns button { font-size: 12px; }
 #itemList .it .t { font-size: 13px; } #itemList .it .q { font-size: 13px; } #itemList .it .m { font-size: 11.5px; }
@@ -289,7 +293,7 @@ main { height: calc(100% - 50px); }
 #left h2, #right h2 { font-size: 13px; }
 #left input, #left select, #right input, #right select { font-size: 12px; padding: 3px 5px; }
 #left button, #right button { font-size: 12px; padding: 4px 6px; }
-.kinds button { font-size: 12px; padding: 6px 1px; }
+.kinds button, .cats button { font-size: 12px; padding: 6px 1px; }
 #btnStart { font-size: 14px; padding: 9px; }
 #itemList .it .t { font-size: 12.5px; } #itemList .it .q { font-size: 12.5px; }
 #status { min-height: 34px; font-size: 13px; }
@@ -404,7 +408,7 @@ body.ui-l #left h3, body.ui-l #right h3 { font-size: 16px; }
 body.ui-s #left .hint, body.ui-s #right .hint { font-size: 11px; }
 body.ui-m #left .hint, body.ui-m #right .hint { font-size: 12.5px; }
 body.ui-l #left .hint, body.ui-l #right .hint { font-size: 14px; }
-body.ui-s .kinds button { font-size: 11.5px; } body.ui-m .kinds button { font-size: 13.5px; } body.ui-l .kinds button { font-size: 16px; }
+body.ui-s .kinds button, body.ui-s .cats button { font-size: 11.5px; } body.ui-m .kinds button, body.ui-m .cats button { font-size: 13.5px; } body.ui-l .kinds button, body.ui-l .cats button { font-size: 16px; }
 body.ui-s #drawList .d .n { font-size: 12px; } body.ui-m #drawList .d .n { font-size: 14.5px; } body.ui-l #drawList .d .n { font-size: 17px; }
 body.ui-s #itemList .it .t, body.ui-s #itemList .it .q { font-size: 12px; } body.ui-m #itemList .it .t, body.ui-m #itemList .it .q { font-size: 14px; } body.ui-l #itemList .it .t, body.ui-l #itemList .it .q { font-size: 16px; }
 body.ui-s #top .tb button { font-size: 11.5px; } body.ui-m #top .tb button { font-size: 13px; } body.ui-l #top .tb button { font-size: 15px; }
@@ -538,3 +542,7 @@ body.rdockzone::after { content: 'ここで はなすと 右メニューにも�
 .bkTable tr:hover td { background: #f2f7fb; }
 .bkTable tr.on td { background: #d7f0ec; }
 html[data-theme=dark] .bkTable, html[data-theme=dark] .bkClients button { color: #13233a; }
+
+/* 品目を足す（拾う資材の欄から。2026-12-11） */
+#form .addHin { margin-left: auto; white-space: nowrap; }
+#form .f > span.emptyHin { width: auto; flex: 1; font-weight: bold; color: var(--mut); white-space: nowrap; }
