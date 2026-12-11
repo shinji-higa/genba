@@ -812,7 +812,7 @@
   function formItem() {
     var k = S.kind, f = S.form[k];
     var sel = S.proj.sel || {};
-    var it = { kind: k, kouji: sel.kouji || '', system: sel.system || '', kb: sel.kubun || '' };   // 上の帯で選んでいる 工事区分・区分・系統
+    var it = { kind: k, kouji: sel.kouji || '', system: sel.system || '', kb: sel.kubun || '' };   // 左のメニューで選んでいる 工事区分・区分・系統
     if (k === 'rect' || k === 'round') {
       if (k === 'rect') { it.W = f.W; it.H = f.H; } else it.D = f.D;
       it.spec = f.spec; it.material = f.material; it.thick = f.thick === '' ? null : Number(f.thick);
@@ -1047,7 +1047,7 @@
   $('dName').addEventListener('input', function () { var d = curDrawing(); if (!d) return; d.name = $('dName').value; changed(); draw(); });
   $('dName').addEventListener('change', function () { renderForm(); });
 
-  // ---------------- 上の帯：工事区分・区分・系統（PLANEST と同じ考え方。2026-12-11 ユーザー決定） ----------------
+  // ---------------- 左のメニュー（前は図面の上の帯）：工事区分・区分・系統（PLANEST と同じ考え方。2026-12-11 ユーザー決定） ----------------
   // 工事区分の一覧は「登録」（物件ごと。ひな形にも入る）。系統と区分の一覧は物件ごと（拾いファイルに入る）。
   // 拾った物は、ここで選んでいる3つに入る。拾っている途中で変えると、そこで区切って新しい方で続ける
   var ADD = '\u0001add';
@@ -1098,7 +1098,7 @@
       return '<h3 style="margin:10px 0 4px">' + label + '</h3>' + (list.length ? list.map(function (n, i) {
         var used = S.proj.items.filter(function (it) { return (key === 'system' ? it.system : it.kb) === n; }).length;
         return '<p style="margin:4px 0"><input class="selEd" data-k="' + key + '" data-i="' + i + '" type="text" value="' + esc(n) + '" style="width:70%"> <span class="hint">' + (used ? used + '件で使用' : '未使用') + '</span></p>';
-      }).join('') : '<p class="hint">まだありません（上の帯の「＋ ' + label + 'を足す…」で足せます）</p>');
+      }).join('') : '<p class="hint">まだありません（左のメニューの「＋ ' + label + 'を足す…」で足せます）</p>');
     };
     modal('<p><b>区分・系統の名前を直す</b>（この物件だけ）</p><p class="hint">名前を直すと、その名前の拾いも全部直ります。空にすると消え、その拾いは「（なし）」になります。工事区分は「登録」の「工事区分」で直します。</p>' + rows('kubun', '区分') + rows('system', '系統'), function () {
       snap();
@@ -1475,7 +1475,7 @@
       });
       h += '<button class="go" data-act="addSpec">＋ ' + (mTab === 'rect' ? '角ダクト' : '丸ダクト') + 'の仕様を足す</button>';
     } else if (mTab === 'kouji') {
-      h += '<p class="hint">この物件の<b>工事区分</b>（例：空調ダクト設備工事）。拾うときは図面の上の帯で選びます。名前を直すと、その工事区分の拾いも全部直ります。よく使う並びは「★ ひな形に保存」すると、新しい物件がそれで始まります。</p>';
+      h += '<p class="hint">この物件の<b>工事区分</b>（例：空調ダクト設備工事）。拾うときは左のメニューで選びます。名前を直すと、その工事区分の拾いも全部直ります。よく使う並びは「★ ひな形に保存」すると、新しい物件がそれで始まります。</p>';
       h += '<table class="hinT"><tr><th>工事区分</th><th></th></tr>';
       MW.kouji.forEach(function (x, ki) {
         var n = S.proj.items.filter(function (it) { return it.kouji && it.kouji === x.orig; }).length;
@@ -1572,7 +1572,7 @@
     if (kn2.some(function (n) { return !n; })) { toast('工事区分の名前が空の行があります。入れるか「消す」を押してください', true); return false; }
     if (kn2.some(function (n, i) { return kn2.indexOf(n) !== i; })) { toast('同じ名前の工事区分が2つあります', true); return false; }
     MW.hin.forEach(function (h) { h.name = h.name.trim(); h.unit = h.unit.trim(); });
-    // 工事区分の名前を直したら、その工事区分の拾いと上の帯も直す
+    // 工事区分の名前を直したら、その工事区分の拾いと左のメニューの欄も直す
     MW.kouji.forEach(function (x, i) {
       if (x.orig && x.orig !== kn2[i]) {
         S.proj.items.forEach(function (it) { if (it.kouji === x.orig) it.kouji = kn2[i]; });

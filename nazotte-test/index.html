@@ -11,7 +11,7 @@
 <link rel="icon" href="icon.png">
 <link rel="apple-touch-icon" href="icon192.png">
 <link rel="manifest" href="manifest.json">
-<link id="appcss" rel="stylesheet" href="app.css?v=20261211-02t12111410">
+<link id="appcss" rel="stylesheet" href="app.css?v=20261211-02t12111415">
 </head>
 <body>
 <header id="top">
@@ -49,6 +49,15 @@
       <div class="row">この図面</div>
       <label class="kv"><span>名前</span><input id="dName" type="text"></label>
     </div>
+    <!-- 工事区分・区分・系統（2026-12-11 ユーザー指示で図面の上の帯から左のメニューへ戻した。動きは同じ） -->
+    <div class="scaleBox" id="selBox">
+      <div class="row">工事区分・区分・系統</div>
+      <label class="sel"><span>工事区分</span><select id="selKouji"></select></label>
+      <label class="sel"><span>区分</span><select id="selKb"></select></label>
+      <label class="sel"><span>系統</span><select id="selSys"></select></label>
+      <button id="btnSelEdit" type="button">区分・系統の名前を直す</button>
+      <div class="hint">拾った物は、ここで選んでいる3つに入ります。拾っている途中で変えると、そこで区切って続けます。</div>
+    </div>
     <div class="optBox">
       <h3>なぞり方</h3>
       <label>角度をそろえる
@@ -67,12 +76,6 @@
   </aside>
 
   <section id="center">
-    <div id="selBar" title="拾った物は、ここで選んでいる 工事区分・区分・系統 に入ります。拾っている途中で変えると、そこで区切って続けます">
-      <label>工事区分 <select id="selKouji"></select></label>
-      <label>区分 <select id="selKb"></select></label>
-      <label>系統 <select id="selSys"></select></label>
-      <button id="btnSelEdit" type="button">区分・系統の名前を直す</button>
-    </div>
     <div id="viewWrap">
       <canvas id="view"></canvas>
       <button id="tglLeft" class="ptgl ptgl-l" title="左のメニューを隠す／出す">‹</button>
@@ -197,7 +200,7 @@
 <script src="lib/xlsx.full.min.js"></script>
 <script>
 /* 版番号。公開するとき（公開.js）は、下の ?v= もこの番号にそろえる */
-var APP_VER = 'Ver.20261211-02（試し 12/11 14:10）';
+var APP_VER = 'Ver.20261211-02（試し 12/11 14:15）';
 /* 新しい版の知らせ（ポータルと同じ）：表に出たときと10分ごとに、公開中の版番号を確かめる。押すと端末の控えを入れ替えて開き直す */
 (function () {
   var CACHE = location.pathname.split('/').filter(Boolean)[0] + '-shell-v1';   // nazotte-shell-v1（試し用は nazotte-test-shell-v1）。sw.js と同じ名前
@@ -234,11 +237,11 @@ var APP_VER = 'Ver.20261211-02（試し 12/11 14:10）';
   }
 })();
 </script>
-<script src="calc.js?v=20261211-02t12111410"></script>
-<script src="app.js?v=20261211-02t12111410"></script>
-<script type="module" src="login.js?v=20261211-02t12111410"></script>
+<script src="calc.js?v=20261211-02t12111415"></script>
+<script src="app.js?v=20261211-02t12111415"></script>
+<script type="module" src="login.js?v=20261211-02t12111415"></script>
 <div style="position:fixed;top:0;left:0;right:0;height:3px;background:#c00;z-index:99999;pointer-events:none;"></div>
-<div id="ntestLabel" style="position:fixed;bottom:8px;left:50%;transform:translateX(-50%);z-index:99999;pointer-events:none;background:#c00;color:#fff;font-weight:800;font-size:12px;padding:2px 10px;border-radius:10px;white-space:nowrap;transition:opacity .5s;">試し用（本番ではありません）12/11 14:10</div>
+<div id="ntestLabel" style="position:fixed;bottom:8px;left:50%;transform:translateX(-50%);z-index:99999;pointer-events:none;background:#c00;color:#fff;font-weight:800;font-size:12px;padding:2px 10px;border-radius:10px;white-space:nowrap;transition:opacity .5s;">試し用（本番ではありません）12/11 14:15</div>
 <script>setTimeout(function () { var l = document.getElementById('ntestLabel'); if (l) { l.style.opacity = '0'; setTimeout(function () { l.remove(); }, 600); } }, 4000);</script>
 </body>
 </html>
