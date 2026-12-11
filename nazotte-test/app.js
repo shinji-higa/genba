@@ -143,10 +143,12 @@
 
   // ---------------- 保存（このパソコンの中：IndexedDB） ----------------
   var db = null;
+  // 試し用（/nazotte-test/）は別の場所にしまう。本番と同じ場所だと、試しで作った物件・登録・ひな形が本番に出るため（2026-12-11 ユーザー指示）
+  var DB_NAME = /^\/nazotte-test\//.test(location.pathname) ? 'nazotte-test-hiroi' : 'nazotte-hiroi';
   function openDb() {
     return new Promise(function (res) {
       try {
-        var rq = indexedDB.open('nazotte-hiroi', 1);
+        var rq = indexedDB.open(DB_NAME, 1);
         rq.onupgradeneeded = function () { var d = rq.result; d.createObjectStore('kv'); d.createObjectStore('pdf'); };
         rq.onsuccess = function () { db = rq.result; res(db); };
         rq.onerror = function () { res(null); };
