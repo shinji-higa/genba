@@ -300,7 +300,7 @@
   </div>
 </div>
 
-<script src="i18n.js?v=22"></script>
+<script src="i18n.js?v=23"></script>
 <script>i18nStart();</script>
 <script type="module">
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
@@ -327,7 +327,7 @@ auth.languageCode = 'ja';   // パスワード再設定のメールと画面を�
 // 端末の控え（電波なしでも見られる）は1つのタブだけが持つ。2つ目からのタブは、開いている間だけの控えでサーバーと直接やりとりする。
 // 前は全部のタブで控えを分け合っていて、サーバーとやりとりするタブが裏にあると、ほかのタブに最新が届くまで約28秒待っていた（2026-11-05 確認）
 const db = initializeFirestore(app, { localCache: persistentLocalCache({ tabManager: persistentSingleTabManager() }) });
-const APP_VER = 'Ver.20261211-06（試し 12/11 13:22）';
+const APP_VER = 'Ver.20261211-07（試し 12/11 13:39）';
 /* 更新の内容（2026-11-16 ユーザー指示）。新しい Ver に入れ替わったあと最初に開いたとき、まだ見ていない Ver の分を窓で出す。設定の「更新履歴を見る」でも全部見られる。
    載せるもの（2026-11-16 ユーザー決定）：増えた機能／使う人が気づく不具合の直し（困っていた・報告が来たもの。裏の直しは載せない）／押す場所や使い方が変わる見た目の変更（色や大きさだけの変更は載せない）。
    1項目は短い1〜2文、です・ます、日本語と es（スペイン語）。who：all＝全員、mgr＝現場管理者とマスターだけ（この2つだけ）。
@@ -1577,8 +1577,11 @@ document.addEventListener('click', e => {
 let sSite = null, sPeople = [], sPending = {}, sAdd = {}, sEm = {};   // sAdd：「担当を追加」を開いているグループ   // sEm：開いている緊急連絡先（人 → 'load'・'none'・'err'・{ name, tel }）。押したときだけ読む
 async function sOpen(s) {
   sSite = s; sPending = {}; sEm = {}; sAdd = {};
-  $('sRoot').innerHTML = '<div id="sBox" style="display: flex; flex-direction: column; gap: 8px;"><div class="info-card" style="text-align: center; color: var(--muted);">担当者一覧を読み込んでいます...</div></div><div class="form-foot"><button type="button" id="sSave" class="btn btn-dark">編集を完了</button></div>';
-  $('sSave').onclick = sSubmit;
+  // 練習用現場の担当タブは見るだけ（2026-12-11 ユーザー決定 ⭐4：全員が現場管理者なので、ほかの人を外せてしまうため）
+  const px = isPractice(s);
+  $('sRoot').innerHTML = (px ? '<div style="font-weight:800; font-size:0.9rem; line-height:1.6; margin:2px 0 8px;">' + esc('練習用現場の担当は見るだけです。全員が現場管理者として入っています（新しく登録した人は、次の朝4時ごろに入ります）。') + '</div>' : '') +
+    '<div id="sBox" style="display: flex; flex-direction: column; gap: 8px;"><div class="info-card" style="text-align: center; color: var(--muted);">担当者一覧を読み込んでいます...</div></div>' + (px ? '' : '<div class="form-foot"><button type="button" id="sSave" class="btn btn-dark">編集を完了</button></div>');
+  if (!px) $('sSave').onclick = sSubmit;
   try {
     const c = collection(db, 'users'), seeAll = me.isMaster || me.group === 'エクスケア社員';
     const q = seeAll ? c : query(c, where('home', '==', homeOf(me.group)));
@@ -1586,7 +1589,9 @@ async function sOpen(s) {
     const list = snap.docs.map(d => ({ id: d.id, ...d.data() }));
     // 今この現場にいる、ほかの会社の人も出す（現場管理者は会社に関係なく、自分の現場の担当者を外せる。ルールは users の mgrs）
     const have = new Set(list.map(u => u.id)), more = (s.members || []).filter(id => !have.has(id) && id !== me.uid);
-    const got = await Promise.allSettled(more.map(id => getDoc(doc(db, 'users', id))));
+    if (px) await new Promise(r => { if (avPeople) return r(); avLoad(r); setTimeout(r, 8000); });
+    const P = px ? (avPeople || {}) : {};
+    const got = await Promise.allSettled(more.map(id => P[id] ? Promise.resolve({ exists: () => true, data: () => ({ name: P[id].n, group: P[id].g }) }) : getDoc(doc(db, 'users', id))));
     got.forEach((g, i) => { if (g.status === 'fulfilled' && g.value.exists()) list.push({ id: more[i], ...g.value.data() }); else list.push({ id: more[i], name: more[i], unknown: true }); });
     sPeople = list.filter(u => (!u.isMaster && u.id !== me.uid) || (s.members || []).includes(u.id)).sort((a, b) => String(a.name).localeCompare(String(b.name), 'ja'));
     sList();
@@ -1649,7 +1654,7 @@ function sList() {
     const tag = (t, st, cls) => '<span' + (cls ? ' class="' + cls + '"' : '') + ' style="font-size:0.72rem; font-weight:700; padding:2px 6px; border-radius:3px; white-space:nowrap; flex:0 0 auto; ' + st + '">' + t + '</span>';
     // 1段目：名前｜札（新規現場追加者・現場管理者・一般作業員・担当なし）｜選択窓。2段目：携帯｜Google。折り返さない。ログインのメールは出さない（2026-11-14 ユーザー指示）
     // スマホの幅では、選択窓と同じ言葉になる札（s-roletag）は出さない（1段に入りきらないため）。マスターでない人が現場管理者を見る行は選択窓が無いので札を残す
-    const noSel = (!me.isMaster && base === '現場管理者') || u.isMaster === true || u.id === me.uid;   // 自分とマスターは名前と札だけ（ここでは変えない）
+    const noSel = isPractice(sSite) || (!me.isMaster && base === '現場管理者') || u.isMaster === true || u.id === me.uid;   // 練習用現場は見るだけ   // 自分とマスターは名前と札だけ（ここでは変えない）
     const em = isManagerOf(sSite) && isIn(u);   // 緊急連絡先：担当に入っている人の行だけ。その現場の現場管理者とマスターに出す（ルールでも断る）
     return '<div class="info-card" style="padding:10px 14px; margin-bottom:0;">' +
       '<div style="display:flex; align-items:center; gap:6px;"><div style="flex:1 1 auto; min-width:0; font-weight:700; font-size:0.92rem; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;" data-i18n-skip>' + esc(u.name || u.id) + '</div>' +
@@ -1670,8 +1675,8 @@ function sList() {
   // グループごとに：見出し → 担当者 → 一番下に点線の枠（そのグループの「担当を追加」。押すと、まだ入っていない人がその場に開く）
   box.innerHTML = G_LIST.map(g => {
     const l = inList.filter(u => gOf(u) === g), c = addList.filter(u => gOf(u) === g);
-    if (!l.length && !c.length) return '';
-    return gHead(g, l.length) + l.map(row).join('') + (c.length ? '<div style="border:2px dashed #9e9e9e; border-radius:6px; padding:10px; display:flex; flex-direction:column; gap:8px;">' +
+    if (!l.length && (!c.length || isPractice(sSite))) return '';
+    return gHead(g, l.length) + l.map(row).join('') + (c.length && !isPractice(sSite) ? '<div style="border:2px dashed #9e9e9e; border-radius:6px; padding:10px; display:flex; flex-direction:column; gap:8px;">' +
       '<button type="button" data-add="' + esc(g) + '" class="btn btn-sub" style="width:100%; font-weight:700;"><span>' + (sAdd[g] ? '▲ 閉じる' : '＋ 担当を追加') + '</span></button>' +
       (sAdd[g] ? c.map(row).join('') : '') + '</div>' : '');
   }).join('');
@@ -5145,7 +5150,7 @@ document.getElementById('ptestNotify').onclick = async function () {
 };
 </script>
 <div style="position:fixed;top:0;left:0;right:0;height:3px;background:#c00;z-index:99999;pointer-events:none;"></div>
-<div id="ptestLabel" style="position:fixed;top:calc(env(safe-area-inset-top) + 6px);left:50%;transform:translateX(-50%);z-index:99999;pointer-events:none;background:#c00;color:#fff;font-weight:800;font-size:12px;padding:2px 10px;border-radius:10px;white-space:nowrap;transition:opacity .5s;">試し用（本番ではありません）12/11 13:22</div>
+<div id="ptestLabel" style="position:fixed;top:calc(env(safe-area-inset-top) + 6px);left:50%;transform:translateX(-50%);z-index:99999;pointer-events:none;background:#c00;color:#fff;font-weight:800;font-size:12px;padding:2px 10px;border-radius:10px;white-space:nowrap;transition:opacity .5s;">試し用（本番ではありません）12/11 13:39</div>
 <script>setTimeout(function () { var l = document.getElementById('ptestLabel'); if (l) { l.style.opacity = '0'; setTimeout(function () { l.remove(); }, 600); } }, 4000);</script>
 </body>
 </html>
