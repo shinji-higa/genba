@@ -495,8 +495,46 @@ body.rdockzone::after { content: 'ここで はなすと 右メニューにも�
 .driveList .dfat { font-size: 12.5px; color: var(--ink2); }
 
 /* 上の帯：工事区分・系統・区分（Web版。2026-12-11） */
-#selBar { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; padding: 6px 12px; background: var(--panel, #fff); border-bottom: 1px solid var(--line2, #c9d2dc); font-size: 13.5px; font-weight: 600; color: var(--ink2, #2a3a4c); }
-#selBar label { display: flex; align-items: center; gap: 6px; white-space: nowrap; }
-#selBar select { font-size: 14px; padding: 4px 6px; max-width: 260px; border: 1.5px solid var(--line2, #9aa8b6); border-radius: 7px; }
-#selBar button { margin-left: auto; font-size: 12.5px; }
+/* 工事区分・区分・系統（左のメニュー） */
+#selBox label.sel { display: block; margin: 0 0 7px; font-weight: 600; color: var(--ink2, #2a3a4c); }
+#selBox label.sel span { display: block; margin-bottom: 2px; }
+#selBox select { width: 100%; border: 1.5px solid var(--line2, #9aa8b6); border-radius: 7px; }
+#selBox .hint { margin-top: 6px; }
 #itemList .m .nw { white-space: nowrap; }
+
+/* ===== 物件番号・物件情報・物件管理（2026-12-11。PLANEST と同じ考え方） ===== */
+#top .pno { white-space: nowrap; font-size: 12.5px; font-weight: 700; color: #fff; background: rgba(0,0,0,.18); border-radius: 6px; padding: 3px 8px; }
+#top .pno:empty { display: none; }
+#top .pinfo { background: rgba(255,255,255,.16); color: #fff; border: 1px solid rgba(255,255,255,.45); font-weight: 600; white-space: nowrap; }
+#top .pinfo:hover { background: rgba(255,255,255,.3); }
+#infoPane { z-index: 12; }
+.modal .box.infoBox { width: 760px; }
+.infoGrid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 16px; }
+.infoGrid label { display: flex; flex-direction: column; gap: 3px; font-weight: 600; font-size: 13.5px; color: var(--ink2, #2a3a4c); }
+.infoGrid label.wide { grid-column: 1 / 3; }
+.modal .box .infoGrid input { width: 100%; font-size: 15px; padding: 6px 8px; border: 1.5px solid var(--line2, #9aa8b6); border-radius: 7px; }
+.modal .box .infoGrid .kouki { display: flex; align-items: center; gap: 6px; font-weight: normal; }
+.modal .box .infoGrid .kouki input { width: auto; flex: 1; }
+.infoGrid textarea { width: 100%; font-size: 15px; padding: 6px 8px; border: 1.5px solid var(--line2, #9aa8b6); border-radius: 7px; font-family: inherit; resize: vertical; }
+.koujiChecks { display: flex; flex-wrap: wrap; gap: 6px 14px; }
+.koujiChecks label { display: flex; align-items: center; gap: 5px; font-size: 14px; }
+.modal .box .koujiChecks input { width: auto; margin: 0; }
+.koujiChecks label .hint { font-size: 12px; }
+.koujiAdd { display: flex; gap: 8px; margin-top: 8px; }
+.modal .box .koujiAdd input { flex: 1; width: auto; font-size: 14px; padding: 5px 8px; border: 1.5px solid var(--line2, #9aa8b6); border-radius: 7px; }
+.modal .box.bkBox { width: 1100px; }
+.bkTools { display: flex; gap: 8px; align-items: center; margin: 4px 0 8px; flex-wrap: wrap; }
+.modal .box .bkTools input { flex: 1; min-width: 220px; width: auto; font-size: 14px; padding: 6px 8px; border: 1.5px solid var(--line2, #9aa8b6); border-radius: 7px; }
+.bkMain { display: flex; gap: 10px; height: 56vh; }
+.bkClients { width: 210px; flex: none; overflow-y: auto; border: 1px solid var(--line2, #9aa8b6); border-radius: 8px; padding: 4px; }
+.bkClients button { display: flex; justify-content: space-between; width: 100%; text-align: left; border: none; background: none; padding: 7px 8px; border-radius: 6px; font-size: 13.5px; color: #13233a; }
+.bkClients button:hover { background: #eef3f8; }
+.bkClients button.on { background: #0f766e; color: #fff; font-weight: 700; }
+.bkTableWrap { flex: 1; overflow: auto; border: 1px solid var(--line2, #9aa8b6); border-radius: 8px; }
+.bkTable { width: 100%; border-collapse: collapse; font-size: 13.5px; color: #13233a; }
+.bkTable th { position: sticky; top: 0; background: #e9eef4; text-align: left; padding: 7px 8px; border-bottom: 1px solid #9aa8b6; white-space: nowrap; }
+.bkTable td { padding: 7px 8px; border-bottom: 1px solid #d5dde6; white-space: nowrap; cursor: pointer; }
+.bkTable td.nm { white-space: normal; min-width: 180px; font-weight: 600; }
+.bkTable tr:hover td { background: #f2f7fb; }
+.bkTable tr.on td { background: #d7f0ec; }
+html[data-theme=dark] .bkTable, html[data-theme=dark] .bkClients button { color: #13233a; }
