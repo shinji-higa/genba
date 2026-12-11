@@ -327,7 +327,7 @@ auth.languageCode = 'ja';   // パスワード再設定のメールと画面を�
 // 端末の控え（電波なしでも見られる）は1つのタブだけが持つ。2つ目からのタブは、開いている間だけの控えでサーバーと直接やりとりする。
 // 前は全部のタブで控えを分け合っていて、サーバーとやりとりするタブが裏にあると、ほかのタブに最新が届くまで約28秒待っていた（2026-11-05 確認）
 const db = initializeFirestore(app, { localCache: persistentLocalCache({ tabManager: persistentSingleTabManager() }) });
-const APP_VER = 'Ver.20261211-07（試し 12/11 13:39）';
+const APP_VER = 'Ver.20261211-08（試し 12/11 15:29）';
 /* 更新の内容（2026-11-16 ユーザー指示）。新しい Ver に入れ替わったあと最初に開いたとき、まだ見ていない Ver の分を窓で出す。設定の「更新履歴を見る」でも全部見られる。
    載せるもの（2026-11-16 ユーザー決定）：増えた機能／使う人が気づく不具合の直し（困っていた・報告が来たもの。裏の直しは載せない）／押す場所や使い方が変わる見た目の変更（色や大きさだけの変更は載せない）。
    1項目は短い1〜2文、です・ます、日本語と es（スペイン語）。who：all＝全員、mgr＝現場管理者とマスターだけ（この2つだけ）。
@@ -337,6 +337,9 @@ const APP_VER = 'Ver.20261211-07（試し 12/11 13:39）';
    画像（img）：押す場所が変わったもの・新しいボタンができたものだけ、その所に赤い枠を付けた画面の画像を rel/ に置いて付ける（名前・電話番号は見本にする。ユーザー決定 2026-11-16）。
    本番に入れるときは、いちばん上の ver: 'NEXT' を本当の Ver（APP_VER と同じ）に、date をその日に書きかえる */
 const RELEASES = [
+  { ver: 'Ver.20261211-07', date: '2026/12/11', items: [
+    { who: 'all', k: 'new', ja: '「**練習用現場**」ができました（現場一覧の薄緑のカード）。通知はだれにも届かず、毎朝4時ごろ最初の状態に戻ります。写真・報告・注文書などを自由に試してください。', es: 'Se creó la «**obra de práctica**» (la tarjeta verde claro en la lista de obras). No se envían avisos a nadie y cada mañana hacia las 4 vuelve a su estado inicial. Pruebe libremente fotos, informes, pedidos, etc.' }
+  ] },
   { ver: 'Ver.20261210-06', date: '2026/12/10', items: [
     { who: 'mgr', k: 'new', ja: '注文資料タブの「**安全書類**」が使えるようになりました（現場管理者とマスター）。「**持込機械等使用届**」「**有機溶剤・特定化学物質持込使用届**」「**脚立使用許可願い**」を作れます。現場情報の元請・協力会社が宛先に入り、書き換え禁止のPDFが資料タブの「安全書類」に保存されます。パソコンでは入力しながら右に見本が出ます。', es: 'Ya se puede usar «**Documentos de seguridad**» en la pestaña Documentos de pedido (encargados y maestros). Puede crear el «**Aviso de uso de maquinaria traída**», el «**Aviso de uso de solventes orgánicos y sustancias químicas especificadas**» y la «**Solicitud de permiso de uso de escalera**». El contratista principal y los subcontratistas de la información de la obra se ponen como destinatarios, y el PDF protegido contra cambios se guarda en «Documentos de seguridad» de la pestaña Documentos. En la computadora, mientras escribe se ve una muestra a la derecha.' },
     { who: 'mgr', k: 'new', ja: '「**現場情報編集**」に「**正式現場名称**」と「**元請・協力会社**」（元請と所長、1次・2次…の会社と代理人）を足しました。安全書類の届の宛先に使います。直せるのはマスターと新規現場追加者で、ほかの現場管理者は見るだけです。', es: 'En «**Editar información de la obra**» se agregaron «**Nombre oficial de la obra**» y «**Contratista principal y subcontratistas**» (el contratista principal con su jefe de obra, y las empresas de 1.er, 2.º… nivel con su representante). Se usan como destinatarios de los formularios de seguridad. Solo los maestros y quienes pueden agregar obras nuevas pueden editarlos; los demás encargados solo pueden verlos.' }
@@ -1041,7 +1044,7 @@ onAuthStateChanged(auth, async user => {
   const key = 'portalMe:' + user.uid;
   let c = {}, firstHere = false;
   try { firstHere = !localStorage.getItem(key); c = JSON.parse(localStorage.getItem(key) || '{}'); } catch (e) {}
-  me = { uid: user.uid, name: c.name || '', group: c.group || '', isMaster: c.isMaster === true, canAddSite: c.canAddSite === true, canDaily: c.canDaily === true, isSenior: c.isSenior === true, isOver65: c.isOver65 === true, canPayroll: c.canPayroll === true };
+  me = { uid: user.uid, name: c.name || '', group: c.group || '', isMaster: c.isMaster === true, canAddSite: c.canAddSite === true, canDaily: c.canDaily === true, isSenior: c.isSenior === true, isOver65: c.isOver65 === true, canPayroll: c.canPayroll === true, dailyOwn: c.dailyOwn === true };
   $('admin').style.display = '';
   showList();
   nStart();
@@ -1054,7 +1057,8 @@ onAuthStateChanged(auth, async user => {
     const isMaster = x.isMaster === true, canAddSite = isMaster || x.canAddSite === true;
     const canDaily = isMaster || x.canDaily === true, isSenior = x.isSenior === true, isOver65 = x.isOver65 === true, canPayroll = x.canPayroll === true, moved = canDaily !== me.canDaily || isSenior !== me.isSenior || isOver65 !== me.isOver65 || canPayroll !== me.canPayroll;
     me.name = x.name || ''; me.group = x.group || ''; me.canDaily = canDaily; me.isSenior = isSenior; me.isOver65 = isOver65; me.canPayroll = canPayroll;
-    localStorage.setItem(key, JSON.stringify({ isMaster, canAddSite, canDaily, isSenior, isOver65, canPayroll, name: me.name, group: me.group }));
+    me.dailyOwn = x.canDaily === true;   // 日報のお願いを出す人（マスターでも「日報」の印が無ければ出さない。2026-12-11）
+    localStorage.setItem(key, JSON.stringify({ isMaster, canAddSite, canDaily, isSenior, isOver65, canPayroll, dailyOwn: me.dailyOwn, name: me.name, group: me.group }));
     if (isMaster !== me.isMaster || canAddSite !== me.canAddSite || moved) {
       me.isMaster = isMaster; me.canAddSite = canAddSite;
       showList(); nStart();
@@ -1062,7 +1066,7 @@ onAuthStateChanged(auth, async user => {
   } catch (e) {}
   coGroupsLoad(); coCheck();   // 会社名のグループ・Other の人の会社情報（2026-11-17）
   if (nOpenId) nOpenById(nOpenId); else goMemoCheck();   // 通知を押して開いたときは、その場所へ
-  relCheck(firstHere);   // 新しい Ver なら更新の内容を出す
+  relCheck(firstHere).then(dailyNag, dailyNag);   // 新しい Ver なら更新の内容を出す。そのあと日報のお願い（窓が閉じてから。2026-12-11）
 });
 
 const LANG_SW = '<span class="lang-switch" data-i18n-skip><button type="button" data-lang-btn="ja">日本語</button><button type="button" data-lang-btn="es">Español</button></span>';
@@ -3802,6 +3806,9 @@ function dSave() {
   const t = dayType(D.sel), c = payCalc(k, start, end, night, t.type), self = D.uid === me.uid, prev = D.entries[D.sel], reqId = D.uid + '_' + dsId(D.sel);
   // 本人が入れたのと同じ形（by・byName は入力する人）。有給は申請中で保存し、承認待ちの一覧に出す
   const rec = { date: D.sel, dow: DOW[t.dow], type: t.type, kubun: k, start: work ? start : '', end: work ? end : '', brk: c.brk, hours: c.hours, ot: c.ot, early: c.early, night: !!c.night, site: D.sites.join('、').slice(0, 500), memo: $('dMemo').value.trim().slice(0, 500), at: Date.now(), by: D.uid, byName: D.name || D.uid };
+  // 最初に保存した時刻と人（遅れの判定に使う。直しても変えない）・保存した人（マスターが代わりに書いたか分かるように）。2026-12-11 ユーザー決定
+  rec.firstAt = prev ? (prev.firstAt || 0) : rec.at; rec.firstBy = prev ? (prev.firstBy || '') : me.uid;
+  rec.savedBy = me.uid; rec.savedByName = me.name || me.uid;
   if (isLeave(k)) rec.leave = '申請中';
   dailyPush(fire(setDoc(doc(dCol(), dsId(D.sel)), rec), '日報'), D.uid);
   if (isLeave(k)) {
@@ -3812,6 +3819,80 @@ function dSave() {
   b.textContent = '保存しました ✓';
   setTimeout(() => { if ($('dSave')) $('dSave').textContent = 'この内容で保存'; }, 1500);
 }
+
+/* ---------- 日報のお願い（2026-12-11 ユーザー決定）----------
+   ・遅れ：日報の日付のうちに書かなかった。夜間作業で退勤が次の日になる日は、退勤した日のうち。最初に保存した時刻 firstAt で決める。
+     マスターが代わりに書いた分（最初に保存した人 firstBy が本人でない）と、この仕組みより前に書いた分（firstAt が無い）は数えない
+   ・書き忘れ：平日（会社の出勤日）なのに日報が無い日。昨日まで。数え始めは DNAG_FROM（本番に入れた日）・アカウントを作った日・ポータルに残っている期間（前の締め期間の初め）の遅いほう
+   ・知らせるのは本人だけ。users の canDaily が付いている人（マスターでも印が無ければ出さない）。開いたときに窓で出す（更新のお知らせなど、ほかの窓が閉じてから）
+   ・「閉じる」で了承。daily/{本人}/notes に残し、毎晩の写し（gas dailySync）が本人の給与DBの「日報の注意」シートへ書く。ポータルの分は、日報と同じく前の締め期間より古くなったら消す
+   ・遅れは1回了承したら出さない（late_日付）。書き忘れは書くまで1日1回出す（miss_日付_了承した日） */
+const DNAG_FROM = '2026/12/01';   // ★本番に入れる日に変える（試し用URLで試すために前の日にしてある）
+let dNagBusy = false;
+const dCross = e => e.start !== '' && e.end !== '' && e.start != null && e.end != null && +e.end <= +e.start;   // 退勤が次の日
+const dDeadline = e => { const p = String(e.date).split('/').map(Number); return new Date(p[0], p[1] - 1, p[2] + (dCross(e) ? 2 : 1)).getTime(); };
+const dIsLate = (e, uid) => !!e.firstAt && e.firstBy === uid && e.firstAt >= dDeadline(e);
+async function dailyNag() {
+  if (dNagBusy || !me || !me.dailyOwn || dailyOff()) return;
+  dNagBusy = true;
+  try {
+    // 更新のお知らせなど、ほかの窓が閉じるまで待つ。画面を見ていないあいだも待つ
+    while (document.hidden || document.querySelector('[aria-modal="true"]')) await new Promise(r => setTimeout(r, 800));
+    if (!me || !me.dailyOwn) return;
+    const uid = me.uid, now = new Date(), today = dsOf(now), yest = dsOf(new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1));
+    let from = [DNAG_FROM, dsOf(new Date(now.getFullYear(), now.getMonth() + (now.getDate() > D_CLOSE ? -1 : -2), D_CLOSE + 1))].sort().pop();
+    try { const c = auth.currentUser && auth.currentUser.metadata && auth.currentUser.metadata.creationTime; if (c) from = [from, dsOf(new Date(c))].sort().pop(); } catch (e) {}
+    const m = doc(db, 'meta', 'companyDays');
+    try { const d = await oRead(() => getDoc(m), () => getDocFromCache(m)); companyDays = (d.exists() && d.data().days) || {}; } catch (e) {}
+    const dq = query(collection(db, 'daily', uid, 'days'), where('date', '>=', from)), nq = collection(db, 'daily', uid, 'notes');
+    const [ds, ns] = await Promise.all([oRead(() => getDocs(dq), () => getDocsFromCache(dq)), oRead(() => getDocs(nq), () => getDocsFromCache(nq))]);
+    const ent = {}, noted = new Set(ns.docs.map(d => d.id));
+    ds.docs.forEach(d => { const x = d.data(); if (!x.deleted) ent[x.date] = x; });
+    const late = Object.values(ent).filter(e => e.date <= today && dIsLate(e, uid) && !noted.has('late_' + dsId(e.date))).sort((a, b) => a.date < b.date ? -1 : 1);
+    const miss = [];
+    for (let t = new Date(+from.slice(0, 4), +from.slice(5, 7) - 1, +from.slice(8, 10)); dsOf(t) <= yest; t.setDate(t.getDate() + 1)) {
+      const s = dsOf(t);
+      if (dayType(s).type === '平日' && !ent[s] && !noted.has('miss_' + dsId(s) + '_' + dsId(today))) miss.push(s);
+    }
+    if (!late.length && !miss.length) return;
+    while (document.hidden || document.querySelector('[aria-modal="true"]')) await new Promise(r => setTimeout(r, 800));
+    await dNagShow(late, miss, uid, today);
+  } catch (e) { console.warn('日報のお願い', e); }
+  finally { dNagBusy = false; }
+}
+/** 窓を出して、閉じたら了承を残す。字は日本語・スペイン語をここで決める（辞書は通さない） */
+function dNagShow(late, miss, uid, today) {
+  const es = portalLang() === 'es', DOW_ES = ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'];
+  const day = s => { if (!es) return dDay(s); const p = s.split('/').map(Number); return p[1] + '/' + p[2] + ' (' + DOW_ES[new Date(p[0], p[1] - 1, p[2]).getDay()] + ')'; };
+  const hmOf = t => { const d = new Date(t); return (d.getMonth() + 1) + '/' + d.getDate() + ' ' + d.getHours() + ':' + pad2(d.getMinutes()); };
+  const shownAt = Date.now(), list = a => '<ul style="margin:4px 0 0;padding-left:1.3em;">' + a.join('') + '</ul>';
+  let body = '';
+  if (late.length) body += '<div style="margin-top:6px;font-weight:800;">' + esc(es ? 'Registros escritos tarde' : '書くのが遅れた日報') + '</div>' +
+    '<div>' + esc(es ? 'Estos registros no se escribieron el mismo día. Escriba el registro diario el mismo día.' : '次の日報は、その日のうちに書かれていませんでした。日報はその日のうちに書いてください。') + '</div>' +
+    list(late.map(e => '<li><b>' + esc(day(e.date)) + '</b>' + esc(es ? '（escrito el ' + hmOf(e.firstAt) + '）' : '（' + hmOf(e.firstAt) + ' に記入）') + (dCross(e) ? esc(es ? '　Trabajo nocturno: hasta el día de salida' : '　夜間作業の日は、退勤した日のうちに') : '') + '</li>'));
+  if (miss.length) body += '<div style="margin-top:12px;font-weight:800;">' + esc(es ? 'Días sin registro' : 'まだ書いていない日') + '</div>' +
+    '<div>' + esc(es ? 'Faltan registros de estos días. Escríbalos. Si no trabajó, elija «Ausencia» o «Vacaciones pagadas».' : '次の日の日報がまだありません。書いてください。休んだ日は「欠勤」か「有給」を選んでください。') + '</div>' +
+    list(miss.map(s => '<li><b>' + esc(day(s)) + '</b></li>'));
+  return new Promise(done => {
+    const back = document.createElement('div');
+    back.style.cssText = 'position:fixed;inset:0;z-index:10000;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:16px;';
+    back.innerHTML = '<div role="dialog" aria-modal="true" data-i18n-skip style="background:#fff;color:#111;border:1px solid #333;border-radius:8px;max-width:460px;width:100%;max-height:86vh;overflow:auto;padding:16px 16px 14px;box-shadow:0 6px 24px rgba(0,0,0,.35);font-size:15px;line-height:1.6;">' +
+      '<div style="font-weight:800;font-size:17px;margin-bottom:4px;">📝 ' + esc(es ? 'Aviso del registro diario' : '日報のお願い') + '</div>' + body +
+      '<div style="display:flex;justify-content:flex-end;margin-top:14px;"><button type="button" class="btn btn-dark" style="width:auto;padding:8px 28px;">' + esc(es ? 'Cerrar' : '閉じる') + '</button></div></div>';
+    const close = () => {
+      back.remove();
+      // 了承を残す（遅れは1回、書き忘れはその日の分）。前に残した分は書かない（同じ id は上書きできない決まり）
+      const at = Date.now(), base = { uid, name: me.name || uid, shownAt, ackAt: at };
+      late.forEach(e => fire(setDoc(doc(db, 'daily', uid, 'notes', 'late_' + dsId(e.date)), { ...base, kind: '遅れ', date: e.date, firstAt: e.firstAt }), '日報の了承'));
+      miss.forEach(s => fire(setDoc(doc(db, 'daily', uid, 'notes', 'miss_' + dsId(s) + '_' + dsId(today)), { ...base, kind: '書き忘れ', date: s }), '日報の了承'));
+      done();
+    };
+    back.querySelector('button').onclick = close;   // 外側を押しても閉じない（「閉じる」で了承にするため）
+    document.body.appendChild(back);
+    back.querySelector('button').focus();
+  });
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden) setTimeout(dailyNag, 1500); });
 
 /* ---------- 体調チェック（今の現場管理と同じ）----------
    health/{yyyyMMdd:本人}。対象は 60歳以上（users の isSenior）とマスター。入力は今日の分だけ（同じ日は書き換え、確認済みは外れる）。
@@ -5150,7 +5231,7 @@ document.getElementById('ptestNotify').onclick = async function () {
 };
 </script>
 <div style="position:fixed;top:0;left:0;right:0;height:3px;background:#c00;z-index:99999;pointer-events:none;"></div>
-<div id="ptestLabel" style="position:fixed;top:calc(env(safe-area-inset-top) + 6px);left:50%;transform:translateX(-50%);z-index:99999;pointer-events:none;background:#c00;color:#fff;font-weight:800;font-size:12px;padding:2px 10px;border-radius:10px;white-space:nowrap;transition:opacity .5s;">試し用（本番ではありません）12/11 13:39</div>
+<div id="ptestLabel" style="position:fixed;top:calc(env(safe-area-inset-top) + 6px);left:50%;transform:translateX(-50%);z-index:99999;pointer-events:none;background:#c00;color:#fff;font-weight:800;font-size:12px;padding:2px 10px;border-radius:10px;white-space:nowrap;transition:opacity .5s;">試し用（本番ではありません）12/11 15:29</div>
 <script>setTimeout(function () { var l = document.getElementById('ptestLabel'); if (l) { l.style.opacity = '0'; setTimeout(function () { l.remove(); }, 600); } }, 4000);</script>
 </body>
 </html>
