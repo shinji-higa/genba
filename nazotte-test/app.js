@@ -1220,6 +1220,34 @@
     var s2 = XLSX.utils.aoa_to_sheet(r2); s2['!cols'] = [{ wch: 26 }, { wch: 10 }, { wch: 10 }, { wch: 10 }, { wch: 8 }, { wch: 10 }, { wch: 16 }, { wch: 14 }, { wch: 6 }, { wch: 30 }, { wch: 16 }, { wch: 8 }, { wch: 9 }, { wch: 9 }, { wch: 7 }, { wch: 6 }, { wch: 6 }, { wch: 16 }];
     var s3 = XLSX.utils.aoa_to_sheet(r3); s3['!cols'] = [{ wch: 26 }, { wch: 8 }, { wch: 12 }, { wch: 6 }, { wch: 8 }, { wch: 9 }, { wch: 9 }];
     XLSX.utils.book_append_sheet(wb, s1, '集計');
+    // 工事区分ごとのシート（2026-12-11 ユーザー指示）：使っている工事区分ごとに1枚。中身は「集計」と同じ形＋その工事区分の 区分・系統ごと
+    var used = {}, nameOrder = [];
+    S.proj.items.forEach(function (it) { if (dmap[it.drawingId]) used[it.kouji || ''] = 1; });
+    (S.master.kouji || []).forEach(function (n) { if (used[n]) nameOrder.push(n); });
+    Object.keys(used).forEach(function (n) { if (n && nameOrder.indexOf(n) < 0) nameOrder.push(n); });
+    if (used['']) nameOrder.push('');
+    var sheetNames = ['集計', '区分別', '角ダクト サイズ別', '明細'];
+    nameOrder.forEach(function (kj) {
+      var its = S.proj.items.filter(function (it) { return (it.kouji || '') === kj; });
+      var rk = [['物件名', S.proj.name || ''], ['工事区分', kj || '（なし）'], ['作成', new Date().toLocaleString('ja-JP')], [], head];
+      sumRows(C.summarize(ds, its), '全部の図面').forEach(function (r) { rk.push(r); });
+      rk.push([]);
+      C.summarizeByDrawing(ds, its).forEach(function (x) { if (x.sum.rect.length + x.sum.round.length + x.sum.flex.length + x.sum.hin.length) sumRows(x.sum, x.drawing.name + '（1/' + x.drawing.scale + '）').forEach(function (r) { rk.push(r); }); });
+      var byK = C.summarizeByKubun(ds, its).filter(function (x) { return x.kubun[1] || x.kubun[2]; });
+      if (byK.length) {
+        rk.push([]); rk.push([kn(1) + '・' + kn(2)].concat(head.slice(1)));
+        C.summarizeByKubun(ds, its).forEach(function (x) {
+          var lb = kn(1) + '：' + (x.kubun[1] || '（なし）') + '　' + kn(2) + '：' + (x.kubun[2] || '（なし）');
+          sumRowsCore(x.sum).forEach(function (r) { rk.push([lb].concat(r)); });
+        });
+      }
+      var sk = XLSX.utils.aoa_to_sheet(rk); sk['!cols'] = s1['!cols'];
+      // シート名：Excel で使えない文字を外し、31文字まで。同じ名前にならないように
+      var sn = (kj || '工事区分なし').replace(/[\\\/?*\[\]:]/g, '_').slice(0, 31), base = sn, i = 2;
+      while (sheetNames.indexOf(sn) >= 0) { var sf = '(' + (i++) + ')'; sn = base.slice(0, 31 - sf.length) + sf; }
+      sheetNames.push(sn);
+      XLSX.utils.book_append_sheet(wb, sk, sn);
+    });
     XLSX.utils.book_append_sheet(wb, s4, '区分別');
     XLSX.utils.book_append_sheet(wb, s3, '角ダクト サイズ別');
     XLSX.utils.book_append_sheet(wb, s2, '明細');
