@@ -11,12 +11,14 @@
 <link rel="icon" href="icon.png">
 <link rel="apple-touch-icon" href="icon192.png">
 <link rel="manifest" href="manifest.json">
-<link id="appcss" rel="stylesheet" href="app.css?v=20261211-02t12111415">
+<link id="appcss" rel="stylesheet" href="app.css?v=20261211-02t12111436">
 </head>
 <body>
 <header id="top">
   <div class="brand">なぞって君 <span id="ver"></span></div>
+  <span id="projNo" class="pno" title="物件番号"></span>
   <label class="pname">物件名 <input id="projName" type="text" placeholder="物件名を入れる"></label>
+  <button id="btnInfo" class="pinfo" title="物件番号・客先・工事場所・工期・担当者・メモ・工事区分">物件情報</button>
   <div class="tb">
     <button id="btnAddPdf" class="strong">図面を追加</button>
     <button id="btnFeedback">フィードバック</button>
@@ -152,6 +154,46 @@
   </div>
 </div>
 
+<!-- 物件情報（表紙）。PLANEST の物件の表紙と同じ考え方（2026-12-11 ユーザー指示）。物件番号のほかは空のままでも拾える -->
+<div id="infoPane" class="modal" hidden>
+  <div class="box wide infoBox">
+    <div class="sumHead"><h2 id="infoTitle">物件情報</h2><div><button id="infoOk" class="go">保存して閉じる</button> <button id="infoCancel">閉じる</button></div></div>
+    <p id="infoNote" class="hint" style="margin:0 0 8px"></p>
+    <div class="infoGrid">
+      <label>物件番号<input id="inNo" type="text" placeholder="例 26-12-11-001"></label>
+      <label>物件名<input id="inName" type="text" placeholder="例 ○○ビル新築工事"></label>
+      <label>客先（注文者）<input id="inClient" type="text" list="clientList" placeholder="空なら「客先なし」"></label>
+      <label>工事場所<input id="inPlace" type="text"></label>
+      <label>工期<span class="kouki"><input id="inKs" type="date"> 〜 <input id="inKe" type="date"></span></label>
+      <label>担当者<input id="inTanto" type="text"></label>
+      <label class="wide">メモ<textarea id="inMemo" rows="3"></textarea></label>
+    </div>
+    <datalist id="clientList"></datalist>
+    <h3 style="margin:14px 0 4px">工事区分</h3>
+    <p class="hint" style="margin:0 0 6px">この物件で使う工事区分にチェックを付けます。拾いで使っている物は外せません。</p>
+    <div id="inKouji" class="koujiChecks"></div>
+    <div class="koujiAdd"><input id="inKoujiNew" type="text" placeholder="工事区分を足す（例 排煙ダクト設備工事）"><button id="inKoujiAdd" type="button">足す</button></div>
+  </div>
+</div>
+
+<!-- 物件管理（ドライブの DBNTSM／物件 の一覧。PLANEST の物件管理と同じ考え方。使えるのはドライブを使える人だけ） -->
+<div id="bkPane" class="modal" hidden>
+  <div class="box wide bkBox">
+    <div class="sumHead"><h2>物件管理 <span class="hint" style="font-weight:normal">ドライブ（DBNTSM／物件）</span></h2><div><button id="bkOpen" class="go" disabled>開く</button> <button id="bkClose">閉じる</button></div></div>
+    <div class="bkTools">
+      <input id="bkSearch" type="search" placeholder="物件番号・物件名・工事場所・担当者でさがす">
+      <button id="bkNew" type="button">新規</button>
+      <button id="bkReload" type="button" title="物件のフォルダを全部見て、一覧を作り直します（物件が多いと時間がかかります）">一覧を読み直す</button>
+      <button id="bkPC" type="button">PCのファイルを開く</button>
+    </div>
+    <div class="bkMain">
+      <div id="bkClients" class="bkClients"></div>
+      <div class="bkTableWrap"><table class="bkTable"><thead><tr><th>物件番号</th><th>物件名</th><th>工事場所</th><th>工期</th><th>担当者</th><th>保存した日</th></tr></thead><tbody id="bkRows"></tbody></table></div>
+    </div>
+    <p id="bkMsg" class="hint" style="margin:6px 0 0"></p>
+  </div>
+</div>
+
 <div id="setPane" class="modal" hidden>
   <div class="box">
     <div class="sumHead"><h2>設定</h2><button id="setClose">閉じる</button></div>
@@ -200,7 +242,7 @@
 <script src="lib/xlsx.full.min.js"></script>
 <script>
 /* 版番号。公開するとき（公開.js）は、下の ?v= もこの番号にそろえる */
-var APP_VER = 'Ver.20261211-02（試し 12/11 14:15）';
+var APP_VER = 'Ver.20261211-02（試し 12/11 14:36）';
 /* 新しい版の知らせ（ポータルと同じ）：表に出たときと10分ごとに、公開中の版番号を確かめる。押すと端末の控えを入れ替えて開き直す */
 (function () {
   var CACHE = location.pathname.split('/').filter(Boolean)[0] + '-shell-v1';   // nazotte-shell-v1（試し用は nazotte-test-shell-v1）。sw.js と同じ名前
@@ -237,11 +279,11 @@ var APP_VER = 'Ver.20261211-02（試し 12/11 14:15）';
   }
 })();
 </script>
-<script src="calc.js?v=20261211-02t12111415"></script>
-<script src="app.js?v=20261211-02t12111415"></script>
-<script type="module" src="login.js?v=20261211-02t12111415"></script>
+<script src="calc.js?v=20261211-02t12111436"></script>
+<script src="app.js?v=20261211-02t12111436"></script>
+<script type="module" src="login.js?v=20261211-02t12111436"></script>
 <div style="position:fixed;top:0;left:0;right:0;height:3px;background:#c00;z-index:99999;pointer-events:none;"></div>
-<div id="ntestLabel" style="position:fixed;bottom:8px;left:50%;transform:translateX(-50%);z-index:99999;pointer-events:none;background:#c00;color:#fff;font-weight:800;font-size:12px;padding:2px 10px;border-radius:10px;white-space:nowrap;transition:opacity .5s;">試し用（本番ではありません）12/11 14:15</div>
+<div id="ntestLabel" style="position:fixed;bottom:8px;left:50%;transform:translateX(-50%);z-index:99999;pointer-events:none;background:#c00;color:#fff;font-weight:800;font-size:12px;padding:2px 10px;border-radius:10px;white-space:nowrap;transition:opacity .5s;">試し用（本番ではありません）12/11 14:36</div>
 <script>setTimeout(function () { var l = document.getElementById('ntestLabel'); if (l) { l.style.opacity = '0'; setTimeout(function () { l.remove(); }, 600); } }, 4000);</script>
 </body>
 </html>

@@ -84,7 +84,7 @@
     down: null, panning: false
   };
 
-  function emptyProj() { return { app: 'nazotte-hiroi', ver: 3, name: '', drawings: [], items: [], seq: 1, keitouList: [], kubunList: [], sel: { kouji: null, system: '', kubun: '' } }; }
+  function emptyProj() { return { app: 'nazotte-hiroi', ver: 3, name: '', info: blankInfo(), drawings: [], items: [], seq: 1, keitouList: [], kubunList: [], sel: { kouji: null, system: '', kubun: '' } }; }
   // 前の版のデータを今の形にそろえる
   // 2026-12-11（Web版 ver3）：分け方を PLANEST と同じ「工事区分・区分・系統」に。前の区分1〜3（図面の区分＋拾いの区分）は「本館／1F」のようにつないで区分1つにする
   function fixProj(p) {
@@ -108,6 +108,7 @@
       if (it.kb && p.kubunList.indexOf(it.kb) < 0) p.kubunList.push(it.kb);
       if (it.kouji && p.master.kouji.indexOf(it.kouji) < 0) p.master.kouji.push(it.kouji);
     });
+    p.info = Object.assign(blankInfo(), p.info || {});   // 物件情報（2026-12-11）。前のファイルには無いので空で足す
     if (!p.sel) p.sel = { kouji: null, system: '', kubun: '' };
     if (p.sel.kouji == null) p.sel.kouji = p.master.kouji[0] || '';
     p.ver = 3;
@@ -1307,26 +1308,38 @@
   function saveFile() {
     if (!S.proj.drawings.length) return toast('まだ図面がありません', true);
     if (!driveOk()) return savePC();
-    choose('どこに保存しますか？', [['Googleドライブ（DBNTSM）に保存', saveDrive], ['場所を選んでPCに保存', savePC]]);
+    choose('どこに保存しますか？', [['ドライブの物件（DBNTSM／物件）に保存', saveDrive], ['場所を選んでPCに保存', savePC]]);
   }
+  function usedPdfKeys() { var u = {}; S.proj.drawings.forEach(function (d) { u[d.pdf] = 1; }); return Object.keys(u); }
   async function buildSave() {
     await rememberCurrent(); // 現場名で登録を覚える
     // 物件名が空だと「保存した登録」に覚えられない（呼び出せない）ので、一言そえる
     var nameHint = (S.proj.name || '').trim() ? '' : '　※物件名を入れて保存すると、この登録を後で「呼び出す」で使えます';
-    var used = {}; S.proj.drawings.forEach(function (d) { used[d.pdf] = 1; });
     var pdfs = {};
-    Object.keys(used).forEach(function (k) { if (S.pdfs[k]) pdfs[k] = { name: S.pdfs[k].name, b64: b64FromBytes(S.pdfs[k].bytes) }; });
+    usedPdfKeys().forEach(function (k) { if (S.pdfs[k]) pdfs[k] = { name: S.pdfs[k].name, b64: b64FromBytes(S.pdfs[k].bytes) }; });
     var text = JSON.stringify({ app: 'nazotte-hiroi', ver: 2, savedAt: new Date().toISOString(), appVer: VER, proj: S.proj, pdfs: pdfs, master: S.master });
-    var fn = (S.proj.name || '拾い') + '_' + ymd() + '.hiroi.json';
+    var no = (S.proj.info && S.proj.info.no) ? S.proj.info.no + '_' : '';
+    var fn = no + (S.proj.name || '拾い') + '_' + ymd() + '.hiroi.json';
     return { text: text, fn: fn, nameHint: nameHint };
   }
+  // ドライブの物件フォルダ（DBNTSM／物件／<客先>／<物件番号_物件名>）に保存する。図面はまだドライブに無い物だけ1枚ずつ送る（2026-12-11）
   async function saveDrive() {
-    var b = await buildSave();
-    if (b.text.length > 45000000) return toast('大きすぎてドライブに送れません（' + Math.round(b.text.length / 1e6) + 'MB）。PCに保存してください', true);
+    await rememberCurrent();
+    var hiroi = JSON.stringify({ app: 'nazotte-hiroi', ver: 2, savedAt: new Date().toISOString(), appVer: VER, proj: S.proj, pdfs: {}, master: S.master });
     toast('ドライブに保存しています…');
     try {
-      var r = await window.NTSM.drive('driveSave', { proj: S.proj.name || '', fileName: b.fn, text: b.text });
-      toast('保存しました：' + r.path + b.nameHint);
+      var r = await window.NTSM.drive('bukkenSave', { id: S.proj.driveId || '', info: Object.assign({}, S.proj.info, { name: S.proj.name || '' }), hiroi: hiroi });
+      var renum = S.proj.info.no && S.proj.info.no !== r.no ? S.proj.info.no : '';
+      S.proj.driveId = r.id; S.proj.info.no = r.no; markLocalNo(r.no); renderProjHead(); changed();
+      var need = usedPdfKeys().filter(function (k) { return S.pdfs[k] && r.pdfKeys.indexOf(k) < 0; });
+      for (var i = 0; i < need.length; i++) {
+        var p = S.pdfs[need[i]], b64 = b64FromBytes(p.bytes);
+        if (b64.length > 45000000) throw new Error(p.name + ' が大きすぎてドライブに送れません（' + Math.round(b64.length / 1e6) + 'MB）。PCにも保存してください');
+        toast('図面を送っています（' + (i + 1) + '／' + need.length + '）：' + p.name);
+        await window.NTSM.drive('bukkenPdfPut', { id: r.id, key: need[i], name: p.name, b64: b64 });
+      }
+      BK = null;   // 物件の一覧の控えを古くする
+      toast('保存しました：' + r.path + (renum ? '（物件番号 ' + renum + ' はほかの物件と同じだったので ' + r.no + ' にしました）' : ''));
     } catch (e) { toast('ドライブに保存できませんでした：' + e.message, true); }
   }
   async function savePC() {
@@ -1344,29 +1357,68 @@
     toast('保存しました：' + fn + '（ダウンロードのフォルダ）' + nameHint);
   }
   $('btnSave').onclick = saveFile;
-  $('btnOpen').onclick = function () {
-    if (!driveOk()) return $('fileProj').click();
-    choose('どこから開きますか？', [['Googleドライブ（DBNTSM）から開く', openDriveList], ['PCのファイルを開く', function () { $('fileProj').click(); }]]);
-  };
-  async function openDriveList() {
-    modal('<p>ドライブの拾いファイルを読んでいます…</p>', null, '', false); $('modalOk').hidden = true;
-    var r;
-    try { r = await window.NTSM.drive('driveList'); } catch (e) { closeModal(); return toast('ドライブを読めませんでした：' + e.message, true); }
-    if ($('modal').hidden) return;   // 待っている間に閉じた
-    var files = r.files || [];
-    if (!files.length) { closeModal(); return toast('ドライブ（DBNTSM／拾いファイル）に拾いファイルがありません', true); }
-    var fmt = function (t) { var d = new Date(t); return (d.getMonth() + 1) + '/' + d.getDate() + ' ' + d.getHours() + ':' + ('0' + d.getMinutes()).slice(-2); };
-    $('modalBody').innerHTML = '<p><b>ドライブから開く</b>（DBNTSM／拾いファイル。新しい順）</p><div class="driveList">' + files.map(function (f, i) {
-      return '<button type="button" data-df="' + i + '"><b>' + esc(f.folder) + '</b><span>' + esc(f.name) + '</span><span class="dfat">' + fmt(f.at) + '　' + (Math.round(f.size / 100000) / 10) + 'MB</span></button>';
-    }).join('') + '</div>';
-    Array.prototype.forEach.call($('modalBody').querySelectorAll('[data-df]'), function (el) {
-      el.onclick = async function () {
-        var f = files[Number(el.getAttribute('data-df'))];
-        closeModal(); toast('ドライブから読んでいます…');
-        try { var g = await window.NTSM.drive('driveGet', { id: f.id }); await openText(g.text, f.folder + '／' + f.name); }
-        catch (e) { toast('開けませんでした：' + e.message, true); }
-      };
-    });
+  // 開く：ドライブを使える人は「物件管理」（PLANEST と同じ考え方）。ほかの人は今までどおりPCのファイルを開く
+  $('btnOpen').onclick = function () { if (!driveOk()) return $('fileProj').click(); openBk(); };
+
+  // ---------------- 物件管理（ドライブの DBNTSM／物件 の一覧。2026-12-11） ----------------
+  var BK = null, BK_CLIENT = '', BK_SEL = '', NO_CLIENT = '客先なし';
+  function fmtDay(t) { var d = new Date(t); return d.getFullYear() + '/' + (d.getMonth() + 1) + '/' + d.getDate(); }
+  function fmtKouki(a, b) { var f = function (s) { return s ? s.replace(/-/g, '/') : ''; }; return a || b ? f(a) + '〜' + f(b) : ''; }
+  async function loadBk(rebuild) {
+    $('bkMsg').textContent = rebuild ? '物件のフォルダを全部見て、一覧を作り直しています…（物件が多いと時間がかかります）' : 'ドライブの物件を読んでいます…';
+    try { var r = await window.NTSM.drive('bukkenList', { rebuild: !!rebuild }); BK = r.list || []; $('bkMsg').textContent = 'ドライブの物件 ' + BK.length + '件'; }
+    catch (e) { $('bkMsg').textContent = '読めませんでした：' + e.message; if (!BK) BK = []; }
+    renderBk();
+  }
+  function openBk() { BK_SEL = ''; $('bkPane').hidden = false; renderBk(); loadBk(false); setTimeout(function () { $('bkSearch').focus(); }, 30); }
+  function renderBk() {
+    var list = BK || [], q = $('bkSearch').value.trim().toLowerCase(), cnt = {};
+    list.forEach(function (e) { cnt[e.client] = (cnt[e.client] || 0) + 1; });
+    var names = Object.keys(cnt).sort(function (a, b) { return a === NO_CLIENT ? 1 : b === NO_CLIENT ? -1 : a.localeCompare(b, 'ja'); });
+    if (BK_CLIENT && !cnt[BK_CLIENT]) BK_CLIENT = '';
+    var cb = function (v, label, n) { return '<button type="button" data-cl="' + esc(v) + '"' + (BK_CLIENT === v ? ' class="on"' : '') + '><span>' + esc(label) + '</span><span>' + n + '</span></button>'; };
+    $('bkClients').innerHTML = cb('', 'すべての客先', list.length) + names.map(function (n) { return cb(n, n, cnt[n]); }).join('');
+    var rows = list.filter(function (e) {
+      return (!BK_CLIENT || e.client === BK_CLIENT) && (!q || [e.no, e.name, e.place, e.tanto, e.client].join(' ').toLowerCase().indexOf(q) >= 0);
+    }).sort(function (a, b) { return String(b.no).localeCompare(String(a.no)) || b.at - a.at; });
+    $('bkRows').innerHTML = rows.length ? rows.map(function (e) {
+      return '<tr data-id="' + esc(e.id) + '"' + (BK_SEL === e.id ? ' class="on"' : '') + '><td>' + esc(e.no) + '</td><td class="nm">' + esc(e.name || '（物件名なし）') + (BK_CLIENT ? '' : '<div class="hint">' + esc(e.client) + '</div>') + '</td><td>' + esc(e.place) + '</td><td>' + esc(fmtKouki(e.kStart, e.kEnd)) + '</td><td>' + esc(e.tanto) + '</td><td>' + fmtDay(e.at) + '</td></tr>';
+    }).join('') : '<tr><td colspan="6" class="hint">' + (BK ? (list.length ? '当てはまる物件がありません' : 'まだ物件がありません。「新規」で始めて「保存」すると、ここに出ます') : '読んでいます…') + '</td></tr>';
+    if (BK_SEL && !rows.some(function (e) { return e.id === BK_SEL; })) BK_SEL = '';
+    $('bkOpen').disabled = !BK_SEL;
+  }
+  $('bkClients').onclick = function (e) { var b = e.target.closest('[data-cl]'); if (!b) return; BK_CLIENT = b.getAttribute('data-cl'); renderBk(); };
+  $('bkRows').onclick = function (e) { var tr = e.target.closest('tr[data-id]'); if (!tr) return; BK_SEL = tr.getAttribute('data-id'); renderBk(); };
+  $('bkRows').ondblclick = function (e) { var tr = e.target.closest('tr[data-id]'); if (tr) openBukken(tr.getAttribute('data-id')); };
+  $('bkSearch').oninput = renderBk;
+  $('bkOpen').onclick = function () { if (BK_SEL) openBukken(BK_SEL); };
+  $('bkClose').onclick = function () { $('bkPane').hidden = true; };
+  $('bkReload').onclick = function () { loadBk(true); };
+  $('bkNew').onclick = function () { $('bkPane').hidden = true; openInfo(true); };
+  $('bkPC').onclick = function () { $('bkPane').hidden = true; $('fileProj').click(); };
+  async function openBukken(id) {
+    $('bkPane').hidden = true;
+    toast('物件を読んでいます…');
+    try {
+      var g = await window.NTSM.drive('bukkenGet', { id: id });
+      var o = JSON.parse(g.hiroi);
+      if (o.app !== 'nazotte-hiroi' || !o.proj) throw new Error('拾いの形がちがいます');
+      if (!o.proj.master) o.proj.master = o.master ? cleanMaster(o.master) : cloneMaster(TEMPLATE || cleanMaster(null));
+      var need = {}; o.proj.drawings.forEach(function (d) { need[d.pdf] = 1; });
+      var list = (g.pdfs || []).filter(function (p) { return need[p.key]; }), pdfs = {};
+      for (var i = 0; i < list.length; i++) {
+        toast('図面を読んでいます（' + (i + 1) + '／' + list.length + '）：' + list[i].name);
+        var x = await window.NTSM.drive('bukkenPdfGet', { id: id, fileId: list[i].fileId });
+        pdfs[list[i].key] = { name: list[i].name, b64: x.b64 };
+      }
+      var miss = Object.keys(need).filter(function (k) { return !pdfs[k]; }).length;
+      o.proj.driveId = g.id;
+      o.proj.info = Object.assign(blankInfo(), o.proj.info || {}, g.info || {});
+      if (g.info && g.info.name != null) o.proj.name = g.info.name;
+      delete o.proj.info.name;
+      await loadProject(o.proj, pdfs, true);
+      toast('開きました：' + (o.proj.info.no ? o.proj.info.no + ' ' : '') + (o.proj.name || '（物件名なし）') + (miss ? '（図面 ' + miss + '枚がドライブにありません）' : ''), miss > 0);
+    } catch (e) { toast('開けませんでした：' + e.message, true); }
   }
   $('fileProj').onchange = async function () {
     var f = $('fileProj').files[0]; $('fileProj').value = '';
@@ -1395,14 +1447,95 @@
     }
     if (writeIdb) await idbPut('kv', 'current', JSON.stringify(S.proj));
     $('projName').value = S.proj.name || '';
+    renderProjHead();
     $('empty').hidden = !!S.proj.drawings.length;
     renderLists(); renderForm();
     if (S.proj.drawings.length) await showDrawing(S.proj.drawings[0].id); else draw();
   }
-  $('btnNew').onclick = function () {
-    modal('<p>今の拾いを閉じて、新しく始めますか？<br>今の拾いを残すときは、先に「拾いファイルに保存」を押してください。</p>', function () {
-      loadProject(emptyProj(), {}, true); toast('新しく始めました');
-    }, '新しく始める');
+
+  // ---------------- 物件情報（表紙。PLANEST と同じ考え方。2026-12-11） ----------------
+  // 物件番号は 26-12-11-001 の形で自動で付ける（ドライブに保存するとき、ほかの物件と同じならサーバーが付け直す）。ほかは空のままでも拾える
+  function blankInfo() { return { no: '', client: '', place: '', kStart: '', kEnd: '', tanto: '', memo: '' }; }
+  function todayNoPrefix() { var d = new Date(); return String(d.getFullYear()).slice(-2) + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
+  function noSeq() { try { var x = JSON.parse(localStorage.getItem(LSP + 'noSeq') || '{}'); return x && typeof x === 'object' ? x : {}; } catch (e) { return {}; } }
+  function markLocalNo(no) {
+    var m = String(no || '').match(/^(\d{2}-\d{2}-\d{2})-(\d{3})$/); if (!m) return;
+    var x = noSeq(); if (!(x[m[1]] >= Number(m[2]))) { x = {}; x[m[1]] = Number(m[2]); try { localStorage.setItem(LSP + 'noSeq', JSON.stringify(x)); } catch (e) { } }
+  }
+  function nextLocalNo() {
+    var pre = todayNoPrefix(), max = noSeq()[pre] || 0;
+    (BK || []).forEach(function (e) { var m = String(e.no || '').match(/^(\d{2}-\d{2}-\d{2})-(\d{3})$/); if (m && m[1] === pre) max = Math.max(max, Number(m[2])); });
+    return pre + '-' + ('00' + (max + 1)).slice(-3);
+  }
+  function renderProjHead() {
+    var i = S.proj.info || {};
+    $('projNo').textContent = i.no || '';
+    $('projNo').title = '物件番号' + (i.client ? '　客先：' + i.client : '');
+  }
+  var IW = null;   // 物件情報の画面で直している途中の 工事区分 { isNew, all, on }
+  function koujiUsed(n) { return S.proj.items.filter(function (it) { return it.kouji === n; }).length; }
+  function renderInfoKouji() {
+    $('inKouji').innerHTML = IW.all.length ? IW.all.map(function (n, i) {
+      var used = IW.isNew ? 0 : koujiUsed(n), on = IW.on.indexOf(n) >= 0;
+      return '<label><input type="checkbox" data-ki="' + i + '"' + (on ? ' checked' : '') + (used && on ? ' disabled' : '') + '>' + esc(n) + (used ? ' <span class="hint">（' + used + '件で使用）</span>' : '') + '</label>';
+    }).join('') : '<span class="hint">まだありません。下で足してください</span>';
+  }
+  $('inKouji').onchange = function () {
+    var on = {}; Array.prototype.forEach.call($('inKouji').querySelectorAll('[data-ki]'), function (c) { if (c.checked) on[IW.all[Number(c.getAttribute('data-ki'))]] = 1; });
+    IW.on = IW.all.filter(function (n) { return on[n]; });
+  };
+  $('inKoujiAdd').onclick = function () {
+    var n = $('inKoujiNew').value.trim(); if (!n) return;
+    if (IW.all.indexOf(n) < 0) IW.all.push(n);
+    if (IW.on.indexOf(n) < 0) IW.on = IW.all.filter(function (x) { return x === n || IW.on.indexOf(x) >= 0; });
+    $('inKoujiNew').value = ''; renderInfoKouji();
+  };
+  $('inKoujiNew').addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); $('inKoujiAdd').click(); } });
+  var INF = [['inNo', 'no'], ['inClient', 'client'], ['inPlace', 'place'], ['inKs', 'kStart'], ['inKe', 'kEnd'], ['inTanto', 'tanto'], ['inMemo', 'memo']];
+  async function openInfo(isNew) {
+    if (isNew && driveOk() && !BK) { toast('物件番号を決めるため、ドライブの物件を読んでいます…'); try { BK = (await window.NTSM.drive('bukkenList')).list || []; } catch (e) { } }
+    var info = isNew ? blankInfo() : Object.assign(blankInfo(), S.proj.info || {});
+    if (isNew || !info.no) info.no = nextLocalNo();
+    $('infoTitle').textContent = isNew ? '新しい物件' : '物件情報';
+    $('infoOk').textContent = isNew ? 'この物件で始める' : '保存して閉じる';
+    $('infoNote').innerHTML = (isNew ? '今の拾いは閉じます。残すときは、先に「保存」を押してください。<br>' : '') +
+      '<b>物件番号のほかは空のままでも拾えます</b>（あとで上の「物件情報」から入れられます）。物件番号は 26-12-11-001 の形で自動で付きます' +
+      (driveOk() ? '。ドライブに保存すると DBNTSM／物件／<客先>／<物件番号_物件名> に入ります（同じ番号の物件があれば付け直します）' : '');
+    INF.forEach(function (f) { $(f[0]).value = info[f[1]] || ''; });
+    $('inName').value = isNew ? '' : (S.proj.name || '');
+    var tk = (TEMPLATE && TEMPLATE.kouji) || [], cur = isNew ? tk : (S.proj.master.kouji || []);
+    IW = { isNew: isNew, all: cur.concat(tk.filter(function (n) { return cur.indexOf(n) < 0; })), on: cur.slice() };
+    renderInfoKouji();
+    var cl = {}; (BK || []).forEach(function (e) { if (e.client && e.client !== NO_CLIENT) cl[e.client] = 1; });
+    $('clientList').innerHTML = Object.keys(cl).sort().map(function (n) { return '<option value="' + esc(n) + '">'; }).join('');
+    $('infoPane').hidden = false;
+    setTimeout(function () { $('inName').focus(); }, 30);
+  }
+  $('btnNew').onclick = function () { openInfo(true); };
+  $('btnInfo').onclick = function () { openInfo(false); };
+  $('infoCancel').onclick = function () { $('infoPane').hidden = true; IW = null; };
+  $('infoOk').onclick = async function () {
+    var info = blankInfo();
+    INF.forEach(function (f) { info[f[1]] = $(f[0]).value.trim(); });
+    if (!info.no) info.no = nextLocalNo();
+    if (info.kStart && info.kEnd && info.kStart > info.kEnd) return toast('工期の始めと終わりが逆です', true);
+    var name = $('inName').value.trim(), isNew = IW.isNew;
+    $('infoPane').hidden = true;
+    if (isNew) {
+      var p = emptyProj(); p.name = name; p.info = info;
+      p.master = cloneMaster(TEMPLATE || cleanMaster(null)); p.master.kouji = IW.on.slice(); p.sel.kouji = IW.on[0] || '';
+      IW = null; markLocalNo(info.no);
+      await loadProject(p, {}, true);
+      toast('新しい物件を始めました：' + info.no + (name ? ' ' + name : ''));
+      return;
+    }
+    var keep = IW.on.slice();
+    S.proj.items.forEach(function (it) { if (it.kouji && keep.indexOf(it.kouji) < 0) keep.push(it.kouji); });   // 拾いで使っている工事区分は外さない
+    S.proj.name = name; S.proj.info = info; S.proj.master.kouji = keep;
+    if (keep.indexOf(S.proj.sel.kouji) < 0) S.proj.sel.kouji = keep[0] || '';
+    IW = null; markLocalNo(info.no);
+    $('projName').value = name; renderProjHead(); changed(); renderSelBar(); renderForm(); draw();
+    toast('物件情報を保存しました' + (driveOk() && S.proj.driveId ? '（ドライブにも入れるときは「保存」を押してください）' : ''));
   };
 
   // ---------------- 登録（仕様・品目） ----------------
@@ -1597,7 +1730,9 @@
     if (!(await commitMaster())) return;
     try { await idbPut('kv', 'template', JSON.stringify(S.proj.master)); TEMPLATE = cloneMaster(S.proj.master); } catch (e) { }
     MW = buildMW(S.master); // 続けて直せるように
-    toast('この登録を、新しい現場の「ひな形（きほん）」にしました');
+    toast('この登録を、新しい現場の「ひな形（きほん）」にしました' + (driveOk() ? '。ドライブ（DBNTSM／ひな形）にも入れています…' : ''));
+    // ドライブを使える人は、ひな形をドライブにも入れる（別の端末でも同じひな形で始まる。2026-12-11）
+    if (driveOk()) window.NTSM.drive('hinaSave', { hina: S.proj.master }).then(function () { toast('ひな形をドライブ（DBNTSM／ひな形）にも入れました'); }).catch(function (e) { toast('ひな形をドライブに入れられませんでした：' + e.message, true); });
   };
   $('masterRecall').onclick = function () {
     var v = $('masterLib').value, src, label;
@@ -1643,6 +1778,10 @@
 
   // ---------------- はじめ ----------------
   var TEMPLATE = null; // 新しい現場のきほんの登録（ひな形）
+  // ドライブを使える人は、ドライブのひな形（DBNTSM／ひな形）を使う。ログインでドライブが使えるとわかったときに login.js から呼ばれる（2026-12-11）
+  window.NTSM_onDrive = async function () {
+    try { var r = await window.NTSM.drive('hinaGet'); if (r.hina) { TEMPLATE = cleanMaster(r.hina); await idbPut('kv', 'template', JSON.stringify(TEMPLATE)); } } catch (e) { }
+  };
   S.master = cleanMaster(null); // 読み込むまでの仮
   async function init() {
     $('ver').textContent = VER;

@@ -34,7 +34,7 @@ window.NTSM = {
   me: () => me,
   device: deviceId,
   idToken: () => auth.currentUser ? auth.currentUser.getIdToken() : Promise.reject(new Error('ログインしてください')),
-  // Googleドライブ（DBNTSM／拾いファイル）への保存・開く。使えるかはサーバーが決める（ユーザーだけ。2026-12-11 ユーザー決定）
+  // Googleドライブ（DBNTSM／物件・ひな形）への保存・開く。使えるかはサーバーが決める（ユーザーだけ。2026-12-11 ユーザー決定）
   driveOk: () => !!(me && me.drive),
   async drive(action, d) {
     const idToken = await window.NTSM.idToken();
@@ -146,7 +146,7 @@ function start() {
       // ドライブに保存できる人か（サーバーに聞く。電波がないときは前の答え）
       const dk = 'nazotte_drive:' + u.uid;
       me.drive = LS.getItem(dk) === '1';
-      window.NTSM.drive('driveOk').then(r => { me.drive = !!r.drive; if (me.drive) LS.setItem(dk, '1'); else LS.removeItem(dk); }).catch(() => { });
+      window.NTSM.drive('driveOk').then(r => { me.drive = !!r.drive; if (me.drive) { LS.setItem(dk, '1'); if (window.NTSM_onDrive) window.NTSM_onDrive(); } else LS.removeItem(dk); }).catch(() => { });
     } catch (e) { showDenied(u.email || u.uid, e.message); }
   });
 }
