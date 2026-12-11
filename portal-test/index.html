@@ -327,7 +327,7 @@ auth.languageCode = 'ja';   // パスワード再設定のメールと画面を�
 // 端末の控え（電波なしでも見られる）は1つのタブだけが持つ。2つ目からのタブは、開いている間だけの控えでサーバーと直接やりとりする。
 // 前は全部のタブで控えを分け合っていて、サーバーとやりとりするタブが裏にあると、ほかのタブに最新が届くまで約28秒待っていた（2026-11-05 確認）
 const db = initializeFirestore(app, { localCache: persistentLocalCache({ tabManager: persistentSingleTabManager() }) });
-const APP_VER = 'Ver.20261211-01（試し 12/11 10:29）';
+const APP_VER = 'Ver.20261211-02（試し 12/11 12:14）';
 /* 更新の内容（2026-11-16 ユーザー指示）。新しい Ver に入れ替わったあと最初に開いたとき、まだ見ていない Ver の分を窓で出す。設定の「更新履歴を見る」でも全部見られる。
    載せるもの（2026-11-16 ユーザー決定）：増えた機能／使う人が気づく不具合の直し（困っていた・報告が来たもの。裏の直しは載せない）／押す場所や使い方が変わる見た目の変更（色や大きさだけの変更は載せない）。
    1項目は短い1〜2文、です・ます、日本語と es（スペイン語）。who：all＝全員、mgr＝現場管理者とマスターだけ（この2つだけ）。
@@ -4944,7 +4944,7 @@ async function langSync() {
   } catch (e) {}
 }
 // 人の管理の1行。名前の横に、その人に付いている権限を札で出す（2026-11-14 ユーザー指示）
-const U_TAGS = [['isMaster', 'マスター'], ['canAddSite', '新規現場追加者'], ['canDaily', '日報'], ['isSenior', '60歳以上'], ...(H_SEM ? [['isOver65', '65歳以上']] : []), ['canPayroll', '給与管理'], ['canInvoice', '請求管理']];
+const U_TAGS = [['isMaster', 'マスター'], ['canAddSite', '新規現場追加者'], ['canDaily', '日報'], ['isSenior', '60歳以上'], ...(H_SEM ? [['isOver65', '65歳以上']] : []), ['canPayroll', '給与管理'], ['canInvoice', '請求管理'], ['canHiroi', '拾い']];
 const uRow = u => '<button type="button" class="site-card-btn" data-id="' + esc(u.id) + '" style="margin-top:8px; display:flex; justify-content:space-between; align-items:center; gap:8px; text-align:left;"><div style="min-width:0; overflow:hidden; flex:1 1 auto;"><div style="font-size:1.02rem; font-weight:700;" data-i18n-skip>' + esc(u.name || u.id) + '</div><div style="font-size:0.8rem; color:var(--muted);">' + esc(u.id) + '</div></div>' +
   '<div style="display:flex; flex-wrap:wrap; justify-content:flex-end; align-items:center; gap:4px 6px; flex:0 1 auto;">' + U_TAGS.filter(t => u[t[0]] === true).map(t => '<span style="font-size:0.74rem; font-weight:700; padding:1px 7px; border-radius:3px; border:1px solid #333; white-space:nowrap; ' + (t[0] === 'isMaster' ? 'background:#111; color:#fff;' : 'background:#fff; color:#111;') + '">' + t[1] + '</span>').join('') + '</div></button>';
 async function showUsers(note) {
@@ -5005,6 +5005,7 @@ async function showUser(uid, note) {
       (H_SEM ? '<label class="check-row" style="margin-top: 8px;"><input id="o65" type="checkbox"' + (d.isOver65 ? ' checked' : '') + '>65歳以上（体調の判定に使います）</label>' : '') +
       '<label class="check-row" style="margin-top: 8px;"><input id="cp" type="checkbox"' + (d.canPayroll ? ' checked' : '') + '>給与管理</label>' +
       '<label class="check-row" style="margin-top: 8px;"><input id="ci" type="checkbox"' + (d.canInvoice ? ' checked' : '') + '>請求管理</label>' +
+      '<label class="check-row" style="margin-top: 8px;"><input id="ch" type="checkbox"' + (d.canHiroi ? ' checked' : '') + '>拾い（なぞって君 genba.excureduct.com/nazotte/ に入れる）</label>' +
       '<div class="form-group" style="margin-top: 10px;"><label>携帯番号（伝票・注文書の注文者の欄に出ます）</label><input type="tel" id="mb" value="' + esc(d.mobile) + '" placeholder="例: 090-1234-5678"></div>' +
       '<div class="form-group" style="margin-top: 10px;"><label>グループ</label><select id="g">' + ['', ...G_LIST].map(g => '<option value="' + g + '"' + ((d.group || '') === g ? ' selected' : '') + '>' + (g ? gLabel(g) : '（空欄：EXDとして扱う）') + '</option>').join('') + '</select></div></div>' +
       '<div class="info-card"><div class="card-header-row"><span style="font-weight: 700;">担当現場</span></div>' + list.map(s => {
@@ -5022,7 +5023,7 @@ async function showUser(uid, note) {
       try {
         const b = writeBatch(db);
         const g = $('g').value;
-        b.update(doc(db, 'users', uid), { name: $('n').value.trim(), isMaster: $('m').checked, canAddSite: $('ca').checked, canDaily: $('cd').checked, isSenior: $('sn').checked, ...($('o65') ? { isOver65: $('o65').checked } : {}), canPayroll: $('cp').checked, canInvoice: $('ci').checked, mobile: $('mb').value.trim(), group: g, home: homeOf(g) });
+        b.update(doc(db, 'users', uid), { name: $('n').value.trim(), isMaster: $('m').checked, canAddSite: $('ca').checked, canDaily: $('cd').checked, isSenior: $('sn').checked, ...($('o65') ? { isOver65: $('o65').checked } : {}), canPayroll: $('cp').checked, canInvoice: $('ci').checked, canHiroi: $('ch').checked, mobile: $('mb').value.trim(), group: g, home: homeOf(g) });
         list.forEach(s => {
           const on = P.querySelector('[data-s="' + s.id + '"]').checked, role = P.querySelector('[data-r="' + s.id + '"]').value;
           const members = on ? (s.members || []).slice() : (s.members || []).filter(x => x !== uid), roles = { ...(s.roles || {}) };
@@ -5094,7 +5095,7 @@ document.getElementById('ptestNotify').onclick = async function () {
 };
 </script>
 <div style="position:fixed;top:0;left:0;right:0;height:3px;background:#c00;z-index:99999;pointer-events:none;"></div>
-<div id="ptestLabel" style="position:fixed;top:calc(env(safe-area-inset-top) + 6px);left:50%;transform:translateX(-50%);z-index:99999;pointer-events:none;background:#c00;color:#fff;font-weight:800;font-size:12px;padding:2px 10px;border-radius:10px;white-space:nowrap;transition:opacity .5s;">試し用（本番ではありません）12/11 10:29</div>
+<div id="ptestLabel" style="position:fixed;top:calc(env(safe-area-inset-top) + 6px);left:50%;transform:translateX(-50%);z-index:99999;pointer-events:none;background:#c00;color:#fff;font-weight:800;font-size:12px;padding:2px 10px;border-radius:10px;white-space:nowrap;transition:opacity .5s;">試し用（本番ではありません）12/11 12:14</div>
 <script>setTimeout(function () { var l = document.getElementById('ptestLabel'); if (l) { l.style.opacity = '0'; setTimeout(function () { l.remove(); }, 600); } }, 4000);</script>
 </body>
 </html>
