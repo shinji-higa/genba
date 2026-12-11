@@ -82,7 +82,7 @@
 
   function emptyProj() { return { app: 'nazotte-hiroi', ver: 3, name: '', drawings: [], items: [], seq: 1, keitouList: [], kubunList: [], sel: { kouji: null, system: '', kubun: '' } }; }
   // 前の版のデータを今の形にそろえる
-  // 2026-12-11（Web版 ver3）：分け方を PLANEST と同じ「工事区分・系統・区分」に。前の区分1〜3（図面の区分＋拾いの区分）は「本館／1F」のようにつないで区分1つにする
+  // 2026-12-11（Web版 ver3）：分け方を PLANEST と同じ「工事区分・区分・系統」に。前の区分1〜3（図面の区分＋拾いの区分）は「本館／1F」のようにつないで区分1つにする
   function fixProj(p) {
     p.items.forEach(function (it) { C.migrateItem(it); });
     // この現場（物件）の登録。無ければ「ひな形」からコピーして持たせる
@@ -109,7 +109,7 @@
     p.ver = 3;
     return p;
   }
-  function kn(i) { return ['工事区分', '系統', '区分'][i]; }
+  function kn(i) { return ['工事区分', '区分', '系統'][i]; }   // 並び：工事区分→区分→系統（2026-12-11 ユーザー指示）
   function hinById(id) { return (S.master.hin || []).find(function (h) { return h.id === id; }) || null; }
   function rowsForSave(rows) { return rows.map(function (r) { return [r[0] === Infinity ? null : r[0], r[1]]; }); }
   function nid(p) { return p + (S.proj.seq++); }
@@ -807,7 +807,7 @@
   function formItem() {
     var k = S.kind, f = S.form[k];
     var sel = S.proj.sel || {};
-    var it = { kind: k, kouji: sel.kouji || '', system: sel.system || '', kb: sel.kubun || '' };   // 上の帯で選んでいる 工事区分・系統・区分
+    var it = { kind: k, kouji: sel.kouji || '', system: sel.system || '', kb: sel.kubun || '' };   // 上の帯で選んでいる 工事区分・区分・系統
     if (k === 'rect' || k === 'round') {
       if (k === 'rect') { it.W = f.W; it.H = f.H; } else it.D = f.D;
       it.spec = f.spec; it.material = f.material; it.thick = f.thick === '' ? null : Number(f.thick);
@@ -1007,7 +1007,7 @@
     S.kind = it.kind;
     var f = S.form[it.kind];
     ['W', 'H', 'D', 'spec', 'material', 'insul', 'hinId', 'size', 'system'].forEach(function (k) { if (k in f && it[k] != null) f[k] = it[k]; });
-    S.proj.sel = { kouji: it.kouji || '', system: it.system || '', kubun: it.kb || '' }; renderSelBar();   // 続ける・直すときは、その拾いの 工事区分・系統・区分 にする
+    S.proj.sel = { kouji: it.kouji || '', system: it.system || '', kubun: it.kb || '' }; renderSelBar();   // 続ける・直すときは、その拾いの 工事区分・区分・系統 にする
     S.formColor = it.color || '';
     if ('thick' in f) f.thick = it.thick == null ? '' : String(it.thick);
     Array.prototype.forEach.call($('kinds').querySelectorAll('button'), function (x) { x.classList.toggle('on', x.getAttribute('data-kind') === it.kind); });
@@ -1042,7 +1042,7 @@
   $('dName').addEventListener('input', function () { var d = curDrawing(); if (!d) return; d.name = $('dName').value; changed(); draw(); });
   $('dName').addEventListener('change', function () { renderForm(); });
 
-  // ---------------- 上の帯：工事区分・系統・区分（PLANEST と同じ考え方。2026-12-11 ユーザー決定） ----------------
+  // ---------------- 上の帯：工事区分・区分・系統（PLANEST と同じ考え方。2026-12-11 ユーザー決定） ----------------
   // 工事区分の一覧は「登録」（物件ごと。ひな形にも入る）。系統と区分の一覧は物件ごと（拾いファイルに入る）。
   // 拾った物は、ここで選んでいる3つに入る。拾っている途中で変えると、そこで区切って新しい方で続ける
   var ADD = '\u0001add';
@@ -1050,7 +1050,7 @@
   function renderSelBar() {
     if (!S.proj.sel) S.proj.sel = { kouji: '', system: '', kubun: '' };
     var L = selLists(), sel = S.proj.sel;
-    [['selKouji', 'kouji', '工事区分'], ['selSys', 'system', '系統'], ['selKb', 'kubun', '区分']].forEach(function (p) {
+    [['selKouji', 'kouji', '工事区分'], ['selKb', 'kubun', '区分'], ['selSys', 'system', '系統']].forEach(function (p) {
       var cur = sel[p[1]] || '', list = L[p[1]];
       var o = '<option value=""' + (cur ? '' : ' selected') + '>（なし）</option>';
       list.forEach(function (n) { o += '<option value="' + esc(n) + '"' + (n === cur ? ' selected' : '') + '>' + esc(n) + '</option>'; });
@@ -1079,14 +1079,14 @@
       if (S.tracing) switchSize();
     }, '足す');
   }
-  [['selKouji', 'kouji', '工事区分'], ['selSys', 'system', '系統'], ['selKb', 'kubun', '区分']].forEach(function (p) {
+  [['selKouji', 'kouji', '工事区分'], ['selKb', 'kubun', '区分'], ['selSys', 'system', '系統']].forEach(function (p) {
     $(p[0]).addEventListener('change', function () {
       var v = $(p[0]).value;
       if (v === ADD) { renderSelBar(); addSelName(p[1], p[2]); return; }
       setSel(p[1], v);
     });
   });
-  // 系統・区分の名前を直す・消す（工事区分は「登録」で）。直すと、その名前の拾いも全部直る。空にすると消え、その拾いは「なし」になる
+  // 区分・系統の名前を直す・消す（工事区分は「登録」で）。直すと、その名前の拾いも全部直る。空にすると消え、その拾いは「なし」になる
   $('btnSelEdit').onclick = function () {
     var rows = function (key, label) {
       var list = selLists()[key];
@@ -1095,7 +1095,7 @@
         return '<p style="margin:4px 0"><input class="selEd" data-k="' + key + '" data-i="' + i + '" type="text" value="' + esc(n) + '" style="width:70%"> <span class="hint">' + (used ? used + '件で使用' : '未使用') + '</span></p>';
       }).join('') : '<p class="hint">まだありません（上の帯の「＋ ' + label + 'を足す…」で足せます）</p>');
     };
-    modal('<p><b>系統・区分の名前を直す</b>（この物件だけ）</p><p class="hint">名前を直すと、その名前の拾いも全部直ります。空にすると消え、その拾いは「（なし）」になります。工事区分は「登録」の「工事区分」で直します。</p>' + rows('system', '系統') + rows('kubun', '区分'), function () {
+    modal('<p><b>区分・系統の名前を直す</b>（この物件だけ）</p><p class="hint">名前を直すと、その名前の拾いも全部直ります。空にすると消え、その拾いは「（なし）」になります。工事区分は「登録」の「工事区分」で直します。</p>' + rows('kubun', '区分') + rows('system', '系統'), function () {
       snap();
       ['system', 'kubun'].forEach(function (key) {
         var list = selLists()[key], field = key === 'system' ? 'system' : 'kb', next = [];
@@ -1109,7 +1109,7 @@
         });
         if (key === 'system') S.proj.keitouList = next; else S.proj.kubunList = next;
       });
-      changed(); renderSelBar(); renderLists(); draw(); toast('系統・区分の名前を直しました');
+      changed(); renderSelBar(); renderLists(); draw(); toast('区分・系統の名前を直しました');
     }, '直す');
   };
   $('btnCalib').onclick = function () { if (!S.base) return; if (S.tracing) stopTracing(true); S.calib = {}; draw(); };
@@ -1156,7 +1156,7 @@
     var h = noScale.length ? '<p class="warn">縮尺が未設定の図面は集計に入りません：' + noScale.map(function (d) { return esc(d.name); }).join('、') + '</p>' : '';
     h += '<h3>全部の図面の合計</h3>' + sumTables(C.summarize(ds, S.proj.items), false);
     if (kubunInUse(ds)) {
-      h += '<h2 class="sec">工事区分・系統・区分ごと</h2>';
+      h += '<h2 class="sec">工事区分・区分・系統ごと</h2>';
       C.summarizeByKubun(ds, S.proj.items).forEach(function (x) { h += '<h3 class="kb">' + kubunLabel(x.kubun) + '</h3>' + sumTables(x.sum, true); });
     }
     h += '<h2 class="sec">図面ごと</h2>';

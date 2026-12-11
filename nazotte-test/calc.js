@@ -183,10 +183,10 @@
     return item.size || '';
   }
 
-  // 分け方の3つ：[工事区分, 系統, 区分]（Web版 2026-12-11。PLANEST と同じ考え方）。
+  // 分け方の3つ：[工事区分, 区分, 系統]（Web版 2026-12-11。PLANEST と同じ考え方）。
   // 前の形（区分1〜3。拾いに無ければ図面の区分）は、画面が開くときに区分1つへ直すが、念のため読めるようにしておく
   function kubunOf(item, drawing) {
-    if (item.kb !== undefined || item.kouji !== undefined) return [item.kouji || '', item.system || '', item.kb || ''];
+    if (item.kb !== undefined || item.kouji !== undefined) return [item.kouji || '', item.kb || '', item.system || ''];   // 並び：工事区分→区分→系統
     var k = item.kubun || [], dk = (drawing && drawing.kubun) || [];
     return [0, 1, 2].map(function (i) { var v = k[i]; return (v == null || v === '') ? (dk[i] || '') : String(v); });
   }
