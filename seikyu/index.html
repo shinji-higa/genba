@@ -206,12 +206,12 @@
 <main id="m"></main>
 <div id="busy"></div>
 
-<script src="calc.js?v=Ver.請求20261206-03"></script>
+<script src="calc.js?v=Ver.請求20261211-01"></script>
 <script type="module">
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
 import { getFirestore, collection, doc, getDoc, getDocs, setDoc, deleteDoc, writeBatch, runTransaction, onSnapshot, deleteField, query, where } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
-const APP_VER = 'Ver.請求20261206-03';   // 版の名前は「Ver.請求YYYYMMDD-NN」（ユーザー指示 2026-11-06）
+const APP_VER = 'Ver.請求20261211-01';   // 版の名前は「Ver.請求YYYYMMDD-NN」（ユーザー指示 2026-11-06）
 const API = 'https://script.google.com/macros/s/AKfycbzpJgqJOqQz5180PQF2S3kVN7TWg0c1dnyUUUNuCZtzy5_pmKEhAkw5w3gqSj31EEA1/exec';   // Apps Script「請求管理」（ポータル・給与とは別）
 /* ログインは給与アプリと同じ（ユーザー指示 2026-11-05）：ポータルの Firebase、メールとパスワード。入れるのはマスターと「請求管理」の権限（users.canInvoice）がある人 */
 const app = initializeApp({ apiKey: 'AIzaSyDVR4p4DO4s9h70uPlXUVlhNcMP9-YkQ5Q', authDomain: 'genba-portal-9077b.firebaseapp.com', projectId: 'genba-portal-9077b' });
@@ -1758,16 +1758,25 @@ function drawRcpEdit() {
 
 /* ===== 得意先 ===== */
 const CLOSES = [['5', '5日'], ['10', '10日'], ['15', '15日'], ['20', '20日'], ['25', '25日'], ['31', '月末']], PMS = [['0', '当月'], ['1', '翌月'], ['2', '翌々月'], ['3', '3か月後']], PDAYS = [['5', '5日'], ['10', '10日'], ['15', '15日'], ['20', '20日'], ['25', '25日'], ['31', '末日']];
+/* 得意先の画面の「さがす」。ひらがな・カタカナ、全角・半角、大文字・小文字、空白を同じに見る（請求書の画面のさがす欄と同じ比べ方） */
+const custHit = (c, q) => { const k = SK.findKey(q); return !k || SK.findKey([c.code, c.name, c.kana, c.dept, c.person, (c.sticky || {}).t].join(' ')).includes(k); };
 function drawCust() {
   const q = ST.cq || '', only = ST.conly;
   const sel = ST.cSel;   // 選ぶ形のとき { ids: Set }
-  const list = ST.custs.filter(c => !c.deleted && (!only || c.termsCheck) && (!q || [c.code, c.name, c.kana, c.dept, c.person, (c.sticky || {}).t].join(' ').includes(q)));
+  const list = ST.custs.filter(c => !c.deleted && (!only || c.termsCheck) && custHit(c, q));
   M.innerHTML = '<div class="card"><div class="row"><b>得意先</b><input id="cq" placeholder="さがす" value="' + esc(q) + '" style="width:220px;"><label><input type="checkbox" id="co"' + (only ? ' checked' : '') + '> 要確認だけ</label><span class="note">要確認 ' + ST.custs.filter(c => c.termsCheck).length + ' 社</span><span class="sp"></span><button class="b' + (sel ? ' dark' : '') + '" id="cSelB">' + (sel ? '選ぶのをやめる' : '選んで Excel・削除') + '</button><button class="b dark" id="nc">＋ 新しい得意先</button></div>' +
     (sel ? '<div class="row" style="margin-top:8px;padding:8px 10px;background:#eef4f0;border-radius:6px;"><b>選んだ得意先：<span id="cSelN">' + sel.ids.size + '</span> 社</b><button class="b sm" id="cAll">見えている物を全部選ぶ</button><button class="b sm" id="cNone">選ぶのを外す</button><span class="sp"></span><button class="b dark" id="cXls">Excel に出す</button><button class="b danger" id="cDel">削除</button></div>' : '') +
     '<div class="note" style="margin-top:6px;">「要確認」は販売らくだに支払いの決まりが入っていなかった（または締め日だけだった）ので、仮に「月末締め・翌月末払い」などを入れた得意先です。確かめて保存すると消えます。</div></div>' +
     '<div class="card"><div class="wrapx"><table class="t ' + (sel ? 'custs' : 'custl') + '"><thead><tr>' + (sel ? '<th style="width:34px;"></th>' : '') + '<th>コード</th><th>会社名</th><th>部署・担当</th><th>支払いの決まり</th><th>送り方</th><th>付箋メモ</th><th></th></tr></thead><tbody>' +
     list.map(c => '<tr class="link" data-id="' + esc(c.id) + '"' + (c.active === false ? ' style="opacity:.55;"' : '') + '>' + (sel ? '<td data-ck="1"><input type="checkbox" data-cs="' + esc(c.id) + '"' + (sel.ids.has(c.id) ? ' checked' : '') + ' style="width:20px;height:20px;"></td>' : '') + '<td>' + esc(c.code) + '</td><td>' + esc(c.name) + '</td><td>' + esc([c.dept, c.person].filter(Boolean).join('　')) + '</td><td>' + esc(SK.termsLabel(c.terms)) + (c.termsCheck ? ' <span class="tag mid">要確認</span>' : '') + '</td><td>' + esc(c.sendBy || '') + '</td>' + stkCell(c, 'cust') + '<td>' + (c.active === false ? '<span class="tag">使わない</span>' : '') + '</td></tr>').join('') + '</tbody></table></div></div>';
-  $('cq').oninput = () => { ST.cq = $('cq').value; drawCust(); $('cq').focus(); $('cq').setSelectionRange(99, 99); };
+  /* 日本語を変換している間は画面を描き直さない（2026-12-11 ユーザー指摘：「アイレス」と打つと「あいrえsう」になった。1文字ごとに欄を作り直して変換が切れていた）。
+     変換中は行を隠すだけにして、変換が決まったら描き直す */
+  const cqGo = () => { ST.cq = $('cq').value; drawCust(); const e = $('cq'); e.focus(); e.setSelectionRange(e.value.length, e.value.length); };
+  $('cq').oninput = ev => {
+    if (!ev.isComposing) return cqGo();
+    const v = $('cq').value; M.querySelectorAll('tr.link').forEach(tr => { const c = ST.custs.find(x => x.id === tr.dataset.id); tr.style.display = c && custHit(c, v) ? '' : 'none'; });
+  };
+  $('cq').addEventListener('compositionend', cqGo);
   $('co').onchange = () => { ST.conly = $('co').checked; drawCust(); };
   $('cSelB').onclick = () => { ST.cSel = sel ? null : { ids: new Set() }; drawCust(); };
   if (sel) {
