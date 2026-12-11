@@ -446,14 +446,13 @@ Object.assign(I18N_ES, {
   '本番の現場なら、次の人にお知らせが届きます。': 'En una obra real, el aviso llegaría a estas personas:',
   '種類：': 'Tipo:', 'お知らせ': 'Aviso',
   '・この現場の担当者全員（現場管理者・一般作業員）': '・Todo el personal asignado a esta obra (encargados y trabajadores)',
-  '・マスター全員': '・Todos los maestros',
   '・@で指定した人（設定に関係なく必ず届く）：': '・Personas mencionadas con @ (siempre les llega, sin importar su configuración): ',
   '・コメントした先を載せた人（設定に関係なく必ず届く）：': '・Quien subió lo que usted comentó (siempre le llega, sin importar su configuración): ',
   '・前にここへコメントした人（設定に関係なく必ず届く）：': '・Quienes comentaron aquí antes (siempre les llega, sin importar su configuración): ',
   'あなた自身には届きません。音の出る通知は、各自の設定（種類・現場・鳴らさない時間）で止めている人には鳴りません。': 'A usted no le llega. La notificación con sonido no suena a quienes la desactivaron en su configuración (tipo, obra u horario sin sonido).',
   '練習用現場は消せません': 'La obra de práctica no se puede eliminar',
   '本番の現場なら、「削除」を押すと現場が一覧から消え、写真・資料・報告などはドライブへ移して保管されます。': 'En una obra real, al pulsar «Eliminar» la obra desaparece de la lista y las fotos, documentos, informes, etc. se guardan en Drive.',
-  '同時に、担当者全員とマスターに「現場を削除しました」のお知らせが届きます。': 'Al mismo tiempo, todo el personal asignado y los maestros reciben el aviso «Se eliminó la obra».',
+  '同時に、担当者全員に「現場を削除しました」のお知らせが届きます。': 'Al mismo tiempo, todo el personal asignado recibe el aviso «Se eliminó la obra».',
   '練習用現場なので、機械の一覧には登録していません': 'Como es la obra de práctica, no se registró en la lista de máquinas',
   '本番の現場なら、「一覧に登録」にチェックした機械が持込機械の一覧に足され、次からは選ぶだけで入れられます。': 'En una obra real, las máquinas marcadas con «Registrar en la lista» se agregan a la lista de máquinas y la próxima vez basta con elegirlas.'
 });
