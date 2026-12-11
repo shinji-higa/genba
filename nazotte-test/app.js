@@ -30,16 +30,20 @@
   // クリックで数える拾いか（品目の「個数」と、前の版の個数もの）
   function isCount(it) { return it && (it.kind === 'count' || (it.kind === 'hin' && it.calc === 'count')); }
 
+  // 試し用（/nazotte-test/）は、端末の中にしまう物（前回の続き・登録・ひな形・設定・フィードバックの書きかけ）を本番と別にする（2026-12-11 ユーザー指示）
+  var IS_TEST = /^\/nazotte-test\//.test(location.pathname);
+  var LSP = IS_TEST ? 'ntsm_test_' : 'ntsm_';   // 試し用は ntsm_test_settings など
+
   // ---------------- 設定（このパソコンに保存） ----------------
   var SET = { theme: 'light', uiScale: 1, lineWidth: 1, labelFont: 13, invert: false, floatMode: 'compact', ctx: {} };
   function loadSettings() {
     try {
-      var s = JSON.parse(localStorage.getItem('ntsm_settings') || '{}');
+      var s = JSON.parse(localStorage.getItem(LSP + 'settings') || '{}');
       var fm = (s.floatMode === 'full' || s.floatMode === 'min') ? s.floatMode : 'compact';
       SET = { theme: s.theme === 'dark' ? 'dark' : 'light', uiScale: Number(s.uiScale) || 1, lineWidth: Number(s.lineWidth) || 1, labelFont: Number(s.labelFont) || 13, invert: !!s.invert, floatMode: fm, ctx: s.ctx || {} };
     } catch (e) { }
   }
-  function saveSettings() { try { localStorage.setItem('ntsm_settings', JSON.stringify(SET)); } catch (e) { } }
+  function saveSettings() { try { localStorage.setItem(LSP + 'settings', JSON.stringify(SET)); } catch (e) { } }
   function ctxOn(k) { return SET.ctx[k] !== false; }
   function applySettings() {
     document.documentElement.setAttribute('data-theme', SET.theme === 'dark' ? 'dark' : 'light');
@@ -143,8 +147,7 @@
 
   // ---------------- 保存（このパソコンの中：IndexedDB） ----------------
   var db = null;
-  // 試し用（/nazotte-test/）は別の場所にしまう。本番と同じ場所だと、試しで作った物件・登録・ひな形が本番に出るため（2026-12-11 ユーザー指示）
-  var DB_NAME = /^\/nazotte-test\//.test(location.pathname) ? 'nazotte-test-hiroi' : 'nazotte-hiroi';
+  var DB_NAME = IS_TEST ? 'nazotte-test-hiroi' : 'nazotte-hiroi';   // 試し用は別の場所（上の IS_TEST）
   function openDb() {
     return new Promise(function (res) {
       try {
@@ -1722,7 +1725,7 @@
   // ===== フィードバック（要望・不具合を開発へ送る） =====
   (function () {
     var attached = ''; // 添付画像（dataURL）
-    var DK = 'ntsm_fbdraft', DKI = 'ntsm_fbdraft_img', DKN = 'ntsm_fbdraft_name';
+    var DK = LSP + 'fbdraft', DKI = LSP + 'fbdraft_img', DKN = LSP + 'fbdraft_name';
     function saveDraft() {
       try {
         localStorage.setItem(DK, $('fbText').value || '');
