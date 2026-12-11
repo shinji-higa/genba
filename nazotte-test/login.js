@@ -22,7 +22,6 @@ const EXEC = 'https://script.google.com/macros/s/AKfycbx20HkjDwj8VW425JIRPVnwGog
 const $ = id => document.getElementById(id);
 const LS = window.localStorage;
 let me = null;   // { uid, name, group, isMaster }
-let pendingMsg = '';   // ログアウトさせたあと、ログイン画面に出す知らせ
 
 function deviceId() {
   let d = LS.getItem('ntsm_device');
@@ -53,7 +52,8 @@ async function readMe(u) {
   try {
     const t = await u.getIdToken();
     const r = await fetch('https://firestore.googleapis.com/v1/projects/' + PROJECT + '/databases/(default)/documents/users/' + encodeURIComponent(u.uid), { headers: { Authorization: 'Bearer ' + t } });
-    if (r.status === 404 || r.status === 403) return { uid: u.uid, ok: false };
+    if (r.status === 404) return { uid: u.uid, ok: false };   // ポータルの名簿に無い人
+    if (r.status === 403) throw Object.assign(new Error('権限を確かめられませんでした（403）。管理者に連絡してください。'), { noCache: true });
     if (!r.ok) throw new Error('http ' + r.status);
     const f = ((await r.json()).fields) || {};
     const b = k => !!(f[k] && f[k].booleanValue === true), s = k => (f[k] && f[k].stringValue) || '';
@@ -61,6 +61,7 @@ async function readMe(u) {
     if (x.ok) LS.setItem(key, JSON.stringify(x)); else LS.removeItem(key);
     return x;
   } catch (e) {
+    if (e.noCache) throw e;
     try { const c = JSON.parse(LS.getItem(key) || 'null'); if (c && c.ok) return c; } catch (x) { }
     throw new Error('サーバーにつながりませんでした。ネットにつながっているか確認してください。');
   }
@@ -71,8 +72,22 @@ function busy(on) { const b = $('loginBtn'); if (b) { b.disabled = on; b.textCon
 function showLogin(t) {
   const ov = $('loginOverlay'); if (ov) ov.style.display = '';
   const lo = $('btnLogout'); if (lo) lo.remove();
+  const dn = $('loginDenied'); if (dn) dn.remove();
+  document.querySelectorAll('#loginOverlay .lf, #loginBtn').forEach(el => { el.style.display = ''; });
   busy(false); msg(t || '', !!t);
   setTimeout(() => { const el = $('loginId'); if (el && !el.value) el.focus(); }, 50);
+}
+
+// ログインはできているが入れないとき：入力欄を隠して、だれで入っているかと知らせを出す
+function showDenied(who, text) {
+  showLogin(text);
+  const box = document.querySelector('#loginOverlay .loginBox'); if (!box) return;
+  box.querySelectorAll('.lf, #loginBtn').forEach(el => { el.style.display = 'none'; });
+  let d = $('loginDenied');
+  if (!d) { d = document.createElement('div'); d.id = 'loginDenied'; $('loginMsg').after(d); }
+  d.innerHTML = '<div class="loginWho"></div><button id="loginOther" class="go" style="margin-top:12px">別のアカウントでログイン</button><div class="hint" style="margin-top:6px">押すと、この端末の現場管理ポータルもログアウトになります。</div>';
+  d.querySelector('.loginWho').textContent = 'ログイン中：' + who;
+  $('loginOther').onclick = () => { d.remove(); box.querySelectorAll('.lf, #loginBtn').forEach(el => { el.style.display = ''; }); signOut(auth).catch(() => { }); };
 }
 
 function addLogoutBtn(name) {
@@ -109,15 +124,16 @@ function start() {
   ['loginId', 'loginPw'].forEach(id => { const el = $(id); if (el) el.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); doLogin(); } }); });
 
   onAuthStateChanged(auth, async u => {
-    if (!u) { me = null; showLogin(pendingMsg); pendingMsg = ''; return; }
+    if (!u) { me = null; showLogin(); return; }
     busy(true);
     try {
       const x = await readMe(u);
-      if (!x.ok) { pendingMsg = '「拾い」の権限がありません。使うときは管理者に連絡してください。'; await signOut(auth).catch(() => { }); return; }
+      // 権限が無いときもログアウトはさせない（同じ端末のポータルまでログアウトになるため。2026-12-11）。知らせと「別のアカウントで入る」だけ出す
+      if (!x.ok) { showDenied(u.email || u.uid, '「拾い」の権限がありません。使うときは管理者に連絡してください。'); return; }
       me = x;
       if (ov) ov.style.display = 'none';
       busy(false); msg('');
       addLogoutBtn(x.name);
-    } catch (e) { showLogin(e.message); }
+    } catch (e) { showDenied(u.email || u.uid, e.message); }
   });
 }
