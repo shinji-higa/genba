@@ -26,9 +26,9 @@
   var MATERIALS = ['亜鉛鉄板', '亜鉛鉄板(シール付)', 'ガルバリウム鋼板', 'ステンレス鋼板', '普通鋼板'];
   var THICKS = [0.5, 0.6, 0.8, 1.0, 1.2, 1.5, 1.6];
   var KIND_NAME = { rect: '角ダクト', round: '丸ダクト', flex: 'フレキ', hin: '品目' };   // 2026-12-11 スパイラル→丸ダクト（名前だけ）
-  var UNITS = ['個', '台', '本', '枚', '組', '式', 'ヶ所', 'm', '㎡'];
+  var UNITS = ['個', '台', '本', '枚', '組', '式', 'ヶ所', 'm', '㎡', 'kg'];
   // クリックで数える拾いか（品目の「個数」と、前の版の個数もの）
-  function isCount(it) { return it && (it.kind === 'count' || (it.kind === 'hin' && it.calc === 'count')); }
+  function isCount(it) { return it && (it.kind === 'count' || (it.kind === 'hin' && (it.calc === 'count' || it.calc === 'num'))); }
 
   // 試し用（/nazotte-test/）は、端末の中にしまう物（前回の続き・登録・ひな形・設定・フィードバックの書きかけ）を本番と別にする（2026-12-11 ユーザー指示）
   var IS_TEST = /^\/nazotte-test\//.test(location.pathname);
@@ -67,12 +67,15 @@
     kind: 'rect',
     tab: 'rect',        // 拾う資材のタブ（C.TABS の id。2026-12-11）
     rectShape: '',      // 角ダクトのタブの形状：''＝角ダクト（なぞる）、ほかは角ダクトの品目（制気口ボックスなど）の id
+    roundShape: '',     // 丸ダクトのタブの形状：''＝直管（なぞる）、ほかは継手の id（2026-12-12）
     tabHin: {},         // タブごとに最後に選んだ品目
+    tk: {}, fz: {},     // 部材ごとの「付く項目」「付属品」の入力（2026-12-12）
+    openTk: false, openFz: true,
     form: {
       rect: { W: 400, H: 200, spec: 'angle_low', material: '亜鉛鉄板', thick: '', system: '' },
       round: { D: 150, spec: 'spiral_low', material: '亜鉛鉄板', thick: '', system: '' },
-      flex: { D: 150, insul: true, system: '' },
-      hin: { hinId: 'h_seikiguchi', W: 300, H: 200, D: 150, size: '', system: '' }
+      flex: { D: 150, insul: true, fk: '', system: '' },
+      hin: { hinId: 'h_seikiguchi', W: 300, H: 200, D: 150, size: '', system: '', L: 300, D2: 100, D3: 100, F: 200, R: '', kaku: 90, no: '', maru: false, kazu: '', alt: false, fgm: 'size', ang: 'L30×3', kgm: '', mai: 1, mat: { zai: '亜鉛鉄板', damper: '', kigu: '' }, spec: 'kyoita_low', thick: '0.5' }
     },
     formColor: '',      // 線の色（''＝自動、または色コード）
     master: null,       // 登録（仕様・品目）。このパソコンの Chrome の中に保存
@@ -94,6 +97,7 @@
     p.items.forEach(function (it) { C.migrateItem(it); });
     // この現場（物件）の登録。無ければ「ひな形」からコピーして持たせる
     p.master = p.master ? cleanMaster(p.master) : cloneMaster(TEMPLATE || cleanMaster(null));
+    C.keepUsed(p.master.hin, p.items);   // やめた品目（制気口ボックス・SFD）は、拾いで使っている物件だけ残す（2026-12-12）
     if (!Array.isArray(p.keitouList)) p.keitouList = [];
     if (!Array.isArray(p.kubunList)) p.kubunList = [];
     if (!(p.ver >= 3)) {
@@ -705,8 +709,188 @@
   var ADDABLE = { dother: 1, kiki: 1, haikan: 1, hoon: 1, other: 1 };   // 拾う資材の欄で品目を足せるタブ（ユーザー指示：ダクトはその他だけ、ほかのカテゴリは全部）
   function hinOptions(sel, tab) {
     var list = tab ? hinsOf(tab) : (S.master.hin || []);
-    var h = list.map(function (x) { return '<option value="' + esc(x.id) + '"' + (x.id === sel ? ' selected' : '') + '>' + esc(x.name) + '</option>'; }).join('');
+    var h = bunGroups(list).map(function (g) {
+      var o = g.list.map(function (x) { return '<option value="' + esc(x.id) + '"' + (x.id === sel ? ' selected' : '') + '>' + esc(x.name) + '</option>'; }).join('');
+      return g.name ? '<optgroup label="' + esc(g.name) + '">' + o + '</optgroup>' : o;
+    }).join('');
     return h || '<option value="">（品目が登録されていません）</option>';
+  }
+  // 品目を見出し（箱・消音、附帯工事 など）ごとに分ける
+  function bunGroups(list) {
+    var g = []; list.forEach(function (x) { var n = x.bun || '', e = g.find(function (y) { return y.name === n; }); if (!e) g.push(e = { name: n, o: C.bunOrder(x), list: [] }); e.list.push(x); });
+    return g.sort(function (a, b) { return a.o - b.o; });
+  }
+  function isShapeTab(t) { return t === 'rect' || t === 'round'; }
+  function shapeOf(t) { return t === 'rect' ? S.rectShape : t === 'round' ? S.roundShape : ''; }
+  function setShape(t, id) { if (t === 'rect') S.rectShape = id; if (t === 'round') S.roundShape = id; }
+  // 部材を選ぶ窓：見出しごとに並べ、字を入れると全部のカテゴリからさがす（2026-12-12）
+  function openPicker() {
+    var tab = S.tab;
+    modal('<p><b>部材を選ぶ</b>　<input id="pkQ" type="text" placeholder="名前でさがす（例：点検口、有圧扇、開口）" style="width:340px"></p><div id="pkList" class="pk"></div>', function () { }, '閉じる', true);
+    var norm = function (t) { return String(t).normalize('NFKC').toLowerCase().replace(/[\s_・]/g, ''); };
+    function list() {
+      var q = norm($('pkQ').value), h = '';
+      C.TABS.forEach(function (t) {
+        if (!q && t.id !== tab) return;
+        var l = hinsOf(t.id).filter(function (x) { return !q || norm(x.name + (x.bun || '')).indexOf(q) >= 0; }); if (!l.length) return;
+        var cn = C.catNames(t.id);
+        bunGroups(l).forEach(function (g) {
+          h += '<div class="pkH">' + esc((q ? (cn[1] || cn[0]) + (g.name ? '＞' : '') : '') + (g.name || (q ? '' : t.name))) + '</div>' + g.list.map(function (x) { return '<button type="button" data-id="' + esc(x.id) + '" data-t="' + t.id + '">' + esc(x.name) + '</button>'; }).join('');
+        });
+      });
+      $('pkList').innerHTML = h || '<p class="hint">見つかりません</p>';
+    }
+    list(); $('pkQ').addEventListener('input', list);
+    $('pkList').onclick = function (e) {
+      var id = e.target.getAttribute('data-id'), t = e.target.getAttribute('data-t'); if (!id) return;
+      closeModal(); if (S.tracing) stopTracing(true);
+      if (isShapeTab(t)) setShape(t, id); else S.tabHin[t] = id;
+      setTab(t);
+    };
+  }
+  function partKey() { return S.kind === 'hin' ? S.form.hin.hinId : S.kind; }
+  // その部材に付ける項目（2026-12-12。らくらくで付いている部材に合わせた）
+  function tkFields() {
+    if (S.kind === 'rect') return ['kosho', 'boshin', 'shiage', 'haze', 'uchi', 'shikyu'];
+    if (S.kind === 'round') return ['kosho', 'boshin', 'shiage', 'shikyu'];
+    if (S.kind === 'flex') return ['kosho', 'boshin', 'shikyu'];
+    var hm = hinById(S.form.hin.hinId); if (!hm) return [];
+    var c = C.hinCat(hm), b = hm.bun || '';
+    if (c === 'rect') return b === '箱・消音' || hm.zai ? ['kosho', 'boshin', 'shiage', 'haze', 'uchi', 'shikyu'] : ['kosho', 'shikyu'];
+    if (c === 'round') return ['kosho', 'boshin', 'shiage', 'shikyu'];
+    if (c === 'damper' || c === 'kigu' || c === 'kiki') return ['kosho', 'boshin', 'shikyu'];
+    if (b === '附帯工事' || b === '撤去工事') return ['kosho'];
+    return ['kosho', 'shikyu'];
+  }
+  function tkOf() { var k = partKey(); return S.tk[k] || (S.tk[k] = {}); }
+  // 一緒に付ける付属品。器具・機器は1台ごと、なぞるダクトのダンパーはその拾いで何台か
+  function fzKinds() {
+    if (S.kind === 'rect' || S.kind === 'round') return ['damper'];
+    var hm = S.kind === 'hin' && hinById(S.form.hin.hinId); if (!hm) return [];
+    var c = C.hinCat(hm), b = hm.bun || '';
+    if (c === 'kigu' && b !== 'フード') return ['box', 'tan', 'flex'];
+    if (c === 'kiki' && b !== 'ダクト機器') return ['canvas', 'ten'];
+    if (c === 'rect' && b === '箱・消音' && !hm.atsu) return ['ten'];
+    return [];
+  }
+  function blankFz() {
+    return { damper: [0, 1, 2].map(function () { return { n: '', q: 1, m: '' }; }), box: { on: false, W: 400, L: 400, H: 300, uchi: '', shikyu: '' }, tan: { on: false, W: 300, H: 300, L: 200 }, flex: { on: false, D: 200, L: 1000, q: 1, fk: '保温付', shikyu: '' },
+      canvas: [0, 1].map(function () { return { on: false, maru: false, W: 300, H: 300, D: 200, L: 300, n: '一般', q: 1 }; }), ten: { on: false, q: 1 } };
+  }
+  function fzOf() { var k = partKey(); return S.fz[k] || (S.fz[k] = blankFz()); }
+  // 入力 → 拾いに入れる形（選んだ物だけ）
+  function fzItem() {
+    var z = fzOf(), ks = fzKinds(), o = {}, n = function (v) { return Number(v) || 0; };
+    ks.forEach(function (k) {
+      if (k === 'damper') { var l = z.damper.filter(function (d) { return d.n; }).map(function (d) { return { n: d.n, q: n(d.q), m: d.m }; }); if (l.length) o.damper = l; }
+      else if (k === 'canvas') { var c = z.canvas.filter(function (x) { return x.on; }).map(function (x) { return x.maru ? { maru: true, D: n(x.D), L: n(x.L), n: x.n, q: n(x.q) } : { W: n(x.W), H: n(x.H), L: n(x.L), n: x.n, q: n(x.q) }; }); if (c.length) o.canvas = c; }
+      else if (z[k].on) { o[k] = {}; Object.keys(z[k]).forEach(function (p) { if (p !== 'on') o[k][p] = /^(uchi|shikyu|fk)$/.test(p) ? z[k][p] : n(z[k][p]); }); }
+    });
+    return Object.keys(o).length ? o : null;
+  }
+  function fzLoad(fz) {
+    var z = blankFz(); fz = fz || {};
+    (fz.damper || []).forEach(function (d, i) { if (i < 3) Object.assign(z.damper[i], d); });
+    (fz.canvas || []).forEach(function (d, i) { if (i < 2) Object.assign(z.canvas[i], d, { on: true }); });
+    ['box', 'tan', 'flex', 'ten'].forEach(function (k) { if (fz[k]) Object.assign(z[k], fz[k], { on: true }); });
+    return z;
+  }
+  function fzText(fz) {
+    if (!fz) return ''; var t = [];
+    (fz.damper || []).forEach(function (d) { t.push(d.n + '×' + d.q + (d.m ? '（' + d.m + '）' : '')); });
+    if (fz.box) t.push('ボックス' + fz.box.W + '×' + fz.box.L + '×' + fz.box.H + (fz.box.uchi ? ' 内貼' + fz.box.uchi : '') + (fz.box.shikyu ? ' 支給' : ''));
+    if (fz.tan) t.push('短管' + fz.tan.W + '×' + fz.tan.H + '×' + fz.tan.L);
+    if (fz.flex) t.push('フレキ' + fz.flex.D + 'φ ' + (fz.flex.L / 1000) + 'm×' + fz.flex.q + '本' + (fz.flex.shikyu ? ' 支給' : ''));
+    (fz.canvas || []).forEach(function (c) { t.push('キャンバス' + (c.maru ? c.D + 'φ' : c.W + '×' + c.H) + '×' + c.q + '個'); });
+    if (fz.ten) t.push('点検口' + fz.ten.q + '台');
+    return t.join('・');
+  }
+  function fzError(fz) {
+    if (!fz) return ''; var bad = function (o, ks) { return ks.some(function (k) { return !(o[k] > 0); }); };
+    if ((fz.damper || []).some(function (d) { return !(d.q > 0); })) return '付属品：ダンパーの台数を入れてください';
+    if (fz.box && bad(fz.box, ['W', 'L', 'H'])) return '付属品：ボックスの W・L・H を入れてください';
+    if (fz.tan && bad(fz.tan, ['W', 'H', 'L'])) return '付属品：短管の W・H・L を入れてください';
+    if (fz.flex && bad(fz.flex, ['D', 'L', 'q'])) return '付属品：フレキの φ・長さ・本数を入れてください';
+    if ((fz.canvas || []).some(function (c) { return bad(c, (c.maru ? ['D'] : ['W', 'H']).concat(['q'])); })) return '付属品：キャンバスのサイズと数を入れてください';
+    if (fz.ten && !(fz.ten.q > 0)) return '付属品：点検口の数を入れてください';
+    return '';
+  }
+  function opts(list, sel) { return list.map(function (o) { var v = Array.isArray(o) ? o[0] : o, t = Array.isArray(o) ? o[1] : o; return '<option value="' + esc(v) + '"' + (String(v) === String(sel == null ? '' : sel) ? ' selected' : '') + '>' + esc(t) + '</option>'; }).join(''); }
+  var UCHI = [['', 'なし'], ['25t', '25t'], ['50t', '50t']];
+  // 「高所・仕上など」の欄
+  function tkHtml() {
+    var fs = tkFields(), v = tkOf(), hm = S.kind === 'hin' && hinById(S.form.hin.hinId), h = ''; if (!fs.length) return '';
+    var on = {}; fs.forEach(function (k) { on[k] = v[k]; });
+    var t = C.tukuText(on);
+    h += '<button type="button" class="fold" id="fTkB">' + (S.openTk ? '▼' : '▶') + ' 高所' + (fs.indexOf('shiage') >= 0 ? '・仕上' : '') + (fs.indexOf('shikyu') >= 0 ? '・支給' : '') + '<b>' + esc(t || 'ふつう') + '</b></button>';
+    if (!S.openTk) return h;
+    var row = function (n, k, list) { return '<div class="f"><span>' + n + '</span><select data-tk="' + k + '">' + opts(list, v[k]) + '</select></div>'; };
+    var has = function (k) { return fs.indexOf(k) >= 0; };
+    if (has('kosho')) h += row('高所', 'kosho', [['', '5m以下']].concat(C.TUKU.kosho));
+    if (has('shiage')) h += row('仕上', 'shiage', [['', 'なし']].concat(C.TUKU.shiage));
+    if (has('haze')) h += row('はぜ', 'haze', [['', '（指定なし）']].concat(C.TUKU.haze));
+    if (has('uchi') && !(hm && hm.uchi)) h += row('内貼', 'uchi', UCHI);
+    var ck = function (n, k) { return has(k) ? '<label class="ck"><input type="checkbox" data-tk="' + k + '"' + (v[k] ? ' checked' : '') + '> ' + n + '</label>' : ''; };
+    if (has('boshin') || has('shikyu')) h += '<div class="f">' + ck('防振あり', 'boshin') + ck('支給品', 'shikyu') + '</div>';
+    return h;
+  }
+  // 「付属品」の欄
+  function fzHtml() {
+    var ks = fzKinds(), z = fzOf(), h = '', t = fzText(fzItem()); if (!ks.length) return '';
+    h += '<button type="button" class="fold" id="fFzB">' + (S.openFz ? '▼' : '▶') + ' ' + (S.kind !== 'hin' ? '一緒に付けるダンパー' : '付属品（1台ごと）') + '<b>' + esc(t || 'なし') + '</b></button>';
+    if (!S.openFz) return h;
+    var n = function (p, v) { return '<input type="number" min="0" data-fz="' + p + '" value="' + esc(v) + '">'; };
+    var c = function (p, v, name) { return '<label class="ck"><input type="checkbox" data-fz="' + p + '"' + (v ? ' checked' : '') + '> ' + name + '</label>'; };
+    var sl = function (p, list, v) { return '<select data-fz="' + p + '">' + opts(list, v) + '</select>'; };
+    if (ks.indexOf('damper') >= 0) {
+      z.damper.forEach(function (d, i) {
+        if (i && !z.damper[i - 1].n) return;
+        h += '<div class="f fz">' + sl('damper.' + i + '.n', [['', i ? '（なし）' : 'ダンパーなし']].concat(C.DAMPER), d.n) + (d.n ? n('damper.' + i + '.q', d.q) + '台' + sl('damper.' + i + '.m', [['', '材質']].concat(C.MATS.damper), d.m) : '') + '</div>';
+      });
+      if (z.damper[0].n) h += '<p class="hint">台数は、この拾い全部で何台か。サイズはダクトと同じになります。</p>';
+    }
+    if (ks.indexOf('box') >= 0) {
+      h += '<div class="f fz">' + c('box.on', z.box.on, 'ボックス') + (z.box.on ? '<span class="s">内貼</span>' + sl('box.uchi', UCHI, z.box.uchi) + c('box.shikyu', z.box.shikyu, '支給') : '') + '</div>';
+      if (z.box.on) h += '<div class="f fz in"><span class="s">W</span>' + n('box.W', z.box.W) + '<span class="s">L</span>' + n('box.L', z.box.L) + '<span class="s">H</span>' + n('box.H', z.box.H) + '</div>';
+    }
+    if (ks.indexOf('tan') >= 0) {
+      h += '<div class="f fz">' + c('tan.on', z.tan.on, '短管') + '</div>';
+      if (z.tan.on) h += '<div class="f fz in"><span class="s">W</span>' + n('tan.W', z.tan.W) + '<span class="s">H</span>' + n('tan.H', z.tan.H) + '<span class="s">L</span>' + n('tan.L', z.tan.L) + '</div>';
+    }
+    if (ks.indexOf('flex') >= 0) {
+      h += '<div class="f fz">' + c('flex.on', z.flex.on, 'フレキ') + (z.flex.on ? n('flex.D', z.flex.D) + 'φ ' + n('flex.L', z.flex.L) + 'mm' : '') + '</div>';
+      if (z.flex.on) h += '<div class="f fz in">' + sl('flex.fk', flexList(), z.flex.fk) + '</div><div class="f fz in">' + n('flex.q', z.flex.q) + '本　' + c('flex.shikyu', z.flex.shikyu, '支給') + '</div>';
+    }
+    if (ks.indexOf('canvas') >= 0) z.canvas.forEach(function (x, i) {
+      if (i && !z.canvas[0].on) return; var p = 'canvas.' + i + '.';
+      h += '<div class="f fz">' + c(p + 'on', x.on, 'キャンバス' + (i ? '2' : '')) + (x.on ? sl(p + 'maru', [['', '角'], ['1', '丸']], x.maru ? '1' : '') : '') + '</div>';
+      if (x.on) h += '<div class="f fz in">' + (x.maru ? n(p + 'D', x.D) + 'φ' : n(p + 'W', x.W) + '×' + n(p + 'H', x.H)) + '<span class="s">長さ</span>' + n(p + 'L', x.L) + '</div><div class="f fz in">' + sl(p + 'n', C.NUNO, x.n) + n(p + 'q', x.q) + '個</div>';
+    });
+    if (ks.indexOf('ten') >= 0) h += '<div class="f fz">' + c('ten.on', z.ten.on, '点検口') + (z.ten.on ? n('ten.q', z.ten.q) + '台' : '') + '</div>';
+    return h;
+  }
+  function flexList() { return [['保温付', '保温フレキ（保温付）'], ['保温なし', 'アルミ二重フレキ（保温なし）']].concat(C.FLEX); }
+  function bindTkFz() {
+    if ($('fTkB')) $('fTkB').onclick = function () { S.openTk = !S.openTk; renderForm(); };
+    if ($('fFzB')) $('fFzB').onclick = function () { S.openFz = !S.openFz; renderForm(); };
+    Array.prototype.forEach.call($('form').querySelectorAll('[data-tk]'), function (el) {
+      el.addEventListener('change', function () { tkOf()[el.getAttribute('data-tk')] = el.type === 'checkbox' ? (el.checked ? 1 : '') : el.value; renderForm(); });
+    });
+    Array.prototype.forEach.call($('form').querySelectorAll('[data-fz]'), function (el) {
+      el.addEventListener(el.type === 'number' ? 'input' : 'change', function () {
+        var p = el.getAttribute('data-fz').split('.'), o = fzOf(), k = p.pop(); p.forEach(function (x) { o = o[x]; });
+        o[k] = el.type === 'checkbox' ? (k === 'on' ? el.checked : (el.checked ? 1 : '')) : k === 'maru' ? !!el.value : el.value;
+        if (el.type !== 'number') renderForm(); else $('fFzB').querySelector('b').textContent = fzText(fzItem());
+      });
+    });
+  }
+  // サイズの欄（W×L×H など）
+  function dimsHtml(it, f) {
+    var l = C.dims(it); if (!l.length) return '';
+    var inp = function (k) { return '<input id="f' + k + '" type="number" min="0" step="' + (/^D/.test(k) ? 25 : k === 'kaku' ? 15 : 50) + '"' + (k === 'D' ? ' list="hinSizes"' : '') + ' value="' + esc(f[k]) + '">'; };
+    if (l.every(function (x) { return /^[WHL]$/.test(x[1]); })) return '<div class="f keep"><span>' + l.map(function (x) { return x[1]; }).join('×') + '</span>' + l.map(function (x) { return inp(x[0]); }).join(' × ') + (l.length < 3 ? ' mm' : '') + '</div>';
+    if (l.length === 1) return '<div class="f keep"><span>呼び径</span>' + inp(l[0][0]) + ' φ</div>';
+    return '<div class="dm keep">' + l.map(function (x) { return '<label>' + x[1] + inp(x[0]) + '</label>'; }).join('') + '</div>';
   }
   function systemsUsed() {
     var set = {}; ['SA', 'RA', 'OA', 'EA', 'KEA', 'SEA'].forEach(function (s) { set[s] = 1; });
@@ -733,8 +917,8 @@
   }
   function renderForm() {
     var k = S.kind, f = S.form[k], h = '';
-    if (S.tab === 'rect') {   // 角ダクトの形状（らくらくと同じく、角ダクトの中に 制気口ボックス・チャンバー なども入れる）
-      h += '<div class="f keep"><span>形状</span><select id="fShape"><option value="">角ダクト（なぞる）</option>' + hinsOf('rect').map(function (x) { return '<option value="' + esc(x.id) + '"' + (x.id === S.rectShape ? ' selected' : '') + '>' + esc(x.name) + '</option>'; }).join('') + '</select></div>';
+    if (isShapeTab(S.tab)) {   // 角ダクト・丸ダクトの形状（らくらくと同じく、角ダクトの中に 制気口ボックス・チャンバー なども入れる）
+      h += '<div class="f keep"><span>形状</span><select id="fShape"><option value="">' + (S.tab === 'rect' ? '角ダクト（なぞる）' : '直管（なぞる）') + '</option>' + (hinsOf(S.tab).length ? hinOptions(shapeOf(S.tab), S.tab) : '') + '</select><button type="button" id="fPick" class="addHin">さがす</button></div>';
     }
     if (k === 'rect') {
       h += '<div class="f keep"><span>W×H</span><input id="fW" type="number" min="1" step="50" value="' + f.W + '"> × <input id="fH" type="number" min="1" step="50" value="' + f.H + '"> mm</div>';
@@ -748,22 +932,40 @@
       h += '<div class="f"><span>板厚</span><select id="fThick">' + thickOptions(f.thick) + '</select></div>';
     } else if (k === 'flex') {
       h += '<div class="f keep"><span>呼び径</span><input id="fD" type="number" min="1" step="25" value="' + f.D + '"> φ</div>';
-      h += '<div class="f"><span>保温</span><select id="fInsul"><option value="1"' + (f.insul ? ' selected' : '') + '>保温付</option><option value="0"' + (!f.insul ? ' selected' : '') + '>保温なし</option></select></div>';
+      h += '<div class="f"><span>種類</span><select id="fInsul">' + opts(flexList(), f.fk || (f.insul ? '保温付' : '保温なし')) + '</select></div>';
     } else {
-      var tl = S.tab === 'rect' ? [] : hinsOf(S.tab);
-      if (S.tab !== 'rect' && !S.editId && !tl.some(function (x) { return x.id === f.hinId; })) f.hinId = tl.length ? tl[0].id : '';
+      var tl = isShapeTab(S.tab) ? [] : hinsOf(S.tab);
+      if (!isShapeTab(S.tab) && !S.editId && !tl.some(function (x) { return x.id === f.hinId; })) f.hinId = tl.length ? tl[0].id : '';
       var hm = hinById(f.hinId);
       var addB = ADDABLE[S.tab] ? '<button type="button" id="fHinAdd" class="addHin">＋ 足す</button>' : '';
-      if (S.tab !== 'rect') {
+      if (!isShapeTab(S.tab)) {
+        if (tl.length > 5) addB = '<button type="button" id="fPick" class="addHin">さがす</button>' + addB;
+        var two = /fPick.*fHinAdd/.test(addB) ? addB : ''; if (two) addB = '';
         if (tl.length || hm) h += '<div class="f keep"><span>品目</span><select id="fHin">' + (tl.length ? hinOptions(f.hinId, S.tab) : '') + (hm && !tl.some(function (x) { return x.id === hm.id; }) ? '<option value="' + esc(hm.id) + '" selected>' + esc(hm.name) + '</option>' : '') + '</select>' + addB + '</div>';
-        else h += '<div class="f keep"><span class="emptyHin">まだありません</span>' + addB + '</div><p class="hint" style="margin:2px 0 6px">「＋ 足す」で、名前・サイズ・数え方を入れて足します。この物件の登録に入ります。</p>';
+        if (two) h += '<div class="f btns"><span></span>' + two + '</div>';
+        if (!tl.length && !hm) h += '<div class="f keep"><span class="emptyHin">まだありません</span>' + addB + '</div><p class="hint" style="margin:2px 0 6px">「＋ 足す」で、名前・サイズ・数え方を入れて足します。この物件の登録に入ります。</p>';
       }
       var sizes = hm && hm.sizes ? String(hm.sizes).split(/[,、，\s]+/).filter(Boolean) : [];
-      if (hm && hm.sizeType === 'WH') h += '<div class="f keep"><span>W×H</span><input id="fW" type="number" min="1" step="50" value="' + f.W + '"> × <input id="fH" type="number" min="1" step="50" value="' + f.H + '"> mm</div>';
-      if (hm && hm.sizeType === 'D') h += '<div class="f keep"><span>呼び径</span><input id="fD" type="number" min="1" step="25" list="hinSizes" value="' + f.D + '"> φ</div>';
+      var fi = hm ? formItem() : null;   // 角か丸か、なぞるか打ち込むかを入れた今の形
+      if (hm && /m$/.test(hm.sizeType)) h += '<div class="f"><span>角・丸</span><select id="fMaru">' + opts([['', '角'], ['1', '丸（φ）']], f.maru ? '1' : '') + '</select></div>';
+      if (hm && hm.alt) h += '<div class="f"><span>拾い方</span><select id="fAlt">' + opts([['', '㎡を打ち込む'], ['1', 'なぞる（W×H×長さ）']], f.alt ? '1' : '') + '</select></div>';
+      if (hm && hm.jido === 'fg') {
+        h += '<div class="f"><span>数え方</span><select id="fFgm">' + opts([['size', 'サイズから kg を計算'], ['kg', 'kg を打ち込む']], f.fgm) + '</select></div>';
+        if (f.fgm === 'size') h += '<div class="f keep"><span>W×H</span><input id="fW" type="number" min="1" step="50" value="' + esc(f.W) + '"> × <input id="fH" type="number" min="1" step="50" value="' + esc(f.H) + '"> mm</div>' +
+          '<div class="f"><span>アングル</span><select id="fAng">' + opts(C.ANGLE.map(function (a) { return a[0]; }), f.ang) + '</select></div><div class="dm"><label>kg/m<input id="fKgm" type="number" min="0" step="0.01" value="' + esc(fi.kgm) + '"></label><label>枚数<input id="fMai" type="number" min="1" step="1" value="' + esc(f.mai) + '"></label></div>';
+      }
+      if (hm) h += dimsHtml(fi, f);
+      if (hm && hm.sizeType === 'NO') h += '<div class="f keep"><span>番手 #</span><input id="fno" type="text" value="' + esc(f.no) + '" placeholder="例 3"></div>';
+      if (hm && fi.calc === 'num' && !hm.jido || hm && hm.jido === 'fg' && f.fgm === 'kg') h += '<div class="f keep"><span>数量</span><input id="fKazu" type="number" min="0" step="any" value="' + esc(f.kazu) + '"> ' + esc(hm.unit) + '</div>';
+      if (hm && hm.zai) h += '<div class="f"><span>材質</span><select id="fMatZ">' + matOptions(f.mat.zai) + '</select></div>';
+      if (hm && (hm.zai || hm.atsu)) h += '<div class="f"><span>仕様</span><select id="fSpec">' + specOptions('rect', f.spec) + '</select></div>';
+      if (hm && hm.zai) h += '<div class="f"><span>板厚</span><select id="fThick">' + opts(THICKS.map(function (t) { return [String(t), t.toFixed(1) + 't']; }), f.thick) + '</select></div>';
+      if (hm && hm.mats) h += '<div class="f"><span>材質</span><select id="fMatS">' + opts([['', '（指定なし）']].concat(C.MATS[hm.mats] || []), f.mat[hm.mats]) + '</select></div>';
+      if (hm && hm.uchi) h += '<div class="f"><span>内貼</span><select data-tk="uchi">' + opts(UCHI, tkOf().uchi) + '</select></div>';
       if (hm && hm.sizeType === 'text') h += '<div class="f keep"><span>サイズ</span><input id="fSize" type="text" list="hinSizes" value="' + esc(f.size) + '" placeholder="例 300×300、VHS 25×25"></div>';
       h += dl('hinSizes', sizes);
     }
+    h += tkHtml() + fzHtml();
     h += '<div class="f"><span>線の色</span><div class="sws" id="fColorWrap">' + colorSwatches(S.formColor) + '</div></div>';
     h += '<div class="auto" id="fAuto"></div>';
     $('form').innerHTML = h;
@@ -778,12 +980,15 @@
         if (S.tracing && S.curItem) { var it = itemById(S.curItem); if (it) { it.color = S.formColor || it.color; changed(); draw(); } }
       };
     });
+    bindTkFz();
+    if ($('fPick')) $('fPick').onclick = openPicker;
+    ['fMaru', 'fAlt', 'fFgm', 'fAng'].forEach(function (id) { if ($(id)) $(id).addEventListener('change', function () { if (id === 'fAng') S.form.hin.kgm = ''; renderForm(); }); });
     if ($('fHin')) $('fHin').addEventListener('change', function () { S.form.hin.hinId = $('fHin').value; S.tabHin[S.tab] = S.form.hin.hinId; renderForm(); });
     if ($('fShape')) $('fShape').addEventListener('change', function () {
-      S.rectShape = $('fShape').value;
+      var sh = $('fShape').value;
       if (S.tracing) stopTracing();
-      S.kind = S.rectShape ? 'hin' : 'rect';
-      if (S.rectShape) S.form.hin.hinId = S.rectShape;
+      setShape(S.tab, sh); S.kind = sh ? 'hin' : S.tab;
+      if (sh) S.form.hin.hinId = sh;
       renderForm();
     });
     if ($('fHinAdd')) $('fHinAdd').onclick = addHinHere;
@@ -796,8 +1001,13 @@
     var has = function (id) { return !!$(id); };
     if (k === 'rect') { f.W = Number(v('fW')); f.H = Number(v('fH')); f.spec = v('fSpec'); f.material = v('fMat'); f.thick = v('fThick'); }
     if (k === 'round') { f.D = Number(v('fD')); f.spec = v('fSpec'); f.material = v('fMat'); f.thick = v('fThick'); }
-    if (k === 'flex') { f.D = Number(v('fD')); f.insul = v('fInsul') === '1'; }
-    if (k === 'hin') { f.hinId = has('fHin') ? v('fHin') : (has('fShape') ? v('fShape') : (S.editId ? f.hinId : '')); if (has('fW')) { f.W = Number(v('fW')); f.H = Number(v('fH')); } if (has('fD')) f.D = Number(v('fD')); if (has('fSize')) f.size = v('fSize'); }
+    if (k === 'flex') { f.D = Number(v('fD')); f.insul = v('fInsul') === '保温付'; f.fk = C.FLEX.indexOf(v('fInsul')) >= 0 ? v('fInsul') : ''; }
+    if (k === 'hin') { f.hinId = has('fHin') ? v('fHin') : (has('fShape') ? v('fShape') : (S.editId ? f.hinId : ''));
+      ['W', 'H', 'D', 'L', 'D2', 'D3', 'F', 'R', 'kaku'].forEach(function (k2) { if (has('f' + k2)) f[k2] = v('f' + k2) === '' ? '' : Number(v('f' + k2)); });
+      if (has('fSize')) f.size = v('fSize'); if (has('fno')) f.no = v('fno').trim(); if (has('fKazu')) f.kazu = v('fKazu'); if (has('fMaru')) f.maru = !!v('fMaru'); if (has('fAlt')) f.alt = !!v('fAlt');
+      if (has('fFgm')) f.fgm = v('fFgm'); if (has('fAng')) f.ang = v('fAng'); if (has('fKgm')) f.kgm = v('fKgm'); if (has('fMai')) f.mai = Number(v('fMai')) || 1;
+      if (has('fMatZ')) f.mat.zai = v('fMatZ'); if (has('fSpec')) f.spec = v('fSpec'); if (has('fThick')) f.thick = v('fThick'); if (has('fMatS')) { var hs = hinById(f.hinId); if (hs && hs.mats) f.mat[hs.mats] = v('fMatS'); }
+    }
     updateRInfo();
     var a = $('fAuto'); if (!a) return;
     var tmp = formItem();
@@ -810,7 +1020,8 @@
       a.innerHTML = html; a.hidden = false;
     } else if (k === 'hin' && hinById(f.hinId)) {
       var hm = hinById(f.hinId);
-      a.innerHTML = '数え方：<b>' + esc(C.CALCS[hm.calc]) + '</b><br>単位：<b>' + esc(hm.unit) + '</b>' + (hm.calc === 'area' && tmp.W > 0 && tmp.H > 0 ? '　1mあたり ' + fmt2(C.rectAreaM2(tmp.W, tmp.H, 1)) + '㎡' : '');
+      var k1 = tmp.calc === 'num' ? C.kazu1(tmp) : 0, at = tmp.atsu ? C.itemThickness(tmp) : null;
+      a.innerHTML = '数え方：<b>' + esc(C.CALCS[tmp.calc]) + '</b><br>単位：<b>' + esc(hm.unit) + '</b>' + (k1 ? '　クリック1回で <b>' + fmt2(k1) + ' ' + esc(hm.unit) + '</b>' : '') + (tmp.atsu ? '<br>' + (at == null ? '<span class="warn">板厚：この仕様の表の外です</span>' : '板厚 <b>' + at.toFixed(1) + 't</b>（サイズから自動。集計は板厚ごとの台数）') : '') + (tmp.calc === 'area' && tmp.W > 0 && tmp.H > 0 ? '　1mあたり ' + fmt2(C.rectAreaM2(tmp.W, tmp.H, 1)) + '㎡' : '');
       a.hidden = false;
     } else a.hidden = true;
   }
@@ -822,7 +1033,7 @@
     if (k === 'round' || k === 'flex') return 'φ' + f.D;
     if (k === 'hin') {
       var hm = hinById(f.hinId), nm = hm ? hm.name : '';
-      var s = hm && hm.sizeType === 'WH' ? (f.W + '×' + f.H) : (hm && hm.sizeType === 'D' ? 'φ' + f.D : (f.size || ''));
+      var s = hm ? C.sizeText(formItem()) : '';
       return nm + (s ? ' ' + s : '');
     }
     return '';
@@ -843,17 +1054,31 @@
       var sp = C.findSpec(k, f.spec);
       if (sp) { it.specName = sp.name; it.specRows = rowsForSave(sp.rows); }
     }
-    if (k === 'flex') { it.D = f.D; it.insul = !!f.insul; }
+    if (k === 'flex') { it.D = f.D; it.insul = !!f.insul && !f.fk; if (f.fk) it.fk = f.fk; }
     if (k === 'hin') {
       var hm = hinById(f.hinId);
       it.hinId = f.hinId;
       if (hm) {
         it.name = hm.name; it.sizeType = hm.sizeType; it.calc = hm.calc; it.unit = hm.unit; it.cat = C.hinCat(hm);
-        if (hm.sizeType === 'WH') { it.W = f.W; it.H = f.H; }
-        if (hm.sizeType === 'D') it.D = f.D;
-        if (hm.sizeType === 'text') it.size = (f.size || '').trim();
+        if (hm.alt && f.alt) { it.calc = 'area'; it.sizeType = 'WH'; }
+        if (/m$/.test(it.sizeType) && f.maru) it.maru = true;
+        C.dims(it).forEach(function (x) { if (f[x[0]] !== '' && f[x[0]] != null) it[x[0]] = f[x[0]]; });
+        if (it.sizeType === 'text') it.size = (f.size || '').trim();
+        if (it.sizeType === 'NO') it.no = f.no || '';
+        ['atsu', 'zai', 'nini'].forEach(function (p) { if (hm[p]) it[p] = hm[p]; });
+        if (hm.jido) it.jido = hm.jido;
+        if (hm.jido === 'fg') {
+          it.fgm = f.fgm;
+          if (f.fgm === 'size') { var ag = C.ANGLE.find(function (x) { return x[0] === f.ang; }) || C.ANGLE[1]; it.W = f.W; it.H = f.H; it.ang = ag[0]; it.kgm = Number(f.kgm) || ag[hm.sus ? 3 : 2]; it.mai = f.mai || 1; }
+        }
+        if (it.calc === 'num' && (!hm.jido || f.fgm === 'kg' && hm.jido === 'fg')) it.kazu = Number(f.kazu) || 0;
+        if (hm.zai) { it.material = f.mat.zai; it.thick = Number(f.thick); }
+        if (hm.zai || hm.atsu) { it.spec = f.spec; var sp2 = C.findSpec('rect', f.spec); if (sp2) { it.specName = sp2.name; it.specRows = rowsForSave(sp2.rows); } }
+        if (hm.mats && f.mat[hm.mats]) it.material = f.mat[hm.mats];
       }
     }
+    var tk = tkOf(); tkFields().forEach(function (p) { if (tk[p]) it[p] = tk[p]; });   // 高所・防振・仕上・はぜ・内貼・支給
+    var fz = fzItem(); if (fz) it.fz = fz;   // 付属品
     it.color = S.formColor; // 線の色（''＝自動）
     return it;
   }
@@ -862,9 +1087,14 @@
     if ((it.kind === 'round' || it.kind === 'flex') && !(it.D > 0)) return '呼び径を入れてください';
     if (it.kind === 'hin') {
       if (!it.name) return ADDABLE[S.tab] ? '品目を選んでください（無ければ「＋ 足す」で足せます）' : '品目を選んでください（「登録」で品目を足せます）';
-      if (it.sizeType === 'WH' && !(it.W > 0 && it.H > 0)) return 'W と H を入れてください';
-      if (it.sizeType === 'D' && !(it.D > 0)) return '呼び径を入れてください';
+      if ((it.sizeType === 'WH' || (it.sizeType === 'FG' && it.fgm === 'size')) && !(it.W > 0 && it.H > 0)) return 'W と H を入れてください';
+      if (it.sizeType === 'D' && !it.nini && !(it.D > 0)) return '呼び径を入れてください';
+      var ng = it.nini ? null : C.dims(it).find(function (x) { return !x[2] && !(it[x[0]] > 0); }); if (ng) return ng[1] + ' を入れてください';
+      if (it.sizeType === 'NO' && !it.nini && !it.no) return '番手を入れてください';
+      if (it.calc === 'num' && !(C.kazu1(it) > 0)) return '数量を入れてください';
+      if (it.atsu && C.itemThickness(it) == null) return '板厚が決まりません。仕様を替えてください';
     }
+    var ze = fzError(it.fz); if (ze) return ze;
     if ((it.kind === 'rect' || it.kind === 'round') && C.itemThickness(it) == null) return '板厚が決まりません。板厚を選んでください';
     return '';
   }
@@ -879,12 +1109,12 @@
   }
   function setTab(tab) {
     S.tab = tab;
-    if (tab === 'rect') S.kind = S.rectShape ? 'hin' : 'rect';
-    else if (tab === 'round' || tab === 'flex') S.kind = tab;
+    if (isShapeTab(tab)) { if (shapeOf(tab) && !hinById(shapeOf(tab))) setShape(tab, ''); S.kind = shapeOf(tab) ? 'hin' : tab; }
+    else if (tab === 'flex') S.kind = tab;
     else S.kind = 'hin';
     if (S.kind === 'hin') {
-      var id = tab === 'rect' ? S.rectShape : S.tabHin[tab];
-      if (!id || !hinById(id) || C.hinCat(hinById(id)) !== tab) { var l = hinsOf(tab); id = l.length ? l[0].id : ''; if (tab === 'rect') S.rectShape = id; }
+      var id = isShapeTab(tab) ? shapeOf(tab) : S.tabHin[tab];
+      if (!id || !hinById(id) || C.hinCat(hinById(id)) !== tab) { var l = hinsOf(tab); id = l.length ? l[0].id : ''; setShape(tab, id); }
       S.form.hin.hinId = id;
     }
     showTabs(); renderForm();
@@ -898,10 +1128,10 @@
   // 拾う資材の欄で品目を足す（ダクトのその他・機器・配管・保温・その他。2026-12-11 ユーザー指示）。この物件の登録に入る
   function addHinHere() {
     var tab = S.tab, t = C.tabById(tab), cn = C.catNames(tab);
-    var opt = function (o, sel) { return Object.keys(o).map(function (k) { return '<option value="' + k + '"' + (k === sel ? ' selected' : '') + '>' + esc(o[k]) + '</option>'; }).join(''); };
+    var opt = function (o, sel, no) { return Object.keys(o).filter(function (k) { return !(no && no[k]); }).map(function (k) { return '<option value="' + k + '"' + (k === sel ? ' selected' : '') + '>' + esc(o[k]) + '</option>'; }).join(''); };
     modal('<p><b>' + esc(cn[0] + (cn[1] ? '＞' + cn[1] : '')) + ' に品目を足す</b>（この物件の登録に入ります）</p>' +
       '<p><label>名前 <input id="nhName" type="text" style="width:240px" placeholder="例 ' + esc({ dother: '点検口', kiki: 'ラインファン', haikan: '冷媒管', hoon: 'グラスウール保温', other: '撤去' }[tab] || '') + '"></label></p>' +
-      '<p><label>サイズの入れ方 <select id="nhST">' + opt(C.SIZE_TYPES, 'text') + '</select></label></p>' +
+      '<p><label>サイズの入れ方 <select id="nhST">' + opt(C.SIZE_TYPES, 'text', { FG: 1, WHLD: 1 }) + '</select></label></p>' +
       '<p><label>数え方 <select id="nhC">' + opt(C.CALCS, 'count') + '</select></label></p>' +
       '<p><label>単位 <input id="nhU" type="text" list="nhUnits" value="個" style="width:70px"></label></p>' + dl('nhUnits', UNITS) +
       '<p class="hint">次の物件でも使うときは、「登録」の「★ ひな形に保存」を押してください。</p>', function () {
@@ -914,18 +1144,21 @@
       changed(); renderForm();
       toast('「' + name + '」を足しました（' + t.name + '）');
     }, '足す');
-    setTimeout(function () { var c = $('nhC'); if (c) c.onchange = function () { var u = $('nhU'); if (c.value === 'length' && (u.value === '個' || u.value === '㎡')) u.value = 'm'; if (c.value === 'area' && (u.value === '個' || u.value === 'm')) u.value = '㎡'; if (c.value === 'count' && (u.value === 'm' || u.value === '㎡')) u.value = '個'; }; }, 0);
+    setTimeout(function () { var c = $('nhC'); if (c) c.onchange = function () { var u = $('nhU'); if (c.value === 'length' && (u.value === '個' || u.value === '㎡')) u.value = 'm'; if (c.value === 'area' && (u.value === '個' || u.value === 'm')) u.value = '㎡'; if (c.value === 'num' && (u.value === '個' || u.value === 'm')) u.value = '㎡'; if (c.value === 'count' && (u.value === 'm' || u.value === '㎡')) u.value = '個'; }; }, 0);
   }
   function itemTitle(it) {
     var t = KIND_NAME[it.kind] + ' ' + C.sizeText(it);
     if (it.kind === 'hin' || it.kind === 'count') { var sz = C.sizeText(it); t = (it.name || '品目') + (sz ? ' ' + sz : ''); }
     var th = C.itemThickness(it);
     if (th != null) t += ' ' + th.toFixed(1) + 't';
-    if (it.kind === 'flex') t += it.insul ? ' 保温付' : ' 保温なし';
+    if (it.kind === 'flex') t += ' ' + C.flexName(it);
+    if (it.kind === 'hin' && it.material) t += ' ' + it.material;
+
     if (it.system) t += ' [' + it.system + ']';
     return t;
   }
   function qtyText(it, q) {
+    if (it.kind === 'hin' && it.calc === 'num') return (q.count === 1 ? '' : fmt2(C.kazu1(it)) + '×' + q.count + '＝') + fmt2(q.num) + ' ' + (it.unit || '');
     if (isCount(it)) return q.count + ' ' + (it.unit || '個');
     if (it.kind === 'hin' && it.calc === 'area') return fmt1(q.len) + ' m　' + fmt2(q.area) + ' ㎡';
     return fmt1(q.len) + ' m' + (q.area != null ? '　' + fmt2(q.area) + ' ㎡' : '');
@@ -943,8 +1176,8 @@
     if (err) return toast(err, true);
     if (S.editId) {
       var ed = itemById(S.editId);
-      if (ed) { snap(); Object.keys(it).forEach(function (k) { ed[k] = it[k]; }); if (!ed.color) ed.color = autoColor(); changed(); toast('直しました：' + itemTitle(ed)); }
-      S.editId = null; renderForm(); draw(); return;
+      if (ed) { snap(); C.EXTRA.concat(['W', 'H', 'D', 'size', 'material', 'spec', 'specName', 'specRows', 'thick']).forEach(function (k) { if (!(k in it)) delete ed[k]; }); Object.keys(it).forEach(function (k) { ed[k] = it[k]; }); if (!ed.color) ed.color = autoColor(); changed(); toast('直しました：' + itemTitle(ed)); }
+      S.editId = null; if (S.kind !== 'hin') delete S.fz[S.kind]; renderForm(); draw(); return;
     }
     if (S.tracing) { switchSize(); return; }
     if (!d.scale) { askScale(d); return; }
@@ -960,10 +1193,11 @@
     item.color = it.color ? it.color : (same ? same.color : autoColor());
     S.proj.items.push(item);
     S.curItem = item.id; S.tracing = true; S.last = fromPt; S.selSeg = null;
+    if (item.kind !== 'hin') delete S.fz[item.kind];   // ダクトのダンパーはその拾いで何台か。次の拾いにもう一度入らないように空にする
     changed(); renderForm(); draw();
   }
   function sameSpec(a, b) {
-    return a.kind === b.kind && a.W == b.W && a.H == b.H && a.D == b.D && a.spec == b.spec && a.material == b.material && String(a.thick) === String(b.thick) && !!a.insul === !!b.insul && (a.name || '') === (b.name || '') && (a.size || '') === (b.size || '') && (a.system || '') === (b.system || '') && (a.hinId || '') === (b.hinId || '') && (a.unit || '') === (b.unit || '') && (a.kouji || '') === (b.kouji || '') && (a.kb || '') === (b.kb || '');
+    return a.kind === b.kind && a.W == b.W && a.H == b.H && a.D == b.D && a.spec == b.spec && a.material == b.material && String(a.thick) === String(b.thick) && !!a.insul === !!b.insul && (a.name || '') === (b.name || '') && (a.size || '') === (b.size || '') && (a.system || '') === (b.system || '') && (a.hinId || '') === (b.hinId || '') && (a.unit || '') === (b.unit || '') && (a.kouji || '') === (b.kouji || '') && (a.kb || '') === (b.kb || '') && C.EXTRA.every(function (k) { return k === 'fz' || JSON.stringify(a[k] || '') === JSON.stringify(b[k] || ''); });
   }
   // なぞっている途中でサイズを変える（最後の点から続ける）
   function switchSize() {
@@ -1044,15 +1278,19 @@
       var q = C.itemQty(it, d.scale || 0);
       var qt = qtyText(it, q);
       var meta = it.kind === 'rect' || it.kind === 'round' ? esc(C.specName(it) + '　' + (it.material || '')) : '';
+      if (it.kind === 'hin' && it.zai) meta = esc(C.specName(it));
+      var tt = C.tukuText(it); if (tt) meta = (meta ? meta + '<br>' : '') + '<b>' + esc(tt) + '</b>';
+      if (it.fz) meta = (meta ? meta + '<br>' : '') + '＋ ' + esc(fzText(it.fz)) + (it.kind === 'hin' ? '（1台ごと）' : '');
       var kt = kubunText(it, d); if (kt) meta = (meta ? meta + '<br>' : '') + kt;
       return '<div class="it' + (it.id === S.curItem ? ' on' : '') + '" data-id="' + it.id + '"><div class="c" style="background:' + it.color + '"></div><div class="b"><div class="t">' + esc(itemTitle(it)) + '</div><div class="q">' + qt + '</div>' + (meta ? '<div class="m">' + meta + '</div>' : '') + '</div><div class="ops"><button data-op="cont">続ける</button><button data-op="edit">直す</button><button data-op="del">消す</button></div></div>';
     }).join('');
     var sum = C.summarize([d], items);
     var tot = [];
-    sum.rect.forEach(function (r) { tot.push('角ダクト ' + (r.thick != null ? r.thick.toFixed(1) + 't' : '板厚?') + '：' + fmt1(r.len) + 'm　' + fmt2(r.area) + '㎡'); });
-    sum.round.forEach(function (r) { tot.push('丸ダクト ' + r.D + 'φ：' + fmt1(r.len) + 'm'); });
-    sum.flex.forEach(function (r) { tot.push('フレキ ' + r.D + 'φ ' + (r.insul ? '保温付' : '保温なし') + '：' + fmt1(r.len) + 'm'); });
-    sum.hin.forEach(function (r) { tot.push(esc(r.name) + (r.size ? ' ' + esc(r.size) : '') + '：' + r.qty + esc(r.unit)); });
+    var tkt = function (r) { return r.tk ? '（' + esc(r.tk) + '）' : ''; };
+    sum.rect.forEach(function (r) { tot.push('角ダクト ' + (r.thick != null ? r.thick.toFixed(1) + 't' : '板厚?') + tkt(r) + '：' + fmt1(r.len) + 'm　' + fmt2(r.area) + '㎡'); });
+    sum.round.forEach(function (r) { tot.push('丸ダクト ' + r.D + 'φ' + tkt(r) + '：' + fmt1(r.len) + 'm'); });
+    sum.flex.forEach(function (r) { tot.push('フレキ ' + r.D + 'φ ' + esc(r.name) + tkt(r) + '：' + fmt1(r.len) + 'm'); });
+    sum.hin.forEach(function (r) { tot.push(esc(hinLabel(r)) + (r.size ? ' ' + esc(r.size) : '') + tkt(r) + '：' + r.qty + esc(r.unit)); });
     if (tot.length) h += '<div class="total"><b>この図面の合計</b><br>' + tot.join('<br>') + '</div>';
     il.innerHTML = h || '<div class="hint">まだ拾っていません</div>';
     Array.prototype.forEach.call(il.querySelectorAll('.it'), function (el) {
@@ -1071,15 +1309,27 @@
       };
     });
   }
+  // 集計の品目の名前（仕様・材質・板厚つき）
+  function hinLabel(r) { return [r.name, r.spec, r.material, r.thick != null ? r.thick.toFixed(1) + 't' : ''].filter(Boolean).join(' '); }
   function loadFormFrom(it) {
     S.kind = it.kind;
     var f = S.form[it.kind];
     ['W', 'H', 'D', 'spec', 'material', 'insul', 'hinId', 'size', 'system'].forEach(function (k) { if (k in f && it[k] != null) f[k] = it[k]; });
+    if (it.kind === 'flex') f.fk = it.fk || '';
+    if (it.kind === 'hin') {
+      var hl = hinById(it.hinId) || {};
+      C.EXTRA.forEach(function (k) { if (k in f && k !== 'maru') f[k] = it[k] != null ? it[k] : (C.dims(it).some(function (x) { return x[0] === k; }) ? '' : f[k]); });
+      f.maru = !!it.maru; f.alt = !!hl.alt && it.calc === 'area';
+      if (hl.zai && it.material) f.mat.zai = it.material; if (hl.mats) f.mat[hl.mats] = it.material || '';
+      // 前の版で文字で入れたサイズ（例 600×600×400）は、数字の欄に移す
+      if (it.sizeType === 'text' && hl.sizeType && hl.sizeType !== 'text') { var ns = String(it.size || '').normalize('NFKC').match(/\d+/g) || []; C.dims(hl).forEach(function (x, i) { f[x[0]] = ns[i] ? Number(ns[i]) : ''; }); }
+    }
+    var pk = it.kind === 'hin' ? it.hinId : it.kind; S.tk[pk] = {}; ['kosho', 'boshin', 'shiage', 'haze', 'uchi', 'shikyu'].forEach(function (k) { if (it[k]) S.tk[pk][k] = it[k]; }); S.fz[pk] = fzLoad(it.fz);
     S.proj.sel = { kouji: it.kouji || '', system: it.system || '', kubun: it.kb || '' }; renderSelBar();   // 続ける・直すときは、その拾いの 工事区分・区分・系統 にする
     S.formColor = it.color || '';
-    if ('thick' in f) f.thick = it.thick == null ? '' : String(it.thick);
+    if ('thick' in f && (it.kind !== 'hin' || it.zai)) f.thick = it.thick == null ? '' : String(it.thick);
     S.tab = C.itemTab(it);
-    if (S.tab === 'rect') S.rectShape = it.kind === 'hin' ? (it.hinId || '') : '';
+    if (isShapeTab(S.tab)) setShape(S.tab, it.kind === 'hin' ? (it.hinId || '') : '');
     else if (it.kind === 'hin') S.tabHin[S.tab] = it.hinId;
     showTabs(); renderForm();
   }
@@ -1187,27 +1437,27 @@
   $('projName').addEventListener('input', function () { S.proj.name = $('projName').value; changed(); });
 
   // ---------------- 集計・Excel ----------------
-  function qtyFmt(r) { return r.calc === 'area' ? fmt2(r.qty) : (r.calc === 'length' ? fmt1(r.qty) : String(r.qty)); }
+  function qtyFmt(r) { return r.calc === 'area' || r.calc === 'num' ? fmt2(r.qty) : (r.calc === 'length' ? fmt1(r.qty) : String(r.qty)); }
   function sumTables(sum, withCeil) {
-    var h = '';
+    var h = '', th = function (l) { return l.some(function (r) { return r.tk; }) ? '<th>付く項目</th>' : ''; }, td = function (l, r) { return th(l) ? '<td>' + esc(r.tk || '') + '</td>' : ''; };
     if (sum.rect.length) {
-      h += '<table class="sum"><tr><th>角ダクト 仕様</th><th>材質</th><th>板厚</th><th>長さ (m)</th><th>面積 (㎡)</th>' + (withCeil ? '<th>面積 切り上げ (㎡)</th>' : '') + '</tr>';
-      sum.rect.forEach(function (r) { h += '<tr><td>' + esc(r.spec) + '</td><td>' + esc(r.material) + '</td><td>' + (r.thick != null ? r.thick.toFixed(1) + 't' : '<span class="warn">表の外</span>') + '</td><td class="n">' + fmt1(r.len) + '</td><td class="n">' + fmt2(r.area) + '</td>' + (withCeil ? '<td class="n">' + C.ceilQty(r.area) + '</td>' : '') + '</tr>'; });
-      h += '<tr class="tot"><td colspan="4">角ダクト 面積の合計</td><td class="n">' + fmt2(sum.totalArea) + '</td>' + (withCeil ? '<td></td>' : '') + '</tr></table>';
+      h += '<table class="sum"><tr><th>角ダクト 仕様</th><th>材質</th><th>板厚</th><th>長さ (m)</th><th>面積 (㎡)</th>' + (withCeil ? '<th>面積 切り上げ (㎡)</th>' : '') + th(sum.rect) + '</tr>';
+      sum.rect.forEach(function (r) { h += '<tr><td>' + esc(r.spec) + '</td><td>' + esc(r.material) + '</td><td>' + (r.thick != null ? r.thick.toFixed(1) + 't' : '<span class="warn">表の外</span>') + '</td><td class="n">' + fmt1(r.len) + '</td><td class="n">' + fmt2(r.area) + '</td>' + (withCeil ? '<td class="n">' + C.ceilQty(r.area) + '</td>' : '') + td(sum.rect, r) + '</tr>'; });
+      h += '<tr class="tot"><td colspan="4">角ダクト 面積の合計</td><td class="n">' + fmt2(sum.totalArea) + '</td>' + (withCeil ? '<td></td>' : '') + (th(sum.rect) ? '<td></td>' : '') + '</tr></table>';
     }
     if (sum.round.length) {
-      h += '<table class="sum"><tr><th>丸ダクト 呼び径</th><th>材質</th><th>板厚</th><th>長さ (m)</th></tr>';
-      sum.round.forEach(function (r) { h += '<tr><td>' + r.D + 'φ</td><td>' + esc(r.material) + '</td><td>' + (r.thick != null ? r.thick.toFixed(1) + 't' : '表の外') + '</td><td class="n">' + fmt1(r.len) + '</td></tr>'; });
+      h += '<table class="sum"><tr><th>丸ダクト 呼び径</th><th>材質</th><th>板厚</th><th>長さ (m)</th>' + th(sum.round) + '</tr>';
+      sum.round.forEach(function (r) { h += '<tr><td>' + r.D + 'φ</td><td>' + esc(r.material) + '</td><td>' + (r.thick != null ? r.thick.toFixed(1) + 't' : '表の外') + '</td><td class="n">' + fmt1(r.len) + '</td>' + td(sum.round, r) + '</tr>'; });
       h += '</table>';
     }
     if (sum.flex.length) {
-      h += '<table class="sum"><tr><th>フレキ 呼び径</th><th>保温</th><th>長さ (m)</th></tr>';
-      sum.flex.forEach(function (r) { h += '<tr><td>' + r.D + 'φ</td><td>' + (r.insul ? '保温付' : '保温なし') + '</td><td class="n">' + fmt1(r.len) + '</td></tr>'; });
+      h += '<table class="sum"><tr><th>フレキ 呼び径</th><th>種類</th><th>長さ (m)</th>' + th(sum.flex) + '</tr>';
+      sum.flex.forEach(function (r) { h += '<tr><td>' + r.D + 'φ</td><td>' + esc(r.name) + '</td><td class="n">' + fmt1(r.len) + '</td>' + td(sum.flex, r) + '</tr>'; });
       h += '</table>';
     }
     if (sum.hin.length) {
-      h += '<table class="sum"><tr><th>カテゴリ</th><th>種類</th><th>品目</th><th>サイズ</th><th>数量</th><th>単位</th></tr>';
-      sum.hin.forEach(function (r) { var cn = C.catNames(r.cat); h += '<tr><td>' + esc(cn[0]) + '</td><td>' + esc(cn[1]) + '</td><td>' + esc(r.name) + '</td><td>' + esc(r.size) + '</td><td class="n">' + qtyFmt(r) + '</td><td>' + esc(r.unit) + '</td></tr>'; });
+      h += '<table class="sum"><tr><th>カテゴリ</th><th>種類</th><th>品目</th><th>サイズ</th><th>数量</th><th>単位</th>' + th(sum.hin) + '</tr>';
+      sum.hin.forEach(function (r) { var cn = C.catNames(r.cat); h += '<tr><td>' + esc(cn[0]) + '</td><td>' + esc(cn[1]) + '</td><td>' + esc(hinLabel(r)) + '</td><td>' + esc(r.size) + '</td><td class="n">' + qtyFmt(r) + '</td><td>' + esc(r.unit) + '</td>' + td(sum.hin, r) + '</tr>'; });
       h += '</table>';
     }
     if (sum.warn.length) h += '<p class="warn">注意：' + sum.warn.map(function (w) { return esc(w.msg); }).join('、') + '</p>';
@@ -1240,11 +1490,11 @@
   // 集計の行：[カテゴリ, 種類, 仕様・名称, 材質, サイズ, 板厚, 長さ, 面積, 面積 切り上げ, 数量, 単位]（カテゴリ・種類は 2026-12-11 ユーザー指示）。並びはタブの順
   function sumRowsCore(sum) {
     var rows = [];
-    sum.rect.forEach(function (r) { rows.push(['角ダクト', r.spec, r.material, '', r.thick, C.round1(r.len), C.round2(r.area), C.ceilQty(r.area), '', '']); });
-    sum.round.forEach(function (r) { rows.push(['丸ダクト', '', r.material, r.D + 'φ', r.thick, C.round1(r.len), '', '', '', '']); });
-    sum.flex.forEach(function (r) { rows.push(['フレキ', r.insul ? '保温付' : '保温なし', '', r.D + 'φ', '', C.round1(r.len), '', '', '', '']); });
+    sum.rect.forEach(function (r) { rows.push(['角ダクト', r.spec, r.material, '', r.thick, C.round1(r.len), C.round2(r.area), C.ceilQty(r.area), '', '', r.tk]); });
+    sum.round.forEach(function (r) { rows.push(['丸ダクト', '', r.material, r.D + 'φ', r.thick, C.round1(r.len), '', '', '', '', r.tk]); });
+    sum.flex.forEach(function (r) { rows.push(['フレキ', r.name, '', r.D + 'φ', '', C.round1(r.len), '', '', '', '', r.tk]); });
     var out = rows.map(function (r) { var tab = { '角ダクト': 'rect', '丸ダクト': 'round', 'フレキ': 'flex' }[r[0]]; return { o: C.tabOrder(tab) * 10, r: C.catNames(tab).concat(r.slice(1)) }; });
-    sum.hin.forEach(function (r) { out.push({ o: C.tabOrder(r.cat) * 10 + 1, r: C.catNames(r.cat).concat([r.name, '', r.size, '', '', '', '', r.qty, r.unit]) }); });
+    sum.hin.forEach(function (r) { out.push({ o: C.tabOrder(r.cat) * 10 + 1, r: C.catNames(r.cat).concat([r.name + (r.spec ? ' ' + r.spec : ''), r.material || '', r.size, r.thick == null ? '' : r.thick, '', '', '', r.qty, r.unit, r.tk]) }); });
     out.sort(function (a, b) { return a.o - b.o; });
     return out.map(function (x) { return x.r; });
   }
@@ -1266,7 +1516,7 @@
     var ds = S.proj.drawings.filter(function (d) { return d.scale; });
     if (!S.proj.items.length) return toast('まだ拾っていません', true);
     var dmap = {}; ds.forEach(function (d) { dmap[d.id] = d; });
-    var head = ['図面', 'カテゴリ', '種類', '仕様・名称', '材質', 'サイズ', '板厚(t)', '長さ(m)', '面積(㎡)', '面積 切り上げ(㎡)', '数量', '単位'];
+    var head = ['図面', 'カテゴリ', '種類', '仕様・名称', '材質', 'サイズ', '板厚(t)', '長さ(m)', '面積(㎡)', '面積 切り上げ(㎡)', '数量', '単位', '付く項目'];
     // 上の見出し：物件番号・物件名・客先（2026-12-11 ユーザー指示）
     var pinfo = S.proj.info || {};
     var projRows = [['物件番号', pinfo.no || ''], ['物件名', S.proj.name || ''], ['客先', pinfo.client || '']];
@@ -1278,16 +1528,16 @@
     var r4 = [[kn(0), kn(1), kn(2)].concat(head.slice(1))];
     C.summarizeByKubun(ds, S.proj.items).forEach(function (x) { sumRowsCore(x.sum).forEach(function (r) { r4.push(x.kubun.concat(r)); }); });
     // 明細
-    var r2 = [['図面', kn(0), kn(1), kn(2), 'カテゴリ', '種類', '名称', 'サイズ', '長辺', '仕様', '材質', '板厚(t)', '長さ(m)', '面積(㎡)', '数量', '単位', '区間数', '立上り・立下り']];
+    var r2 = [['図面', kn(0), kn(1), kn(2), 'カテゴリ', '種類', '名称', 'サイズ', '長辺', '仕様', '材質', '板厚(t)', '長さ(m)', '面積(㎡)', '数量', '単位', '区間数', '立上り・立下り', '付く項目', '付属品']];
     ds.forEach(function (d) {
-      S.proj.items.filter(function (i) { return i.drawingId === d.id; }).forEach(function (it) {
-        var q = C.itemQty(it, d.scale);
+      S.proj.items.filter(function (i) { return i.drawingId === d.id; }).reduce(function (a, i) { return a.concat(C.bunkai(i)); }, []).forEach(function (it) {
+        var q = C.itemQty(it, d.scale), oya = it.oya ? itemById(it.oya) : null;
         var hin = it.kind === 'hin' || it.kind === 'count';
         var num = hin ? C.hinValue(it.kind === 'count' ? { calc: 'count' } : it, q) : '';
         var cn = C.catNames(C.itemTab(it));
         r2.push([d.name].concat(C.kubunOf(it, d), [cn[0], cn[1], hin ? (it.name || '') : '', C.sizeText(it), it.kind === 'rect' ? C.longSide(it) : '',
-          it.kind === 'rect' || it.kind === 'round' ? C.specName(it) : (it.kind === 'flex' ? (it.insul ? '保温付' : '保温なし') : ''), it.material || '', C.itemThickness(it) == null ? '' : C.itemThickness(it),
-          q.len == null ? '' : q.len, q.area == null ? '' : q.area, num, hin ? (it.unit || '個') : '', (it.segs || []).length, (it.rises || []).map(function (r) { return (r.dir === 'up' ? '↑' : '↓') + r.m; }).join(' ')]));
+          it.kind === 'rect' || it.kind === 'round' ? C.specName(it) : (it.kind === 'flex' ? C.flexName(it) : (it.zai || it.atsu ? C.specName(it) : '')), it.material || '', C.itemThickness(it) == null ? '' : C.itemThickness(it),
+          q.len == null ? '' : q.len, q.area == null ? '' : q.area, num, hin ? (it.unit || '個') : '', (it.segs || []).length, oya ? '' : (it.rises || []).map(function (r) { return (r.dir === 'up' ? '↑' : '↓') + r.m; }).join(' '), C.tukuText(it), oya ? (oya.name || KIND_NAME[oya.kind]) + ' ' + C.sizeText(oya) + ' に付く物' : '']));
       });
     });
     // 角ダクト サイズ別（図面・系統・サイズごと）
@@ -1615,8 +1865,9 @@
     m = m || {};
     var d = C.defaultMaster();
     return {
+      hv: C.HIN_VER,   // 品目の一覧の版。前の版の登録には、足した部材を入れる（2026-12-12）
       specs: { rect: (m.specs && m.specs.rect) ? m.specs.rect : d.specs.rect, round: (m.specs && m.specs.round) ? m.specs.round : d.specs.round },
-      hin: (m.hin ? m.hin : d.hin).map(function (h) { if (!h.cat) h.cat = C.hinCat(h); return h; }),   // カテゴリ（2026-12-11）。前の登録は決まった所へ
+      hin: (m.hin ? (m.hv >= C.HIN_VER ? m.hin : C.upgradeHin(m.hin)) : d.hin).map(function (h) { if (!h.cat) h.cat = C.hinCat(h); return h; }),   // カテゴリ（2026-12-11）。前の登録は決まった所へ
       kouji: Array.isArray(m.kouji) ? m.kouji : DEFAULT_KOUJI.slice()   // 工事区分（2026-12-11）
     };
   }
@@ -1643,7 +1894,7 @@
       specs: {
         rect: src.specs.rect.map(function (s) { return { id: s.id, name: s.name, rows: rowsForSave(s.rows) }; }),
         round: src.specs.round.map(function (s) { return { id: s.id, name: s.name, rows: rowsForSave(s.rows) }; })
-      }, hin: src.hin,
+      }, hin: src.hin, hv: C.HIN_VER,
       kouji: (src.kouji || []).map(function (n) { return { name: n, orig: n }; })   // 名前を直したら、その工事区分の拾いも直すため元の名前を控える
     }));
   }
@@ -1658,7 +1909,7 @@
     return added;
   }
   var MW = null; // 登録画面で直している途中のもの
-  var mTab = 'rect';
+  var mTab = 'rect', mCat = '';   // mCat：品目の表に出すカテゴリ（空＝全部）
   function usedCount(kind, id) { return S.proj.items.filter(function (it) { return kind === 'hin' ? it.hinId === id : (it.kind === kind && it.spec === id); }).length; }
   function renderMaster() {
     Array.prototype.forEach.call(document.querySelectorAll('#masterTabs button'), function (b) { b.classList.toggle('on', b.getAttribute('data-tab') === mTab); });
@@ -1688,11 +1939,13 @@
       h += '</table><button class="go" data-act="addKouji">＋ 工事区分を足す</button>';
     } else {
       h += '<p class="hint">ダンパー・器具・機器など、角ダクト・丸ダクト・フレキのほかに拾う物を登録します。<b>カテゴリ</b>で、拾う資材のどのタブに出るかが決まります（「ダクト＞角ダクト」は角ダクトの形状に出ます）。<b>サイズの形</b>と<b>数え方</b>で、拾い方と計算が決まります。サイズの候補は「,」で区切って入れると、拾うときに選べます。</p>';
+      h += '<p>出すカテゴリ <select id="mCat">' + opts([['', '全部']].concat(C.TABS.filter(function (t) { return t.id !== 'flex'; }).map(function (t) { var cn = C.catNames(t.id); return [t.id, cn[0] + (cn[1] ? '＞' + cn[1] : '')]; })), mCat) + '</select></p>';
       h += '<table class="hinT"><tr><th>カテゴリ</th><th>名称</th><th>サイズの形</th><th>数え方</th><th>単位</th><th>サイズの候補</th><th></th></tr>';
       MW.hin.forEach(function (x, hi) {
+        if (mCat && C.hinCat(x) !== mCat) return;
         var n = usedCount('hin', x.id);
-        h += '<tr><td><select class="hCat" data-hi="' + hi + '">' + C.TABS.filter(function (t) { return t.id !== 'round' && t.id !== 'flex'; }).map(function (t) { var cn = C.catNames(t.id); return '<option value="' + t.id + '"' + (t.id === C.hinCat(x) ? ' selected' : '') + '>' + esc(cn[0] + (cn[1] ? '＞' + cn[1] : '')) + '</option>'; }).join('') + '</select></td><td><input class="hN" data-hi="' + hi + '" type="text" value="' + esc(x.name) + '"></td>';
-        h += '<td><select class="hST" data-hi="' + hi + '">' + Object.keys(C.SIZE_TYPES).map(function (k) { return '<option value="' + k + '"' + (k === x.sizeType ? ' selected' : '') + '>' + C.SIZE_TYPES[k] + '</option>'; }).join('') + '</select></td>';
+        h += '<tr><td><select class="hCat" data-hi="' + hi + '">' + C.TABS.filter(function (t) { return t.id !== 'flex'; }).map(function (t) { var cn = C.catNames(t.id); return '<option value="' + t.id + '"' + (t.id === C.hinCat(x) ? ' selected' : '') + '>' + esc(cn[0] + (cn[1] ? '＞' + cn[1] : '')) + '</option>'; }).join('') + '</select></td><td><input class="hN" data-hi="' + hi + '" type="text" value="' + esc(x.name) + '"></td>';
+        h += '<td><select class="hST" data-hi="' + hi + '">' + Object.keys(C.SIZE_TYPES).filter(function (k) { return k === x.sizeType || (k !== 'FG' && k !== 'WHLD'); }).map(function (k) { return '<option value="' + k + '"' + (k === x.sizeType ? ' selected' : '') + '>' + C.SIZE_TYPES[k] + '</option>'; }).join('') + '</select></td>';
         h += '<td><select class="hC" data-hi="' + hi + '">' + Object.keys(C.CALCS).map(function (k) { return '<option value="' + k + '"' + (k === x.calc ? ' selected' : '') + '>' + C.CALCS[k] + '</option>'; }).join('') + '</select></td>';
         h += '<td><input class="hU" data-hi="' + hi + '" type="text" list="unitList" value="' + esc(x.unit) + '" style="width:60px"></td>';
         h += '<td><input class="hS" data-hi="' + hi + '" type="text" value="' + esc(x.sizes || '') + '" placeholder="例 100,150,200"></td>';
@@ -1718,7 +1971,7 @@
     if (c === 'kN') MW.kouji[Number(el.getAttribute('data-ki'))].name = el.value;
   }
   $('masterBody').addEventListener('input', function (e) { readMasterInput(e.target); });
-  $('masterBody').addEventListener('change', function (e) { readMasterInput(e.target); });
+  $('masterBody').addEventListener('change', function (e) { if (e.target.id === 'mCat') { mCat = e.target.value; renderMaster(); return; } readMasterInput(e.target); });
   $('masterBody').addEventListener('click', function (e) {
     var act = e.target.getAttribute('data-act'); if (!act) return;
     var si = Number(e.target.getAttribute('data-si')), ri = Number(e.target.getAttribute('data-ri')), hi = Number(e.target.getAttribute('data-hi'));
@@ -1734,7 +1987,7 @@
     }
     if (act === 'addInf') { var r2 = list[si].rows; r2.push([null, r2.length ? r2[r2.length - 1][1] : 1.2]); }
     if (act === 'delRow') list[si].rows.splice(ri, 1);
-    if (act === 'addHin') MW.hin.push({ id: newId('h'), cat: 'dother', name: '', sizeType: 'text', calc: 'count', unit: '個', sizes: '' });
+    if (act === 'addHin') MW.hin.push({ id: newId('h'), cat: mCat || 'dother', name: '', sizeType: 'text', calc: 'count', unit: '個', sizes: '' });
     if (act === 'delHin') MW.hin.splice(hi, 1);
     var ki = Number(e.target.getAttribute('data-ki'));
     if (act === 'addKouji') MW.kouji.push({ name: '', orig: '' });
