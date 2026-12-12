@@ -83,15 +83,21 @@
     if (isNew) { key = p.mitsuKey = Mi.shin().key; UI.changed(); }
     G.M = Mi.shin(key); var r = Number(localStorage.getItem('hajiite_ritsu')); if (r > 0) G.M.opt.ritsu = r;   // 継手一式の％は、前に入れた数を最初に入れておく
     G.undo = []; G.sel = null; G.open = null; G.R = null; G.naosu = 0; G.entKey = null;
+    G.yomi = isNew ? '' : 'yomu';   // 前の見積を読み終わるまで直せない（読めていないまま直して保存すると、前の見積を上書きしてしまうため）
     var c = await kv('current'); if (S.proj.mitsuKey !== key) return;
-    if (c && c.key === key && !G.naosu) G.M = katachi(c, key);
-    dasu(); if (isNew || !p.driveId) return;
+    var ari = !!(c && c.key === key); if (ari) G.M = katachi(c, key);
+    if (isNew || !p.driveId) { G.yomi = ''; dasu(); return; }
+    dasu();
     try {
       if (!window.HAJIITE_TEST) await matsu();
-      var x = await srv('mitsuGet', { key: key }); if (S.proj.mitsuKey !== key || !x.text) return;
-      var m = JSON.parse(x.text);
-      if (m.key === key && m.at > (G.M.at || 0) && !G.naosu) { G.M = katachi(m, key); await kv('current', G.M); dasu(); }
-    } catch (e) { UI.toast('ドライブの見積を読めませんでした（この端末の控えで続けます）：' + e.message, true); }
+      var x = await srv('mitsuGet', { key: key }); if (S.proj.mitsuKey !== key) return;
+      var m = x.text ? JSON.parse(x.text) : null; G.yomi = '';
+      if (m && m.key === key && m.at > (G.M.at || 0)) { G.M = katachi(m, key); await kv('current', G.M); }
+      dasu();
+    } catch (e) {
+      if (S.proj.mitsuKey !== key) return;
+      G.yomi = ari ? '' : 'ng'; G.yomiErr = e.message; if (ari) UI.toast('ドライブの見積を読めませんでした（この端末の控えで続けます）：' + e.message, true); dasu();
+    }
   }
   function matsu() {   // ログインが済むのを待つ
     return new Promise(function (res, rej) {
@@ -102,6 +108,8 @@
   }
   // ドライブに保存（app.js の保存から。拾いの保存が済んだあとに呼ばれる）
   async function save() {
+    if (G.M && G.M.key !== S.proj.mitsuKey) throw new Error('見積がこの物件の物ではありません。物件を開き直してください');
+    if (G.yomi) throw new Error(G.yomi === 'ng' ? 'ドライブの前の見積を読めていません。物件を開き直してください' : 'ドライブの見積を読んでいる途中です');
     if (!G.M || kara(G.M)) return '';
     keisan(); var i = S.proj.info || {};
     var x = await srv('mitsuSave', { key: G.M.key, info: { no: i.no, client: i.client, name: S.proj.name || '' }, text: JSON.stringify(G.M) });
@@ -110,9 +118,11 @@
   var tm = 0;
   function shimau() { clearTimeout(tm); tm = setTimeout(function () { kv('current', G.M); }, 400); }
   function naosu(fn, quiet) {   // 見積を直す。元に戻せるように前の形を控える
+    if (mada()) return false;
     G.undo.push(JSON.stringify(G.M)); if (G.undo.length > 40) G.undo.shift();
     fn(G.M); G.naosu++; G.M.at = Date.now(); shimau(); if (!quiet) dasu();
   }
+  function mada() { if (!G.yomi) return false; UI.toast(G.yomi === 'ng' ? 'ドライブの前の見積を読めていないので、直せません。「もう一度読む」を押してください' : '前の見積を読んでいます。少し待ってください', true); return true; }
   function modosu() {
     if (!G.undo.length) return UI.toast('これ以上は戻せません');
     G.M = JSON.parse(G.undo.pop()); G.M.at = Date.now(); shimau(); dasu(); UI.toast('ひとつ戻しました');
@@ -165,6 +175,8 @@
     var ms = [], ns = S.proj.drawings.filter(function (d) { return !d.scale && S.proj.items.some(function (i) { return i.drawingId === d.id; }); });
     if (G.err) ms.push('<span class="na">' + esc(G.err) + '</span> <button type="button" data-a="yomu">もう一度読む</button>');
     else if (!G.tk) ms.push('単価表を読んでいます…（5秒ほどかかります）');
+    if (G.yomi === 'yomu') ms.push('前の見積を読んでいます…');
+    if (G.yomi === 'ng') ms.push('<span class="na">ドライブの前の見積を読めませんでした：' + esc(G.yomiErr) + '</span> <button type="button" data-a="yomiM">もう一度読む</button>');
     if (ns.length) ms.push('縮尺が入っていない図面の拾いは、見積に入っていません：' + ns.map(function (d) { return esc(d.name); }).join('、'));
     var ex = M.opt.maru === 'ritsu' ? M.tasu.filter(function (t) { return t.g && t.g.kind === 'hyo' && t.g.q.table === '丸ダクト'; }).length : 0;
     if (ex) ms.push('個数で入れた継手 ' + ex + '行は、「一式％」のあいだは見積に入りません');
@@ -316,6 +328,7 @@
         case 'use': naosu(function (M) { M.opt.use = v; }); ent(); return;
         case 'modosu': modosu(); return;
         case 'yomu': yomu(true); byoga(); return;
+        case 'yomiM': load(); return;
         case 'yominaosu':
           UI.modal('<p>単価表を読み直して、この見積を<b>今の単価で計算し直し</b>ますか？<br>手で直した単価は、そのまま残ります。</p>', function () {
             var m = G.R ? G.R.kei : 0; UI.toast('単価表を読んでいます…');
@@ -453,7 +466,7 @@
     p.innerHTML = t + (r.status === 'ok' ? '製作 <b>' + yen(r.sei || 0) + '</b>　' + (G.M.opt.use === 'sei' ? '' : '取付 <b>' + yen(r.tori || 0) + '</b>　') + '金額 <b>' + yen(r.kin) + '</b>' : r.status === 'erabu' ? '<span class="er">● 足したあとで選びます（' + esc(Object.keys(r.need).join('・')) + '）</span>' : '<span class="na">× 単価なし（足したあとで単価を入れられます）</span>');
   }
   function tasu() {
-    var x = yomiE(); if (x.err) { UI.toast(x.err, true); return; }
+    var x = yomiE(); if (x.err) { UI.toast(x.err, true); return; } if (mada()) return;
     var id = G.M.tasu.reduce(function (m, t) { return Math.max(m, t.id); }, 0) + 1, t = { id: id, kubun: x.kubun, memo: x.memo || '' }; if (x.free) t.free = x.free; else t.g = x.g;
     [S.proj.master.kouji, S.proj.kubunList, S.proj.keitouList].forEach(function (l, i) { var v = x.kubun[i]; if (v && l.indexOf(v) < 0) { l.push(v); UI.changed(); UI.renderSelBar(); } });   // 新しい名前は拾いの方の一覧にも入れる
     naosu(function (M) { M.tasu.push(t); if (x.ov) M.over['te:' + id] = x.ov; }, true);

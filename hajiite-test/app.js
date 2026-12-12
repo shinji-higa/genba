@@ -1523,8 +1523,8 @@
     renderProjHead();
     $('empty').hidden = !!S.proj.drawings.length;
     renderLists(); renderForm();
-    if (S.proj.drawings.length) await showDrawing(S.proj.drawings[0].id); else draw();
     if (window.HAJIITE) window.HAJIITE.load();
+    if (S.proj.drawings.length) await showDrawing(S.proj.drawings[0].id); else draw();
   }
 
   // ---------------- 物件情報（表紙。PLANEST と同じ考え方。2026-12-11） ----------------
