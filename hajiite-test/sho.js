@@ -1,0 +1,140 @@
+/* ============================================================================
+ * はじいて君（見積アプリ） — 見積書（表紙・工事内訳書・内訳明細書）（2026-12-12）
+ * Copyright (c) 2026 エクスケアダクト. All rights reserved.
+ * 社外秘。許可なく複製・改変・再配布・解析・他システムへの流用を禁じます。
+ *
+ * 形は 見本_見積書（表紙 案D・工事内訳・内訳。2026-12-11 ユーザー決定）と同じ。
+ * 会社の欄（社名・住所・ロゴ・印）は公開の場所に置かず、見積の権限がある人にだけサーバーから渡す。
+ * ========================================================================== */
+(function () {
+  'use strict';
+  var H = window.HAJIITE, G = H.G, Mi = window.HajiiteMitsu, S = window.__hiroi, UI = window.NTSM_UI, esc = UI.esc, yen = H.yen, kazu = H.kazu, num = Mi.num;
+  var $ = function (id) { return document.getElementById(id); }, box = $('hjSho'), K = null, kLoad = null, PG = [];
+  box.innerHTML = '<aside class="hjSide" id="hjForm"></aside><div class="hjBody"><div id="hjMsg2"></div><div id="hjPages"></div><div class="hjTot2" id="hjTot2"></div></div>';
+  var host = document.createElement('div'); host.id = 'hjHost'; document.body.appendChild(host);   // ページ分けを測る所（見えない）
+  var style = document.createElement('style'); style.id = 'hjPageSize'; document.head.appendChild(style);
+
+  function kaisha() { return K || kLoad || (kLoad = H.srv('kami').then(function (x) { K = x.kaisha; kLoad = null; dasu(); }, function (e) { kLoad = null; UI.toast('見積書の会社の欄を読めませんでした：' + e.message, true); })); }
+  function hiJ(s) { var m = String(s || '').match(/^(\d{4})-(\d{2})-(\d{2})$/); return m ? m[1] + '年' + Number(m[2]) + '月' + Number(m[3]) + '日' : String(s || ''); }
+  function kyo() { var d = new Date(); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
+  // 見積書に出す中身。左の欄に入れた物が先、空なら物件情報から
+  function naka() {
+    var s = G.M.sho, i = S.proj.info || {}, v = function (k, d) { return s[k] == null ? d : s[k]; };
+    return { to: v('to', i.client ? i.client + '　御中' : ''), mei: v('mei', S.proj.name || ''), no: v('no', i.no || ''), hi: v('hi', kyo()), basho: v('basho', i.place || ''), kouki: v('kouki', i.kStart || i.kEnd ? hiJ(i.kStart) + ' ～ ' + hiJ(i.kEnd) : ''), kigen: v('kigen', ''), harai: v('harai', ''), biko: v('biko', '見積金額は税別です。'), tokki: v('tokki', ''), nebiki: v('nebiki', ''), pH: v('pH', true), pU: v('pU', true), pM: v('pM', true) };
+  }
+  var RAN = [['to', '宛先', 'text'], ['mei', '物件名', 'text'], ['no', '見積番号', 'text'], ['hi', '見積日', 'date'], ['basho', '工事場所', 'text'], ['kouki', '工期', 'text'], ['kigen', '見積有効期限', 'text'], ['harai', '御支払条件', 'text'], ['nebiki', '出精値引（円）', 'num'], ['biko', '備考・別途工事（表紙）', 'area'], ['tokki', '特記事項（工事内訳書）', 'area']];
+  function form() {
+    var n = naka();
+    $('hjForm').innerHTML = '<h2>見積書に出す内容</h2>' + RAN.map(function (r) {
+      var v = n[r[0]], a = ' data-s="' + r[0] + '"'; return '<label>' + r[1] + (r[2] === 'area' ? '<textarea' + a + ' rows="4">' + esc(v) + '</textarea>' : '<input' + a + (r[2] === 'date' ? ' type="date"' : r[2] === 'num' ? ' inputmode="numeric"' : '') + ' value="' + esc(v) + '">') + '</label>';
+    }).join('') + '<p class="hint">特記事項は1行に1つ。行の頭に「！」を付けると赤い字になります。</p><h2>出すページ</h2>' + [['pH', '表紙'], ['pU', '工事内訳書'], ['pM', '内訳明細書']].map(function (p) { return '<label class="ck"><input type="checkbox" data-s="' + p[0] + '"' + (n[p[0]] ? ' checked' : '') + '>' + p[1] + '</label>'; }).join('');
+  }
+
+  // ---------------- ページを作る ----------------
+  function atama(t, n) { return '<div class="hd"><h1>' + t + '</h1><div class="r num">' + esc(n.mei) + '<br>見積番号 ' + esc(n.no) + '　' + esc(hiJ(n.hi)) + '</div></div>'; }
+  function ashi(p) { return '<div class="ft"><span>' + esc(K.name) + '</span><span class="num">P.' + p + '</span></div><div class="fl"></div>'; }
+  function hyoshi(n, kei) {
+    var rows = [['物件名', n.mei], ['工事場所', n.basho], ['工期', n.kouki], ['見積有効期限', hiJ(n.kigen)], ['御支払条件', n.harai]].filter(function (r) { return r[1]; });
+    return '<div class="pg hy"><div class="band"><h1>御見積書</h1><div class="r num">見積番号 ' + esc(n.no) + '<br>' + esc(hiJ(n.hi)) + '</div></div><div class="hb"><div class="top"><div><div class="to">' + esc(n.to) + '</div><div class="lead">下記の通り御見積申し上げます。<br>何卒御用命賜りますようお願い申し上げます。</div></div>' +
+      '<div class="co"><img class="logo" src="' + K.logo + '" alt=""><div class="nm">' + esc(K.name) + '</div><div class="ad">' + K.ad.map(esc).join('<br>') + '<br>担当 ' + esc(K.tanto) + ' <img class="seal" src="' + K.seal + '" alt=""></div></div></div>' +
+      '<div class="amt"><div class="l">御見積金額</div><div class="v num">¥' + yen(kei) + '-<small>（消費税別）</small></div></div>' +
+      '<table class="info">' + rows.map(function (r) { return '<tr><th>' + r[0] + '</th><td class="num">' + esc(r[1]) + '</td></tr>'; }).join('') + '</table>' +
+      (n.biko.trim() ? '<div class="note"><b>備考・別途工事</b>' + esc(n.biko.trim()).replace(/\n/g, '<br>') + '</div>' : '') + '</div><div class="hf"></div></div>';
+  }
+  // 1つの工事の内訳の行（見本と同じ並び：工事の種類ごとに 品名…→同上取付費→小計。経費は1行ずつ）
+  function gyoList(g) {
+    var l = [], no = 0;
+    g.secs.forEach(function (s) {
+      if (s.name === '経費') { s.rows.forEach(function (x) { l.push(row('e', ++no, x.name, x.spec, kazu(x.qty), x.unit, '', kingaku(x, x.kin))); }); return; }
+      l.push('<tr class="g"><td class="c">' + (++no) + '</td><td colspan="6">' + esc(s.name) + '</td></tr>'); var mae = null;
+      s.rows.forEach(function (x) { var nm = x.name === mae && x.spec ? '' : x.name; mae = x.name; l.push(row('i', '', nm, x.spec, kazu(x.qty), x.unit, x.tsugite || x.moji || !x.sei ? '' : yen(x.sei), kingaku(x, x.sei ? x.kSei : null))); });
+      if (s.tori) l.push(row('k', '', '同上取付費', '', '1', '式', '', yen(s.tori)));
+      l.push('<tr class="s"><td></td><td colspan="5" class="lb">小計</td><td class="r num">' + yen(s.kei) + '</td></tr>');
+    });
+    l.push('<tr class="tot"><td></td><td colspan="5" class="lb2">合計</td><td class="r num">' + yen(g.kei) + '</td></tr>'); return l;
+  }
+  function kingaku(x, v) { return x.moji ? '<span class="sh">' + esc(x.moji) + '</span>' : x.status !== 'ok' ? '<span class="mi">未定</span>' : v == null ? '' : yen(v); }
+  function row(k, no, nm, sp, q, u, p, a) { return '<tr class="' + k + '"><td class="c">' + no + '</td><td class="nm"' + (sp ? '' : ' colspan="2"') + '>' + esc(nm) + '</td>' + (sp ? '<td class="r sp">' + esc(sp) + '</td>' : '') + '<td class="r num">' + q + '</td><td class="c">' + esc(u) + '</td><td class="r num">' + p + '</td><td class="r num">' + a + '</td></tr>'; }
+  var HEAD = '<tr><th style="width:34px">No.</th><th>品名</th><th style="width:150px">規格</th><th style="width:50px">数量</th><th style="width:40px">単位</th><th style="width:84px">単価</th><th style="width:100px">金額</th></tr>';
+  function meisai(n, g, no, p0) {   // 高さを測りながらページに分ける
+    var out = [], l = gyoList(g), tb, bd, pg;
+    function atarashii(cont) {
+      host.innerHTML = '<div class="pg">' + atama('内訳明細書', n) + '<div class="bd"><div class="sec"><div class="n">' + no + '　' + esc(g.name) + '<small>' + esc(g.sub) + (cont ? '（つづき）' : '') + '</small></div><div class="a">この工事の金額<b class="num">' + yen(g.kei) + '</b></div></div><table class="t"><thead>' + HEAD + '</thead><tbody></tbody></table><div class="cont"></div></div>' + ashi(p0 + out.length) + '</div>';
+      pg = host.firstChild; tb = pg.querySelector('tbody'); bd = pg.querySelector('.bd');
+    }
+    function shimau() { Array.prototype.forEach.call(pg.querySelectorAll('td.nm,td.sp'), function (td) { var z = 12; while (td.scrollWidth > td.clientWidth && z > 8) { z -= .5; td.style.fontSize = z + 'px'; } }); out.push(pg.outerHTML); }
+    atarashii(false);
+    for (var i = 0; i < l.length; i++) {
+      tb.insertAdjacentHTML('beforeend', l[i]);
+      if (tb.children.length < 2 || tb.parentNode.getBoundingClientRect().bottom <= bd.getBoundingClientRect().bottom - 24) continue;
+      tb.lastElementChild.remove(); var back = 0, c = function (k) { var e = tb.children[k]; return e ? e.className : ''; };
+      if (/class="s"/.test(l[i]) && c(tb.children.length - 1) !== 'g') { tb.lastElementChild.remove(); back++; }   // 小計だけが次のページに行かないように
+      var gi = -1; for (var j = tb.children.length - 1; j >= 0; j--) { if (c(j) === 'g') { gi = j; break; } if (c(j) === 's' || c(j) === 'e') break; }
+      if (gi > 0 && tb.children.length - gi <= 3) while (tb.children.length > gi) { tb.lastElementChild.remove(); back++; }   // 見出しだけがページの最後に残らないように
+      pg.querySelector('.cont').textContent = '次のページへつづく'; shimau(); atarashii(true); i -= back + 1;
+    }
+    shimau(); host.innerHTML = ''; return out;
+  }
+  function uchiwake(n, R, ps, kei) {
+    var nb = num(n.nebiki) || 0, tk = n.tokki.split('\n').map(function (t) { return t.trim(); }).filter(Boolean);
+    return '<div class="pg">' + atama('工事内訳書', n) + '<div class="bd"><div class="leadU"><div class="to">' + esc(n.to) + '</div><div class="tot">御見積金額（消費税別）<b class="num">¥' + yen(kei) + '-</b></div></div>' +
+      '<table class="t u"><tr><th style="width:34px">No.</th><th class="l">工事名</th><th class="l" style="width:150px">場所・区分</th><th style="width:46px">数量</th><th style="width:44px">単位</th><th style="width:120px">金額</th><th style="width:78px">明細</th></tr>' +
+      R.groups.map(function (g, i) { var p = ps[i]; return '<tr><td class="c">' + (i + 1) + '</td><td>' + esc(g.name) + '</td><td>' + esc(g.sub) + '</td><td class="r">1</td><td class="c">式</td><td class="r num">' + yen(g.kei) + '</td><td class="c num">' + (p ? 'P.' + p[0] + (p[1] > p[0] ? '〜' + p[1] : '') : '') + '</td></tr>'; }).join('') +
+      (nb ? '<tr><td></td><td>出精値引</td><td></td><td class="r">1</td><td class="c">式</td><td class="r num">▲' + yen(nb) + '</td><td></td></tr>' : '') +
+      '<tr class="tot"><td></td><td class="lb2">合計</td><td></td><td></td><td></td><td class="r num">' + yen(kei) + '</td><td></td></tr></table>' +
+      (tk.length ? '<div class="notes"><h3>特記事項</h3><ul>' + tk.map(function (t) { var em = /^[！!]/.test(t); return '<li' + (em ? ' class="em"' : '') + '>' + esc(t.replace(/^[！!]\s*/, '')) + '</li>'; }).join('') + '</ul></div>' : '') + '</div>' + ashi(n.pH ? 2 : 1) + '</div>';
+  }
+  function tsukuru() {
+    var n = naka(), R = G.R, kei = R.kei - (num(n.nebiki) || 0), p = (n.pH ? 1 : 0) + (n.pU ? 1 : 0) + 1, m = [], ps = [];
+    if (n.pM) R.groups.forEach(function (g, i) { var l = meisai(n, g, i + 1, p); ps.push([p, p + l.length - 1]); p += l.length; m = m.concat(l); });
+    PG = (n.pH ? [hyoshi(n, kei)] : []).concat(n.pU ? [uchiwake(n, R, ps, kei)] : [], m); return { n: n, kei: kei };
+  }
+
+  function dasu() {
+    if (G.tab !== 'sho' || !G.M) return; var R = H.keisan(), ms = [];
+    if (!$('hjForm').contains(document.activeElement)) form();
+    if (!K) kaisha();
+    if (G.err) ms.push('<span class="na">' + esc(G.err) + '</span>'); else if (!G.tk || !K) ms.push('読んでいます…');
+    if (R && !R.groups.length) ms.push('まだ何もありません。「拾い」か「見積」で入れてください。');
+    if (!R || !K || !R.groups.length) { $('hjMsg2').innerHTML = ms.join(''); $('hjPages').innerHTML = ''; $('hjTot2').innerHTML = ''; return; }
+    if (R.nokori) ms.push('<span class="na">決まっていない行が ' + R.nokori + ' つあります。</span>その行の金額は合計に入っていません（「未定」と出ます）。 <button type="button" data-b="mitsu">見積にもどって決める</button>');
+    var x = tsukuru(), sc = $('hjPages').scrollTop;
+    $('hjMsg2').innerHTML = ms.map(function (m) { return '<div>' + m + '</div>'; }).join('');
+    $('hjPages').innerHTML = PG.map(function (p) { return '<div class="pw">' + p + '</div>'; }).join(''); $('hjPages').scrollTop = sc;
+    $('hjTot2').innerHTML = '<span>' + PG.length + 'ページ</span><span class="big">御見積金額（税別）<b>' + yen(x.kei) + '</b></span><span class="hjSp"></span><button type="button" data-b="xlsx">Excel で保存</button><button type="button" class="go" data-b="insatsu">印刷・PDFで保存</button>';
+  }
+  function namae() { var n = naka(); return ('見積書_' + n.no + '_' + n.mei).replace(/[\\\/:*?"<>|]/g, '_'); }
+  function insatsu() {
+    var go = function () {
+      var t = document.title; document.title = namae(); style.textContent = '@page{size:A4 portrait;margin:0}'; document.body.classList.add('hj-print');   // 題名がPDFのファイル名になる
+      var end = function () { window.removeEventListener('afterprint', end); document.title = t; style.textContent = ''; document.body.classList.remove('hj-print'); };
+      window.addEventListener('afterprint', end); window.print();
+    };
+    if (G.R.nokori) { UI.modal('<p>決まっていない行が <b>' + G.R.nokori + '</b> つあります。その行は「未定」と出て、合計にも入りません。<br>このまま印刷しますか？</p>', function () { setTimeout(go, 50); }, 'このまま印刷'); return; }
+    go();
+  }
+  // Excel：見積書と同じ並びの値だけ（表紙・工事内訳・工事ごとの内訳）
+  function excel() {
+    var n = naka(), R = G.R, kei = R.kei - (num(n.nebiki) || 0), wb = XLSX.utils.book_new(), na = {};
+    var ire = function (aoa, w, t) { var s = XLSX.utils.aoa_to_sheet(aoa); s['!cols'] = w.map(function (x) { return { wch: x }; }); t = t.replace(/[\\\/?*\[\]:]/g, '_').slice(0, 28); if (na[t]) t += '_' + (++na[t]); else na[t] = 1; XLSX.utils.book_append_sheet(wb, s, t); };
+    ire([['御見積書'], [], ['宛先', n.to], ['見積番号', n.no], ['見積日', hiJ(n.hi)], ['御見積金額（税別）', kei], ['物件名', n.mei], ['工事場所', n.basho], ['工期', n.kouki], ['見積有効期限', hiJ(n.kigen)], ['御支払条件', n.harai], ['備考', n.biko], [], [K.name], [K.ad.join('　')], ['担当 ' + K.tanto]], [20, 60], '表紙');
+    var nb = num(n.nebiki) || 0; ire([['No.', '工事名', '場所・区分', '数量', '単位', '金額']].concat(R.groups.map(function (g, i) { return [i + 1, g.name, g.sub, 1, '式', g.kei]; }), nb ? [['', '出精値引', '', 1, '式', -nb]] : [], [['', '合計', '', '', '', kei]], n.tokki.trim() ? [[], ['', '特記事項']].concat(n.tokki.trim().split('\n').map(function (t) { return ['', t.replace(/^[！!]/, '')]; })) : []), [5, 36, 24, 6, 6, 14], '工事内訳');
+    R.groups.forEach(function (g, i) {
+      var a = [['No.', '品名', '規格', '数量', '単位', '単価', '金額']], no = 0;
+      g.secs.forEach(function (s) {
+        var kin = function (x, v) { return x.moji || (x.status !== 'ok' ? '未定' : v == null ? '' : v); };
+        if (s.name === '経費') { s.rows.forEach(function (x) { a.push([++no, x.name, x.spec, x.qty, x.unit, '', kin(x, x.kin)]); }); return; }
+        a.push([++no, s.name]); s.rows.forEach(function (x) { a.push(['', x.name, x.spec, x.qty, x.unit, x.tsugite || x.moji || !x.sei ? '' : x.sei, kin(x, x.sei ? x.kSei : null)]); });
+        if (s.tori) a.push(['', '同上取付費', '', 1, '式', '', s.tori]); a.push(['', '小計', '', '', '', '', s.kei]);
+      });
+      a.push(['', '合計', '', '', '', '', g.kei]); ire(a, [5, 34, 20, 8, 6, 12, 14], (i + 1) + '_' + g.name + (g.sub ? '_' + g.sub : ''));
+    });
+    UI.saveBlob(new Blob([XLSX.write(wb, { bookType: 'xlsx', type: 'array' })], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), namae() + '.xlsx', 'Excel（見積書）', { 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet': ['.xlsx'] });
+  }
+  box.addEventListener('click', function (e) { var b = e.target.closest('[data-b]'); if (!b) return; b = b.getAttribute('data-b'); if (b === 'mitsu') { G.filter = 'all'; H.tab('mitsu'); } if (b === 'insatsu') insatsu(); if (b === 'xlsx') excel(); });
+  $('hjForm').addEventListener('change', function (e) {
+    var t = e.target, k = t.getAttribute('data-s'); if (!k) return; var v = t.type === 'checkbox' ? t.checked : t.value; if (k === 'nebiki' && v !== '' && num(v) == null) { UI.toast('値引きは数字で入れてください', true); return; }
+    H.naosu(function (M) { M.sho = Object.assign({}, M.sho); M.sho[k] = v; if (M.sho.hi == null) M.sho.hi = kyo(); });   // 見積日は、最初に見積書を直した日で止める
+  });
+  window.HAJIITE_SHO = { dasu: dasu, pages: function () { return PG; }, naka: naka, print: function (on) { style.textContent = on ? '@page{size:A4 portrait;margin:0}' : ''; document.body.classList.toggle('hj-print', !!on); } };
+})();
