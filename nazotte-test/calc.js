@@ -42,7 +42,7 @@
   // 最初から入っている品目（ダンパー・ベントキャップなど）
   // sizeType: none=サイズなし / text=自由に入れる / WH=W×H / D=呼び径φ / ほかは下の DIMS
   // calc: count=クリックで数える / length=なぞって長さ(m) / area=なぞった長さ×周長 2(W+H)（W×H のときだけ） / num=クリック1回に打ち込んだ数を足す（㎡・kg など）
-  // bun=選ぶときの見出し。uchi=内貼を選ぶ箱、atsu=サイズから板厚を決めて板厚ごとに数える、zai=材質・仕様・板厚を選ぶ、mats=本体の材質、jido=数を計算で出す（peri=周長、fg=アングルの重さ）、alt=なぞって面積でも拾える、nini=サイズは空でもよい
+  // bun=選ぶときの見出し。uchi=内貼を選ぶ箱、atsu=サイズから板厚を決めて板厚ごとに数える、zai=材質・仕様・板厚を選ぶ（1＝㎡で入れる物。box＝材質と低圧/高圧、hako＝＋共板/アングル、maru＝丸の継手。box・hako・maru の板厚はサイズから自動）、mats=本体の材質、jido=数を計算で出す（peri=周長、fg=アングルの重さ）、alt=なぞって面積でも拾える、nini=サイズは空でもよい
   var DEFAULT_HIN = [
     { id: 'h_seikiguchi', cat: 'kigu', bun: '器具', name: '制気口', sizeType: 'text', calc: 'count', unit: '個', sizes: '' },
     { id: 'h_vd', cat: 'damper', name: 'ダンパー VD', sizeType: 'WH', calc: 'count', unit: '台', sizes: '' },
@@ -50,8 +50,8 @@
     { id: 'h_fd', cat: 'damper', name: 'ダンパー FD', sizeType: 'WH', calc: 'count', unit: '台', sizes: '' },
     { id: 'h_cd', cat: 'damper', name: 'ダンパー CD', sizeType: 'WH', calc: 'count', unit: '台', sizes: '' },
     { id: 'h_vc', cat: 'kigu', bun: '器具', name: 'ベントキャップ', sizeType: 'D', calc: 'count', unit: '個', sizes: '100,150,200' },
-    { id: 'h_chamber', cat: 'rect', bun: '箱・消音', name: 'チャンバー', sizeType: 'WLH', calc: 'count', unit: '台', sizes: '', uchi: 1 },
-    { id: 'h_elbow', cat: 'rect', bun: '箱・消音', name: '消音エルボ', sizeType: 'WH', calc: 'count', unit: '個', sizes: '', uchi: 1 },
+    { id: 'h_chamber', cat: 'rect', bun: '箱・消音', name: 'チャンバー', sizeType: 'WLH', calc: 'count', unit: '台', sizes: '', uchi: 1, zai: 'hako' },
+    { id: 'h_elbow', cat: 'rect', bun: '箱・消音', name: '消音エルボ', sizeType: 'WH', calc: 'count', unit: '個', sizes: '', uchi: 1, zai: 'hako' },
     { id: 'h_canvas', cat: 'rect', bun: 'キャンバス・取出口', name: 'キャンバス', sizeType: 'WH', calc: 'count', unit: '個', sizes: '' },
     { id: 'h_hood', cat: 'kigu', bun: 'フード', name: 'フード', sizeType: 'text', calc: 'count', unit: '台', sizes: '' },
     { id: 'h_fan', cat: 'kiki', bun: 'ファン・換気扇', name: '換気扇', sizeType: 'text', calc: 'count', unit: '台', sizes: '' },
@@ -59,12 +59,12 @@
   ];
   // 2026-12-12 らくらくの部材から足した物（ユーザーが「部材の決めごと」で「足す」にした物）。id|cat|見出し|名前|サイズの形|数え方|単位|印
   var BUZAI = [
-    'k102|rect|箱・消音|6面ボックス|WLH|count|台|uchi',
-    'k103|rect|箱・消音|5面ボックス|WLH|count|台|uchi',
-    'k113|rect|箱・消音|角丸|WHLD|count|台|atsu',
-    'k105|rect|箱・消音|ガラリ|WLH|count|台|',
-    'k108|rect|箱・消音|消音器|WHL|count|台|uchi',
-    'k106|rect|箱・消音|パネル|WLH|count|台|',
+    'k102|rect|箱・消音|6面ボックス|WLH|count|台|uchi,zai=box',
+    'k103|rect|箱・消音|5面ボックス|WLH|count|台|uchi,zai=box',
+    'k113|rect|箱・消音|角丸|WHLD|count|台|atsu,zai=hako',
+    'k105|rect|箱・消音|ガラリ|WLH|count|台|zai=hako',
+    'k108|rect|箱・消音|消音器|WHL|count|台|uchi,zai=hako',
+    'k106|rect|箱・消音|パネル|WLH|count|台|zai=hako',
     'k1003|rect|キャンバス・取出口|キャンバス ナイロンターポリン|WHLm|count|個|',
     'k1004|rect|キャンバス・取出口|キャンバス ガラスクロス|WHLm|count|個|',
     'k109|rect|㎡で入れるダクト・箱|角ダクト㎡|none|num|㎡|zai',
@@ -90,22 +90,21 @@
     'k117|rect|リブ・シール・養生|三井はぜ|none|num|㎡|alt',
     'k131|rect|リブ・シール・養生|黒ペンキ塗|none|num|㎡|alt',
     'k120|rect|リブ・シール・養生|特殊ダクトシール|none|num|㎡|alt',
-    'k303|round|継手|90°エルボ|D|count|台|',
-    'k302|round|継手|45°エルボ|D|count|台|',
-    'k319|round|継手|ネック|D|count|台|',
-    'k318|round|継手|ニップル|D|count|台|',
-    'k313|round|継手|片落管|DD|count|台|',
-    'k311|round|継手|T管|DT|count|台|',
-    'k314|round|継手|キャップ|D|count|台|',
-    'k312|round|継手|Y管|DT|count|台|',
-    'k310|round|継手|Tカラー|D|count|台|',
-    'k305|round|継手|RT管|DDT|count|台|',
-    'k315|round|継手|SS金網カラー|D|count|台|',
-    'k308|round|継手|ピンキー|D|count|台|',
-    'k316|round|継手|SUS金網付カラー|D|count|台|',
-    'k304|round|継手|FG|D|count|台|',
-    'k307|round|継手|S管|DS|count|台|',
-    'k_rkan|round|継手|R管|DR|count|台|',
+    'k303|round|継手|90°エルボ|D|count|台|zai=maru',
+    'k302|round|継手|45°エルボ|D|count|台|zai=maru',
+    'k319|round|継手|ネック|D|count|台|zai=maru',
+    'k318|round|継手|ニップル|D|count|台|zai=maru',
+    'k313|round|継手|R管|DD|count|台|zai=maru',
+    'k311|round|継手|T管|DT|count|台|zai=maru',
+    'k314|round|継手|キャップ|D|count|台|zai=maru',
+    'k312|round|継手|Y管|DT|count|台|zai=maru',
+    'k310|round|継手|Tカラー|D|count|台|zai=maru',
+    'k305|round|継手|RT管|DDT|count|台|zai=maru',
+    'k315|round|継手|SS金網カラー|D|count|台|zai=maru',
+    'k308|round|継手|ピンキー|D|count|台|zai=maru',
+    'k316|round|継手|SUS金網付カラー|D|count|台|zai=maru',
+    'k304|round|継手|FG|D|count|台|zai=maru',
+    'k307|round|継手|S管|DS|count|台|zai=maru',
     'k1002|rect|キャンバス・取出口|キャンバス 排煙|WHLm|count|個|',
     'k1007|rect|キャンバス・取出口|キャンバス AS800|WHLm|count|個|',
     'k808|damper||ダンパー SED|WHm|count|台|mats=damper',
@@ -257,9 +256,10 @@
   // 前の版にあって、今はやめた品目（拾いで使っている物件だけ残す）。制気口ボックス→6面・5面ボックス、SFD→消す（2026-12-12 ユーザー決定）
   var RETIRED = [
     { id: 'h_box', cat: 'rect', bun: '箱・消音', name: '制気口ボックス', sizeType: 'text', calc: 'count', unit: '個', sizes: '' },
-    { id: 'h_sfd', cat: 'damper', name: 'ダンパー SFD', sizeType: 'WH', calc: 'count', unit: '台', sizes: '' }
+    { id: 'h_sfd', cat: 'damper', name: 'ダンパー SFD', sizeType: 'WH', calc: 'count', unit: '台', sizes: '' },
+    { id: 'k_rkan', cat: 'round', bun: '継手', name: 'R管', sizeType: 'DR', calc: 'count', unit: '台', sizes: '' }   // 前の版の R管（φ・角度）。R管は太さを変える部材＝片落管（2026-12-12 ユーザー）
   ];
-  var HIN_VER = 2, OLD_IDS = ['h_seikiguchi', 'h_vd', 'h_vd_r', 'h_fd', 'h_cd', 'h_vc', 'h_chamber', 'h_elbow', 'h_canvas', 'h_hood', 'h_fan', 'h_toridashi'];
+  var HIN_VER = 3, OLD_IDS = ['h_seikiguchi', 'h_vd', 'h_vd_r', 'h_fd', 'h_cd', 'h_vc', 'h_chamber', 'h_elbow', 'h_canvas', 'h_hood', 'h_fan', 'h_toridashi'];
   // 前の版の登録（品目）を今の一覧にする。直してあった所・自分で足した品目は残す。前に消した品目は戻さない
   function upgradeHin(hin) {
     var used = {}, out = [];
@@ -267,13 +267,14 @@
       var e = hin.find(function (x) { return x.id === d.id; }) || hin.find(function (x) { return !used[x.id] && x.name === d.name && hinCat(x) === d.cat && !DEFAULT_HIN.some(function (y) { return y.id === x.id; }); });
       if (!e) { if (OLD_IDS.indexOf(d.id) < 0) out.push(clone(d)); return; }
       used[e.id] = 1;
-      out.push(d.id === 'h_chamber' && e.sizeType === 'text' ? Object.assign(clone(d), { name: e.name, unit: e.unit }) : Object.assign({ bun: d.bun }, d.uchi ? { uchi: 1 } : {}, e));
+      out.push(d.id === 'h_chamber' && e.sizeType === 'text' ? Object.assign(clone(d), { name: e.name, unit: e.unit }) : Object.assign({ bun: d.bun }, d.uchi ? { uchi: 1 } : {}, d.zai && e.sizeType === d.sizeType ? { zai: d.zai } : {}, e, e.name === '片落管' ? { name: d.name } : {}));
     });
     hin.forEach(function (x) { if (!used[x.id] && !RETIRED.some(function (r) { return r.id === x.id; })) out.push(x); });
     return out;
   }
   // やめた品目を拾いで使っていたら、その物件の登録に戻す
   function keepUsed(hin, items) {
+    items.forEach(function (it) { if (it.hinId === 'k313' && it.name === '片落管') it.name = 'R管'; });   // 片落管と R管は同じ物（2026-12-12 ユーザー）
     RETIRED.forEach(function (r) { if (!hin.some(function (x) { return x.id === r.id; }) && items.some(function (it) { return it.kind === 'hin' && it.hinId === r.id; })) hin.push(clone(r)); });
     return hin;
   }
@@ -306,16 +307,16 @@
   function tabOrder(id) { var i = TABS.findIndex(function (t) { return t.id === id; }); return i < 0 ? 99 : i; }
   // 集計・Excel の「カテゴリ」「種類」。ダクトの中だけ種類が付く
   function catNames(tab) { var t = tabById(tab) || tabById('dother'); var g = GROUPS.find(function (x) { return x.id === t.g; }); return [g.name, t.g === 'duct' ? t.name : '']; }
-  var SIZE_TYPES = { none: 'サイズなし', text: '自由に入れる', WH: 'W×H（mm）', D: '呼び径（φ）', WLH: 'W×L×H', WHL: 'W×H×L', WL: 'W×L', L: '長さ L', WHLD: 'W×H×L と φ（角丸）', WHm: 'W×H か 丸φ', WLm: 'W×L か 丸φ', WHLm: 'W×H か 丸φ、と 長さ', DD: '元φ→先φ', DT: '元φ→取出φ', DDT: '元φ→先φ→取出φ', DS: 'S管（φ・フレ・R・L）', DR: 'R管（φ・角度・R）', NO: '番手（#）', FG: 'フランジ（W×H×アングル）' };
+  var SIZE_TYPES = { none: 'サイズなし', text: '自由に入れる', WH: 'W×H（mm）', D: '呼び径（φ）', WLH: 'W×L×H', WHL: 'W×H×L', WL: 'W×L', L: '長さ L', WHLD: 'W×H×L と φ（角丸）', WHm: 'W×H か 丸φ', WLm: 'W×L か 丸φ', WHLm: 'W×H か 丸φ、と 長さ', DD: '太い方φ→細い方φ', DT: '元φ→取出φ', DDT: '元φ→先φ→取出φ', DS: 'S管（φ・フレ・R・L）', DR: 'R管（φ・角度・R）', NO: '番手（#）', FG: 'フランジ（W×H×アングル）' };
   var CALCS = { count: '個数（クリックで数える）', length: '長さ（なぞる・m）', area: '面積（なぞった長さ×周長・㎡）', num: '打ち込む（クリック1回に何㎡・何kg など）' };
   // サイズの欄：[項目, 見出し, 空でもよい]。丸を選んだときは DIMS_M
   var DIMS = { WH: [['W', 'W'], ['H', 'H']], WLH: [['W', 'W'], ['L', 'L'], ['H', 'H']], WHL: [['W', 'W'], ['H', 'H'], ['L', 'L']], WL: [['W', 'W'], ['L', 'L']], L: [['L', 'L']], D: [['D', 'φ']],
     WHLD: [['W', 'W'], ['H', 'H'], ['L', 'L'], ['D', 'φ']], WHm: [['W', 'W'], ['H', 'H']], WLm: [['W', 'W'], ['L', 'L']], WHLm: [['W', 'W'], ['H', 'H'], ['L', '長さ', 1]],
-    DD: [['D', '元φ'], ['D2', '先φ']], DT: [['D', '元φ'], ['D3', '取出φ']], DDT: [['D', '元φ'], ['D2', '先φ'], ['D3', '取出φ']], DS: [['D', 'φ'], ['F', 'フレ'], ['R', 'R', 1], ['L', 'L', 1]], DR: [['D', 'φ'], ['kaku', '角度', 1], ['R', 'R', 1]] };
+    DD: [['D', '太い方φ'], ['D2', '細い方φ']], DT: [['D', '元φ'], ['D3', '取出φ']], DDT: [['D', '元φ'], ['D2', '先φ'], ['D3', '取出φ']], DS: [['D', 'φ'], ['F', 'フレ'], ['R', 'R', 1], ['L', 'L', 1]], DR: [['D', 'φ'], ['kaku', '角度', 1], ['R', 'R', 1]] };
   var DIMS_M = { WHm: [['D', 'φ']], WLm: [['D', 'φ']], WHLm: [['D', 'φ'], ['L', '長さ', 1]] };
   function dims(it) { return (it.maru && DIMS_M[it.sizeType]) || DIMS[it.sizeType] || []; }
   // 拾いに付ける項目の名前（直すときに前の物を消すため）
-  var EXTRA = ['L', 'D2', 'D3', 'F', 'R', 'kaku', 'no', 'maru', 'kazu', 'fgm', 'ang', 'kgm', 'mai', 'jido', 'atsu', 'zai', 'nini', 'fk', 'fz', 'kosho', 'boshin', 'shiage', 'haze', 'uchi', 'shikyu'];
+  var EXTRA = ['L', 'D2', 'D3', 'F', 'R', 'kaku', 'no', 'maru', 'kazu', 'fgm', 'ang', 'kgm', 'mai', 'jido', 'atsu', 'zai', 'ik', 'koho', 'nini', 'fk', 'fz', 'kosho', 'boshin', 'shiage', 'haze', 'uchi', 'shikyu'];
   function flexName(it) { return it.fk || (it.insul ? '保温付' : '保温なし'); }
   // 付く項目を1つの文に（例：7m超・防振・内貼25t・支給）
   function tukuText(it) { return [it.kosho, it.boshin ? '防振' : '', it.shiage, it.haze ? 'はぜ' + it.haze : '', it.uchi ? '内貼' + it.uchi : '', it.shikyu ? '支給' : ''].filter(Boolean).join('・'); }
@@ -411,8 +412,17 @@
 
   function longSide(item) { return Math.max(Number(item.W) || 0, Number(item.H) || 0); }
 
+  // 箱と丸の継手の板厚（2026-12-12 ユーザー決定）：箱は W・L・H の一番長い辺で角ダクトの表、継手は太い方の φ で丸ダクトの表。角丸は W・H の長い方
+  function zaiThick(it) {
+    var n = function (k) { return Number(it[k]) || 0; }, hi = it.ik === '高圧', t = null;
+    if (it.zai === 'maru') return thicknessFor(findSpec('round', hi ? 'spiral_high' : 'spiral_low') || normSpec(DEFAULT_SPECS.round[hi ? 1 : 0]), Math.max(n('D'), n('D2')));
+    var v = Math.max(n('W'), n('H'), it.atsu ? 0 : n('L'));
+    (hi ? ['angle_high'] : it.koho === '共板' ? ['kyoita_low', 'kyoita_low2'] : ['angle_low']).forEach(function (id) { if (t == null) t = thicknessFor(findSpec('rect', id) || normSpec(DEFAULT_SPECS.rect.find(function (x) { return x.id === id; })), v); });
+    return t;
+  }
   function itemThickness(item) {
     if (item.thick != null && item.thick !== '') return Number(item.thick);
+    if (item.ik) return zaiThick(item);
     if (item.kind !== 'rect' && item.kind !== 'round' && !item.atsu) return null;
     if (item.atsu) return thicknessFor(findSpec('rect', item.spec) || (item.specRows ? normSpec({ id: item.spec, rows: item.specRows }) : null), longSide(item));   // 角丸：サイズから板厚
     // 登録から消された仕様は、拾ったときに控えた表（specRows）で決める
@@ -420,6 +430,7 @@
     return thicknessFor(spec, item.kind === 'rect' ? longSide(item) : (Number(item.D) || 0));
   }
   function specName(item) {
+    if (item.ik) return item.ik + (item.koho ? ' ' + (item.koho === 'FG' ? 'アングル' : item.koho) : '');
     var s = findSpec(item.kind === 'hin' ? 'rect' : item.kind, item.spec);
     return s ? s.name : (item.specName || '');
   }
@@ -471,6 +482,7 @@
         if (item.maru) return (g('D') || '?') + 'φ' + (g('L') && item.sizeType === 'WHLm' ? ' L' + g('L') : '');
         if (item.sizeType === 'L') return 'L' + (g('L') || '?');
         l.forEach(function (x) { if (x[0] === 'D' && item.sizeType === 'WHLD') { f = ' ' + (g('D') || '?') + 'φ'; return; } var v = g(x[0]); if (v !== '' || !x[2]) t.push(v || '?'); });
+        if (item.sizeType === 'DD') return t.map(function (v) { return v + 'φ'; }).join('→');
         return t.join('×') + (/^D/.test(item.sizeType) ? 'φ' : f);
       }
     }
@@ -495,7 +507,7 @@
       var d = dmap[it.drawingId]; if (!d) return;
       var q = itemQty(it, Number(d.scale) || 0);
       var t = itemThickness(it), tk = tukuText(it);
-      if ((it.kind === 'rect' || it.kind === 'round' || it.atsu) && t == null) warn.push({ item: it, msg: '板厚が表の外です（' + sizeText(it) + '）' });
+      if ((it.kind === 'rect' || it.kind === 'round' || it.atsu || it.ik) && t == null) warn.push({ item: it, msg: '板厚が表の外です（' + sizeText(it) + '）' });
       if (it.kind === 'rect') {
         var sn = specName(it);
         add(rect, [sn, it.material || '', t, tk].join('|'), { tk: tk, spec: sn, material: it.material || '', thick: t, len: 0, area: 0 }, function (r) { r.len += q.len; r.area += q.area; });
