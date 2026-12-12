@@ -181,7 +181,8 @@
   };
   // 製作と取付の両方の単価が入っている表。片方しか無ければ「単価なし」にする（ほかの表は片方だけが普通）
   var BOTH = { 'ボックス': 1, 'チャンバー': 1, '消音エルボ': 1, '角丸': 1, '実管ダクト': 1, 'キャンバス': 1, 'SUS金網': 1, '丸ダクト': 1, 'フレキ類': 1, 'フード類': 1, '金物類': 1, '点検口類': 1 };
-  function ranName(r, i) {
+  function ranName(r, i, table) {
+    if (table === '丸ダクト') return r.s.filter(function (v) { return v.length > 1; }).length < 2 ? '径 φ' : i === 0 ? '太い φ' : '細い φ';
     if (i === 3) return '番手・型'; if (i === 4) return '材質（本体）';
     var n = r.s.slice(0, 3).filter(function (v) { return v.length; }).length; return n < 2 ? (i === 1 ? '長さ（L）' : 'サイズ') : ['幅・径', '高さ・長さ', '奥行き'][i];
   }
@@ -193,7 +194,7 @@
     [['板厚基準', 'ik'], ['材質', 'zs'], ['工法', 'kh'], ['板厚', 'inn']].forEach(function (p) { var v = r[p[0]]; if (q[p[1]] != null && q[p[1]] !== '') return; if (v.length === 1) q[p[1]] = v[0]; else if (v.length > 1) need[p[0]] = v; });
     var s = (q.s || []).slice(); r.s.forEach(function (v, i) {
       if (ov.sl && ov.sl[i] != null && ov.sl[i] !== '') s[i] = ov.sl[i]; if (!v.length || (s[i] != null && s[i] !== '')) return;
-      if (v.length === 1) s[i] = v[0]; else { var nm = ranName(r, i); need[nm] = v; slot[nm] = i; }
+      if (v.length === 1) s[i] = v[0]; else { var nm = ranName(r, i, q.table); need[nm] = v; slot[nm] = i; }
     });
     if (r.haba) { q.by = r.haba; if (!(Number(s[0]) > 0)) need['サイズ（W×H）'] = []; } q.s = s;
     name = name || [q.kj].concat(s).filter(function (v) { return v !== '' && v != null; }).join(' ');
@@ -259,6 +260,6 @@
     return out;
   };
 
-  var api = { Ate: Ate, matomeru: matomeru, kingaku: kingaku, yomu: yomu, zaishitsu: zaishitsu, hakoM2: hakoM2, hoodM2: hoodM2 };
+  var api = { Ate: Ate, matomeru: matomeru, kingaku: kingaku, yomu: yomu, zaishitsu: zaishitsu, hakoM2: hakoM2, ranName: ranName, hoodM2: hoodM2 };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.HajiiteAte = api;
 })(typeof window !== 'undefined' ? window : this);

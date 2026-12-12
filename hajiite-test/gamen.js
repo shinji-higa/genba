@@ -431,7 +431,7 @@
     if (r.haba) h += RI('W', 's0', 64) + RI('H', 's1', 64);
     else r.s.forEach(function (v, i) {
       if (v.length < 2) { d['s' + i] = ''; return; }
-      var one = r.s.filter(function (q) { return q.length > 1; }).length < 2, nm = i === 3 ? '番手・型' : i === 4 ? '材質' : one ? (i === 1 ? '長さ（L）' : 'サイズ') : ['幅・径', '高さ・長さ', '奥行き'][i];
+      var one = r.s.filter(function (q) { return q.length > 1; }).length < 2, nm = table === '丸ダクト' ? A.ranName(r, i, table) : i === 3 ? '番手・型' : i === 4 ? '材質' : one ? (i === 1 ? '長さ（L）' : 'サイズ') : ['幅・径', '高さ・長さ', '奥行き'][i];
       h += v.length <= 60 ? RS(nm, 's' + i, pr(v)) : RI(nm, 's' + i, 70);
     });
     d.unit = r.unit; return h;
