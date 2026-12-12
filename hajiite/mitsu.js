@@ -8,6 +8,7 @@
  * 拾い（なぞって君）と手で足した行に単価を当て（ate.js）、工事区分・区分・系統ごと、工事の種類ごとの表にする。
  * 画面（gamen.js）と見積書（sho.js）は、この結果をそのまま使う＝画面の金額と見積書の金額が必ず同じになる
  *  - 数量は見積に載せる数（㎡・m・kg は整数に切り上げ。なぞって君の集計の「切り上げ」と同じ）で金額を出す
+ *  - 取付の割増（M.wari）は、単価表から当てた取付の単価に掛ける。''＝全部、段の名前＝その段だけ。手で入れた取付の単価・一式・経費には掛けない
  *  - 当てた単価は見積の中に控える（kotei）。単価表をあとで直しても、出した見積の金額は変わらない。「単価を読み直す」で新しくなる
  * ========================================================================== */
 (function (root) {
@@ -21,7 +22,7 @@
   var KIRIAGE = { '㎡': 1, 'm': 1, 'kg': 1 };
   var KEIHI = ['消耗品雑材料費', '現場調査費', '場内小運搬費', '運搬交通費', '諸経費', '法定福利費'];   // PLANEST の間接費のうち、見本の内訳にある物
 
-  function shin(key) { return { app: 'hajiite-mitsu', ver: 1, key: key || 'm' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8), opt: { use: 'koji', flex: 'アルミ二重フレキ', maru: 'ritsu', ritsu: null }, over: {}, all: {}, te: {}, tasu: [], kotei: {}, sho: {}, at: 0 }; }
+  function shin(key) { return { app: 'hajiite-mitsu', ver: 1, key: key || 'm' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8), opt: { use: 'koji', flex: 'アルミ二重フレキ' }, wari: {}, over: {}, all: {}, te: {}, tasu: [], kotei: {}, sho: {}, at: 0 }; }
   function r2(v) { return Math.round(v * 100 + 1e-9) / 100; }
   function ceil(v, unit) { return KIRIAGE[unit] ? Math.ceil(Number(v) - 1e-9) : r2(v); }
   function num(v) { if (v === '' || v == null) return null; var n = Number(String(v).normalize('NFKC').replace(/,/g, '')); return isFinite(n) ? n : null; }
@@ -33,12 +34,14 @@
     if (g.kind === 'rect' || g.kind === 'round') return [g.kind, g.spec, g.material].join('|');
     if (g.kind === 'flex') return 'flex|' + (g.insul ? 1 : 0);
     if (g.kind === 'hyo') return 'hyo|' + JSON.stringify(g.q);
+    if (g.kind === 'sunpo') return 'sunpo|' + JSON.stringify([g.kj, g.ik, g.zs, g.kh, g.inn, g.uchi, g.s]);
     return 'hin|' + norm(g.name);
   }
   function yobi(g) {   // 単価がまだ決まらない行の [品名, 規格]
     if (g.kind === 'rect') return ['角ダクト ' + g.material + '（' + String(g.spec).replace(/（要領書.*?）/, '') + '）', g.thick == null ? '板厚なし' : g.thick + 't'];
     if (g.kind === 'round') return ['丸ダクト ' + g.material + '（' + String(g.spec).replace(/（要領書.*?）/, '') + '）', g.D + 'φ'];
     if (g.kind === 'flex') return ['フレキ 保温' + (g.insul ? 'あり' : 'なし'), g.D + 'φ'];
+    if (g.kind === 'sunpo') return [String(g.kj), g.s.join('×')];
     if (g.kind === 'hyo') return [String(g.q.kj), (g.q.s || []).filter(Boolean).join('×')];
     return [String(g.name).replace(/^ダンパー\s*/, ''), g.size || ''];
   }
@@ -56,14 +59,13 @@
     gs.forEach(function (g) { src[g.key] = { hiroi: true }; });
     M.tasu.forEach(function (t) {
       if (t.free) { free.push(t); return; }
-      if (opt.maru === 'ritsu' && t.g.kind === 'hyo' && t.g.q.table === '丸ダクト') return;   // 継手一式のときは、個数で入れた継手は使わない
       var g = Object.assign({}, t.g, { key: 'te:' + t.id, kubun: t.kubun }); gs.push(g); src[g.key] = { te: t };
     });
     var over = {}, gm = {};
     gs.forEach(function (g) { gm[g.key] = g; over[g.key] = Object.assign({}, M.all[onaji(g)], M.over[g.key]); over['ダクトシール' + JSON.stringify(g.kubun)] = M.all.seal || {}; });
-    var hk = new Hikae(tk, M.kotei), ate = new A.Ate(hk, { use: opt.use, flex: opt.flex, maru: 'kosu', over: over });
+    var hk = new Hikae(tk, M.kotei), ate = new A.Ate(hk, { use: opt.use, flex: opt.flex, over: over });
     var out = ate.zenbu(gs), by = {}, jun = [];
-    out.forEach(function (o) { var k = o.sub === 'シール' ? o.key : o.key; if (!by[k]) { by[k] = []; jun.push(k); } by[k].push(o); });
+    out.forEach(function (o) { var k = o.key; if (!by[k]) { by[k] = []; jun.push(k); } by[k].push(o); });
 
     var rows = {}, order = [], kotei = {};
     function ire(x) {   // 同じ品名・規格・単価は1行にまとめる
@@ -75,7 +77,7 @@
     }
     jun.forEach(function (k) {
       var l = by[k], a = l[0], g = gm[k] || null, t = l.find(function (o) { return o.sub === '取付'; }), bad = l.filter(function (o) { return o.status !== 'ok'; });
-      var q = a.q || (g && g.q), sec = q && TSEC[q.table] || (g ? (g.kind === 'rect' ? '角ダクト工事' : g.kind === 'round' ? 'スパイラルダクト工事' : g.kind === 'flex' ? 'フレキ工事' : TAB[g.tab] || 'ダクト附帯工事') : '角ダクト工事');
+      var q = a.q || (g && g.q), sec = q && TSEC[q.table] || (g ? (g.table && TSEC[g.table] ? TSEC[g.table] : g.kind === 'rect' ? '角ダクト工事' : g.kind === 'round' ? 'スパイラルダクト工事' : g.kind === 'flex' ? 'フレキ工事' : TAB[g.tab] || 'ダクト附帯工事') : '角ダクト工事');
       var h = a.hyoji || [], yb = g ? yobi(g) : [a.name, ''], nm = moji(h[0]), sp = moji(h[1]);
       if (!nm) { nm = yb[0]; sp = yb[1]; }
       else if (!sp && q) sp = (q.s || []).filter(function (v) { return v != null && v !== ''; }).join('×') || (q.inn ? q.inn + 't' : '');   // 規格の文字が無い物は、サイズか板厚を出す（サイズちがいが1行にまとまらないように）
@@ -83,7 +85,7 @@
         uchi: [{ te: src[k] && src[k].te || null, qty: a.qty, unit: a.unit, spec: g ? (g.kind === 'rect' ? yb[0] + ' ' + yb[1] : yb.join(' ')) : '', kosu: a.kosu || 0 }] };
       l.forEach(function (o) { Object.assign(x.need, o.need || {}); Object.assign(x.slot, o.slot || {}); x.note = x.note.concat(o.note || []); });
       var pa = a.mitsumori || {}, pt = t ? t.mitsumori || {} : pa;
-      x.sei = pa.seisaku || null; x.tori = sei ? null : pt.toritsuke || null;
+      x.men = a.men || null; x.sei = pa.seisaku || null; x.tori = sei ? null : pt.toritsuke || null;
       if (x.status !== 'ok') { x.sei = a.status === 'ok' ? x.sei : null; x.tori = (t || a).status === 'ok' ? x.tori : null; }
       l.forEach(function (o) { if (o.status === 'ok' && o.q) { var kk = qkey(Object.assign({ use: opt.use }, o.q)); if (!kotei[kk]) kotei[kk] = kompakt(hk.find(Object.assign({ use: opt.use }, o.q))); } });
       x.chokkan = !!(g && g.kind === 'round'); ire(x);
@@ -93,20 +95,12 @@
     });
     // 手で直した単価・金額の代わりの文字（御社支給など）
     order.forEach(function (x) {
-      var t = M.te[x.id]; x.moto = { sei: x.sei, tori: x.tori, status: x.status };
-      if (t) { if (num(t.sei) != null) x.sei = num(t.sei); if (num(t.tori) != null) x.tori = num(t.tori); if (t.moji) x.moji = t.moji; if (num(t.sei) != null || num(t.tori) != null || t.moji) { x.status = 'ok'; x.naoshi = true; } }
+      var t = M.te[x.id], w = wariOf(M, x.sec); if (w !== 1 && x.tori && !x.free) { x.wari = { bai: w, moto: x.tori }; x.tori = Math.round(x.tori * w + 1e-6); }
+      x.moto = { sei: x.sei, tori: x.tori, status: x.status };
+      if (t) { if (num(t.sei) != null) x.sei = num(t.sei); if (num(t.tori) != null && !sei) { x.tori = num(t.tori); x.wari = null; } if (t.moji) x.moji = t.moji; if (num(t.sei) != null || num(t.tori) != null || t.moji) { x.status = 'ok'; x.naoshi = true; } }
       x.qty = ceil(x.raw, x.unit);
       var ok = x.status === 'ok' && !x.moji; x.kSei = ok ? Math.round((x.sei || 0) * x.qty + 1e-6) : 0; x.kTori = ok ? Math.round((x.tori || 0) * x.qty + 1e-6) : 0; x.kin = x.kSei + x.kTori;
     });
-    // 丸ダクトの継手一式（直管の金額の何％）。画面に出ている直管の金額から出す
-    if (opt.maru === 'ritsu') {
-      var kan = {}; order.forEach(function (x) { if (x.chokkan) { var k = JSON.stringify(x.kubun); (kan[k] = kan[k] || []).push(x); } });
-      Object.keys(kan).forEach(function (k) {
-        var r = num(opt.ritsu), l = kan[k], bad = l.filter(function (x) { return x.status !== 'ok'; }).length, a = 0, b = 0; l.forEach(function (x) { a += x.kSei; b += x.kTori; });
-        var ari = r != null && r >= 0, s = ari ? Math.round(a * r / 100) : 0, t = ari ? Math.round(b * r / 100) : 0;
-        order.push({ id: 'tsugite' + k, kubun: JSON.parse(k), sec: 'スパイラルダクト工事', name: '継手一式', spec: '', hint: ari ? '直管の ' + r + '％' : '', unit: '式', raw: 1, qty: 1, g: null, q: null, tsugite: true, status: !ari ? 'erabu' : bad ? 'nashi' : 'ok', why: !ari ? '直管の金額の何％にするかを入れてください' : bad ? '単価の決まっていない直管が ' + bad + '行あります' : '', need: ari ? {} : { '直管の金額の何％': [] }, note: [], from: [], uchi: [], sei: ari ? s : null, tori: sei || !ari ? null : t, kSei: bad ? 0 : s, kTori: bad || sei ? 0 : t, kin: bad ? 0 : s + (sei ? 0 : t) });
-      });
-    }
     // 工事区分・区分・系統ごとに分ける
     var G = {}, gl = [], kl = koujiList || [];
     order.forEach(function (x) { var k = JSON.stringify(x.kubun); if (!G[k]) { G[k] = { key: k, kubun: x.kubun, name: x.kubun[0] || '（工事区分なし）', sub: [x.kubun[1], x.kubun[2]].filter(Boolean).join('　'), rows: [] }; gl.push(G[k]); } G[k].rows.push(x); });
@@ -122,9 +116,11 @@
     });
     return R;
   }
-  // 並び：直管→継手→継手一式、シールは最後。同じ品名はサイズ順。手で入れた一式・経費は入れた順
+  // 取付の割増：段の数が入っていればそれ、無ければ全部の数、どちらも無ければ1倍
+  function wariOf(M, sec) { var w = M.wari || {}, a = num(w[sec]), b = num(w['']); return a > 0 ? a : b > 0 ? b : 1; }
+  // 並び：直管→継手、シールは最後。同じ品名はサイズ順。手で入れた一式・経費は入れた順
   function narabi(a, b) {
-    function w(x) { return x.tsugite ? 3 : x.seal ? 2 : x.free ? 1 : 0; }
+    function w(x) { return x.seal ? 2 : x.free ? 1 : 0; }
     if (w(a) !== w(b)) return w(a) - w(b);
     if (a.free) return 0;
     if (!!b.chokkan !== !!a.chokkan) return a.chokkan ? -1 : 1;
@@ -132,6 +128,6 @@
   }
   function kompakt(f) { return { found: true, how: f.how, file: f.file, sheet: f.sheet, line: f.line, name: f.name, mitsumori: f.mitsumori, genka: f.genka, teika: f.teika, unit: f.unit, hyoji: f.hyoji, zero: f.zero }; }
 
-  var api = { shin: shin, tsukuru: tsukuru, onaji: onaji, yobi: yobi, moji: moji, num: num, ceil: ceil, SEC: SEC, KEIHI: KEIHI, qkey: qkey };
+  var api = { shin: shin, tsukuru: tsukuru, onaji: onaji, yobi: yobi, moji: moji, num: num, ceil: ceil, SEC: SEC, KEIHI: KEIHI, qkey: qkey, wariOf: wariOf };
   if (node) module.exports = api; else root.HajiiteMitsu = api;
 })(typeof window !== 'undefined' ? window : this);

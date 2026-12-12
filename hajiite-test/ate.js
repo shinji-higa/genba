@@ -10,7 +10,7 @@
  *  - フレキ「保温なし」＝アルミ二重フレキを最初に当て、見積の画面で替えられる
  *  - 「亜鉛鉄板(シール付)」の角ダクト・丸ダクト＝亜鉛鉄板の単価で出し、シール代は「ダクトシール」の別の行にする（区分ごとに面積を合計。丸は 円周×長さ）
  *  - 丸ダクトの継手＝1個いくらで出す（一式・直管の何％ では出さない）
- *  - ボックス・チャンバー・フード＝1台いくらで出す。1台の単価＝面積（小数2位）×㎡単価を10円に丸めた金額。ボックスは1㎡未満を1㎡にする
+ *  - ボックス・チャンバー・フード＝1台いくらで出す。1台の単価＝面積（小数2位）×㎡単価を10円に丸めた金額。どれも1㎡未満は1㎡にする
  * 決められない物は勝手に当てず、「選ぶ」（erabu）にして、選べる物の一覧を返す
  * ========================================================================== */
 (function (root) {
@@ -215,7 +215,7 @@
   }
   Ate.prototype.hood = function (g, ov, kj, s, name) {
     if (!(s[0] > 0 && s[1] > 0 && s[2] > 0)) return erabu(g, '', name, { 'サイズ（W×D×H）': [] });
-    return ichidai(this.hiku(g, '', { table: 'フード類', kj: kj, s: s }, 'both', name), g, r2(hoodM2(kj, s)), s);
+    return ichidai(this.hiku(g, '', { table: 'フード類', kj: kj, s: s }, 'both', name), g, Math.max(1, r2(hoodM2(kj, s))), s);
   };
   // 打ち込み欄から 寸法×台数 で入れた物。g＝{ table, kj, ik, zs, kh, inn, uchi, s:[3つの寸法], qty }
   Ate.prototype.sunpo = function (g, ov) {
@@ -232,7 +232,7 @@
     if (!ov.inn) need['板厚'] = [0.5, 0.6, 0.8, 1, 1.2, 1.6];
     if (ov.uchi == null) need['内貼'] = [0, 25, 50];
     if (Object.keys(need).length) return erabu(g, '', name, need);
-    var m2 = r2(ov.m2 > 0 ? ov.m2 : hakoM2(k, s)); if (box && m2 < 1) m2 = 1;
+    var m2 = r2(ov.m2 > 0 ? ov.m2 : hakoM2(k, s)); if (!sho && m2 < 1) m2 = 1;
     return ichidai(this.hiku(g, '', { table: box ? 'ボックス' : sho ? '消音エルボ' : 'チャンバー', kj: k, ik: ov.ik, zs: ov.zs, kh: ov.kh || '', inn: ov.inn, uchi: ov.uchi || 0, s: s }, 'both', name), g, m2, s);
   };
 
