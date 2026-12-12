@@ -82,6 +82,8 @@
     if ((iru === 'both' || iru === 'sei') && !ks) lack.push('製作（材料）');
     if ((iru === 'both' || iru === 'tori') && !kt) lack.push('取付');
     if (iru === 'any' && !ks && !kt) lack.push('製作・取付');   // 機器の取付・附帯など、片方だけの単価が普通の物
+    // 原価×掛率で出すとき：製作・取付のどちらが要る行か。原価が空でも、ここでは止めない（mitsu.js が「原価なし」にする）
+    if (this.opt.genka) { var c = f.genka || {}; o.iruS = iru === 'both' || iru === 'sei' || (iru === 'any' && (ks || c.seisaku > 0)); o.iruT = !sei && (iru === 'both' || iru === 'tori' || (iru === 'any' && (kt || c.toritsuke > 0))); if (o.iruS || o.iruT) return o; }
     if (lack.length) { o.status = 'nashi'; o.why = '単価表の' + lack.join('と') + 'の単価が入っていません'; }
     return o;
   };
@@ -219,7 +221,7 @@
     if (memo) o.note.push(memo);
     var f = function (v) { return v == null ? v : Math.round(v * m2 / 10 + 1e-9) * 10; }, p = o.mitsumori, k = o.genka, h = o.hyoji;
     o.unit = g.unit || '台'; o.qty = g.qty; if (!p) return o;
-    o.men = { m2: m2, sei: p.seisaku, tori: p.toritsuke }; o.mitsumori = { seisaku: f(p.seisaku), toritsuke: f(p.toritsuke), fukugo: f(p.seisaku) + f(p.toritsuke) };
+    o.men = { m2: m2, sei: p.seisaku, tori: p.toritsuke, gSei: k && k.seisaku, gTori: k && k.toritsuke }; o.mitsumori = { seisaku: f(p.seisaku), toritsuke: f(p.toritsuke), fukugo: f(p.seisaku) + f(p.toritsuke) };
     if (k) o.genka = { seisaku: f(k.seisaku), toritsuke: f(k.toritsuke), fukugo: f(k.seisaku) + f(k.toritsuke) };
     if (h) o.hyoji = [h[2] || h[0], s.filter(function (v) { return v > 0; }).join('×') || m2 + '㎡/台']; return o;
   }
