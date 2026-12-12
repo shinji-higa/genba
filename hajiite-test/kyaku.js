@@ -58,7 +58,7 @@
   }
   function ima() { return new Date(Date.now() + 9 * 3600000).toISOString().slice(0, 19).replace('T', ' '); }   // 日本時間。請求管理と同じ形
   function atarashiiId(p) { return p + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
-  var RAN = [['name', '会社名', 3], ['kana', 'フリガナ', 2], ['dept', '部署', 2], ['person', '担当者', 2], ['honor', '敬称', 1], ['zip', '郵便番号', 2], ['addr1', '住所1', 4], ['addr2', '住所2（ビル名など）', 4], ['tel', 'TEL', 2], ['fax', 'FAX', 2], ['email', 'メール', 4]];
+  var RAN = [['name', '会社名'], ['kana', 'フリガナ'], ['dept', '部署'], ['person', '担当者'], ['honor', '敬称'], ['zip', '郵便番号'], ['addr1', '住所1'], ['addr2', '住所2（ビル名など）'], ['tel', 'TEL'], ['fax', 'FAX'], ['email', 'メール']];
   var api = { enc: enc, dec: dec, encF: encF, decF: decF, kaisha: kaisha, sagasuKey: sagasuKey, nakama: nakama, kakeFor: kakeFor, tsugiCode: tsugiCode, shiharai: shiharai, ima: ima };
 
   // ---------------- 請求管理の得意先を読む・書く ----------------
@@ -120,63 +120,84 @@
   if (node) { module.exports = api; return; }
   root.HajiiteKyaku = api;
 
-  // ---------------- 画面 ----------------
+  // ---------------- 画面（請求管理アプリの「得意先」と同じ作り：広い表の一覧 → 押すと1件の画面。2026-12-12 ユーザー指示） ----------------
   var H = root.HAJIITE, UI = root.NTSM_UI, S = root.__hiroi, Mi = root.HajiiteMitsu, esc = UI.esc, $ = function (id) { return document.getElementById(id); };
-  var K = { custs: null, kake: [], c: null, nao: null, kao: null, link: false, machi: false };
+  var K = { custs: null, kake: [], c: null, nao: null, kao: null, q: '', top: 0, machi: false };
   if (root.HAJIITE_TEST) { net.token = function () { return Promise.resolve('t'); }; net.me = function () { return { uid: 'test', name: '試験' }; }; net.fetch = function (u, o) { return root.HAJIITE_TEST('net', { u: u, o: o }); }; }
   var bt = document.createElement('button'); bt.id = 'btnKyaku'; bt.className = 'pinfo'; bt.type = 'button'; bt.textContent = '客先情報'; bt.title = '客先の会社の情報（請求管理の得意先と同じ物）と、客先ごとの掛率'; $('btnInfo').after(bt);
-  var P = document.createElement('div'); P.id = 'kyakuPane'; P.className = 'modal'; P.hidden = true; document.body.appendChild(P);
-  P.innerHTML = '<div class="kyB"><div class="kyH"><h2>客先情報</h2><span id="kyIma"></span><span class="hjSp"></span><button type="button" class="go" id="kyOk">保存して閉じる</button> <button type="button" id="kyNo">閉じる</button></div>' +
-    '<div class="kyM"><div class="kyL"><input id="kyQ" placeholder="さがす（会社名・フリガナ・担当者）" autocomplete="off"><div id="kyList"></div><button type="button" id="kyNew">＋ 新しい客先</button></div><div class="kyR" id="kyR"></div></div></div>';
+  var P = document.createElement('div'); P.id = 'kyakuPane'; P.hidden = true; document.body.appendChild(P);
+  P.innerHTML = '<div class="kyH"><b>客先情報</b><span id="kyIma"></span><button type="button" id="kyNo">閉じる</button></div><div id="kyM"></div>';
 
   function imaNo() { // この物件の客先（見積に結んだ得意先。物件情報の客先名を手で変えていたら、その名前の会社）
     var M = H.G.M || {}, cl = kaisha((S.proj.info || {}).client), k = M.kyaku, l = K.custs || [];
     return (k && kaisha(k.name) === cl && l.find(function (c) { return c.id === k.id; })) || (cl && l.find(function (c) { return kaisha(c.name) === cl; })) || null;
   }
   async function hiraku() {
-    H.ato(function () { }); P.hidden = false; K.c = null; K.custs = null; $('kyQ').value = ''; $('kyList').innerHTML = ''; $('kyR').innerHTML = '<p class="kyN">客先を読んでいます…</p>'; imaDasu();
+    H.ato(function () { }); P.hidden = false; K.c = null; K.custs = null; K.q = ''; K.top = 0; $('kyM').innerHTML = '<p class="kyN">客先を読んでいます…</p>'; imaDasu();
     try { var r = await Promise.all([custs(), H.srv('kakeGet')]); K.custs = r[0]; K.kake = r[1].l; }
-    catch (e) { $('kyR').innerHTML = '<p class="kyN na">客先を読めませんでした：' + esc(e.message) + '</p>'; return; }
-    if (P.hidden) return; imaDasu(); var c = imaNo(); if (c) erabu(c); else { narabe(); $('kyR').innerHTML = '<p class="kyN">左から客先を選んでください。請求管理の得意先が並んでいます。</p>'; }
+    catch (e) { $('kyM').innerHTML = '<p class="kyN na">客先を読めませんでした：' + esc(e.message) + '</p>'; return; }
+    if (!P.hidden) ichiran();
   }
   function imaDasu() { var n = (S.proj.info || {}).client; $('kyIma').textContent = 'この物件の客先：' + (n || '（まだ決めていません）'); }
-  function narabe() {
-    var q = sagasuKey($('kyQ').value), l = (K.custs || []).filter(function (c) { return (c.active !== false || (K.c && K.c.id === c.id)) && (!q || sagasuKey([c.name, c.kana, c.person, c.dept, c.code].join(' ')).indexOf(q) >= 0); });
-    $('kyList').innerHTML = l.map(function (c) { return '<button type="button" data-id="' + esc(c.id) + '"' + (K.c && K.c.id === c.id ? ' class="on"' : '') + '><span>' + esc(c.name) + '</span><small>' + esc([c.dept, c.person].filter(Boolean).join('　')) + '</small></button>'; }).join('') || '<p class="kyN">見つかりません</p>';
+
+  // 一覧
+  function ichiran() {
+    K.c = null; imaDasu();
+    $('kyM').innerHTML = '<div class="kyC kyT"><b>得意先</b><input id="kyQ" placeholder="さがす（会社名・フリガナ・担当者・コード）" autocomplete="off" value="' + esc(K.q) + '"><span id="kyKen"></span><span class="hjSp"></span><button type="button" class="go" id="kyNew">＋ 新しい客先</button></div>' +
+      '<div class="kyC"><table class="kyLi"><thead><tr><th class="k1">コード</th><th>会社名</th><th class="k3">部署・担当</th><th class="k4">TEL</th><th class="k5">掛率（全体）</th><th class="k6">この物件</th></tr></thead><tbody id="kyList"></tbody></table></div>';
+    narabe(); $('kyM').scrollTop = K.top;
   }
+  function narabe() {
+    var q = sagasuKey(K.q), now = imaNo(), all = (K.custs || []).filter(function (c) { return c.active !== false; }).sort(function (a, b) { return (Number(a.code) || 1e9) - (Number(b.code) || 1e9); });
+    var l = all.filter(function (c) { return !q || sagasuKey([c.name, c.kana, c.person, c.dept, c.code].join(' ')).indexOf(q) >= 0; });
+    $('kyKen').textContent = (q ? l.length + ' 件 ／ ' : '') + '全部で ' + all.length + ' 件';
+    $('kyList').innerHTML = l.map(function (c) {
+      var e = kakeFor(K.kake, K.custs, c), kk = e ? [['物', (e.mono || {})['']], ['取付', (e.tori || {})['']]].filter(function (x) { return x[1]; }).map(function (x) { return x[0] + ' ' + x[1]; }).join('　') || '種類だけ' : '', on = now && now.id === c.id;
+      return '<tr data-id="' + esc(c.id) + '"' + (on ? ' class="on"' : '') + '><td class="k1">' + esc(c.code) + '</td><td class="k2">' + esc(c.name) + '</td><td class="k3">' + esc([c.dept, c.person].filter(Boolean).join('　')) + '</td><td class="k4">' + esc(c.tel) + '</td><td class="k5">' + (kk ? esc(kk) : '<span class="mu">―</span>') + '</td><td class="k6">' + (on ? '<b>この物件の客先</b>' : '<button type="button" data-tukau="1">使う</button>') + '</td></tr>';
+    }).join('') || '<tr class="nai"><td colspan="6">見つかりません</td></tr>';
+  }
+
+  // 1件の画面
   function naoshi() { return !!K.c && (Object.keys(K.nao).length > 0 || kaoNao()); }
   function kaoNao() { return JSON.stringify([K.kao.mono, K.kao.tori]) !== K.kao.moto; }
   function narabu(o) { var r = {}; [''].concat(Mi.SEC).forEach(function (s) { if (o && o[s] > 0) r[s] = o[s]; }); return r; }
   function erabu(c) {
+    if ($('kyList')) K.top = $('kyM').scrollTop;
     K.c = c; K.nao = {}; var e = c.id ? kakeFor(K.kake, K.custs, c) : null; K.kao = { mono: narabu(e && e.mono), tori: narabu(e && e.tori) }; K.kao.moto = JSON.stringify([K.kao.mono, K.kao.tori]);
-    var now = imaNo(), dou = c.id ? nakama(K.custs, c).length - 1 : 0; K.link = !(S.proj.info || {}).client || !!(now && now.id === c.id);
-    narabe(); var on = $('kyList').querySelector('.on'); if (on) on.scrollIntoView({ block: 'nearest' });
+    var now = imaNo(), on = !!(now && c.id && now.id === c.id), dou = c.id ? nakama(K.custs, c).length - 1 : 0, sec = [''].concat(Mi.SEC.filter(function (s) { return s !== '経費'; }));
     var kr = function (k, s) { var b = s && K.kao[k][''], v = K.kao[k][s]; return '<input data-kk="' + k + '" data-ks="' + esc(s) + '" inputmode="decimal" placeholder="' + (b || '') + '" value="' + (v == null ? '' : v) + '">'; };
-    $('kyR').innerHTML = '<label class="kyLk"><input type="checkbox" id="kyLink"' + (K.link ? ' checked' : '') + '> この物件の客先にする（掛率が、この物件の見積に入ります）</label>' +
-      '<h3>会社の情報<span>請求管理アプリの「得意先」と同じ物です。どちらで直しても、両方が変わります' + (c.code ? '（コード ' + esc(c.code) + '）' : '') + '</span></h3><div class="kyF">' +
-      RAN.map(function (r) { var v = c[r[0]] || (r[0] === 'honor' ? '様' : ''); return '<label style="grid-column:span ' + r[2] + '">' + r[1] + (r[0] === 'honor' ? '<select data-c="honor">' + ['様', '御中', '殿'].concat(['様', '御中', '殿'].indexOf(v) < 0 ? [v] : []).map(function (o) { return '<option' + (o === v ? ' selected' : '') + '>' + esc(o) + '</option>'; }).join('') + '</select>' : '<input data-c="' + r[0] + '" value="' + esc(v) + '">') + '</label>'; }).join('') + '</div>' +
-      '<h3>この客先の掛率<span>はじいて君だけ。請求管理アプリには出ません</span></h3><div class="kyK"><table><thead><tr><th>種類</th><th>物</th><th>取付</th></tr></thead><tbody>' +
-      [''].concat(Mi.SEC.filter(function (s) { return s !== '経費'; })).map(function (s) { return '<tr' + (s ? '' : ' class="z"') + '><td>' + (s ? esc(s) : '全体') + '</td><td>' + kr('mono', s) + '</td><td>' + kr('tori', s) + '</td></tr>'; }).join('') + '</tbody></table>' +
-      '<p>空の種類は「全体」の掛率を使います。' + (dou > 0 ? '<br>同じ会社の得意先がほかに ' + dou + ' 件あります。掛率は会社で1つなので、どれで直しても同じになります。' : '') + '<br>ここで直しても、ほかの物件の見積の金額は変わりません。<br>この見積だけ変えるときは、見積の画面の「掛率」で直してください。</p></div>';
-    $('kyR').scrollTop = 0;
+    var hyo = function (l) { return '<table><thead><tr><th>種類</th><th>物</th><th>取付</th></tr></thead><tbody>' + l.map(function (s) { return '<tr' + (s ? '' : ' class="z"') + '><td>' + (s ? esc(s) : '全体') + '</td><td>' + kr('mono', s) + '</td><td>' + kr('tori', s) + '</td></tr>'; }).join('') + '</tbody></table>'; };
+    $('kyM').innerHTML = '<div class="kyC kyS"><button type="button" id="kyBack">← 一覧へ</button><b>' + (c.id ? '得意先 ' + esc(c.code) + '　' + esc(c.name) : '新しい客先') + '</b>' + (on ? '<span class="kyOn">この物件の客先</span>' : '') + '<span class="hjSp"></span>' +
+      (on ? '' : '<button type="button" id="kyLink" title="保存して、この物件の客先にします。掛率が、この物件の見積に入ります">この物件の客先にする</button>') + '<button type="button" class="go" id="kyOk">保存</button></div>' +
+      '<div class="kyC"><h3>会社の情報<span>請求管理アプリの「得意先」と同じ物です。どちらで直しても、両方が変わります</span></h3><div class="kyF"><label>コード<input class="kyCd" readonly tabindex="-1" value="' + esc(c.code || '') + '"' + (c.id ? '' : ' placeholder="保存すると付きます"') + '></label>' +
+      RAN.map(function (r) { var v = c[r[0]] || (r[0] === 'honor' ? '様' : ''); return '<label>' + r[1] + (r[0] === 'honor' ? '<select data-c="honor">' + ['様', '御中', '殿'].concat(['様', '御中', '殿'].indexOf(v) < 0 ? [v] : []).map(function (o) { return '<option' + (o === v ? ' selected' : '') + '>' + esc(o) + '</option>'; }).join('') + '</select>' : '<input data-c="' + r[0] + '" value="' + esc(v) + '">') + '</label>'; }).join('') + '</div></div>' +
+      '<div class="kyC"><h3>この客先の掛率<span>はじいて君だけ。請求管理アプリには出ません</span></h3><div class="kyK">' + hyo(sec.slice(0, 8)) + hyo(sec.slice(8)) + '</div>' +
+      '<p>空の種類は「全体」の掛率を使います。' + (dou > 0 ? '同じ会社の得意先がほかに ' + dou + ' 件あり、掛率は会社で1つなので同じになります。' : '') + '<br>ここで直しても、ほかの物件の見積の金額は変わりません。この見積だけ変えるときは、見積の画面の「掛率」で直してください。</p></div>';
+    $('kyM').scrollTop = 0;
   }
   function suteru(fn) { if (naoshi()) UI.modal('<p>直した所が、まだ保存されていません。<br>保存しないで進みますか？</p>', function () { setTimeout(fn, 0); }, '保存しないで進む'); else fn(); }
   function tojiru() { P.hidden = true; K.c = null; }
 
   bt.onclick = hiraku;
   $('kyNo').onclick = function () { if (!K.machi) suteru(tojiru); };
-  $('kyNew').onclick = function () { if (K.custs && !K.machi) suteru(function () { erabu({ name: '' }); $('kyR').querySelector('[data-c=name]').focus(); }); };
-  $('kyQ').addEventListener('input', narabe);
-  $('kyList').addEventListener('click', function (e) { var b = e.target.closest('[data-id]'); if (b && !K.machi) suteru(function () { erabu(K.custs.find(function (c) { return c.id === b.getAttribute('data-id'); })); }); });
-  $('kyR').addEventListener('input', function (e) {
-    var t = e.target, c = t.getAttribute('data-c'), k = t.getAttribute('data-kk'); if (t.id === 'kyLink') { K.link = t.checked; return; }
+  P.addEventListener('click', function (e) {
+    var t = e.target.closest('button'), r = e.target.closest('#kyList tr[data-id]'); if (K.machi) return;
+    if (t && t.id === 'kyNew') { erabu({ name: '' }); $('kyM').querySelector('[data-c=name]').focus(); return; }
+    if (t && t.id === 'kyBack') { suteru(ichiran); return; }
+    if (t && t.id === 'kyOk') { hozonsuru(false); return; }
+    if (t && t.id === 'kyLink') { hozonsuru(true); return; }
+    if (r) { var c = K.custs.find(function (x) { return x.id === r.getAttribute('data-id'); }); if (t && t.hasAttribute('data-tukau')) { if (mada()) return; var m = musubu(c, false); tojiru(); UI.toast(c.name + ' を、この物件の客先にしました' + m); } else erabu(c); }
+  });
+  P.addEventListener('input', function (e) {
+    var t = e.target, c = t.getAttribute('data-c'), k = t.getAttribute('data-kk'); if (t.id === 'kyQ') { K.q = t.value; narabe(); return; }
     if (c) { var v = t.value.trim(); if (v === String(K.c[c] || (c === 'honor' ? '様' : ''))) delete K.nao[c]; else K.nao[c] = v; return; }
     if (k) {
       var s = t.getAttribute('data-ks'), n = Mi.num(t.value), o = Object.assign({}, K.kao[k]); t.classList.toggle('nai', t.value.trim() !== '' && !(n > 0 && n < 100)); if (n > 0 && n < 100) o[s] = n; else delete o[s]; K.kao[k] = narabu(o);
-      if (!s) Array.prototype.forEach.call($('kyR').querySelectorAll('[data-kk=' + k + ']:not([data-ks=""])'), function (i) { i.placeholder = K.kao[k][''] || ''; });
+      if (!s) Array.prototype.forEach.call($('kyM').querySelectorAll('[data-kk=' + k + ']:not([data-ks=""])'), function (i) { i.placeholder = K.kao[k][''] || ''; });
     }
   });
-  P.addEventListener('keydown', function (e) { e.stopPropagation(); if (e.key === 'Enter' && !e.isComposing && e.keyCode !== 229 && e.target.matches('#kyR input')) e.target.blur(); });   // 下の画面のキー操作（Delete・Ctrl+Z など）を動かさない
+  P.addEventListener('keydown', function (e) { e.stopPropagation(); if (e.key === 'Enter' && !e.isComposing && e.keyCode !== 229 && e.target.matches('#kyM input')) e.target.blur(); });   // 下の画面のキー操作（Delete・Ctrl+Z など）を動かさない
+  function mada() { if (!H.G.yomi) return false; UI.toast('前の見積を読んでいます。少し待ってください', true); return true; }
 
   // この見積に客先と掛率を入れる
   function musubu(c, kae) {
@@ -187,25 +208,26 @@
     H.naosu(function (m) { m.kyaku = { id: c.id, name: c.name }; if (ireru) m.kake = { mono: Object.assign({}, e && e.mono), tori: Object.assign({}, e && e.tori) }; if (kara && ari) m.opt.tanka = 'genka'; });
     return !ireru ? '' : !ari ? '。この客先の掛率は、まだ入っていません' : H.G.M.opt.tanka === 'genka' ? '。掛率をこの見積に入れました' : '。掛率をこの見積に入れました（使うときは、見積の「原価×掛率」を押してください）';
   }
-  $('kyOk').onclick = async function () {
-    if (K.machi) return; if (!K.c) return tojiru();
-    var c = K.c, kn = kaoNao(), msg = '客先情報を保存しました', bad = $('kyR').querySelector('.nai');
+  // 保存。link＝この物件の客先にして閉じる。もうこの物件の客先なら、直した掛率も見積に入れる
+  async function hozonsuru(link) {
+    var c = K.c, kn = kaoNao(), msg = '保存しました', bad = $('kyM').querySelector('.nai'), now = imaNo(), on = link || !!(now && c.id && now.id === c.id), b = $(link ? 'kyLink' : 'kyOk'), bn = b.textContent;
     if (!String(K.nao.name != null ? K.nao.name : c.name || '').trim()) return UI.toast('会社名を入れてください', true);
     if (bad) { bad.focus(); return UI.toast('掛率は 1.3 のように数字で入れてください', true); }
-    if (K.link && H.G.yomi) return UI.toast('前の見積を読んでいます。少し待ってください', true);
-    K.machi = true; $('kyOk').disabled = true; $('kyOk').textContent = '保存しています…';
+    if (on && mada()) return;
+    K.machi = true; b.disabled = true; b.textContent = '保存しています…';
     try {
       if (!c.id || Object.keys(K.nao).length) {
-        var onaji = nakama(K.custs, c), r = await hozon(c, K.nao, K.custs), n = r.c; if (!r.sheet) msg = '客先情報を保存しました（スプレッドシートには、請求管理アプリを開いたときに書かれます：' + r.err + '）';
+        var onaji = nakama(K.custs, c), r = await hozon(c, K.nao, K.custs), n = r.c; if (!r.sheet) msg = '保存しました（スプレッドシートには、請求管理アプリを開いたときに書かれます：' + r.err + '）';
         K.custs = K.custs.filter(function (x) { return x.id !== n.id; }).concat([n]); K.c = n; K.nao = {};
-        if (c.id && kaisha(c.name) !== kaisha(n.name)) { var e0 = K.kake.find(function (e) { return (e.ids || []).indexOf(n.id) >= 0; }); if (!e0) { var e1 = K.kake.find(function (e) { return e.ids.some(function (v) { return onaji.indexOf(v) >= 0; }); }); if (e1) kn = true; } }   // 会社名を変えても、掛率が離れないように自分のIDでも結んでおく
+        if (c.id && kaisha(c.name) !== kaisha(n.name) && !K.kake.some(function (e) { return (e.ids || []).indexOf(n.id) >= 0; }) && K.kake.some(function (e) { return e.ids.some(function (v) { return onaji.indexOf(v) >= 0; }); })) kn = true;   // 会社名を変えても、掛率が離れないように自分のIDでも結んでおく
       }
-      if (kn) { var s = await H.srv('kakeSave', { ids: nakama(K.custs, K.c), name: K.c.name, mono: K.kao.mono, tori: K.kao.tori }); K.kake = s.l; K.kao.moto = JSON.stringify([K.kao.mono, K.kao.tori]); }
-      if (K.link) msg += musubu(K.c, kn);
-      tojiru(); UI.toast(msg);
-    } catch (e) { UI.toast('保存できませんでした：' + e.message, true); narabe(); }
-    K.machi = false; $('kyOk').disabled = false; $('kyOk').textContent = '保存して閉じる';
-  };
+      if (kn) { var s = await H.srv('kakeSave', { ids: nakama(K.custs, K.c), name: K.c.name, mono: K.kao.mono, tori: K.kao.tori }); K.kake = s.l; }
+      if (on) msg += musubu(K.c, kn);
+      if (link) tojiru(); else { erabu(K.c); imaDasu(); }
+      UI.toast(msg);
+    } catch (e) { UI.toast('保存できませんでした：' + e.message, true); b.disabled = false; b.textContent = bn; }
+    K.machi = false;
+  }
   // 見積の「掛率」の欄の「客先の掛率を入れ直す」から
   api.irenaosu = async function () {
     var k = H.G.M.kyaku; if (!k) return; UI.toast('客先の掛率を読んでいます…');
