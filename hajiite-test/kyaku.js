@@ -106,6 +106,7 @@
       var g = await fs('GET', 'seikyuCfg/main', masku('mask', ['custMax', 'defTerms'])), cfg = g ? decF(g.fields) : {}, tm = cfg.defTerms || { close: 31, months: 1, day: 31 };
       id = atarashiiId('c'); full = Object.assign({ id: id, code: tsugiCode(list, cfg.custMax), honor: '様', sendBy: '紙', active: true, terms: tm, termsText: shiharai(tm), termsCheck: true }, nao);   // 支払いの決まりは請求管理の初めの値。「要確認」を付けて、請求のときに確かめられるようにする
     }
+    if (!full.termsText && full.terms) full.termsText = shiharai(full.terms);   // 移したままの得意先には文字が無い。空のままだとシートの「支払いの決まり」が消える
     full.id = id; delete full.sq; full.updatedAt = now; full.updatedBy = name;
     var sq = { k: atarashiiId('q'), action: 'saveCust', data: { c: JSON.parse(JSON.stringify(full)) }, label: '得意先 ' + (full.code || ''), at: now, by: me.uid || '', byName: name };
     try {
