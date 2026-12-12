@@ -193,7 +193,7 @@
     else if (!G.tk) ms.push('単価表を読んでいます…（5秒ほどかかります）');
     if (G.yomi === 'yomu') ms.push('前の見積を読んでいます…');
     if (G.yomi === 'ng') ms.push('<span class="na">ドライブの前の見積を読めませんでした：' + esc(G.yomiErr) + '</span> <button type="button" data-a="yomiM">もう一度読む</button>');
-    if (R && gm() && !Mi.kakeOf(M, 'mono', '') && !Object.keys((M.kake || {}).mono || {}).length && !Object.keys((M.kake || {}).tori || {}).length) ms.push('<span class="na">客先の掛率が、まだ入っていません。</span> 「掛率」に、まず「全体」の 物 と 取付 を入れてください。');
+    if (R && gm() && !Mi.kakeOf(M, 'mono', '') && !Object.keys((M.kake || {}).mono || {}).length && !Object.keys((M.kake || {}).tori || {}).length) ms.push('<span class="na">客先の掛率が、まだ入っていません。</span> 上の「客先情報」で客先を選ぶか、「掛率」に「全体」の 物 と 取付 を入れてください。');
     if (ns.length) ms.push('縮尺が入っていない図面の拾いは、見積に入っていません：' + ns.map(function (d) { return esc(d.name); }).join('、'));
     $('hjMsg').innerHTML = ms.map(function (m) { return '<div>' + m + '</div>'; }).join('');
     tb.innerHTML = R ? hyo(R) : ''; tb.scrollTop = sc; tot(R); if (fo) fo();
@@ -245,7 +245,7 @@
     var l = [''].concat(Mi.SEC.filter(function (s) { return s !== '経費' && (ari[s] || (K.mono || {})[s] || (K.tori || {})[s]); }));
     d.innerHTML = '<table><thead><tr><th>種類</th><th>物</th>' + (sei ? '' : '<th>取付</th>') + '<th>目安 物</th>' + (sei ? '' : '<th>目安 取付</th>') + '</tr></thead><tbody>' +
       l.map(function (s) { return '<tr' + (s ? '' : ' class="z"') + '><td>' + (s ? esc(s) : '全体') + '</td><td>' + ran('mono', s) + '</td>' + (sei ? '' : '<td>' + ran('tori', s) + '</td>') + me('mono', s) + (sei ? '' : me('tori', s)) + '</tr>'; }).join('') +
-      '</tbody></table><p>空の種類は「全体」の掛率を使います。<br>目安＝この見積を今の単価表で出したときの、見積÷原価。<br>ここで変えた掛率は、この見積だけに効きます。</p>';
+      '</tbody></table><p>空の種類は「全体」の掛率を使います。<br>目安＝この見積を今の単価表で出したときの、見積÷原価。<br>ここで変えた掛率は、この見積だけに効きます。' + (G.M.kyaku ? '<br>客先：' + esc(G.M.kyaku.name) + '　<button type="button" data-a="irenaosu">客先の掛率を入れ直す</button>' : '<br>上の「客先情報」で客先を選ぶと、その客先の掛率が入ります。') + '</p>';
   }
   function wa(s) { var v = (G.M.wari || {})[s]; return v == null ? '' : v; }
   // 段の見出しの、取付の割増の欄（取付の単価がある段だけ）
@@ -412,6 +412,7 @@
         case 'filter': G.filter = v; G.open = null; byoga(); return;
         case 'use': naosu(function (M) { M.opt.use = v; }); ent(); return;
         case 'tanka': naosu(function (M) { M.opt.tanka = v; if (v === 'genka' && !Object.keys((M.kake || {}).mono || {}).length) G.kakeOn = true; }); ent(); return;
+        case 'irenaosu': window.HajiiteKyaku.irenaosu(); return;
         case 'kake': G.kakeOn = !G.kakeOn; byoga(); return;
         case 'modosu': modosu(); return;
         case 'yomu': yomu(true); byoga(); return;

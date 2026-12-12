@@ -5,7 +5,7 @@
 const BASE = new URL('./', self.location.href).pathname;            // /nazotte/ など
 const P = BASE.split('/').filter(Boolean)[0] || 'nazotte';          // nazotte（試し用は nazotte-test）
 const SHELL = P + '-shell-v1', LIB = P + '-lib-v1';
-const SHELL_FILES = ['./', 'app.css', 'app.js', 'calc.js', 'login.js', 'manifest.json', 'tanka.js', 'ate.js', 'hyo.js', 'yobina.js', 'mitsu.js', 'gamen.js', 'sho.js', 'hajiite.css', 'hajiite512.png', 'hajiite192.png', 'hajiite180.png'];
+const SHELL_FILES = ['./', 'app.css', 'app.js', 'calc.js', 'login.js', 'manifest.json', 'tanka.js', 'ate.js', 'hyo.js', 'yobina.js', 'mitsu.js', 'gamen.js', 'sho.js', 'kyaku.js', 'hajiite.css', 'hajiite512.png', 'hajiite192.png', 'hajiite180.png'];
 const LIB_FILES = ['lib/pdf.min.js', 'lib/pdf.worker.min.js', 'lib/xlsx.full.min.js'];
 
 self.addEventListener('install', e => {
