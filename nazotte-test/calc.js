@@ -100,6 +100,7 @@
     'k312|round|継手|Y管|DT|count|台|zai=maru',
     'k310|round|継手|Tカラー|D|count|台|zai=maru',
     'k305|round|継手|RT管|DDT|count|台|zai=maru',
+    'k_ry|round|継手|RY管|DDT|count|台|zai=maru',
     'k315|round|継手|SS金網カラー|D|count|台|zai=maru',
     'k308|round|継手|ピンキー|D|count|台|zai=maru',
     'k316|round|継手|SUS金網付カラー|D|count|台|zai=maru',
@@ -259,13 +260,14 @@
     { id: 'h_sfd', cat: 'damper', name: 'ダンパー SFD', sizeType: 'WH', calc: 'count', unit: '台', sizes: '' },
     { id: 'k_rkan', cat: 'round', bun: '継手', name: 'R管', sizeType: 'DR', calc: 'count', unit: '台', sizes: '' }   // 前の版の R管（φ・角度）。R管は太さを変える部材＝片落管（2026-12-12 ユーザー）
   ];
-  var HIN_VER = 3, OLD_IDS = ['h_seikiguchi', 'h_vd', 'h_vd_r', 'h_fd', 'h_cd', 'h_vc', 'h_chamber', 'h_elbow', 'h_canvas', 'h_hood', 'h_fan', 'h_toridashi'];
+  var HIN_VER = 4, NEW_AT = { k_ry: 4 }, OLD_IDS = ['h_seikiguchi', 'h_vd', 'h_vd_r', 'h_fd', 'h_cd', 'h_vc', 'h_chamber', 'h_elbow', 'h_canvas', 'h_hood', 'h_fan', 'h_toridashi'];
   // 前の版の登録（品目）を今の一覧にする。直してあった所・自分で足した品目は残す。前に消した品目は戻さない
-  function upgradeHin(hin) {
+  // hv＝その登録の版。その版のあとに足した部材だけを足す（NEW_AT。書いていない物は版2）
+  function upgradeHin(hin, hv) {
     var used = {}, out = [];
     DEFAULT_HIN.forEach(function (d) {
       var e = hin.find(function (x) { return x.id === d.id; }) || hin.find(function (x) { return !used[x.id] && x.name === d.name && hinCat(x) === d.cat && !DEFAULT_HIN.some(function (y) { return y.id === x.id; }); });
-      if (!e) { if (OLD_IDS.indexOf(d.id) < 0) out.push(clone(d)); return; }
+      if (!e) { if (OLD_IDS.indexOf(d.id) < 0 && (NEW_AT[d.id] || 2) > (Number(hv) || 1)) out.push(clone(d)); return; }
       used[e.id] = 1;
       out.push(d.id === 'h_chamber' && e.sizeType === 'text' ? Object.assign(clone(d), { name: e.name, unit: e.unit }) : Object.assign({ bun: d.bun }, d.uchi ? { uchi: 1 } : {}, d.zai && e.sizeType === d.sizeType ? { zai: d.zai } : {}, e, e.name === '片落管' ? { name: d.name } : {}));
     });

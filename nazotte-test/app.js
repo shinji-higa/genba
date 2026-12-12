@@ -1874,7 +1874,7 @@
     return {
       hv: C.HIN_VER,   // 品目の一覧の版。前の版の登録には、足した部材を入れる（2026-12-12）
       specs: { rect: (m.specs && m.specs.rect) ? m.specs.rect : d.specs.rect, round: (m.specs && m.specs.round) ? m.specs.round : d.specs.round },
-      hin: (m.hin ? (m.hv >= C.HIN_VER ? m.hin : C.upgradeHin(m.hin)) : d.hin).map(function (h) { if (!h.cat) h.cat = C.hinCat(h); return h; }),   // カテゴリ（2026-12-11）。前の登録は決まった所へ
+      hin: (m.hin ? (m.hv >= C.HIN_VER ? m.hin : C.upgradeHin(m.hin, m.hv)) : d.hin).map(function (h) { if (!h.cat) h.cat = C.hinCat(h); return h; }),   // カテゴリ（2026-12-11）。前の登録は決まった所へ
       kouji: Array.isArray(m.kouji) ? m.kouji : DEFAULT_KOUJI.slice()   // 工事区分（2026-12-11）
     };
   }
