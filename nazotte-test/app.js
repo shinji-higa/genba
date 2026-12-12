@@ -1284,7 +1284,7 @@
       var q = C.itemQty(it, d.scale || 0);
       var qt = qtyText(it, q);
       var meta = it.kind === 'rect' || it.kind === 'round' ? esc(C.specName(it) + '　' + (it.material || '')) : '';
-      if (it.kind === 'hin' && it.zai) meta = esc([C.specName(it), it.material, it.ik && C.itemThickness(it) != null ? C.itemThickness(it).toFixed(1) + 't' : ''].filter(Boolean).join('　'));
+      if (it.kind === 'hin' && it.zai) meta = esc(C.specName(it));   // 材質・板厚は上の名前に出ている
       var tt = C.tukuText(it); if (tt) meta = (meta ? meta + '<br>' : '') + '<b>' + esc(tt) + '</b>';
       if (it.fz) meta = (meta ? meta + '<br>' : '') + '＋ ' + esc(fzText(it.fz)) + (it.kind === 'hin' ? '（1台ごと）' : '');
       var kt = kubunText(it, d); if (kt) meta = (meta ? meta + '<br>' : '') + kt;
