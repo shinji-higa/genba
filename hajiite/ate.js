@@ -1,0 +1,249 @@
+/* ============================================================================
+ * はじいて君（見積アプリ） — 拾いを単価につなぐ部品
+ * Copyright (c) 2026 エクスケアダクト. All rights reserved.
+ * 社外秘。許可なく複製・改変・再配布・解析・他システムへの流用を禁じます。
+ *
+ * ここには単価の数字を書かない（公開のリポジトリに入るため）。
+ *
+ * 決まり（2026-12-12 ユーザー決定）
+ *  - スライドオンの角ダクト＝アングル（FG）の単価
+ *  - フレキ「保温なし」＝アルミ二重フレキを最初に当て、見積の画面で替えられる
+ *  - 「亜鉛鉄板(シール付)」の角ダクト・丸ダクト＝亜鉛鉄板の単価で出し、シール代は「ダクトシール」の別の行にする（区分ごとに面積を合計。丸は 円周×長さ）
+ *  - 丸ダクトの継手＝「継手一式（直管の金額の何％）」か「個数で入れる」かを見積ごとに選ぶ
+ * 決められない物は勝手に当てず、「選ぶ」（erabu）にして、選べる物の一覧を返す
+ * ========================================================================== */
+(function (root) {
+  'use strict';
+  var T = (typeof module !== 'undefined' && module.exports) ? require('./tanka.js') : root.HajiiteTanka;
+  var norm = T.norm;
+
+  // 拾いの材質と板厚 → 単価表の材質。1.6t・1.5t は別の材質名で入っている
+  var ZAI = { '亜鉛鉄板': '亜鉛引鉄板', '亜鉛鉄板(シール付)': '亜鉛引鉄板', 'ガルバリウム鋼板': 'ガルバリウム', 'ステンレス鋼板': 'SUS', '普通鋼板': null };
+  function zaishitsu(m, t) {
+    t = Number(t) || 0;
+    if (/普通鋼板/.test(m)) return t === 1.6 ? '1.6t鋼板' : '';
+    if (/ガルバ/.test(m) && t === 1.6) return '1.6tガルバ';
+    if (/ステンレス|SUS/i.test(norm(m)) && t === 1.5) return '1.5tSUS';
+    return Object.prototype.hasOwnProperty.call(ZAI, m) ? ZAI[m] : m;
+  }
+
+  // 仕様の名前 → 板厚基準（低圧／高圧）と工法（共板／アングル）。名前に無い物は空
+  function yomu(name) {
+    var n = norm(name);
+    return { ik: /高圧/.test(n) ? '高圧' : (/低圧|共板Zリブ/.test(n) ? '低圧' : ''), koho: /共板/.test(n) ? '共板' : (/アングル|スライドオン|FG/.test(n) ? 'FG' : '') };
+  }
+
+  var TORI_DAMPER = { VD: 'VD･CD･MD', CD: 'VD･CD･MD', MD: 'VD･CD･MD', FD: 'FD･FVD･SFD', FVD: 'FD･FVD･SFD', SFD: 'FD･FVD･SFD' };
+  function toriKigu(kj) {   // 器具の取付の表での呼び名
+    var n = norm(kj).replace(/\(.*?\)/g, '');
+    if (/^(VHS|VH|VS|V|HS|H)$/.test(n)) return 'ユニバーサル型';
+    if (/^(C2|E2|PC|PE|AC|AE|APC)$/.test(n)) return 'アネモ';
+    if (n === 'BL') return 'ブリーズカームライン';
+    if (n === 'VC') return 'ベンドキャップ';
+    return n;
+  }
+  // 「300×200×150」「250φ」→ 数字の並び
+  function sizes(v) { return (String(v == null ? '' : v).normalize('NFKC').match(/\d+(?:\.\d+)?/g) || []).map(Number); }
+  function r2(v) { return Math.round(v * 100 + 1e-9) / 100; }
+
+  /* 拾いを、単価が同じ物どうしでまとめる。C は拾いの計算の部品（calc.js の HiroiCalc） */
+  function matomeru(C, drawings, items) {
+    var dm = {}, m = {}; drawings.forEach(function (d) { dm[d.id] = d; });
+    items.forEach(function (it) {
+      var d = dm[it.drawingId]; if (!d) return;
+      var q = C.itemQty(it, Number(d.scale) || 0), kb = C.kubunOf(it, d), b;
+      if (it.kind === 'rect') b = { kind: 'rect', spec: C.specName(it), material: it.material || '', thick: C.itemThickness(it), unit: '㎡', v: q.area };
+      else if (it.kind === 'round') b = { kind: 'round', spec: C.specName(it), material: it.material || '', thick: C.itemThickness(it), D: Number(it.D) || 0, unit: 'm', v: q.len };
+      else if (it.kind === 'flex') b = { kind: 'flex', insul: !!it.insul, D: Number(it.D) || 0, unit: 'm', v: q.len };
+      else b = { kind: 'hin', tab: C.itemTab(it), name: it.name || '', sizeType: it.sizeType || 'text', calc: it.calc || 'count', size: C.sizeText(it), W: Number(it.W) || 0, H: Number(it.H) || 0, D: Number(it.D) || 0, unit: it.unit || '個', v: it.kind === 'count' ? q.count : C.hinValue(it, q) };
+      var v = b.v || 0; delete b.v; b.kubun = kb;
+      var key = JSON.stringify(b); if (!m[key]) { m[key] = Object.assign({ key: key, qty: 0 }, b); } m[key].qty += v;
+    });
+    return Object.keys(m).map(function (k) { m[k].qty = r2(m[k].qty); return m[k]; });
+  }
+
+  function Ate(tanka, opt) { this.tk = tanka; this.opt = Object.assign({ use: 'koji', flex: 'アルミ二重フレキ', maru: 'ritsu', maruRitsu: null, over: {} }, opt || {}); }
+
+  // 単価を1つ引いて、使えるかどうかを決める。iru＝要る単価（both：製作と取付、sei：製作だけ、tori：取付だけ）
+  Ate.prototype.hiku = function (g, sub, q, iru, name) {
+    var sei = this.opt.use === 'sei'; if (sei && iru === 'both') iru = 'sei';
+    var f = this.tk.find(Object.assign({ use: this.opt.use }, q)), o = { key: g.key, sub: sub, kubun: g.kubun, qty: g.qty, unit: g.unit, name: name, q: q, status: 'ok', why: '', note: [] };
+    if (!f.found) { o.status = 'nashi'; o.why = f.why; return o; }
+    var p = f.mitsumori; o.mitsumori = p; o.genka = f.genka; o.teika = f.teika; o.hyoji = f.hyoji; o.from = f.file + '／' + f.sheet + '／' + f.line + '行';
+    var ks = p.seisaku > 0, kt = p.toritsuke > 0, lack = [];
+    if ((iru === 'both' || iru === 'sei') && !ks) lack.push('製作（材料）');
+    if ((iru === 'both' || iru === 'tori') && !kt) lack.push('取付');
+    if (iru === 'any' && !ks && !kt) lack.push('製作・取付');   // 機器の取付・附帯など、片方だけの単価が普通の物
+    if (lack.length) { o.status = 'nashi'; o.why = '単価表の' + lack.join('と') + 'の単価が入っていません'; }
+    return o;
+  };
+  function erabu(g, sub, name, need) {   // need：{ 欄: [選べる物] }（空の並び＝自分で入れる）
+    return { key: g.key, sub: sub, kubun: g.kubun, qty: g.qty, unit: g.unit, name: name, status: 'erabu', why: Object.keys(need).join('・') + ' を選んでください', need: need, note: [] };
+  }
+
+  // アングルの工法。フランジの材質ごとに FG／亜鉛FG／SUSFG の行がある。単価のある行が1つならそれ、2つ以上なら選ぶ
+  Ate.prototype.fg = function (table, q) {
+    var self = this, sei = this.opt.use === 'sei';
+    return ['FG', '亜鉛FG', 'SUSFG'].filter(function (k) {
+      var f = self.tk.find(Object.assign({ use: self.opt.use }, q, { table: table, kh: k })); return f.found && f.mitsumori.seisaku > 0 && (sei || f.mitsumori.toritsuke > 0);
+    });
+  };
+
+  Ate.prototype.rect = function (g, ov) {
+    var y = yomu(g.spec), name = '角ダクト ' + g.material + ' ' + (g.thick == null ? '板厚なし' : g.thick + 't'), need = {};
+    var ik = ov.ik || y.ik, kh = ov.kh || y.koho, t = ov.inn || g.thick, zs = ov.zs || zaishitsu(g.material, t);
+    if (t == null) need['板厚'] = [0.5, 0.6, 0.8, 1, 1.2, 1.6];
+    if (!ik) need['板厚基準'] = ['低圧', '高圧'];
+    if (!kh) need['工法'] = ['共板', 'FG', '亜鉛FG', 'SUSFG'];
+    if (Object.keys(need).length) return erabu(g, '', name, need);
+    if (!zs) return Object.assign(erabu(g, '', name, {}), { status: 'nashi', why: '単価表の普通鋼板は 1.6t だけです（拾いは ' + t + 't）' });
+    var q = { table: '角ダクト', kj: '角ダクト', ik: ik, zs: zs, inn: t, kh: kh }, memo = '';
+    if (kh === 'FG' && !ov.kh) {
+      var c = this.fg('角ダクト', q);
+      if (c.length > 1) return erabu(g, '', name, { '工法': c });
+      if (c.length === 1 && c[0] !== 'FG') { q.kh = c[0]; memo = 'アングルの単価は「' + c[0] + '」の行だけにあるので、それを当てました'; }
+    }
+    var o = this.hiku(g, '', q, 'both', name); if (memo) o.note.push(memo);
+    return o;
+  };
+  Ate.prototype.round = function (g, ov) {
+    var y = yomu(g.spec), name = '丸ダクト 直管 ' + g.material + ' ' + g.D + 'φ', ik = ov.ik || y.ik, zs = ov.zs || zaishitsu(g.material, g.thick);
+    // 丸ダクトの表は板厚で分かれていない。普通鋼板は 1.6t の行だけ
+    if (!ik) return erabu(g, '', name, { '板厚基準': ['低圧', '高圧'] });
+    if (!zs) return Object.assign(erabu(g, '', name, {}), { status: 'nashi', why: '単価表の普通鋼板は 1.6t だけです（拾いは ' + g.thick + 't）' });
+    return this.hiku(g, '', { table: '丸ダクト', kj: '直管', ik: ik, zs: zs, s: [g.D] }, 'both', name);
+  };
+  Ate.prototype.flex = function (g, ov) {
+    var kj = ov.kj || (g.insul ? '保温フレキ' : this.opt.flex);
+    return this.hiku(g, '', { table: 'フレキ類', kj: kj, s: [g.D] }, 'both', kj + ' ' + g.D + 'φ');
+  };
+
+  // 登録した品目（ダンパー・器具など）
+  Ate.prototype.hin = function (g, ov) {
+    var n = norm(g.name), name = (g.name + ' ' + g.size).trim(), z = sizes(g.size), maru = g.sizeType === 'D' || /Φ/.test(norm(g.size)), koji = this.opt.use !== 'sei', self = this, out = [];
+    var s = ov.s || (g.sizeType === 'WH' ? [g.W, g.H] : g.sizeType === 'D' ? [g.D] : z);
+    if (g.calc !== 'count' && !ov.table) return [erabu(g, '', name, { '単価表': Object.keys(T.TABLES) })];
+    if (ov.table && ov.kj) return [this.hyo(Object.assign({}, g, { q: { table: ov.table, kj: ov.kj, s: this.oku(ov.table, ov.kj, g.size, s), round: maru } }), ov, name)];   // 表と形状を選んだ物
+    var d = n.replace(/^ダンパー/, '').replace(/\(丸\)|_丸$/g, '');
+    if (ov.damper) d = norm(ov.damper);
+    if (this.tk.rows('ダンパー類', 'koji', d).length || this.tk.rows('ダンパー類', 'koji', d + '_丸').length) {
+      if (!s[0]) return [erabu(g, '', name, { 'サイズ': [] })];
+      var zs = ov.zs || '1.6t鋼板', one = maru || s.length < 2, b = this.hiku(g, '本体', { table: 'ダンパー類', kj: d, zs: zs, s: one ? [s[0]] : [s[0], '', s[1]], round: one }, 'sei', name);
+      if (!ov.zs) b.note.push('材質は鋼板製（1.6t）で当てました'); out.push(b);
+      if (koji) { var tk = ov.tori || TORI_DAMPER[d]; out.push(tk ? this.hiku(g, '取付', { table: 'ダンパー取付', kj: tk, zs: '', s: one ? [s[0]] : s, round: one, by: 'W×H' }, 'tori', name + ' 取付') : erabu(g, '取付', name + ' 取付', { '取付の種類': ['VD･CD･MD', 'FD･FVD･SFD'] })); }
+      return out;
+    }
+    var kj = ov.kj || (n === 'ベントキャップ' || n === 'ベンドキャップ' ? 'ＶＣ' : g.name);
+    if (/^制気口ボックス$/.test(n) || /^チャンバー$/.test(n) || /^[56]面ボックス/.test(norm(kj)) || /^消音(エルボ|器)/.test(norm(kj))) return [this.hako(g, ov, kj, s, name)];
+    if (this.tk.rows('器具類', 'koji', kj).length) {
+      var s5 = this.oku('器具類', kj, g.size, s), b2 = this.hyo(Object.assign({}, g, { q: { table: '器具類', kj: kj, s: s5 } }), { zs: ov.zs, sl: ov.sl }, name, 'sei'); b2.sub = '本体'; out.push(b2);
+      if (b2.q && b2.q.s.indexOf('アルミ') >= 0) b2.note.push('材質はアルミ製で当てました');
+      if (koji) {
+        var ta = ov.tori || toriKigu(kj), rt = this.ran('器具類取付', ta), st = rt.haba ? s : rt.s.some(function (v) { return v.length; }) ? this.oku('器具類取付', ta, g.size, s) : (b2.q ? b2.q.s : s5);
+        var b3 = this.hyo(Object.assign({}, g, { q: { table: '器具類取付', kj: ta, s: st, round: maru } }), { sl: ov.sl }, name + ' 取付', 'tori'); b3.sub = '取付'; out.push(b3);
+      }
+      return out;
+    }
+    // 品名から表の見当がつく物は、形状を選ぶだけにする。分からない物は表から選ぶ
+    var tb = ov.table || (/キャンバス/.test(n) ? 'キャンバス' : /フード/.test(n) ? 'フード類' : /点検口|測定口/.test(n) ? '点検口類' : /換気扇|ファン|有圧扇|ロスナイ/.test(n) ? '機器類取付' : g.tab === 'kigu' ? '器具類' : '');
+    if (ov.kj && tb && this.tk.rows(tb, this.opt.use, ov.kj).length) return [this.hyo(Object.assign({}, g, { q: { table: tb, kj: ov.kj, s: this.oku(tb, ov.kj, g.size, s), round: maru } }), ov, name)];
+    return [erabu(g, '', name, tb ? { '形状': this.kjs(tb) } : { '単価表': Object.keys(T.TABLES) })];
+  };
+  // 表にある形状（呼び名）の一覧
+  Ate.prototype.kjs = function (table) {
+    var m = this.tk.ix[table + '|' + this.opt.use] || this.tk.ix[table + '|koji'] || {}; return Object.keys(m).map(function (k) { return String(m[k][0].r[0]); });
+  };
+  // その形状で選ぶ必要のある欄：{ 板厚基準:[…], 材質:[…], 工法:[…], 板厚:[…], s:[[S1の一覧]…], haba:'W×H' など幅のある表 }
+  Ate.prototype.ran = function (table, kj) {
+    var l = this.tk.rows(table, this.opt.use, kj), o = { unit: l.length ? String(l[0].r[T.COL.unit] || '') : '', s: [] };
+    function uniq(c) { var h = {}; l.forEach(function (x) { var v = x.r[c]; if (norm(v)) h[v] = 1; }); return Object.keys(h); }
+    [['板厚基準', 'ik'], ['材質', 'zs'], ['工法', 'kh'], ['板厚', 'inn']].forEach(function (p) { o[p[0]] = uniq(T.COL[p[1]]); });
+    var hd = {}; l.forEach(function (x) { hd[norm(x.r[T.COL.s1])] = 1; });
+    if (hd['W×H'] || hd['W+H']) o.haba = hd['W×H'] ? 'W×H' : 'W+H'; else [0, 1, 2, 3, 4].forEach(function (i) { o.s.push(uniq(T.COL.s1 + i).filter(function (v) { return !/^[WLHΦ]$/.test(norm(v)); })); });
+    return o;
+  };
+  // 拾いのサイズの文字（「300×300」「#20」「1500 S」）を、その表で使っているサイズの欄に入れる
+  Ate.prototype.oku = function (table, kj, text, nums) {
+    var r = this.ran(table, kj), s = ['', '', '', '', ''], rest = (nums || []).slice(), t = norm(text).replace(/^#/, ''), tk = norm(String(text == null ? '' : text).replace(/[\s　,、×xX]+/g, '|')).split('|');
+    if (r.haba) return rest;
+    r.s.forEach(function (v, i) {
+      if (!v.length) return; var nv = v.map(norm), h = nv.indexOf(t);
+      if (h >= 0) { s[i] = v[h]; rest = []; return; }
+      if (v.every(function (x) { return T.num(x) != null; })) { if (rest.length) s[i] = rest.shift(); return; }
+      h = nv.findIndex(function (x) { return tk.indexOf(x) >= 0; }); if (h >= 0) s[i] = v[h];
+    });
+    return s;
+  };
+  // 製作と取付の両方の単価が入っている表。片方しか無ければ「単価なし」にする（ほかの表は片方だけが普通）
+  var BOTH = { 'ボックス': 1, 'チャンバー': 1, '消音エルボ': 1, '角丸': 1, '実管ダクト': 1, 'キャンバス': 1, 'SUS金網': 1, '丸ダクト': 1, 'フレキ類': 1, 'フード類': 1, '金物類': 1, '点検口類': 1 };
+  function ranName(r, i) {
+    if (i === 3) return '番手・型'; if (i === 4) return '材質（本体）';
+    var n = r.s.slice(0, 3).filter(function (v) { return v.length; }).length; return n < 2 ? (i === 1 ? '長さ（L）' : 'サイズ') : ['幅・径', '高さ・長さ', '奥行き'][i];
+  }
+  // 単価表の行を直接選ぶ。1つしか無い欄は自動で入れ、2つ以上ある欄だけ選ぶ。slot＝選ぶ欄の名前 → サイズの何番目か（答えは ov.sl に入れる）
+  Ate.prototype.hyo = function (g, ov, name, iru) {
+    var q = Object.assign({}, g.q), r, need = {}, slot = {}, uc = ov.uchi != null ? ov.uchi : q.uchi;
+    ['kj', 'ik', 'zs', 'kh', 'inn'].forEach(function (k) { if (ov[k] != null && ov[k] !== '') q[k] = ov[k]; }); if (ov.s) q.s = ov.s; if (uc) q.uchi = uc;
+    r = this.ran(q.table, q.kj + (uc ? uc + 't' : ''));
+    [['板厚基準', 'ik'], ['材質', 'zs'], ['工法', 'kh'], ['板厚', 'inn']].forEach(function (p) { var v = r[p[0]]; if (q[p[1]] != null && q[p[1]] !== '') return; if (v.length === 1) q[p[1]] = v[0]; else if (v.length > 1) need[p[0]] = v; });
+    var s = (q.s || []).slice(); r.s.forEach(function (v, i) {
+      if (ov.sl && ov.sl[i] != null && ov.sl[i] !== '') s[i] = ov.sl[i]; if (!v.length || (s[i] != null && s[i] !== '')) return;
+      if (v.length === 1) s[i] = v[0]; else { var nm = ranName(r, i); need[nm] = v; slot[nm] = i; }
+    });
+    if (r.haba) { q.by = r.haba; if (!(Number(s[0]) > 0)) need['サイズ（W×H）'] = []; } q.s = s;
+    name = name || [q.kj].concat(s).filter(function (v) { return v !== '' && v != null; }).join(' ');
+    if (Object.keys(need).length) return Object.assign(erabu(g, '', name, need), { slot: slot, qq: q });
+    return this.hiku(g, '', q, iru || (BOTH[q.table] ? 'both' : 'any'), name);
+  };
+  // ボックス・チャンバー：面積（㎡）×単価。６面＝全部の面、５面＝W×H の1面を引く（過去の見積の面積と同じ出し方）
+  function hakoM2(kj, s) { var w = s[0], h = s[1], l = s[2], a = 2 * (w * h + w * l + h * l); return (a - (/^5面/.test(norm(kj)) ? w * h : 0)) / 1e6; }
+  Ate.prototype.hako = function (g, ov, kj, s, name) {
+    var n = norm(kj), box = /ボックス/.test(n), sho = /^消音/.test(n), need = {}, k = box ? (/^[56]面/.test(n) ? kj : '') : kj;
+    if (!k) need['形状'] = ['６面ボックス', '５面ボックス'];
+    if (sho ? !(ov.m2 > 0) : !(s[0] > 0 && s[1] > 0 && s[2] > 0)) need[sho ? '1個の面積' : 'サイズ（W×H×L）'] = [];
+    if (!ov.ik) need['板厚基準'] = ['低圧', '高圧'];
+    if (!ov.zs) need['材質'] = ['亜鉛引鉄板', 'ガルバリウム', 'SUS', '1.6t鋼板'];
+    if (!box && !ov.kh) need['工法'] = ['共板', 'FG', '亜鉛FG', 'SUSFG'];
+    if (!ov.inn) need['板厚'] = [0.5, 0.6, 0.8, 1, 1.2, 1.6];
+    if (ov.uchi == null) need['内貼'] = [0, 25, 50];
+    if (Object.keys(need).length) return erabu(g, '', name, need);
+    var m2 = r2(ov.m2 > 0 ? ov.m2 : hakoM2(k, s)), o = this.hiku(g, '', { table: box ? 'ボックス' : sho ? '消音エルボ' : 'チャンバー', kj: k, ik: ov.ik, zs: ov.zs, kh: ov.kh || '', inn: ov.inn, uchi: ov.uchi || 0, s: s }, 'both', name);
+    o.kosu = g.qty; o.m2 = m2; o.unit = '㎡'; o.qty = r2(m2 * g.qty); return o;
+  };
+
+  // 金額（見積）。数量は小数のまま掛け、1円で四捨五入する。切り上げた数量で出すときは qty を渡す
+  function kingaku(o, qty) {
+    var v = qty == null ? o.qty : qty, p = o.mitsumori || {}; function k(x) { return Math.round((x || 0) * v + 1e-6); }
+    var a = k(p.seisaku), b = k(p.toritsuke); return { seisaku: a, toritsuke: b, kei: a + b };
+  }
+
+  /* 全部の拾いに単価を当てる。rows は matomeru の結果。
+     tsugite：個数で入れた継手 [{ kubun, ik, zs, kj, s:[…], qty }]（maru:'kosu' のとき） */
+  Ate.prototype.zenbu = function (rows, tsugite) {
+    var self = this, out = [], kan = {}, seal = {};
+    rows.forEach(function (g) {
+      if ((g.kind === 'rect' || g.kind === 'round') && /シール付/.test(g.material)) { var sk = JSON.stringify(g.kubun); seal[sk] = seal[sk] || { key: 'ダクトシール' + sk, kubun: g.kubun, qty: 0, unit: '㎡' }; seal[sk].qty = r2(seal[sk].qty + (g.kind === 'round' ? Math.PI * g.D / 1000 * g.qty : g.qty)); }
+      var ov = self.opt.over[g.key] || {}, l = self[g.kind] ? self[g.kind](g, ov) : [];
+      (Array.isArray(l) ? l : [l]).forEach(function (o) {
+        out.push(o); if (g.kind === 'round') { var k = JSON.stringify(g.kubun); (kan[k] = kan[k] || { kubun: g.kubun, l: [] }).l.push(o); }
+      });
+    });
+    Object.keys(seal).forEach(function (k) {   // シール代。種類（厨房・排煙など）は over で替えられる
+      var g = seal[k], kj = (self.opt.over[g.key] || {}).kj || 'ダクトシール'; out.push(self.hiku(g, 'シール', { table: '角ダクト', kj: kj }, 'sei', kj));
+    });
+    if (this.opt.maru === 'ritsu') Object.keys(kan).forEach(function (k) {
+      var r = Number(self.opt.maruRitsu), g = { key: '継手一式' + k, kubun: kan[k].kubun, qty: 1, unit: '式' }, bad = kan[k].l.filter(function (o) { return o.status !== 'ok'; }).length;
+      if (!(r > 0)) { out.push(erabu(g, '継手', '丸ダクト 継手一式', { '直管の金額の何％': [] })); return; }
+      var t = { seisaku: 0, toritsuke: 0 }; kan[k].l.forEach(function (o) { if (o.status !== 'ok') return; var m = kingaku(o); t.seisaku += m.seisaku; t.toritsuke += m.toritsuke; });
+      var a = Math.round(t.seisaku * r / 100), b = Math.round(t.toritsuke * r / 100);
+      out.push({ key: g.key, sub: '継手', kubun: g.kubun, qty: 1, unit: '式', name: '丸ダクト 継手一式', status: bad ? 'nashi' : 'ok', why: bad ? '単価の決まっていない直管が ' + bad + '行あります' : '', note: ['直管の金額の ' + r + '％'], mitsumori: { seisaku: a, toritsuke: b, fukugo: a + b } });
+    });
+    else (tsugite || []).forEach(function (x, i) {
+      out.push(self.hiku({ key: '継手' + i, kubun: x.kubun, qty: Number(x.qty) || 0, unit: '個' }, '継手', { table: '丸ダクト', kj: x.kj, ik: x.ik, zs: x.zs, s: x.s }, 'both', x.kj + ' ' + (x.s || []).filter(Boolean).join('×') + 'φ'));
+    });
+    return out;
+  };
+
+  var api = { Ate: Ate, matomeru: matomeru, kingaku: kingaku, yomu: yomu, zaishitsu: zaishitsu, hakoM2: hakoM2 };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.HajiiteAte = api;
+})(typeof window !== 'undefined' ? window : this);

@@ -1,0 +1,151 @@
+/* ============================================================================
+ * はじいて君（見積アプリ） — 単価を引く部品
+ * Copyright (c) 2026 エクスケアダクト. All rights reserved.
+ * 社外秘。許可なく複製・改変・再配布・解析・他システムへの流用を禁じます。
+ *
+ * ここには単価の数字を書かない（公開のリポジトリに入るため）。
+ * 単価は、ログインした人が見積の権限を持つときだけ、サーバーから受け取る。
+ * ========================================================================== */
+(function (root) {
+  'use strict';
+
+  // 単価表の列（どの表も左の22列は同じ並び）
+  var C = { kj: 0, ik: 1, zs: 2, kh: 3, inn: 4, unit: 5, s1: 6, s2: 7, s3: 8, s4: 9, s5: 10, mk: 11, mt: 12, mf: 13, gk: 14, gt: 15, gf: 16, tei: 17, a1: 18, a2: 19, b1: 20, b2: 21 };
+
+  // 分類ごとの、単価表のファイル名とシート。koji＝工事用の見積、sei＝製作用の見積（製作が主の見積）
+  var TABLES = {
+    '角ダクト': { koji: [['角ダクト単価', '角ダクト']], sei: [['角ダクト製作単価', '角ダクト']] },
+    'ボックス': { koji: [['ボックス単価', 'ボックス']], sei: [['ボックス製作単価', 'ボックス']] },
+    'チャンバー': { koji: [['チャンバー単価', 'チャンバー']], sei: [['チャンバー製作単価', 'チャンバー']] },
+    '消音エルボ': { koji: [['消音エルボ単価', '消音エルボ']], sei: [['消音エルボ製作単価', '消音エルボ']] },
+    '角丸': { koji: [['角丸単価', '角丸']], sei: [['角丸製作単価', '角丸']] },
+    '実管ダクト': { koji: [['実管ダクト単価', '実管']], sei: [['実管ダクト製作単価', '実管']] },
+    'キャンバス': { koji: [['キャンバス単価', 'キャンバス']], sei: [['キャンバス製作単価', 'キャンバス']] },
+    'SUS金網': { koji: [['SUS金網単価', 'SUS金網']], sei: [['SUS金網製作単価', 'SUS金網']] },
+    '金物類': { koji: [['金物類単価', '金物類']], sei: [['金物類製作単価', '金物類']] },
+    '丸ダクト': { kyodo: [['丸ダクト単価', '材工共'], ['丸部材単価', '低圧_丸部材'], ['丸部材単価', '高圧_丸部材']], koji: [['丸ダクト単価', '材工別'], ['丸部材単価', '低圧_丸部材'], ['丸部材単価', '高圧_丸部材']] },
+    'フレキ類': { koji: [['フレキ単価', 'フレキ']] },
+    'フード類': { koji: [['フード単価', 'フード'], ['フード単価', 'ハイガード']] },
+    'ダンパー類': { koji: [['ダンパー単価', 'ダンパー']] },
+    'ダンパー取付': { koji: [['ダンパー類取付単価', 'ダンパー類取付工事']] },
+    '器具類': { koji: [['器具単価', '器具']] },
+    '器具類取付': { koji: [['器具類取付単価', '器具類取付工事']] },
+    '機器類取付': { koji: [['機器類取付単価', '機器類取付工事'], ['機器類取付単価', 'ダクト機器類取付工事']] },
+    '点検口類': { koji: [['点検口類単価', '点検口類']] },
+    'ダクト附帯': { koji: [['ダクト附帯工事', 'ダクト附帯工事'], ['ダクト附帯工事', '工事項目']] },
+    '撤去工事': { koji: [['撤去工事', '撤去工事']] }
+  };
+
+  // 全角・半角、大文字・小文字、空白のちがいをそろえる
+  function norm(v) {
+    if (v == null) return '';
+    return String(v).normalize('NFKC').toUpperCase().replace(/\s+/g, '').replace(/[･・]/g, '・');
+  }
+  function num(v) { if (v === '' || v == null) return null; var n = Number(v); return isFinite(n) ? n : null; }
+  function sz(v) { var n = num(v); return n == null ? norm(v) : (n === 0 ? '' : String(n)); }
+
+  // 表のサイズの欄が W・L・H・φ の字だけのとき＝どの大きさでも同じ単価
+  function anySize(v) { return /^[WLHΦ]$/.test(norm(v)); }
+
+  // 材質の呼び名を単価表の書き方にそろえる
+  var ZS = { '亜鉛': '亜鉛引鉄板', '亜鉛鉄板': '亜鉛引鉄板', 'ガルバ': 'ガルバリウム', '塩ビ': '塩ビ被覆鉄板', '1.6鋼板': '1.6T鋼板', '1.5SUS': '1.5TSUS', '1.6ガルバ': '1.6Tガルバ', '1.6塩ビ': '1.6T塩ビ被覆', '1.6ダイマ': '1.6Tダイマ', 'ステンレス': 'SUS' };
+  function zai(v) { var n = norm(v); return ZS[n] || n; }
+
+  function priceOf(r) {
+    function g(a, b, c) { var k = num(r[a]), t = num(r[b]), f = num(r[c]); return { seisaku: k, toritsuke: t, fukugo: f }; }
+    return { mitsumori: g(C.mk, C.mt, C.mf), genka: g(C.gk, C.gt, C.gf), teika: num(r[C.tei]), unit: String(r[C.unit] || '') };
+  }
+  // 見積書に出す文字。\ZS などの差し込みを、その行の中身に替える
+  function fill(t, r, s) {
+    var m = { KJ: r[C.kj], IK: r[C.ik], ZS: r[C.zs], KH: r[C.kh], IN: r[C.inn] };
+    return String(t == null ? '' : t).replace(/[\\¥￥](KJ|IK|ZS|KH|IN)/g, function (_, k) { return m[k] == null ? '' : String(m[k]); })
+      .replace(/[\\¥￥]S([1-5])/g, function (_, i) { var v = s && s[i - 1]; if (v == null || v === '') v = r[C.s1 + Number(i) - 1]; return v == null ? '' : String(v); });
+  }
+
+  // book: { ファイル名: { シート名: [[行], …] } }（見出しの2行を含む、単価表そのままの形）
+  function Tanka(book) {
+    var self = this; this.book = book; this.ix = {}; this.missing = [];
+    Object.keys(TABLES).forEach(function (t) {
+      ['koji', 'kyodo', 'sei'].forEach(function (u) {
+        if (!TABLES[t][u]) return;
+        var m = self.ix[t + '|' + u] = {};
+        TABLES[t][u].forEach(function (fs) {
+          var rows = book[fs[0]] && book[fs[0]][fs[1]];
+          if (!rows) { self.missing.push(fs.join('／')); return; }
+          for (var i = 2; i < rows.length; i++) {
+            var r = rows[i]; if (!r || !norm(r[C.kj])) continue;
+            var k = norm(r[C.kj]); (m[k] = m[k] || []).push({ r: r, file: fs[0], sheet: fs[1], line: i + 1 });
+          }
+        });
+      });
+    });
+  }
+  Tanka.prototype.rows = function (table, use, kj) {
+    var m = this.ix[table + '|' + use] || this.ix[table + '|koji']; return (m && m[norm(kj)]) || [];
+  };
+
+  function result(hit, q, how) {
+    var p = priceOf(hit.r), o = { found: true, how: how || '', file: hit.file, sheet: hit.sheet, line: hit.line, name: String(hit.r[C.kj]) };
+    Object.keys(p).forEach(function (k) { o[k] = p[k]; });
+    o.hyoji = [fill(hit.r[C.a1], hit.r, q.s), fill(hit.r[C.a2], hit.r, q.s), fill(hit.r[C.b1], hit.r, q.s), fill(hit.r[C.b2], hit.r, q.s)];
+    var m = o.mitsumori; o.zero = !(m.seisaku || m.toritsuke || m.fukugo);   // 行はあるが単価が入っていない
+    return o;
+  }
+  function times(o, k) {
+    ['mitsumori', 'genka'].forEach(function (g) { Object.keys(o[g]).forEach(function (x) { if (o[g][x] != null) o[g][x] = Math.round(o[g][x] * k); }); });
+    o.how = k + 'm分'; return o;
+  }
+  function none(why) { return { found: false, why: why }; }
+
+  /* 単価を引く
+     q = { table:'角ダクト', use:'koji'|'kyodo'|'sei', kj, ik:'低圧', zs:'亜鉛', kh:'共板', inn:0.6, uchi:25|50, s:[S1..S5] } */
+  Tanka.prototype.find = function (q) {
+    // 製作用のキャンバス・SUS金網は、角と丸で行が分かれている（角＝W×L×H、丸＝φ×L）
+    if (q.use === 'sei' && q.table === 'キャンバス') q = Object.assign({}, q, { kj: q.kj + (q.round || !sz((q.s || [])[2]) ? '丸' : '角') });
+    if (q.use === 'sei' && q.table === 'SUS金網') q = Object.assign({}, q, { kj: q.kj + (q.round || !sz((q.s || [])[1]) ? '丸' : '角') });
+    var kj = norm(q.kj) + (q.table === 'ダンパー類' && q.round ? '_丸' : '') + (q.uchi ? norm(q.uchi + 't') : '');
+    var list = this.rows(q.table, q.use || 'koji', kj);
+    if (!list.length) return none('単価表に「' + q.kj + (q.uchi ? ' 内貼' + q.uchi + 't' : '') + '」がありません');
+    var s = [0, 1, 2, 3, 4].map(function (i) { return sz((q.s || [])[i]); });
+    var keys = [['ik', C.ik, norm(q.ik)], ['zs', C.zs, zai(q.zs)], ['kh', C.kh, norm(q.kh)]], lab = { ik: '板厚基準', zs: '材質', kh: '工法' };
+    for (var i = 0; i < keys.length; i++) {
+      var col = keys[i][1], want = keys[i][2];
+      if (!list.some(function (h) { return norm(h.r[col]); })) continue;   // この表では使わない鍵
+      var n = list.filter(function (h) { return norm(h.r[col]) === want; });
+      if (!n.length) return none(lab[keys[i][0]] + '「' + (want || '空') + '」の単価がありません');
+      list = n;
+    }
+    if (list.some(function (h) { return norm(h.r[C.inn]); })) {
+      var t = num(q.inn), n2 = list.filter(function (h) { return num(h.r[C.inn]) === t; });
+      if (!n2.length) return none('板厚 ' + (t == null ? '空' : t + 't') + ' の単価がありません');
+      list = n2;
+    }
+    // ブリーズラインの取付は 1m あたりの単価。長さを掛ける
+    if (q.table === '器具類取付' && norm(list[0].r[C.s2]) === 'L') { var len = num((q.s || [])[1]); return len ? times(result(list[0], q), len / 1000) : none('長さがありません'); }
+    var head = norm(list[0].r[C.s1]);
+    if (head === 'W×H' || head === 'W+H') return this.band(list, q);
+    var used = [0, 1, 2, 3, 4].filter(function (i) { return list.some(function (h) { return sz(h.r[C.s1 + i]) && !anySize(h.r[C.s1 + i]); }); });
+    if (!used.length) return result(list[0], q);
+    var hit = list.filter(function (h) { return used.every(function (i) { return sz(h.r[C.s1 + i]) === s[i]; }); });
+    // ダンパーの表は「長い方×短い方」で入っているので、300×650 は 650×300 で探す（らくらく と同じ）
+    if (!hit.length && q.table === 'ダンパー類' && !q.round) q = Object.assign({}, q, { swap: [0, 2] });
+    if (!hit.length && q.swap) { var a = q.swap[0], b = q.swap[1], s2 = s.slice(); s2[a] = s[b]; s2[b] = s[a]; hit = list.filter(function (h) { return used.every(function (i) { return sz(h.r[C.s1 + i]) === s2[i]; }); }); }
+    // 表にだけある欄（ガルバのエルボの R など）は、拾いが空なら1つ目の行を使う
+    if (!hit.length) hit = list.filter(function (h) { return used.every(function (i) { return s[i] === '' || sz(h.r[C.s1 + i]) === s[i]; }); }).slice(0, used.some(function (i) { return s[i] !== ''; }) ? 1 : 0);
+    if (!hit.length) return none('サイズ ' + (q.s || []).filter(function (v) { return v !== '' && v != null; }).join('×') + ' の単価がありません');
+    return result(hit[0], q);
+  };
+
+  // 「W×H が 0.3㎡以下」「W＋H が 2m以下」のような幅のある表。入る中でいちばん小さい行を使う
+  Tanka.prototype.band = function (list, q) {
+    var by = norm(q.by || 'W×H'), W = num((q.s || [])[0]) || 0, H = num((q.s || [])[1]) || 0;
+    if (q.round && by === 'W+H') return none('丸い物は W＋H の表では引けません');
+    var v = by === 'W+H' ? (W + H) / 1000 : (q.round ? Math.PI / 4 * W * W : W * H) / 1e6;   // 丸は円の面積（らくらく の過去の見積と同じ：350φ＝0.1㎡以下、400φ＝0.3㎡以下）
+    if (!(v > 0)) return none('サイズがありません');
+    var l = list.filter(function (h) { return norm(h.r[C.s1]) === by && num(h.r[C.s2]) >= v - 1e-9; }).sort(function (a, b) { return num(a.r[C.s2]) - num(b.r[C.s2]); });
+    return l.length ? result(l[0], Object.assign({}, q, { s: null })) : none('単価表の範囲より大きいサイズです');   // 文字は表の「○㎡以下」をそのまま出す
+  };
+
+  var api = { Tanka: Tanka, TABLES: TABLES, COL: C, norm: norm, zai: zai, num: num, fill: fill };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.HajiiteTanka = api;
+})(typeof window !== 'undefined' ? window : this);
