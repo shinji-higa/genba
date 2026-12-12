@@ -468,7 +468,8 @@
     E[G.kd][k] = t.value; if (t.hasAttribute('data-re')) { ent(); var s = $('hjEnt').querySelector('[data-e="' + k + '"]'); if (s) s.focus(); } else pv();
   });
 
-  window.HAJIITE = { kengen: kengen, load: load, save: save, G: G, keisan: keisan, naosu: naosu, srv: srv, yomu: yomu, tab: tab, yen: yen, kazu: kazu };
+  var kt = 0; function kawatta() { clearTimeout(kt); kt = setTimeout(dasu, 60); }   // 拾い・物件情報が変わったとき（app.js から）
+  window.HAJIITE = { kengen: kengen, kawatta: kawatta, load: load, save: save, G: G, keisan: keisan, naosu: naosu, srv: srv, yomu: yomu, tab: tab, yen: yen, kazu: kazu };
   tab('hiroi');
   window.NTSM_READY.then(function () { if (!G.M) load(); });
 })();

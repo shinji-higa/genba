@@ -197,6 +197,7 @@
     clearTimeout(saveTimer);
     saveTimer = setTimeout(function () { idbPut('kv', 'current', JSON.stringify(S.proj)); }, 500);
     renderLists();
+    if (window.HAJIITE) window.HAJIITE.kawatta();
   }
 
   // ---------------- 元に戻す ----------------
@@ -1397,6 +1398,7 @@
     var hiroi = JSON.stringify({ app: 'nazotte-hiroi', ver: 2, savedAt: new Date().toISOString(), appVer: VER, proj: S.proj, pdfs: {}, master: S.master });
     toast('ドライブに保存しています…');
     try {
+      var hjS = function () { return window.HAJIITE.save().then(function () { return ''; }, function (e) { return e.message; }); }, hj = S.proj.driveId && S.proj.info.no ? hjS() : null;
       var r = await window.NTSM.drive('bukkenSave', { id: S.proj.driveId || '', info: Object.assign({}, S.proj.info, { name: S.proj.name || '' }), hiroi: hiroi });
       var renum = S.proj.info.no && S.proj.info.no !== r.no ? S.proj.info.no : '';
       S.proj.driveId = r.id; S.proj.info.no = r.no; markLocalNo(r.no); renderProjHead(); changed();
@@ -1408,7 +1410,8 @@
         await window.NTSM.drive('bukkenPdfPut', { id: r.id, key: need[i], name: p.name, b64: b64 });
       }
       BK = null;   // 物件の一覧の控えを古くする
-      try { await window.HAJIITE.save(); } catch (e) { throw new Error('拾いは保存できましたが、見積が保存できませんでした（' + e.message + '）。もう一度「保存」を押してください'); }
+      var hjE = hj ? await hj : 'x'; if (hjE || renum) hjE = await hjS();
+      if (hjE) throw new Error('拾いは保存できましたが、見積が保存できませんでした（' + hjE + '）。もう一度「保存」を押してください');
       toast('保存しました：' + r.path + (renum ? '（物件番号 ' + renum + ' はほかの物件と同じだったので ' + r.no + ' にしました）' : ''));
     } catch (e) { toast('ドライブに保存できませんでした：' + e.message, true); }
   }
