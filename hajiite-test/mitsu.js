@@ -213,3 +213,5 @@
   var api = { SHI: SHI, UNCHIN: UNCHIN, ritsuOf: ritsuOf, shin: shin, tsukuru: tsukuru, onaji: onaji, yobi: yobi, moji: moji, num: num, ceil: ceil, SEC: SEC, KEIHI: KEIHI, qkey: qkey, wariOf: wariOf, kakeOf: kakeOf };
   if (node) module.exports = api; else root.HajiiteMitsu = api;
 })(typeof window !== 'undefined' ? window : this);
+
+;(window.HJ_HAN = window.HJ_HAN || {})['mitsu.js'] = '20261214-03t12141107';

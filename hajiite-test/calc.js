@@ -597,3 +597,5 @@
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.HiroiCalc = api;
 })(typeof window !== 'undefined' ? window : this);
+
+;(window.HJ_HAN = window.HJ_HAN || {})['calc.js'] = '20261214-03t12141107';

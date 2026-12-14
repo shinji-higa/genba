@@ -2333,3 +2333,5 @@
   window.NTSM_UI = { modal: modal, toast: toast, esc: esc, changed: changed, renderSelBar: renderSelBar, saveBlob: saveBlob };   // ログイン（login.js）から使う
   var ready = window.NTSM_READY = init();
 })();
+
+;(window.HJ_HAN = window.HJ_HAN || {})['app.js'] = '20261214-03t12141107';

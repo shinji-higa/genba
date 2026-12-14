@@ -655,3 +655,5 @@
   tab('hiroi');
   window.NTSM_READY.then(function () { if (!G.M) load(); });
 })();
+
+;(window.HJ_HAN = window.HJ_HAN || {})['gamen.js'] = '20261214-03t12141107';

@@ -240,3 +240,5 @@
     catch (e) { UI.toast('入れ直せませんでした：' + e.message, true); }
   };
 })(typeof window !== 'undefined' ? window : this);
+
+;(window.HJ_HAN = window.HJ_HAN || {})['kyaku.js'] = '20261214-03t12141107';
