@@ -51,11 +51,12 @@
   function tk(x) { return x.moji || x.shi ? [null, null] : x.sei ? [x.sei, x.kSei] : x.tori ? [x.tori, x.kTori] : [null, null]; }
   // 「同上取付費」＝製作のある行と、御社支給の行の取付の合計（見本の機器類工事と同じ）
   function doujou(s) { return s.rows.reduce(function (a, x) { return a + (x.sei || x.shi ? x.kTori : 0); }, 0); }
+  function dai(x) { return x.jido && x.jido.how === 'dai'; }   // 運賃（台数×1台いくら）だけは、経費でも単価を出す
   // 1つの工事の内訳の行（見本と同じ並び：工事の種類ごとに 品名…→同上取付費→小計。経費は1行ずつ）
   function gyoList(g) {
     var l = [], no = 0;
     g.secs.forEach(function (s) {
-      if (s.name === '経費') { s.rows.forEach(function (x) { l.push(row('e', ++no, x.name, x.spec, kazu(x.qty), x.unit, '', kingaku(x, x.kin))); }); return; }
+      if (s.name === '経費') { s.rows.forEach(function (x) { if (!x.off) l.push(row('e', ++no, x.name, x.spec, kazu(x.qty), x.unit, dai(x) ? yen(x.sei) : '', kingaku(x, x.kin))); }); return; }
       l.push('<tr class="g"><td class="c">' + (++no) + '</td><td colspan="6">' + esc(s.name) + '</td></tr>'); var mae = null;
       s.rows.forEach(function (x) { var nm = x.name === mae && x.spec ? '' : x.name, t = tk(x); mae = x.name; l.push(row('i', '', nm, x.spec, kazu(x.qty), x.unit, t[0] == null ? '' : yen(t[0]), kingaku(x, t[1]))); });
       var dj = doujou(s); if (dj) l.push(row('k', '', '同上取付費', '', '1', '式', '', yen(dj)));
@@ -133,7 +134,7 @@
       var a = [['No.', '品名', '規格', '数量', '単位', '単価', '金額']], no = 0;
       g.secs.forEach(function (s) {
         var kin = function (x, v) { return x.moji || (x.status !== 'ok' ? '未定' : x.shi ? Mi.SHI : v == null ? '' : v); };
-        if (s.name === '経費') { s.rows.forEach(function (x) { a.push([++no, x.name, x.spec, x.qty, x.unit, '', kin(x, x.kin)]); }); return; }
+        if (s.name === '経費') { s.rows.forEach(function (x) { if (!x.off) a.push([++no, x.name, x.spec, x.qty, x.unit, dai(x) ? x.sei : '', kin(x, x.kin)]); }); return; }
         a.push([++no, s.name]); s.rows.forEach(function (x) { var t = tk(x); a.push(['', x.name, x.spec, x.qty, x.unit, t[0] == null ? '' : t[0], kin(x, t[1])]); });
         var dj = doujou(s); if (dj) a.push(['', '同上取付費', '', 1, '式', '', dj]); a.push(['', '小計', '', '', '', '', s.kei]);
       });
@@ -148,3 +149,5 @@
   });
   window.HAJIITE_SHO = { dasu: dasu, pages: function () { return PG; }, naka: naka, print: function (on) { style.textContent = on ? '@page{size:A4 portrait;margin:0}' : ''; document.body.classList.toggle('hj-print', !!on); } };
 })();
+
+;(window.HJ_HAN = window.HJ_HAN || {})['sho.js'] = '20261214-03';

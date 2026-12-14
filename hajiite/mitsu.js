@@ -25,8 +25,39 @@
   var KIRIAGE = { '㎡': 1, 'm': 1, 'kg': 1 };
   var KEIHI = ['消耗品雑材料費', '現場調査費', '場内小運搬費', '運搬交通費', '諸経費', '法定福利費'];   // PLANEST の間接費のうち、見本の内訳にある物
 
+  /* 経費の自動（M.keihi。無い・on:false なら自動で出さない＝2026-12-14 より前の見積はそのまま）。2026-12-14 ユーザー決定
+     工事用：工事ごとに、工事の合計×率を1万円単位で切り上げ（らくらくと同じ）。諸経費には、工事の合計を1万円ちょうどにする端数も足す。法定福利費だけは 取付費の合計×率（1円単位）
+     製作用：運賃だけ。台数×1台いくら（how:'dai'）か、製作の合計×率（how:'ritsu'）
+     r＝率（見積に控える。見積の全部の工事で同じ）、kin＝手で入れた金額（工事のキー＋'|'＋名前）、dai＝工事ごとの台数 */
+  var KRITSU = { '消耗品雑材料費': 3, '現場調査費': 2, '場内小運搬費': 3, '運搬交通費': 5, '諸経費': 10, '法定福利費': 16.5 }, KUN = { how: 'dai', tan: 20000, r: 5 }, UNCHIN = '運賃';
+  function ritsuOf(d) {   // 保存してある初めの率（無ければ上の数）
+    var r = {}, u = (d && d.un) || {}; KEIHI.forEach(function (n) { var v = num(d && d.r && d.r[n]); r[n] = v != null && v >= 0 && v <= 100 ? v : KRITSU[n]; });
+    return { r: r, un: { how: u.how === 'ritsu' ? 'ritsu' : 'dai', tan: num(u.tan) >= 0 && num(u.tan) != null ? num(u.tan) : KUN.tan, r: num(u.r) >= 0 && num(u.r) != null && num(u.r) <= 100 ? num(u.r) : KUN.r } };
+  }
+  function up4(v) { return Math.ceil(v / 10000 - 1e-7) * 10000; }
+  // 1つの工事の経費の行。saisho＝最初の工事か（運賃の台数は、最初の工事だけ入れてもらう。ほかの工事は 0 から）
+  function keihiRan(M, g, saisho) {
+    var K = M.keihi, koji = g.rows.filter(function (x) { return x.sec !== '経費'; }); if (!K || !K.on || !koji.length) return [];
+    var d = ritsuOf(K), te = {}, base = 0, tori = 0; g.rows.forEach(function (x) { if (x.sec === '経費') te[x.name] = 1; }); koji.forEach(function (x) { base += x.kin; tori += x.kTori; });
+    function gyo(n, jun, jido, kin, unit, qty, tan) {
+      var k = (K.kin || {})[g.key + '|' + n], t = jido.how === 'dai' ? null : num(k); jido.moto = kin; if (t != null) kin = t;
+      return { id: 'K' + JSON.stringify([g.kubun, n]), kubun: g.kubun, sec: '経費', name: n, spec: '', unit: unit || '式', raw: qty == null ? 1 : qty, qty: qty == null ? 1 : qty, status: kin == null ? 'nashi' : 'ok', nai: kin == null ? 'dai' : '', why: kin == null ? '運賃の台数を入れてください。取りに来てもらうときは 0' : '',
+        sei: tan == null ? kin : tan, tori: null, kSei: kin || 0, kTori: 0, kin: kin || 0, g: null, free: null, q: null, need: {}, slot: {}, note: [], from: [], uchi: [], jun: jun, jido: jido, teK: t != null, off: kin === 0 };
+    }
+    if (M.opt.use === 'sei') {
+      if (te[UNCHIN] || te['運送費']) return [];
+      if (d.un.how === 'ritsu') return [gyo(UNCHIN, 0, { how: 'ritsu', r: d.un.r, base: base }, up4(base * d.un.r / 100))];
+      var n = num((K.dai || {})[g.key]); if (n == null && !saisho) n = 0;
+      return [gyo(UNCHIN, 0, { how: 'dai', tan: d.un.tan, dai: n }, n == null ? null : Math.round(n * d.un.tan), '台', n == null ? 0 : n, d.un.tan)];
+    }
+    return KEIHI.map(function (n, i) {
+      if (te[n]) return null; var r = d.r[n], hou = n === '法定福利費', j = { how: 'koji', r: r, base: hou ? tori : base, hou: hou };   // 同じ名前の行を手で入れてあれば、手の方を使う（2回出さない）
+      var v = hou ? Math.round(tori * r / 100 + 1e-6) : up4(base * r / 100); if (n === '諸経費' && r > 0) { j.hasu = up4(base) - base; v += j.hasu; }
+      return gyo(n, i, j, v);
+    }).filter(Boolean);
+  }
   var SHI = '御社支給';   // 工事だけ：物の金額の所に「御社支給」と出し、取付費は残す（2026-12-12 ユーザー決定）。製作用と経費では効かない（印は残り、工事用に戻すと出る）
-  function shin(key) { return { app: 'hajiite-mitsu', ver: 1, key: key || 'm' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8), opt: { use: 'koji', flex: 'アルミ二重フレキ', tanka: 'hyo' }, wari: {}, kake: { mono: {}, tori: {} }, kyaku: null, over: {}, all: {}, te: {}, tasu: [], kotei: {}, sho: {}, at: 0 }; }
+  function shin(key) { return { app: 'hajiite-mitsu', ver: 1, key: key || 'm' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8), opt: { use: 'koji', flex: 'アルミ二重フレキ', tanka: 'hyo' }, wari: {}, kake: { mono: {}, tori: {} }, keihi: { on: true, r: null, un: null, kin: {}, dai: {} }, kyaku: null, over: {}, all: {}, te: {}, tasu: [], kotei: {}, sho: {}, at: 0 }; }
   function r2(v) { return Math.round(v * 100 + 1e-9) / 100; }
   function ceil(v, unit) { return KIRIAGE[unit] ? Math.ceil(Number(v) - 1e-9) : r2(v); }
   function num(v) { if (v === '' || v == null) return null; var n = Number(String(v).normalize('NFKC').replace(/,/g, '')); return isFinite(n) ? n : null; }
@@ -157,9 +188,10 @@
       });
       Object.keys(ms).forEach(function (s) { var o = ms[s]; R.meyasu[s] = { mono: o[1] ? r2(o[0] / o[1]) : null, tori: o[3] ? r2(o[2] / o[3]) : null }; });
     }
+    var sai = true, kj = M.keihi && M.keihi.on; gl.forEach(function (gr) { var l = keihiRan(M, gr, sai); if (l.length) sai = false; gr.rows = gr.rows.concat(l); if (gm2) l.forEach(function (x) { if (x.kin) R.genNai++; }); });
     gl.forEach(function (gr) {
       gr.kei = 0; gr.nokori = 0; gr.secs = SEC.map(function (s) {
-        var l = gr.rows.filter(function (x) { return x.sec === s; }); l.sort(narabi);
+        var l = gr.rows.filter(function (x) { return x.sec === s; }); if (kj && s === '経費') { l.forEach(function (x) { if (!x.jido) { var i = KEIHI.indexOf(x.name); x.jun = i >= 0 ? i : 4.5; } }); l.sort(function (a, b) { return a.jun - b.jun; }); } else l.sort(narabi);   // 手で足した経費は、諸経費と法定福利費の間
         var o = { name: s, rows: l, sei: 0, tori: 0, kei: 0 }; l.forEach(function (x) { o.sei += x.kSei; o.tori += x.kTori; if (x.status !== 'ok') gr.nokori++; }); o.kei = o.sei + o.tori; gr.kei += o.kei; return o;
       }).filter(function (s) { return s.rows.length; });
       R.kei += gr.kei; R.nokori += gr.nokori;
@@ -178,6 +210,8 @@
   }
   function kompakt(f) { return { found: true, how: f.how, file: f.file, sheet: f.sheet, line: f.line, name: f.name, mitsumori: f.mitsumori, genka: f.genka, teika: f.teika, unit: f.unit, hyoji: f.hyoji, zero: f.zero }; }
 
-  var api = { SHI: SHI, shin: shin, tsukuru: tsukuru, onaji: onaji, yobi: yobi, moji: moji, num: num, ceil: ceil, SEC: SEC, KEIHI: KEIHI, qkey: qkey, wariOf: wariOf, kakeOf: kakeOf };
+  var api = { SHI: SHI, UNCHIN: UNCHIN, ritsuOf: ritsuOf, shin: shin, tsukuru: tsukuru, onaji: onaji, yobi: yobi, moji: moji, num: num, ceil: ceil, SEC: SEC, KEIHI: KEIHI, qkey: qkey, wariOf: wariOf, kakeOf: kakeOf };
   if (node) module.exports = api; else root.HajiiteMitsu = api;
 })(typeof window !== 'undefined' ? window : this);
+
+;(window.HJ_HAN = window.HJ_HAN || {})['mitsu.js'] = '20261214-03';

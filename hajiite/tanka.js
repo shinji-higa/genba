@@ -149,3 +149,5 @@
   var api = { Tanka: Tanka, TABLES: TABLES, COL: C, norm: norm, zai: zai, num: num, fill: fill };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.HajiiteTanka = api;
 })(typeof window !== 'undefined' ? window : this);
+
+;(window.HJ_HAN = window.HJ_HAN || {})['tanka.js'] = '20261214-03';
