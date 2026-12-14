@@ -55,7 +55,9 @@
     items.forEach(function (it) {
       var d = dm[it.drawingId]; if (!d) return;
       var q = C.itemQty(it, Number(d.scale) || 0), kb = C.kubunOf(it, d), b;
-      if (it.kind === 'rect') b = { kind: 'rect', spec: C.specName(it), material: it.material || '', thick: C.itemThickness(it), unit: '㎡', v: q.area };
+      // 付属品の短管：角ダクトの㎡に足す（2026-12-14 ユーザー決定）。仕様・材質・板厚は下で、同じ区分の角ダクトに合わせる
+      if (it.oya && it.name === '短管' && it.sizeType === 'WHL') b = { kind: 'rect', tan: 1, nagate: Math.max(Number(it.W) || 0, Number(it.H) || 0), unit: '㎡', v: r2(2 * ((Number(it.W) || 0) + (Number(it.H) || 0)) * (Number(it.L) || 0) / 1e6) * (q.count || 0) };
+      else if (it.kind === 'rect') b = { kind: 'rect', spec: C.specName(it), material: it.material || '', thick: C.itemThickness(it), unit: '㎡', v: q.area };
       else if (it.kind === 'round') b = { kind: 'round', spec: C.specName(it), material: it.material || '', thick: C.itemThickness(it), D: Number(it.D) || 0, unit: 'm', v: q.len };
       else if (it.kind === 'flex') b = { kind: 'flex', insul: !!it.insul, D: Number(it.D) || 0, unit: 'm', v: q.len };
       else b = { kind: 'hin', tab: C.itemTab(it), name: it.name || '', sizeType: it.sizeType || 'text', calc: it.calc || 'count', size: C.sizeText(it), W: Number(it.W) || 0, H: Number(it.H) || 0, D: Number(it.D) || 0, unit: it.unit || '個', v: it.kind === 'count' ? q.count : C.hinValue(it, q) };
@@ -67,7 +69,16 @@
       var v = b.v || 0; delete b.v; b.kubun = kb;
       var key = JSON.stringify(b); if (!m[key]) { m[key] = Object.assign({ key: key, qty: 0 }, b); } m[key].qty += v;
     });
-    return Object.keys(m).map(function (k) { m[k].qty = r2(m[k].qty); return m[k]; });
+    var l = Object.keys(m).map(function (k) { m[k].qty = r2(m[k].qty); return m[k]; }), omo = {};
+    items.forEach(function (it) {   // 区分ごとに、いちばん面積の多い角ダクトの仕様と材質
+      var d = dm[it.drawingId]; if (!d || it.kind !== 'rect') return; var k = JSON.stringify(C.kubunOf(it, d)), a = omo[k] = omo[k] || {}, n = it.spec + '|' + (it.material || ''); a[n] = a[n] || { it: it, v: 0 }; a[n].v += C.itemQty(it, Number(d.scale) || 0).area || 0;
+    });
+    l.forEach(function (g) {
+      if (!g.tan) return; var a = omo[JSON.stringify(g.kubun)] || {}, t = Object.keys(a).map(function (n) { return a[n]; }).sort(function (p, q) { return q.v - p.v; })[0];
+      var x = { kind: 'rect', spec: t ? t.it.spec : 'kyoita_low', specRows: t && t.it.specRows, specName: t ? t.it.specName : '共板 低圧', material: t ? t.it.material || '' : '亜鉛鉄板', W: g.nagate, H: g.nagate };
+      g.spec = C.specName(x); g.material = x.material; g.thick = C.itemThickness(x); g.memo = t ? '短管は、同じ区分の角ダクトと同じ仕様で、㎡に足しました' : '短管は、共板・低圧・亜鉛鉄板で、㎡に足しました（同じ区分に角ダクトが無いため）';
+    });
+    return l;
   }
 
   function Ate(tanka, opt) { this.tk = tanka; this.opt = Object.assign({ use: 'koji', flex: 'アルミ二重フレキ', over: {} }, opt || {}); }
@@ -102,7 +113,7 @@
   };
 
   Ate.prototype.rect = function (g, ov) {
-    var y = yomu(g.spec), name = '角ダクト ' + g.material + ' ' + (g.thick == null ? '板厚なし' : g.thick + 't'), need = {};
+    var y = yomu(g.spec), name = (g.tan ? '短管 ' : '角ダクト ') + g.material + ' ' + (g.thick == null ? '板厚なし' : g.thick + 't'), need = {};
     var ik = ov.ik || y.ik, kh = ov.kh || y.koho, t = ov.inn || g.thick, zs = ov.zs || zaishitsu(g.material, t);
     if (t == null) need['板厚'] = [0.5, 0.6, 0.8, 1, 1.2, 1.6];
     if (!ik) need['板厚基準'] = ['低圧', '高圧'];
@@ -115,7 +126,7 @@
       if (c.length > 1) return erabu(g, '', name, { '工法': c });
       if (c.length === 1 && c[0] !== 'FG') { q.kh = c[0]; memo = 'アングルの単価は「' + c[0] + '」の行だけにあるので、それを当てました'; }
     }
-    var o = this.hiku(g, '', q, 'both', name); if (memo) o.note.push(memo);
+    var o = this.hiku(g, '', q, 'both', name); if (memo) o.note.push(memo); if (g.memo) o.note.push(g.memo);
     return o;
   };
   Ate.prototype.round = function (g, ov) {
@@ -130,8 +141,21 @@
     return this.hiku(g, '', { table: 'フレキ類', kj: kj, s: [g.D] }, 'both', kj + ' ' + g.D + 'φ');
   };
 
+  // 単価表に同じ名前の品名が1つだけある物は、自動で当てる（2026-12-14 ユーザー決定）。かっこ・空白・全角半角のちがいは見ない。「撤去 ○○」は撤去工事の表の「○○」。単位が違う物（m と ㎡ など）は、金額がずれるので当てない
+  function tani(v) { var n = norm(v); return n === '個' ? '台' : n; }
+  function kata(v) { return norm(v).replace(/[()_・~〜\-]/g, ''); }
+  Ate.prototype.namae = function (name, unit) {
+    var ix = this.tk.ix, m = this.namaeIx, te = /^撤去[\s　]/.test(name);
+    if (!m) { m = this.namaeIx = {}; Object.keys(ix).forEach(function (t) { var p = t.split('|'); if (p[1] === 'koji') Object.keys(ix[t]).forEach(function (k) { [kata(k)].concat(p[0] === '撤去工事' ? ['撤去 ' + kata(k)] : []).forEach(function (n) { (m[n] = m[n] || []).push({ table: p[0], kj: String(ix[t][k][0].r[0]), unit: tani(ix[t][k][0].r[T.COL.unit]) }); }); }); }); }
+    var l = m[te ? '撤去 ' + kata(String(name).replace(/^撤去[\s　]+/, '')) : kata(name)] || []; return l.length === 1 && l[0].unit === tani(unit) ? { table: l[0].table, kj: l[0].kj } : null;
+  };
   // 登録した品目（ダンパー・器具など）
   Ate.prototype.hin = function (g, ov) {
+    var l = this.hin1(g, ov), n = !ov.table && l.length === 1 && l[0].status === 'erabu' && (l[0].need['単価表'] || l[0].need['形状']) ? this.namae(g.name, g.unit) : null;
+    if (!n) return l;
+    n = Object.assign({}, n, ov); l = this.hin1(g, n); l.forEach(function (o) { o.namae = { table: n.table, kj: n.kj }; }); return l;
+  };
+  Ate.prototype.hin1 = function (g, ov) {
     if (g.name === 'R管') g = Object.assign({}, g, { name: '片落管' });   // 単価表での呼び名（2026-12-12 ユーザー：同じ物）
     if (g.ik) { var moto = { ik: g.ik, zs: zaishitsu(g.material, g.thick), inn: g.thick, uchi: g.uchi || 0 }; if (g.koho) moto.kh = g.koho; Object.keys(ov).forEach(function (k) { if (ov[k] != null && ov[k] !== '') moto[k] = ov[k]; }); ov = moto; }
     var n = norm(g.name), name = (g.name + ' ' + g.size).trim(), z = sizes(g.size), maru = g.sizeType === 'D' || /Φ/.test(norm(g.size)), koji = this.opt.use !== 'sei', self = this, out = [];
@@ -290,4 +314,4 @@
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.HajiiteAte = api;
 })(typeof window !== 'undefined' ? window : this);
 
-;(window.HJ_HAN = window.HJ_HAN || {})['ate.js'] = '20261214-08t12141436';
+;(window.HJ_HAN = window.HJ_HAN || {})['ate.js'] = '20261214-09t12141451';
