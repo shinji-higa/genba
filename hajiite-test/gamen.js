@@ -179,7 +179,7 @@
   var KH = { FG: 'アングル（FG）', '亜鉛FG': 'アングル（亜鉛FG）', SUSFG: 'アングル（SUSFG）' }, ZN = { '亜鉛引鉄板': '亜鉛鉄板', 'ｶﾞﾙﾊﾞﾘｳﾑ': 'ガルバリウム', SUS: 'ステンレス' };
   function hyoji(label, v) { return label === '工法' ? KH[v] || v : label === '材質' ? ZN[v] || Mi.moji(v) : label === '板厚' ? v + 't' : label === '内貼' ? (Number(v) ? v + 't' : 'なし') : Mi.moji(String(v).replace(/_/g, ' ')); }
   var RAN = { '板厚': 'inn', '板厚基準': 'ik', '工法': 'kh', '材質': 'zs', '内貼': 'uchi', '形状': 'kj', '取付の種類': 'tori', '単価表': 'table', '1個の面積': 'm2', 'サイズ（W×H×L）': 's', 'サイズ（W×D×H）': 's', 'サイズ（W×H）': 's', 'サイズ': 's' };
-  var MOJI = ['御社支給', '別途見積', '見積に含む'];
+  var MOJI = [Mi.SHI, '別途見積', '見積に含む'];
 
   function byoga() {
     var R = keisan(), M = G.M; if (!M) return;
@@ -292,31 +292,31 @@
   function iG(k, v, te, nai) { return '<input class="hjI2' + (te ? ' te2' : '') + (nai ? ' nai' : '') + '" data-te="' + k + '" inputmode="decimal"' + (nai ? ' placeholder="入れる"' : '') + ' value="' + esc(v == null ? '' : v) + '">'; }
   function kuri(x) { return x.raw !== x.qty || x.teQ ? ' title="拾いのまま ' + kazu(x.raw) + esc(x.unit) + (x.teQ ? ' → 手で直した' : ' → 切り上げ') + '"' : ''; }
   function gyoG(x) {
-    var op = G.open === x.id, e5 = '<td class="cg"></td><td class="cr"></td>', c, sei = G.M.opt.use === 'sei', f = x.free, t2 = f && f.free;
+    var op = G.open === x.id, e5 = '<td class="cg"></td><td class="cr"></td>', shiG = e5 + '<td class="r">' + Mi.SHI + '</td>', c, sei = G.M.opt.use === 'sei', f = x.free, t2 = f && f.free;
     var bu = function (iru, gen, rk, r, te, tr, pk, p, nai) {   // 物・取付のひとかたまり：原価・掛率・単価
       if (!iru) return e5 + '<td></td>';
       return '<td class="r cg">' + (gen == null ? '<span class="na">原価なし</span>' : yen(gen)) + '</td><td class="r cr">' + (gen == null && !te ? '—' : iG(rk, te ? '手入力' : r, te || tr, gen != null && !r && !te)) + '</td><td class="r">' + iG(pk, p == null ? '' : yen(p), te, nai) + '</td>';
     };
     if (x.moji) c = '<td colspan="2" class="kan"></td>' + e5 + e5 + '<td class="r">' + esc(x.moji) + '</td>';
     else if (x.status === 'erabu') c = '<td colspan="2" class="kan">' + (op ? '' : '<span class="pick">▼ ' + esc(Object.keys(x.need).join('・')) + '</span>') + '</td>' + e5 + e5 + '<td class="r">—</td>';
-    else if (f) c = '<td class="r cg">—</td><td class="r cr">手入力</td><td class="r">' + yen(x.sei) + '</td><td class="r cg"></td><td class="cr"></td><td class="r">' + yen(x.tori) + '</td><td class="r">' + (x.status === 'ok' ? yen(x.kin) : '—') + '</td>';
-    else if (!x.kyaku) c = e5 + '<td class="r">' + iG('sei', x.sei == null ? '' : yen(x.sei), x.teS, !x.naoshi) + '</td>' + e5 + '<td class="r">' + (sei ? '' : iG('tori', x.tori == null ? '' : yen(x.tori), x.teT, !x.naoshi)) + '</td><td class="r">' + (x.status === 'ok' ? yen(x.kin) : '—') + '</td>';   // 表に無い物
-    else c = bu(x.iruS, x.gSei, 'rs', x.rS, x.teS, x.teRs, 'sei', x.sei, x.naiS) + bu(x.iruT, x.gTori, 'rt', x.rT, x.teT, x.teRt, 'tori', x.tori, x.naiT) + '<td class="r">' + (x.status === 'ok' ? yen(x.kin) : '—') + '</td>';
+    else if (f) c = (x.shi ? shiG : '<td class="r cg">—</td><td class="r cr">手入力</td><td class="r">' + yen(x.sei) + '</td>') + '<td class="r cg"></td><td class="cr"></td><td class="r">' + yen(x.tori) + '</td><td class="r">' + (x.status === 'ok' ? yen(x.kin) : '—') + '</td>';
+    else if (!x.kyaku) c = (x.shi ? shiG : e5 + '<td class="r">' + iG('sei', x.sei == null ? '' : yen(x.sei), x.teS, !x.naoshi) + '</td>') + e5 + '<td class="r">' + (sei ? '' : iG('tori', x.tori == null ? '' : yen(x.tori), x.teT, x.shi ? x.naiT : !x.naoshi)) + '</td><td class="r">' + (x.status === 'ok' ? yen(x.kin) : '—') + '</td>';   // 表に無い物
+    else c = (x.shi ? shiG : bu(x.iruS, x.gSei, 'rs', x.rS, x.teS, x.teRs, 'sei', x.sei, x.naiS)) + bu(x.iruT || x.shi, x.gTori, 'rt', x.rT, x.teT, x.teRt, 'tori', x.tori, x.naiT) + '<td class="r">' + (x.status === 'ok' ? yen(x.kin) : '—') + '</td>';
     return '<tr class="i ' + x.status + (op ? ' op' : '') + '" data-id="' + esc(x.id) + '"><td>' + joutai(x) + '</td><td class="nm">' + esc(x.name) + (x.note.length ? ' <span class="nt" title="' + esc(x.note.join('\n')) + '">※</span>' : '') + '</td><td>' + esc(x.spec || x.hint || '') + '</td><td class="r"' + kuri(x) + '>' + (f ? kazu(x.qty) : iG('qty', kazu(x.qty), x.teQ)) + '</td><td>' + esc(x.unit) + '</td>' + c + '</tr>' +
       (op ? '<tr class="d ' + x.status + '"><td></td><td colspan="7">' + kuwashiku(x) + '</td><td class="cg"></td><td class="cg"></td><td class="cr"></td><td class="cr"></td></tr>' : '');
   }
   function joutai(x) {
     if (x.status === 'erabu') return '<span class="er">● 選ぶ</span>';
-    if (x.status === 'nashi') return '<span class="na">× ' + (x.nai === 'genka' ? '原価なし' : x.nai === 'kake' ? '掛率なし' : '単価なし') + '</span>';
+    if (x.status === 'nashi') return '<span class="na">× ' + (x.nai === 'genka' ? '原価なし' : x.nai === 'kake' ? '掛率なし' : x.nai === 'tori' ? '取付の単価なし' : '単価なし') + '</span>';
     var te = x.uchi.filter(function (u) { return u.te; }).length, t = x.seal ? '自動' : !te ? '拾い' : te < x.uchi.length ? '拾い＋手' : '手で入力';
-    return '<span class="ok">' + t + '</span>' + (x.naoshi ? ' <span class="te">直し</span>' : '');
+    return '<span class="ok">' + t + '</span>' + (x.shi ? ' <span class="te">支給</span>' : x.naoshi ? ' <span class="te">直し</span>' : '');
   }
   function gyo(x) {
     var op = G.open === x.id, c = '', r = x.qty !== x.raw ? ' title="拾いのまま ' + kazu(x.raw) + x.unit + ' → 切り上げ"' : '';
     if (x.moji) c = '<td colspan="2" class="kan"></td><td class="ck"></td><td class="r">' + esc(x.moji) + '</td>';
     else if (x.status === 'erabu') c = '<td colspan="2" class="kan">' + (op ? '' : '<span class="pick">▼ ' + esc(Object.keys(x.need).join('・')) + '</span>') + '</td><td class="ck"></td><td class="r">—</td>';
-    else if (x.status === 'nashi' && !x.free) c = '<td class="r">' + ire(x, 'sei') + '</td><td class="r">' + (G.M.opt.use === 'sei' ? '' : ire(x, 'tori')) + '</td><td class="r ck">—</td><td class="r">—</td>';
-    else c = '<td class="r">' + yen(x.sei) + '</td><td class="r"' + (x.wari ? ' title="' + yen(x.wari.moto) + ' × ' + x.wari.bai + '倍"' : '') + '>' + yen(x.tori) + '</td><td class="r ck">' + (x.status === 'ok' ? yen((x.sei || 0) + (x.tori || 0)) : '') + '</td><td class="r">' + (x.status === 'ok' ? yen(x.kin) : '—') + '</td>';
+    else if (x.status === 'nashi' && !x.free) c = '<td class="r">' + (x.shi ? Mi.SHI : ire(x, 'sei')) + '</td><td class="r">' + (G.M.opt.use === 'sei' ? '' : ire(x, 'tori')) + '</td><td class="r ck">—</td><td class="r">—</td>';
+    else c = '<td class="r">' + (x.shi ? Mi.SHI : yen(x.sei)) + '</td><td class="r"' + (x.wari ? ' title="' + yen(x.wari.moto) + ' × ' + x.wari.bai + '倍"' : '') + '>' + yen(x.tori) + '</td><td class="r ck">' + (x.status === 'ok' ? yen((x.sei || 0) + (x.tori || 0)) : '') + '</td><td class="r">' + (x.status === 'ok' ? yen(x.kin) : '—') + '</td>';
     return '<tr class="i ' + x.status + (op ? ' op' : '') + '" data-id="' + esc(x.id) + '"><td>' + joutai(x) + '</td><td class="nm">' + esc(x.name) + (x.note.length ? ' <span class="nt" title="' + esc(x.note.join('\n')) + '">※</span>' : '') + '</td><td>' + esc(x.spec || x.hint || '') + '</td><td class="r"' + r + '>' + kazu(x.qty) + '</td><td>' + esc(x.unit) + '</td>' + c + '</tr>' +
       (op ? '<tr class="d ' + x.status + '"><td></td><td colspan="7">' + kuwashiku(x) + '</td><td class="ck"></td></tr>' : '');
   }
@@ -336,17 +336,18 @@
     }
     if (x.free) {
       var f = x.free.free;
-      return h + '<div class="rw">' + [['name', '品名', 220], ['spec', '規格', 130], ['qty', '数量', 70], ['unit', '単位', 60], ['sei', '製作（材料）単価', 110], ['tori', '取付 単価', 110]].map(function (p) { return '<label>' + p[1] + '<input data-f="' + p[0] + '" style="width:' + p[2] + 'px" value="' + esc(f[p[0]] == null ? '' : f[p[0]]) + '"></label>'; }).join('') + mojiRan('f', f.moji) + '<button type="button" class="dng" data-a="kesu" data-i="' + x.free.id + '">この行を消す</button></div>';
+      return h + '<div class="rw">' + [['name', '品名', 220], ['spec', '規格', 130], ['qty', '数量', 70], ['unit', '単位', 60], ['sei', '製作（材料）単価', 110], ['tori', '取付 単価', 110]].filter(function (p) { return !(x.shi && p[0] === 'sei'); }).map(function (p) { return '<label>' + p[1] + '<input data-f="' + p[0] + '" style="width:' + p[2] + 'px" value="' + esc(f[p[0]] == null ? '' : f[p[0]]) + '"></label>'; }).join('') + mojiRan('f', f.moji, x) + '<button type="button" class="dng" data-a="kesu" data-i="' + x.free.id + '">この行を消す</button></div>';
     }
     var t = G.M.te[x.id] || {};
     var kr = function (k, v, te) { return '<label>掛率<input data-te="' + k + '" inputmode="decimal" style="width:76px" value="' + esc(te ? '手入力' : v == null ? '' : v) + '"></label>'; };
-    h += '<div class="rw"><label>数量（' + esc(x.unit) + '）<input data-te="qty" inputmode="decimal" style="width:80px" value="' + esc(x.qty) + '"></label>' + (x.kyaku && x.iruS && x.gSei != null ? kr('rs', x.rS, x.teS) : '') + '<label>' + (gm() ? '物' : '製作') + ' 単価<input data-te="sei" inputmode="decimal" style="width:110px" value="' + esc(x.sei == null ? '' : x.sei) + '"></label>' + (x.kyaku && x.iruT && x.gTori != null ? kr('rt', x.rT, x.teT) : '') + (G.M.opt.use === 'sei' ? '' : '<label>取付 単価<input data-te="tori" inputmode="decimal" style="width:110px" value="' + esc(x.tori == null ? '' : x.tori) + '"></label>') + mojiRan('te', t.moji) + (x.naoshi ? '<button type="button" data-a="moto">手で直した所をもとに戻す</button>' : '') + '</div>';
+    h += '<div class="rw"><label>数量（' + esc(x.unit) + '）<input data-te="qty" inputmode="decimal" style="width:80px" value="' + esc(x.qty) + '"></label>' + (x.shi ? '' : (x.kyaku && x.iruS && x.gSei != null ? kr('rs', x.rS, x.teS) : '') + '<label>' + (gm() ? '物' : '製作') + ' 単価<input data-te="sei" inputmode="decimal" style="width:110px" value="' + esc(x.sei == null ? '' : x.sei) + '"></label>') + (x.kyaku && x.iruT && x.gTori != null ? kr('rt', x.rT, x.teT) : '') + (G.M.opt.use === 'sei' ? '' : '<label>取付 単価<input data-te="tori" inputmode="decimal" style="width:110px" value="' + esc(x.tori == null ? '' : x.tori) + '"></label>') + mojiRan('te', t.moji, x) + (x.naoshi ? '<button type="button" data-a="moto">手で直した所をもとに戻す</button>' : '') + '</div>';
     if (x.teQ) h += '<p>数量を手で直しています（拾いからの数は ' + kazu(x.moto.qty) + esc(x.unit) + '）</p>';
     var gl = !x.kyaku ? '' : [x.gSei != null ? '物の原価 ' + yen(x.gSei) : '', x.gTori != null ? '取付の原価 ' + yen(x.gTori) : ''].filter(Boolean).join('・');
     h += '<ul>' + (gl ? '<li>' + gl + (x.hyo.sei || x.hyo.tori ? '（今の単価表の単価は' + (x.hyo.sei ? ' 製作 ' + yen(x.hyo.sei) : '') + (x.hyo.tori ? ' 取付 ' + yen(x.hyo.tori) : '') + '）' : '') + '</li>' : '') + (x.kyaku && x.men ? '<li>1台の面積＝' + kazu(x.men.m2) + '㎡</li>' : '') + (x.men && !x.kyaku ? '<li>1台の単価＝' + kazu(x.men.m2) + '㎡ × 製作 ' + yen(x.men.sei || 0) + (G.M.opt.use === 'sei' ? '' : '・取付 ' + yen(x.men.tori || 0)) + '（10円に丸める）</li>' : '') + (x.wari ? '<li>取付の単価＝' + yen(x.wari.moto) + ' × 割増 ' + x.wari.bai + '倍</li>' : '') + x.uchi.map(function (u) { return '<li>' + (u.te ? '手で入力　' + esc(u.te.memo || u.spec) : x.seal ? 'シール付のダクトの面積' : '拾い　' + esc(u.spec)) + '　' + kazu(u.qty) + esc(u.unit) + (u.kosu ? '（' + u.kosu + '個）' : '') + (u.te ? ' <button type="button" class="dng" data-a="kesu" data-i="' + u.te.id + '">消す</button>' : '') + '</li>'; }).join('') + x.note.map(function (n) { return '<li>※ ' + esc(n) + '</li>'; }).join('') + '</ul>';
     return h;
   }
-  function mojiRan(a, v) { return '<label>金額のかわりに出す文字<select data-m="' + a + '"><option value="">（なし）</option>' + MOJI.map(function (m) { return '<option' + (m === v ? ' selected' : '') + '>' + m + '</option>'; }).join('') + '</select></label>'; }
+  // 御社支給は工事だけ（製作は弊社で作った物を売るので無い）。経費にも無い
+  function mojiRan(a, v, x) { return '<label>金額のかわりに出す文字<select data-m="' + a + '"><option value="">（なし）</option>' + MOJI.filter(function (m) { return m !== Mi.SHI || G.M.opt.use !== 'sei' && x.sec !== '経費'; }).map(function (m) { return '<option value="' + m + '"' + (m === v ? ' selected' : '') + '>' + m + (m === Mi.SHI ? '（取付費は残す）' : '') + '</option>'; }).join('') + '</select></label>'; }
   function erabuRan(lb, l, now, sl) {
     var at = ' data-n="' + esc(lb) + '"' + (sl != null ? ' data-sl="' + sl + '"' : ''), h = '<div class="nr"><b>' + esc(lb) + '</b>';
     if (!l.length) h += '<input' + at + ' placeholder="' + (/W×[HD]×/.test(lb) ? '例 400×400×300' : /サイズ/.test(lb) ? '例 400×300' : '㎡') + '"><button type="button" data-a="okur">決める</button>';

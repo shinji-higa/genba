@@ -50,6 +50,11 @@
     if (!c) return null; var f = function (id) { return l.find(function (e) { return (e.ids || []).indexOf(id) >= 0; }); };
     return f(c.id) || nakama(custs, c).map(f).filter(Boolean)[0] || null;
   }
+  // 一覧に出す掛率。zen＝全体の数、shu＝種類ごとに入れてあるか。全部空なら null
+  function kakeMoji(e) {
+    if (!e) return null; var m = e.mono || {}, t = e.tori || {}, z = [['物', m['']], ['取付', t['']]].filter(function (x) { return x[1]; }).map(function (x) { return x[0] + ' ' + x[1]; }).join('　'), s = Object.keys(m).concat(Object.keys(t)).some(Boolean);
+    return z || s ? { zen: z, shu: s } : null;
+  }
   // 新しい得意先のコード（請求管理と同じ決まり：使った中でいちばん大きい番号＋1）
   function tsugiCode(custs, max) { return String(custs.reduce(function (m, c) { return Math.max(m, Number(c.code) || 0); }, Number(max) || 0) + 1).padStart(4, '0'); }
   function shiharai(t) {   // 支払いの決まりの文字（請求管理の calc.js SK.termsLabel と同じ）
@@ -59,7 +64,7 @@
   function ima() { return new Date(Date.now() + 9 * 3600000).toISOString().slice(0, 19).replace('T', ' '); }   // 日本時間。請求管理と同じ形
   function atarashiiId(p) { return p + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
   var RAN = [['name', '会社名'], ['kana', 'フリガナ'], ['dept', '部署'], ['person', '担当者'], ['honor', '敬称'], ['zip', '郵便番号'], ['addr1', '住所1'], ['addr2', '住所2（ビル名など）'], ['tel', 'TEL'], ['fax', 'FAX'], ['email', 'メール']];
-  var api = { enc: enc, dec: dec, encF: encF, decF: decF, kaisha: kaisha, sagasuKey: sagasuKey, nakama: nakama, kakeFor: kakeFor, tsugiCode: tsugiCode, shiharai: shiharai, ima: ima };
+  var api = { enc: enc, dec: dec, encF: encF, decF: decF, kaisha: kaisha, sagasuKey: sagasuKey, nakama: nakama, kakeFor: kakeFor, kakeMoji: kakeMoji, tsugiCode: tsugiCode, shiharai: shiharai, ima: ima };
 
   // ---------------- 請求管理の得意先を読む・書く ----------------
   var FS = 'https://firestore.googleapis.com/v1/projects/genba-portal-9077b/databases/(default)/documents/';
@@ -152,8 +157,8 @@
     var l = all.filter(function (c) { return !q || sagasuKey([c.name, c.kana, c.person, c.dept, c.code].join(' ')).indexOf(q) >= 0; });
     $('kyKen').textContent = (q ? l.length + ' 件 ／ ' : '') + '全部で ' + all.length + ' 件';
     $('kyList').innerHTML = l.map(function (c) {
-      var e = kakeFor(K.kake, K.custs, c), kk = e ? [['物', (e.mono || {})['']], ['取付', (e.tori || {})['']]].filter(function (x) { return x[1]; }).map(function (x) { return x[0] + ' ' + x[1]; }).join('　') || '種類だけ' : '', on = now && now.id === c.id;
-      return '<tr data-id="' + esc(c.id) + '"' + (on ? ' class="on"' : '') + '><td class="k1">' + esc(c.code) + '</td><td class="k2">' + esc(c.name) + '</td><td class="k3">' + esc([c.dept, c.person].filter(Boolean).join('　')) + '</td><td class="k4">' + esc(c.tel) + '</td><td class="k5">' + (kk ? esc(kk) : '<span class="mu">―</span>') + '</td><td class="k6">' + (on ? '<b>この物件の客先</b>' : '<button type="button" data-tukau="1">使う</button>') + '</td></tr>';
+      var kk = kakeMoji(kakeFor(K.kake, K.custs, c)), on = now && now.id === c.id;
+      return '<tr data-id="' + esc(c.id) + '"' + (on ? ' class="on"' : '') + '><td class="k1">' + esc(c.code) + '</td><td class="k2">' + esc(c.name) + '</td><td class="k3">' + esc([c.dept, c.person].filter(Boolean).join('　')) + '</td><td class="k4">' + esc(c.tel) + '</td><td class="k5">' + (kk ? esc(kk.zen || '全体は空') + (kk.shu ? '<small>種類ごとの設定あり</small>' : '') : '<span class="mu">―</span>') + '</td><td class="k6">' + (on ? '<b>この物件の客先</b>' : '<button type="button" data-tukau="1">使う</button>') + '</td></tr>';
     }).join('') || '<tr class="nai"><td colspan="6">見つかりません</td></tr>';
   }
 

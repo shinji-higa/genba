@@ -48,9 +48,9 @@
       (n.biko.trim() ? '<div class="note"><b>備考・別途工事</b>' + esc(n.biko.trim()).replace(/\n/g, '<br>') + '</div>' : '') + '</div><div class="hf"></div></div>';
   }
   // 行に出す [単価, 金額]。製作（材料）がある行は製作、取付だけの行（ダンパー取付・器具・機器など）は取付の単価と金額をその行に出す
-  function tk(x) { return x.moji ? [null, null] : x.sei ? [x.sei, x.kSei] : x.tori ? [x.tori, x.kTori] : [null, null]; }
-  // 「同上取付費」＝製作のある行の取付の合計
-  function doujou(s) { return s.rows.reduce(function (a, x) { return a + (x.sei ? x.kTori : 0); }, 0); }
+  function tk(x) { return x.moji || x.shi ? [null, null] : x.sei ? [x.sei, x.kSei] : x.tori ? [x.tori, x.kTori] : [null, null]; }
+  // 「同上取付費」＝製作のある行と、御社支給の行の取付の合計（見本の機器類工事と同じ）
+  function doujou(s) { return s.rows.reduce(function (a, x) { return a + (x.sei || x.shi ? x.kTori : 0); }, 0); }
   // 1つの工事の内訳の行（見本と同じ並び：工事の種類ごとに 品名…→同上取付費→小計。経費は1行ずつ）
   function gyoList(g) {
     var l = [], no = 0;
@@ -63,7 +63,7 @@
     });
     l.push('<tr class="tot"><td></td><td colspan="5" class="lb2">合計</td><td class="r num">' + yen(g.kei) + '</td></tr>'); return l;
   }
-  function kingaku(x, v) { return x.moji ? '<span class="sh">' + esc(x.moji) + '</span>' : x.status !== 'ok' ? '<span class="mi">未定</span>' : v == null ? '' : yen(v); }
+  function kingaku(x, v) { return x.moji ? '<span class="sh">' + esc(x.moji) + '</span>' : x.status !== 'ok' ? '<span class="mi">未定</span>' : x.shi ? '<span class="sh">' + Mi.SHI + '</span>' : v == null ? '' : yen(v); }
   function row(k, no, nm, sp, q, u, p, a) { return '<tr class="' + k + '"><td class="c">' + no + '</td><td class="nm"' + (sp ? '' : ' colspan="2"') + '>' + esc(nm) + '</td>' + (sp ? '<td class="r sp">' + esc(sp) + '</td>' : '') + '<td class="r num">' + q + '</td><td class="c">' + esc(u) + '</td><td class="r num">' + p + '</td><td class="r num">' + a + '</td></tr>'; }
   var HEAD = '<tr><th style="width:34px">No.</th><th>品名</th><th style="width:150px">規格</th><th style="width:50px">数量</th><th style="width:40px">単位</th><th style="width:84px">単価</th><th style="width:100px">金額</th></tr>';
   function meisai(n, g, no, p0) {   // 高さを測りながらページに分ける
@@ -132,7 +132,7 @@
     R.groups.forEach(function (g, i) {
       var a = [['No.', '品名', '規格', '数量', '単位', '単価', '金額']], no = 0;
       g.secs.forEach(function (s) {
-        var kin = function (x, v) { return x.moji || (x.status !== 'ok' ? '未定' : v == null ? '' : v); };
+        var kin = function (x, v) { return x.moji || (x.status !== 'ok' ? '未定' : x.shi ? Mi.SHI : v == null ? '' : v); };
         if (s.name === '経費') { s.rows.forEach(function (x) { a.push([++no, x.name, x.spec, x.qty, x.unit, '', kin(x, x.kin)]); }); return; }
         a.push([++no, s.name]); s.rows.forEach(function (x) { var t = tk(x); a.push(['', x.name, x.spec, x.qty, x.unit, t[0] == null ? '' : t[0], kin(x, t[1])]); });
         var dj = doujou(s); if (dj) a.push(['', '同上取付費', '', 1, '式', '', dj]); a.push(['', '小計', '', '', '', '', s.kei]);
