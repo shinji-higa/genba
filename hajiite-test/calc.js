@@ -47,12 +47,12 @@
     { id: 'h_seikiguchi', cat: 'kigu', bun: '器具', name: '制気口', sizeType: 'text', calc: 'count', unit: '個', sizes: '' },
     { id: 'h_vd', cat: 'damper', name: 'ダンパー VD', sizeType: 'WH', calc: 'count', unit: '台', sizes: '' },
     { id: 'h_vd_r', cat: 'damper', name: 'ダンパー VD（丸）', sizeType: 'D', calc: 'count', unit: '台', sizes: '' },
-    { id: 'h_fd', cat: 'damper', name: 'ダンパー FD', sizeType: 'WH', calc: 'count', unit: '台', sizes: '' },
+    { id: 'h_fd', cat: 'damper', name: 'ダンパー FD', sizeType: 'WHm', calc: 'count', unit: '台', sizes: '' },
     { id: 'h_cd', cat: 'damper', name: 'ダンパー CD', sizeType: 'WH', calc: 'count', unit: '台', sizes: '' },
     { id: 'h_vc', cat: 'kigu', bun: '器具', name: 'ベントキャップ', sizeType: 'D', calc: 'count', unit: '個', sizes: '100,150,200' },
     { id: 'h_chamber', cat: 'rect', bun: '箱・消音', name: 'チャンバー', sizeType: 'WLH', calc: 'count', unit: '台', sizes: '', uchi: 1, zai: 'hako' },
     { id: 'h_elbow', cat: 'rect', bun: '箱・消音', name: '消音エルボ', sizeType: 'WH', calc: 'count', unit: '個', sizes: '', uchi: 1, zai: 'hako' },
-    { id: 'h_canvas', cat: 'rect', bun: 'キャンバス', name: 'キャンバス', sizeType: 'WH', calc: 'count', unit: '個', sizes: '' },
+    { id: 'h_canvas', cat: 'rect', bun: 'キャンバス', name: 'キャンバス', sizeType: 'WHLm', calc: 'count', unit: '個', sizes: '' },
     { id: 'h_hood', cat: 'kigu', bun: 'フード', name: 'フード', sizeType: 'text', calc: 'count', unit: '台', sizes: '' },
     { id: 'h_fan', cat: 'kiki', bun: 'ファン・換気扇', name: '換気扇', sizeType: 'text', calc: 'count', unit: '台', sizes: '' }
   ];
@@ -260,7 +260,7 @@
     { id: 'h_toridashi', cat: 'rect', bun: 'キャンバス', name: '取出口', sizeType: 'D', calc: 'count', unit: '個', sizes: '' },
     { id: 'k_rkan', cat: 'round', bun: '継手', name: 'R管', sizeType: 'DR', calc: 'count', unit: '台', sizes: '' }   // 前の版の R管（φ・角度）。R管は太さを変える部材＝片落管（2026-12-12 ユーザー）
   ];
-  var HIN_VER = 5, NEW_AT = { k_ry: 4 }, OLD_IDS = ['h_seikiguchi', 'h_vd', 'h_vd_r', 'h_fd', 'h_cd', 'h_vc', 'h_chamber', 'h_elbow', 'h_canvas', 'h_hood', 'h_fan', 'h_toridashi'];
+  var HIN_VER = 6, NEW_AT = { k_ry: 4 }, OLD_IDS = ['h_seikiguchi', 'h_vd', 'h_vd_r', 'h_fd', 'h_cd', 'h_vc', 'h_chamber', 'h_elbow', 'h_canvas', 'h_hood', 'h_fan', 'h_toridashi'];
   // 前の版の登録（品目）を今の一覧にする。直してあった所・自分で足した品目は残す。前に消した品目は戻さない
   // hv＝その登録の版。その版のあとに足した部材だけを足す（NEW_AT。書いていない物は版2）
   function upgradeHin(hin, hv) {
@@ -271,6 +271,8 @@
       used[e.id] = 1;
       out.push(d.id === 'h_chamber' && e.sizeType === 'text' ? Object.assign(clone(d), { name: e.name, unit: e.unit }) : Object.assign({ bun: d.bun }, d.uchi ? { uchi: 1 } : {}, d.zai && e.sizeType === d.sizeType ? { zai: d.zai } : {}, e, e.name === '片落管' ? { name: d.name } : {}));
     });
+    // 版6（2026-12-14）：FD・キャンバスを丸でも拾えるようにした。前の登録のままの物だけ替える
+    if (!(Number(hv) >= 6)) out.forEach(function (x) { if ((x.id === 'h_fd' || x.id === 'h_canvas') && x.sizeType === 'WH') x.sizeType = x.id === 'h_fd' ? 'WHm' : 'WHLm'; });
     hin.forEach(function (x) { if (!used[x.id] && !RETIRED.some(function (r) { return r.id === x.id; })) out.push(x); });
     return out;
   }
@@ -287,6 +289,21 @@
   var MATS = { damper: ['1.6鋼板', '1.5SUS', '1.6ガルバ', '1.6塩ビ', '1.6ダイマ'], kigu: ['アルミ', 'SUS', '鋼板'] };
   // アングルの重さ kg/m（断面積は日本製鉄の等辺山形鋼の表。鋼 7.85、SUS304 7.93）。L30×3＝1.36 はユーザーのメモと同じ。画面で直せる
   var ANGLE = [['L25×3', 25, 1.12, 1.13], ['L30×3', 30, 1.36, 1.37], ['L40×3', 40, 1.83, 1.85], ['L40×5', 40, 2.95, 2.98], ['L50×4', 50, 3.06, 3.09], ['L50×6', 50, 4.43, 4.48]];
+  // 制気口の型・フードの種類（2026-12-14 ユーザー決定）。[ボタンの字, 拾いの品名, サイズの形]。品目の「サイズの形」が 自由に入れる のままのときだけ選べる。品名は単価表と同じ呼び名
+  var KATA = {
+    h_seikiguchi: [['VHS', 'VHS', 'WH'], ['HS', 'HS', 'WH'], ['VHS F付', 'VHS（F付）', 'WH'], ['HS F付', 'HS（F付）', 'WH'], ['スリット', 'スリット', 'WH'], ['スリット F付', 'スリット（F付）', 'WH'], ['BL', 'BL', 'BL'], ['CL', 'CL', 'CL'], ['ノズル', 'ノズル', 'NO'], ['PK', 'PK', 'NO'], ['C2', 'C2', 'NO'], ['E2', 'E2', 'NO'], ['V', 'V', 'WH'], ['H', 'H', 'WH'], ['VS', 'VS', 'WH'], ['VH', 'VH', 'WH'], ['PC', 'PC', 'NO'], ['PE', 'PE', 'NO'], ['AC', 'AC', 'NO'], ['AE', 'AE', 'NO'], ['APC', 'APC', 'NO'], ['ほか', '', 'text']],
+    h_hood: [['SUS', 'SUSフード', 'WDH'], ['SUS2重', 'SUS2重フード', 'WDH'], ['亜鉛', '亜鉛フード', 'WDH'], ['ボンデ', 'ボンデフード', 'WDH']].concat(['SUS防雪1.0t', 'SUS防雪1.2t', 'SUS防雪1.5t', '鋼板防雪1.2t'].reduce(function (a, n) { var m = n.replace('防雪', '防雪フード'); return a.concat([[n, m, 'WH'], [n + ' FD付', m + '（FD付）', 'WH']]); }, []), [['ほか', '', 'text']])
+  };
+  // 番手・型の候補（打ち込んでもよい）
+  var BANTE = { 'ノズル': ['4-100φ', '5-125φ', '6-150φ', '7-175φ', '8-200φ', '9-225φ', '10-250φ', '12-300φ', '14-350φ', '16-400φ', '18-450φ', '20-500φ'], PK: ['3', '3.5', '4', '4.5', '5', '6', '7', '8', '10', '12', '14', '16', '18'], C2: ['12.5', '15', '20', '25', '30', '35', '37.5', '40', '45'], BL: ['S', 'D', 'T', 'K'], CL: ['1', '2', '3', '4', '5', '6', '8', '10', '12', '14', '16', '18', '20'] };
+  ['E2', 'PC', 'PE', 'AC', 'AE', 'APC'].forEach(function (k) { BANTE[k] = BANTE.C2.filter(function (v) { return Number(v) <= (k === 'PE' ? 37.5 : 35) && (!/^A/.test(k) || Number(v) >= 15); }); });
+  function kataOf(h) { return h && h.sizeType === 'text' && KATA[h.id] || null; }
+  // 防火ダンパー：1.6t の実管を一緒に付けるか（拾いの jk。500＝L500で付ける、ほかの数＝その長さ、0＝付けない。2026-12-14 ユーザー決定）
+  function jikanOk(name) { return /^(ダンパー\s*)?(FD|SFD|FVD|HFD|PFD)(\(丸\))?$/.test(String(name || '').normalize('NFKC')); }
+  function jikan(it, d, q, add) {   // it＝FD か、FD を付けたダクト
+    if (!jikanOk(d.n) || !(Number(d.jk) > 0)) return; var m = it.maru || it.kind === 'round' || it.sizeType === 'D', sp = it.kind === 'hin' ? '' : specName(it), mt = String(it.material || '') + (d.m || '');
+    add({ name: '実管', jkn: 1, cat: m ? 'round' : 'rect', sizeType: m ? 'WHLm' : 'WHL', maru: m, W: it.W, H: it.H, D: it.D, L: Number(d.jk), material: /SUS|ステンレス/.test(mt) ? '1.5SUS' : '1.6鋼板', koho: /共板/.test(sp) ? '共板' : /アングル|スライドオン/.test(sp) ? 'FG' : '' }, q);
+  }
   // どの部材にも付く項目（高所・防振・仕上・はぜ・内貼・支給）。空＝ふつう（高所は5m以下）
   var TUKU = { kosho: ['7m以下', '7m超'], shiage: ['塗装', '隠蔽保温', '露出保温', '内貼り', 'SUSラッキング'], haze: ['BP', '三井', '溶接', 'なし'], uchi: ['25t', '50t'] };
   // 拾う資材の分け方（2026-12-11 ユーザー指示）：カテゴリ ダクト・機器・配管・保温・その他。ダクトの中は 角ダクト・丸ダクト・フレキ・ダンパー・器具・その他。
@@ -309,16 +326,16 @@
   function tabOrder(id) { var i = TABS.findIndex(function (t) { return t.id === id; }); return i < 0 ? 99 : i; }
   // 集計・Excel の「カテゴリ」「種類」。ダクトの中だけ種類が付く
   function catNames(tab) { var t = tabById(tab) || tabById('dother'); var g = GROUPS.find(function (x) { return x.id === t.g; }); return [g.name, t.g === 'duct' ? t.name : '']; }
-  var SIZE_TYPES = { none: 'サイズなし', text: '自由に入れる', WH: 'W×H（mm）', D: '呼び径（φ）', WLH: 'W×L×H', WHL: 'W×H×L', WL: 'W×L', L: '長さ L', WHLD: 'W×H×L と φ（角丸）', WHm: 'W×H か 丸φ', WLm: 'W×L か 丸φ', WHLm: 'W×H か 丸φ、と 長さ', DD: '太い方φ→細い方φ', DT: '元φ→取出φ', DDT: '元φ→先φ→取出φ', DS: 'S管（φ・フレ・R・L）', DR: 'R管（φ・角度・R）', NO: '番手（#）', FG: 'フランジ（W×H×アングル）' };
+  var SIZE_TYPES = { none: 'サイズなし', text: '自由に入れる', WH: 'W×H（mm）', D: '呼び径（φ）', WLH: 'W×L×H', WHL: 'W×H×L', WL: 'W×L', L: '長さ L', WHLD: 'W×H×L と φ（角丸）', WHm: 'W×H か 丸φ', WLm: 'W×L か 丸φ', WHLm: 'W×H か 丸φ、と 長さ', DD: '太い方φ→細い方φ', DT: '元φ→取出φ', DDT: '元φ→先φ→取出φ', DS: 'S管（φ・フレ・R・L）', DR: 'R管（φ・角度・R）', WDH: 'W×D×H（フード）', BL: 'BL（長さ・型）', CL: 'CL（長さ・本数）', NO: '番手（#）', FG: 'フランジ（W×H×アングル）' };
   var CALCS = { count: '個数（クリックで数える）', length: '長さ（なぞる・m）', area: '面積（なぞった長さ×周長・㎡）', num: '打ち込む（クリック1回に何㎡・何kg など）' };
   // サイズの欄：[項目, 見出し, 空でもよい]。丸を選んだときは DIMS_M
   var DIMS = { WH: [['W', 'W'], ['H', 'H']], WLH: [['W', 'W'], ['L', 'L'], ['H', 'H']], WHL: [['W', 'W'], ['H', 'H'], ['L', 'L']], WL: [['W', 'W'], ['L', 'L']], L: [['L', 'L']], D: [['D', 'φ']],
     WHLD: [['W', 'W'], ['H', 'H'], ['L', 'L'], ['D', 'φ']], WHm: [['W', 'W'], ['H', 'H']], WLm: [['W', 'W'], ['L', 'L']], WHLm: [['W', 'W'], ['H', 'H'], ['L', '長さ', 1]],
-    DD: [['D', '太い方φ'], ['D2', '細い方φ']], DT: [['D', '元φ'], ['D3', '取出φ']], DDT: [['D', '元φ'], ['D2', '先φ'], ['D3', '取出φ']], DS: [['D', 'φ'], ['F', 'フレ'], ['R', 'R', 1], ['L', 'L', 1]], DR: [['D', 'φ'], ['kaku', '角度', 1], ['R', 'R', 1]] };
+    DD: [['D', '太い方φ'], ['D2', '細い方φ']], DT: [['D', '元φ'], ['D3', '取出φ']], DDT: [['D', '元φ'], ['D2', '先φ'], ['D3', '取出φ']], DS: [['D', 'φ'], ['F', 'フレ'], ['R', 'R', 1], ['L', 'L', 1]], DR: [['D', 'φ'], ['kaku', '角度', 1], ['R', 'R', 1]], WDH: [['W', 'W'], ['L', 'D'], ['H', 'H']], BL: [['L', '長さ']], CL: [['L', '長さ']] };
   var DIMS_M = { WHm: [['D', 'φ']], WLm: [['D', 'φ']], WHLm: [['D', 'φ'], ['L', '長さ', 1]] };
   function dims(it) { return (it.maru && DIMS_M[it.sizeType]) || DIMS[it.sizeType] || []; }
   // 拾いに付ける項目の名前（直すときに前の物を消すため）
-  var EXTRA = ['L', 'D2', 'D3', 'F', 'R', 'kaku', 'no', 'maru', 'kazu', 'fgm', 'ang', 'kgm', 'mai', 'jido', 'atsu', 'zai', 'ik', 'koho', 'nini', 'fk', 'fz', 'kosho', 'boshin', 'shiage', 'haze', 'uchi', 'shikyu'];
+  var EXTRA = ['L', 'D2', 'D3', 'F', 'R', 'kaku', 'no', 'maru', 'kazu', 'fgm', 'ang', 'kgm', 'mai', 'jido', 'atsu', 'zai', 'ik', 'koho', 'nini', 'fk', 'fz', 'jk', 'kata', 'kosho', 'boshin', 'shiage', 'haze', 'uchi', 'shikyu'];
   function flexName(it) { return it.fk || (it.insul ? '保温付' : '保温なし'); }
   // 付く項目を1つの文に（例：7m超・防振・内貼25t・支給）
   function tukuText(it) { return [it.kosho, it.boshin ? '防振' : '', it.shiage, it.haze ? 'はぜ' + it.haze : '', it.uchi ? '内貼' + it.uchi : '', it.shikyu ? '支給' : ''].filter(Boolean).join('・'); }
@@ -330,10 +347,10 @@
   }
   // 1つの拾いを、本体と付属品（ダンパー・ボックス・短管・フレキ・キャンバス・点検口）に分ける。数えた物は1台ごと、なぞったダクトのダンパーはその拾いで何台か
   function bunkai(it) {
-    var z = it.fz; if (!z) return [it];
-    var n = it.kind === 'hin' ? (it.counts || []).length : 1, out = [it];
+    var z = it.fz || {}, n = it.kind === 'hin' ? (it.counts || []).length : 1, out = [it];
     function add(o, q) { if (!(q > 0)) return; var v = Object.assign({ oya: it.id, id: it.id, drawingId: it.drawingId, kouji: it.kouji, kb: it.kb, system: it.system, kubun: it.kubun, color: it.color, kind: 'hin', calc: 'count', unit: '台', sizeType: 'none', segs: [], rises: [], counts: [] }, o); if (v.kind === 'hin') v.counts = new Array(Math.round(q * n)).fill(0); out.push(v); }
-    (z.damper || []).forEach(function (d) { var m = it.kind === 'round'; add({ name: 'ダンパー ' + d.n + (m && d.n === 'VD' ? '（丸）' : ''), cat: 'damper', sizeType: m ? 'D' : 'WH', W: it.W, H: it.H, D: it.D, material: d.m || '' }, Number(d.q)); });
+    (z.damper || []).forEach(function (d) { var m = it.kind === 'round'; add({ name: 'ダンパー ' + d.n + (m && d.n === 'VD' ? '（丸）' : ''), cat: 'damper', sizeType: m ? 'D' : 'WH', W: it.W, H: it.H, D: it.D, material: d.m || '' }, Number(d.q)); jikan(it, d, Number(d.q), add); });
+    if (it.kind === 'hin') jikan(it, { n: it.name, jk: it.jk }, 1, add);
     if (z.box) add({ name: '制気口ボックス', cat: 'rect', sizeType: 'WLH', W: z.box.W, L: z.box.L, H: z.box.H, uchi: z.box.uchi || '', shikyu: z.box.shikyu || '' }, 1);
     if (z.tan) add({ name: '短管', cat: 'rect', sizeType: 'WHL', W: z.tan.W, H: z.tan.H, L: z.tan.L }, 1);
     if (z.flex && z.flex.q > 0) add({ kind: 'flex', D: z.flex.D, insul: z.flex.fk === '保温付', fk: FLEX.indexOf(z.flex.fk) >= 0 ? z.flex.fk : '', shikyu: z.flex.shikyu || '', rises: [{ m: (Number(z.flex.L) || 0) / 1000 * z.flex.q * n, dir: 'up' }] }, 1);
@@ -474,6 +491,8 @@
       if (item.sizeType === 'D') return item.nini && !item.D ? '' : (item.D || '?') + 'φ';
       if (item.sizeType === 'none') return '';
       if (item.sizeType === 'NO') return item.no ? '#' + item.no : '';
+      if (item.sizeType === 'BL') return 'L' + (item.L || '?') + (item.no ? ' ' + item.no : '');
+      if (item.sizeType === 'CL') return 'L' + (item.L || '?') + (item.no ? ' ' + item.no + '本' : '');
       if (item.sizeType === 'FG') return item.fgm === 'size' ? (item.W || '?') + '×' + (item.H || '?') + ' ' + (item.ang || '') + (item.mai > 1 ? ' ' + item.mai + '枚' : '') : '';
       var l = dims(item);
       if (l.length) {
@@ -584,7 +603,7 @@
   }
 
   var api = {
-    DAMPER: DAMPER, NUNO: NUNO, MATS: MATS, ANGLE: ANGLE, FLEX: FLEX, TUKU: TUKU, EXTRA: EXTRA, HIN_VER: HIN_VER, bunOrder: bunOrder, upgradeHin: upgradeHin, keepUsed: keepUsed,
+    DAMPER: DAMPER, KATA: KATA, BANTE: BANTE, kataOf: kataOf, jikanOk: jikanOk, NUNO: NUNO, MATS: MATS, ANGLE: ANGLE, FLEX: FLEX, TUKU: TUKU, EXTRA: EXTRA, HIN_VER: HIN_VER, bunOrder: bunOrder, upgradeHin: upgradeHin, keepUsed: keepUsed,
     dims: dims, flexName: flexName, tukuText: tukuText, kazu1: kazu1, bunkai: bunkai,
     PT_MM: PT_MM, DEFAULT_SPECS: DEFAULT_SPECS, DEFAULT_HIN: DEFAULT_HIN, RETIRED: RETIRED, SIZE_TYPES: SIZE_TYPES, CALCS: CALCS,
     get SPECS() { return cur.specs; }, GROUPS: GROUPS, TABS: TABS, tabById: tabById, hinCat: hinCat, itemTab: itemTab, tabOrder: tabOrder, catNames: catNames, setSpecs: setSpecs, defaultMaster: defaultMaster, checkSpec: checkSpec, checkHin: checkHin,
@@ -598,4 +617,4 @@
   else root.HiroiCalc = api;
 })(typeof window !== 'undefined' ? window : this);
 
-;(window.HJ_HAN = window.HJ_HAN || {})['calc.js'] = '20261214-09t12141451';
+;(window.HJ_HAN = window.HJ_HAN || {})['calc.js'] = '20261214-10t12141638';

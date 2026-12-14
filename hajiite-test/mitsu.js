@@ -57,7 +57,7 @@
     }).filter(Boolean);
   }
   var SHI = '御社支給';   // 工事だけ：物の金額の所に「御社支給」と出し、取付費は残す（2026-12-12 ユーザー決定）。製作用と経費では効かない（印は残り、工事用に戻すと出る）
-  function shin(key) { return { app: 'hajiite-mitsu', ver: 1, key: key || 'm' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8), opt: { use: 'koji', flex: 'アルミ二重フレキ', tanka: 'hyo' }, wari: {}, kake: { mono: {}, tori: {} }, keihi: { on: true, r: null, un: null, kin: {}, dai: {} }, kyaku: null, jikko: { r: null, tan: null, te: {}, kin: {} }, over: {}, all: {}, te: {}, tasu: [], kotei: {}, sho: {}, at: 0 }; }
+  function shin(key) { return { app: 'hajiite-mitsu', ver: 1, han: A.HAN, key: key || 'm' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8), opt: { use: 'koji', flex: 'アルミ二重フレキ', tanka: 'hyo' }, wari: {}, kake: { mono: {}, tori: {} }, keihi: { on: true, r: null, un: null, kin: {}, dai: {} }, kyaku: null, jikko: { r: null, tan: null, te: {}, kin: {} }, over: {}, all: {}, te: {}, tasu: [], kotei: {}, sho: {}, at: 0 }; }
   function r2(v) { return Math.round(v * 100 + 1e-9) / 100; }
   function ceil(v, unit) { return KIRIAGE[unit] ? Math.ceil(Number(v) - 1e-9) : r2(v); }
   function num(v) { if (v === '' || v == null) return null; var n = Number(String(v).normalize('NFKC').replace(/,/g, '')); return isFinite(n) ? n : null; }
@@ -69,6 +69,8 @@
     if (g.kind === 'rect' || g.kind === 'round') return [g.kind, g.spec, g.material].join('|');
     if (g.kind === 'flex') return 'flex|' + (g.insul ? 1 : 0);
     if (g.kind === 'hyo') return 'hyo|' + JSON.stringify(g.q);
+    if (g.kind === 'jikan') return 'jikan|' + (g.maru ? 1 : 0);
+    if (g.kind === 'menseki') return ['menseki', g.name, g.spec, g.material].join('|');
     if (g.kind === 'sunpo') return 'sunpo|' + JSON.stringify([g.kj, g.ik, g.zs, g.kh, g.inn, g.uchi, g.s]);
     return 'hin|' + norm(g.name);
   }
@@ -101,7 +103,7 @@
   /* 見積の表を作る。C＝拾いの計算（calc.js）、tk＝単価表、ds＝縮尺の入った図面、items＝拾い、koujiList＝工事区分の並び
      返り：{ groups:[{ kubun, name, sub, secs:[{ name, rows, sei, tori, kei }], kei, nokori }], kei, nokori, kotei } */
   function tsukuru(C, tk, M, ds, items, koujiList) {
-    var gs = C ? A.matomeru(C, ds, items) : [], free = [], opt = M.opt, sei = opt.use === 'sei', gm2 = opt.tanka === 'genka', src = {};
+    var gs = C ? A.matomeru(C, ds, items, { han: M.han, sei: M.opt.use === 'sei' }) : [], free = [], opt = M.opt, sei = opt.use === 'sei', gm2 = opt.tanka === 'genka', src = {};
     gs.forEach(function (g) { src[g.key] = { hiroi: true }; });
     M.tasu.forEach(function (t) {
       if (t.free) { free.push(t); return; }
@@ -109,7 +111,7 @@
     });
     var over = {}, gm = {};
     gs.forEach(function (g) { gm[g.key] = g; over[g.key] = Object.assign({}, M.all[onaji(g)], M.over[g.key]); over['ダクトシール' + JSON.stringify(g.kubun)] = M.all.seal || {}; });
-    var hk = new Hikae(tk, M.kotei), ate = new A.Ate(hk, { use: opt.use, flex: opt.flex, over: over, genka: gm2 });
+    var hk = new Hikae(tk, M.kotei), ate = new A.Ate(hk, { use: opt.use, flex: opt.flex, over: over, genka: gm2, han: M.han || 1 });
     var out = ate.zenbu(gs), by = {}, jun = [];
     out.forEach(function (o) { var k = o.key; if (!by[k]) { by[k] = []; jun.push(k); } by[k].push(o); });
 
@@ -218,4 +220,4 @@
   if (node) module.exports = api; else root.HajiiteMitsu = api;
 })(typeof window !== 'undefined' ? window : this);
 
-;(window.HJ_HAN = window.HJ_HAN || {})['mitsu.js'] = '20261214-09t12141451';
+;(window.HJ_HAN = window.HJ_HAN || {})['mitsu.js'] = '20261214-10t12141638';
