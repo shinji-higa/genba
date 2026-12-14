@@ -75,6 +75,7 @@
   }
   function katachi(o, key) {
     var m = Mi.shin(key); Object.keys(m).forEach(function (k) { if (o[k] != null) m[k] = o[k]; });
+    m.han = o.han || (o.at > 0 ? 1 : A.HAN);   // 当て方の版が無い前の見積は、金額が変わらないように前の当て方のまま（「単価を読み直す」で今の当て方になる）
     m.keihi = o.keihi || null;   // 経費の自動ができる前の見積は、金額が変わらないように自動にしない
     m.opt = Object.assign(Mi.shin(key).opt, o.opt || {}); delete m.opt.maru; delete m.opt.ritsu; m.key = key; return m;   // 継手の「一式％」は 2026-12-12 にやめた
   }
@@ -238,7 +239,8 @@
       sg('use', [['koji', '工事用'], ['sei', '製作用']], M.opt.use) +
       '<button type="button" data-a="modosu" title="ひとつ戻す（Ctrl+Z）"' + (G.undo.length ? '' : ' disabled') + '>↩ 戻す</button>' +
       '<button type="button" data-a="yominaosu" title="単価表を読み直して、今の単価で計算し直します">単価を読み直す</button>' +
-      '<button type="button" data-a="ent" class="' + (G.ent ? 'hjOn' : 'go') + '">' + (G.ent ? '打ち込み欄を閉じる' : '＋ 行を足す') + '</button>';
+      '<button type="button" data-a="ent" class="' + (G.ent ? 'hjOn' : 'go') + '">' + (G.ent ? '打ち込み欄を閉じる' : '＋ 行を足す') + '</button>' +
+      (M.han < A.HAN && A.kawaru(C, S.proj.items, M.tasu) ? '<div class="hjMae">この見積は、前の単価の当て方で保存した物です（金額は変えていません）。「単価を読み直す」を押すと、FDの実管・キャンバスのm・撤去の㎡などが自動で入ります。</div>' : '');
   }
   function gm() { return !!G.M && G.M.opt.tanka === 'genka'; }   // 原価×掛率で出している見積か
   // 掛率の欄：全体と種類（段）ごとに、物と取付。目安＝この見積を今の単価表で出したときの 見積÷原価
@@ -388,6 +390,9 @@
     if (g.kind === 'rect') return [['工法', ['共板', 'FG', '亜鉛FG', 'SUSFG'], q.kh], ['板厚基準', ['低圧', '高圧'], q.ik], ['板厚', [0.5, 0.6, 0.8, 1, 1.2, 1.5, 1.6], q.inn]];
     if (g.kind === 'round') return [['板厚基準', ['低圧', '高圧'], q.ik]];
     if (g.kind === 'flex') return [['形状', a.kjs('フレキ類'), q.kj]];
+    if (g.kind === 'menseki') { var lm = narabe(q.table, q.kj + (q.uchi ? q.uchi + 't' : ''), q); return [['板厚基準', 'ik'], ['材質', 'zs'], ['工法', 'kh'], ['板厚', 'inn']].map(function (p) { return [p[0], lm[p[0]], q[p[1]]]; }).filter(function (p) { return p[1].length > 1; }); }
+    if (g.kind === 'canvas') return [['形状', a.kjs('キャンバス').filter(function (k) { return !/[角丸]$/.test(k); }), q.kj]];
+    if (g.kind === 'jikan' && g.maru) return [['材質', a.ran(q.table, q.kj)['材質'], q.zs]];
     if (x.men && q.table !== 'フード類') { var l = narabe(q.table, q.kj + (q.uchi ? q.uchi + 't' : ''), q); return [['板厚基準', 'ik'], ['材質', 'zs'], ['工法', 'kh'], ['板厚', 'inn']].map(function (p) { return [p[0], l[p[0]], q[p[1]]]; }).filter(function (p) { return p[1].length > 1; }); }
     if (g.kind === 'hin' && q.table === 'ダンパー類') return [['材質', a.ran(q.table, q.kj + (q.round ? '_丸' : ''))['材質'], q.zs]];
     return [];
@@ -470,9 +475,9 @@
         case 'yomu': yomu(true); byoga(); return;
         case 'yomiM': load(); return;
         case 'yominaosu':
-          UI.modal('<p>単価表を読み直して、この見積を<b>今の単価で計算し直し</b>ますか？<br>手で直した単価は、そのまま残ります。</p>', function () {
+          UI.modal('<p>単価表を読み直して、この見積を<b>今の単価で計算し直し</b>ますか？<br>' + (G.M.han < A.HAN ? '単価の当て方も今の決まり（FDの実管・キャンバスのm・SUS2重フードの面積など）になります。<br>' : '') + '手で直した単価は、そのまま残ります。</p>', function () {
             var m = G.R ? G.R.kei : 0; UI.toast('単価表を読んでいます…');
-            yomu(true).then(function () { if (G.err) return; naosu(function (M) { M.kotei = {}; }); UI.toast('今の単価で計算し直しました（' + yen(m) + ' → ' + yen(G.R.kei) + '）'); });
+            yomu(true).then(function () { if (G.err) return; naosu(function (M) { M.kotei = {}; M.han = A.HAN; }); UI.toast('今の単価で計算し直しました（' + yen(m) + ' → ' + yen(G.R.kei) + '）'); });
           }, '計算し直す'); return;
         case 'khow': naosu(function (M) { var K = M.keihi; K.un = Object.assign(Mi.ritsuOf(K).un, { how: v }); delete (K.kin || {})[kkey(x)]; }); return;
         case 'kmoto': naosu(function (M) { delete M.keihi.kin[kkey(x)]; }); return;
@@ -528,7 +533,11 @@
   var E = { rect: {}, round: { kj: '直管' }, flex: {}, hako: {}, hood: { table: 'フード類' }, damper: { kata: 'kaku' }, kigu: {}, kiki: { table: '機器類取付' }, hyo: { table: 'キャンバス' }, free: { sec: 'ダクト附帯工事', qty: '1', unit: '式' } }, KB = null;
   function specs(k) { return (S.proj.master && S.proj.master.specs && S.proj.master.specs[k]) || C.SPECS[k]; }
   function sname(n) { return String(n).replace(/（要領書.*?）/, ''); }
-  function ate() { return new A.Ate(G.tk, { use: G.M.opt.use, flex: G.M.opt.flex }); }
+  function onajiKoho(kb) {   // 同じ区分で一番多い角ダクトの工法（無ければ共板）。拾いの実管と同じ決め方
+    var w = null; G.R && G.R.groups.forEach(function (g) { g.rows.forEach(function (x) { if (x.g && x.g.kind === 'rect' && JSON.stringify(x.kubun) === JSON.stringify(kb) && x.qty > (w ? w.qty : 0)) w = x; }); });
+    return w && A.yomu(w.g.spec).koho || '共板';
+  }
+  function ate() { return new A.Ate(G.tk, { use: G.M.opt.use, flex: G.M.opt.flex, han: G.M.han }); }
   function RI(lb, k, w, o) {   // 入れる欄
     o = o || {}; var v = E[G.kd][k];
     return '<label>' + lb + '<input data-e="' + k + '" style="width:' + w + 'px" value="' + esc(v == null ? '' : v) + '"' + (o.text ? '' : ' inputmode="decimal"') + (o.ph ? ' placeholder="' + esc(o.ph) + '"' : '') + (o.dl ? ' list="' + o.dl + '"' : '') + (o.hd ? ' data-hd="1"' : '') + '></label>';
@@ -577,6 +586,7 @@
       var ks = a.kjs('ダンパー類').filter(function (k) { return /_丸$/.test(k) === (d.kata === 'maru'); });
       h = RS('形', 'kata', [['kaku', '角'], ['maru', '丸']], true) + RS('種類', 'kj', pr(ks, function (k) { return Mi.moji(k.replace(/_丸$/, '')); }), true);
       h += RS('材質', 'zs', pr(a.ran('ダンパー類', d.kj)['材質'].sort(function (x, y) { return (T.norm(y) === '1.6T鋼板') - (T.norm(x) === '1.6T鋼板'); }), function (v) { return hyoji('材質', v); })) + (d.kata === 'maru' ? RI('径 φ', 'D', 70, hd) : RI('W', 'W', 64, hd) + RI('H', 'H', 64)) + RI('台数', 'n', 56);
+      if (C.jikanOk(d.kj.replace(/_丸$/, ''))) { if (d.jkL == null) d.jkL = '450'; h += RS('実管 1.6t', 'jk', [['500', 'L500で付ける'], ['n', '長さを入れて付ける'], ['0', '付けない']], true) + (d.jk === 'n' ? RI('実管の長さ', 'jkL', 64) : ''); }
     }
     if (G.kd === 'kigu') h = RS('種類', 'kj', pr(a.kjs('器具類')), true) + ranH('器具類', d.kj) + RI('台数', 'n', 56, hd);
     if (G.kd === 'kiki') h = RS('種類', 'kj', pr(a.kjs('機器類取付')), true) + ranH('機器類取付', d.kj) + RI('台数', 'n', 56, hd);
@@ -608,11 +618,13 @@
       if ((x.err = iru([['D', '径'], ['L', '長さ']]))) return x; x.g = { kind: 'hyo', q: { table: 'フレキ類', kj: d.kj, s: [n('D')] }, unit: 'm', qty: C.round1(n('L')) }; x.memo = n('D') + 'φ';
     } else if (G.kd === 'hako' || (G.kd === 'hood' && menH(d.kj))) {
       var hk = G.kd === 'hako', km = hk && d.kj === '角丸'; if ((x.err = iru(hk ? [['W', 'W'], ['H', 'H'], ['L', 'L']].concat(km ? [['D', '丸の太さ φ']] : [], [['n', '台数']]) : [['W', '幅'], ['L', '奥行'], ['H', '高さ'], ['n', '台数']]))) return x;
-      x.g = { kind: 'sunpo', table: d.table, kj: d.kj, s: hk ? [n('W'), n('H'), n('L')].concat(km ? [n('D')] : []) : [n('W'), n('L'), n('H')], unit: '台', qty: n('n') }; x.memo = x.g.s.join('×') + (km ? 'φ' : '');
+      x.g = { kind: 'sunpo', table: d.table, kj: d.kj, s: hk ? [n('W'), n('H'), n('L')].concat(km ? [n('D')] : []) : [n('W'), n('L'), n('H')], unit: '台', qty: n('n') }; x.memo = x.g.s.join('×') + (km ? 'φ' : ''); if (!hk) x.g.men2 = 1;
       if (hk) Object.assign(x.g, { ik: d.ik, zs: d.zs, kh: d.kh, inn: num(d.inn), uchi: Number(d.uchi) || 0 });
     } else if (G.kd === 'damper') {
       var m = d.kata === 'maru'; if ((x.err = iru(m ? [['D', '径'], ['n', '台数']] : [['W', 'W'], ['H', 'H'], ['n', '台数']]))) return x;
       x.g = { kind: 'hin', tab: 'damper', name: 'ダンパー ' + Mi.moji(d.kj.replace(/_丸$/, '')) + (m ? '（丸）' : ''), sizeType: m ? 'D' : 'WH', calc: 'count', size: m ? n('D') + 'φ' : n('W') + '×' + n('H'), W: m ? 0 : n('W'), H: m ? 0 : n('H'), D: m ? n('D') : 0, unit: '台', qty: n('n') }; x.ov = { zs: d.zs }; x.memo = x.g.size;
+      var jl = C.jikanOk(d.kj.replace(/_丸$/, '')) ? d.jk === 'n' ? n('jkL') || -1 : Number(d.jk) : 0; if (jl < 0) { x.err = '実管の長さを入れてください'; return x; }
+      if (jl) x.jikan = { kind: 'jikan', name: '実管', maru: m, W: x.g.W, H: x.g.H, D: x.g.D, L: jl, size: m ? n('D') + 'φ L' + jl : n('W') + '×' + n('H') + '×' + jl, material: /SUS/.test(T.norm(d.zs)) ? '1.5SUS' : '1.6鋼板', koho: m ? '' : onajiKoho(x.kubun), unit: '台', qty: n('n') };
     } else if (G.kd === 'kigu') {
       if ((x.err = iru([['n', '台数']]))) return x; var s = sl(), r = ate().ran('器具類', d.kj);
       if (r.s.some(function (v, i) { return v.length > 1 && s[i] === ''; })) { x.err = 'サイズを入れてください'; return x; }
@@ -629,19 +641,19 @@
     return x;
   }
   function tameshi(x) {   // 足す前に単価を見せる
-    var M = Mi.shin('x'); M.opt = G.M.opt; M.wari = G.M.wari; M.kake = G.M.kake; M.all = G.M.all; M.keihi = null; M.tasu = [{ id: 1, kubun: x.kubun, g: x.g, free: x.free }]; if (x.ov) M.over['te:1'] = x.ov;
+    var M = Mi.shin('x'); M.han = G.M.han; M.opt = G.M.opt; M.wari = G.M.wari; M.kake = G.M.kake; M.all = G.M.all; M.keihi = null; M.tasu = [{ id: 1, kubun: x.kubun, g: x.g, free: x.free }]; if (x.ov) M.over['te:1'] = x.ov;
     return Mi.tsukuru(null, G.tk, M, [], []).groups[0].rows.find(function (r) { return !r.seal; });
   }
   function pv() {
     var p = $('hjPv'); if (!p) return; var x = yomiE(); if (x.err) { p.innerHTML = '<span class="hint">' + esc(x.err) + '</span>'; return; }
     var r = tameshi(x), t = x.g && x.g.kind === 'rect' ? (x.g.thick == null ? '板厚が表の外' : x.g.thick + 't') + '　' + kazu(x.g.qty) + '㎡　' : r.men ? '1台 ' + kazu(r.men.m2) + '㎡　' : '';
-    p.innerHTML = t + (r.status === 'ok' ? '製作 <b>' + yen(r.sei || 0) + '</b>　' + (G.M.opt.use === 'sei' ? '' : '取付 <b>' + yen(r.tori || 0) + '</b>　') + '金額 <b>' + yen(r.kin) + '</b>' : r.status === 'erabu' ? '<span class="er">● 足したあとで選びます（' + esc(Object.keys(r.need).join('・')) + '）</span>' : '<span class="na">× 単価なし（足したあとで単価を入れられます）</span>');
+    p.innerHTML = t + (r.status === 'ok' ? '製作 <b>' + yen(r.sei || 0) + '</b>　' + (G.M.opt.use === 'sei' ? '' : '取付 <b>' + yen(r.tori || 0) + '</b>　') + '金額 <b>' + yen(r.kin) + '</b>' + (x.jikan ? '　＋ 実管 ' + esc(x.jikan.size) + ' も一緒に足します' : '') : r.status === 'erabu' ? '<span class="er">● 足したあとで選びます（' + esc(Object.keys(r.need).join('・')) + '）</span>' : '<span class="na">× 単価なし（足したあとで単価を入れられます）</span>');
   }
   function tasu() {
     var x = yomiE(); if (x.err) { UI.toast(x.err, true); return; } if (mada()) return;
     var id = G.M.tasu.reduce(function (m, t) { return Math.max(m, t.id); }, 0) + 1, t = { id: id, kubun: x.kubun, memo: x.memo || '' }; if (x.free) t.free = x.free; else t.g = x.g;
     [S.proj.master.kouji, S.proj.kubunList, S.proj.keitouList].forEach(function (l, i) { var v = x.kubun[i]; if (v && l.indexOf(v) < 0) { l.push(v); UI.changed(); UI.renderSelBar(); } });   // 新しい名前は拾いの方の一覧にも入れる
-    naosu(function (M) { M.tasu.push(t); if (x.ov) M.over['te:' + id] = x.ov; }, true);
+    naosu(function (M) { M.tasu.push(t); if (x.ov) M.over['te:' + id] = x.ov; if (x.jikan) M.tasu.push({ id: id + 1, kubun: x.kubun, memo: x.jikan.size, g: x.jikan }); }, true);   // FD の実管は、別の行で一緒に足す
     if (G.sel !== '') G.sel = JSON.stringify(x.kubun); G.filter = 'all'; G.open = null; byoga();
     var d = E[G.kd]; (G.kd === 'free' ? ['name', 'spec', 'sei', 'tori'] : ['W', 'H', 'L', 'D', 'n', 't']).forEach(function (k) { d[k] = ''; }); ent(); saisho();
     var y = zenGyo().find(function (r) { return r.uchi.some(function (u) { return u.te && u.te.id === id; }); }), tr = y && $('hjTbl').querySelector('tr[data-id="' + CSS.escape(y.id) + '"]');
@@ -659,4 +671,4 @@
   window.NTSM_READY.then(function () { if (!G.M) load(); });
 })();
 
-;(window.HJ_HAN = window.HJ_HAN || {})['gamen.js'] = '20261214-09';
+;(window.HJ_HAN = window.HJ_HAN || {})['gamen.js'] = '20261214-10';
