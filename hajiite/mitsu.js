@@ -83,8 +83,8 @@
 
   // 掛率を掛けたあとの端数：らくらくの単価表と同じ（種類ごとに 10円・50円・100円で切り上げ。元の30本の「左数値」の欄で確かめた 2026-12-12）
   var HASU = { '角ダクト': 100, 'キャンバス': 100, 'チャンバー': 100, '消音エルボ': 100, 'ダンパー取付': 100, '器具類取付': 100, '機器類取付': 100, 'ボックス': 50, '実管ダクト': 50, '角丸': 50, 'SUS金網': 50, '点検口類': 50, '撤去工事': 50 };
-  var HASU_S = { 'キャンバス': 50, 'チャンバー': 50, 'ボックス': 10, '消音エルボ': 10, '角丸': 10, 'SUS金網': 10 };   // 製作用の表だけちがう物
-  function hasu(table, sei, from) { return /ダクト機器類取付工事/.test(from || '') ? 50 : sei && HASU_S[table] || HASU[table] || 10; }
+  // 工事用も製作用も同じ端数（2026-12-14 ユーザー決定。元の製作用の表は一部ちがっていた）
+  function hasu(table, from) { return /ダクト機器類取付工事/.test(from || '') ? 50 : HASU[table] || 10; }
   function kakeru(g, r, step, men, gm) {   // 原価 g × 掛率 r。寸法×台数の物は、㎡の単価を出してから1台に直す（単価表と同じ順）
     var f = function (v) { return Math.ceil(v * r / step - 1e-6) * step; };
     return men ? Math.round(f(gm) * men.m2 / 10 + 1e-9) * 10 : f(g);
@@ -136,7 +136,7 @@
       if (gm2) {   // 原価と、どちらが要るか。単価は行をまとめたあとで出す（下）。ima＝今の単価表での金額（掛率の目安に使う）
         var ot = t || a, gs1 = a.status === 'ok' && a.genka && a.genka.seisaku > 0 ? a.genka.seisaku : null, gt1 = ot.status === 'ok' && ot.genka && ot.genka.toritsuke > 0 ? ot.genka.toritsuke : null;
         x.iruS = !!a.iruS; x.iruT = !!ot.iruT; x.gSei = x.iruS ? gs1 : null; x.gTori = x.iruT ? gt1 : null;
-        x.hS = hasu(a.q && a.q.table, sei, a.from); x.hT = hasu(ot.q && ot.q.table, sei, ot.from);
+        x.hS = hasu(a.q && a.q.table, a.from); x.hT = hasu(ot.q && ot.q.table, ot.from);
         x.hyo = { sei: x.sei, tori: x.tori }; x.ima = { sei: (x.sei || 0) * a.qty, tori: (x.tori || 0) * a.qty }; x.sei = x.tori = null;
       }
       l.forEach(function (o) { if (o.status === 'ok' && o.q) { var kk = qkey(Object.assign({ use: opt.use }, o.q)); if (!kotei[kk]) kotei[kk] = kompakt(hk.find(Object.assign({ use: opt.use }, o.q))); } });
@@ -214,4 +214,4 @@
   if (node) module.exports = api; else root.HajiiteMitsu = api;
 })(typeof window !== 'undefined' ? window : this);
 
-;(window.HJ_HAN = window.HJ_HAN || {})['mitsu.js'] = '20261214-03';
+;(window.HJ_HAN = window.HJ_HAN || {})['mitsu.js'] = '20261214-04';
