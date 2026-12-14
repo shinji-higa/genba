@@ -83,7 +83,7 @@
     if ((iru === 'both' || iru === 'tori') && !kt) lack.push('取付');
     if (iru === 'any' && !ks && !kt) lack.push('製作・取付');   // 機器の取付・附帯など、片方だけの単価が普通の物
     // 原価×掛率で出すとき：製作・取付のどちらが要る行か。原価が空でも、ここでは止めない（mitsu.js が「原価なし」にする）
-    if (this.opt.genka) { var c = f.genka || {}; o.iruS = iru === 'both' || iru === 'sei' || (iru === 'any' && (ks || c.seisaku > 0)); o.iruT = !sei && (iru === 'both' || iru === 'tori' || (iru === 'any' && (kt || c.toritsuke > 0))); if (o.iruS || o.iruT) return o; }
+    var c = f.genka || {}; o.iruS = iru === 'both' || iru === 'sei' || (iru === 'any' && (ks || c.seisaku > 0)); o.iruT = !sei && (iru === 'both' || iru === 'tori' || (iru === 'any' && (kt || c.toritsuke > 0))); if (this.opt.genka && (o.iruS || o.iruT)) return o;
     if (lack.length) { o.status = 'nashi'; o.why = '単価表の' + lack.join('と') + 'の単価が入っていません'; }
     return o;
   };
@@ -279,4 +279,4 @@
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.HajiiteAte = api;
 })(typeof window !== 'undefined' ? window : this);
 
-;(window.HJ_HAN = window.HJ_HAN || {})['ate.js'] = '20261214-04';
+;(window.HJ_HAN = window.HJ_HAN || {})['ate.js'] = '20261214-05';

@@ -57,7 +57,7 @@
     }).filter(Boolean);
   }
   var SHI = '御社支給';   // 工事だけ：物の金額の所に「御社支給」と出し、取付費は残す（2026-12-12 ユーザー決定）。製作用と経費では効かない（印は残り、工事用に戻すと出る）
-  function shin(key) { return { app: 'hajiite-mitsu', ver: 1, key: key || 'm' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8), opt: { use: 'koji', flex: 'アルミ二重フレキ', tanka: 'hyo' }, wari: {}, kake: { mono: {}, tori: {} }, keihi: { on: true, r: null, un: null, kin: {}, dai: {} }, kyaku: null, over: {}, all: {}, te: {}, tasu: [], kotei: {}, sho: {}, at: 0 }; }
+  function shin(key) { return { app: 'hajiite-mitsu', ver: 1, key: key || 'm' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8), opt: { use: 'koji', flex: 'アルミ二重フレキ', tanka: 'hyo' }, wari: {}, kake: { mono: {}, tori: {} }, keihi: { on: true, r: null, un: null, kin: {}, dai: {} }, kyaku: null, jikko: { r: null, tan: null, te: {}, kin: {} }, over: {}, all: {}, te: {}, tasu: [], kotei: {}, sho: {}, at: 0 }; }
   function r2(v) { return Math.round(v * 100 + 1e-9) / 100; }
   function ceil(v, unit) { return KIRIAGE[unit] ? Math.ceil(Number(v) - 1e-9) : r2(v); }
   function num(v) { if (v === '' || v == null) return null; var n = Number(String(v).normalize('NFKC').replace(/,/g, '')); return isFinite(n) ? n : null; }
@@ -96,7 +96,7 @@
   function qkey(q) { return JSON.stringify(['use', 'table', 'kj', 'ik', 'zs', 'kh', 'inn', 'uchi', 's', 'round', 'by'].map(function (k) { return k === 's' ? (q.s || []).map(function (v) { return v == null ? '' : String(v); }) : q[k] == null || q[k] === false ? '' : String(q[k]); })); }
   function Hikae(tk, kotei) { this.tk = tk; this.ix = tk.ix; this.kotei = kotei || {}; }
   Hikae.prototype.rows = function (a, b, c) { return this.tk.rows(a, b, c); };
-  Hikae.prototype.find = function (q) { var k = this.kotei[qkey(q)]; return k ? JSON.parse(JSON.stringify(k)) : this.tk.find(q); };
+  Hikae.prototype.find = function (q) { var k = this.kotei[qkey(q)], f; if (!k) return this.tk.find(q); k = JSON.parse(JSON.stringify(k)); if (k.gy) { delete k.gy; f = this.tk.find(q); if (f.found) k.genka = f.genka; } return k; };   // gy＝「原価を読み直す」の印（単価は控えのまま、原価だけ今の原価表にする）
 
   /* 見積の表を作る。C＝拾いの計算（calc.js）、tk＝単価表、ds＝縮尺の入った図面、items＝拾い、koujiList＝工事区分の並び
      返り：{ groups:[{ kubun, name, sub, secs:[{ name, rows, sei, tori, kei }], kei, nokori }], kei, nokori, kotei } */
@@ -118,7 +118,7 @@
       var base = JSON.stringify([x.kubun, x.sec, x.name, x.spec, x.unit]), id = base, i = 1;
       if (x.status !== 'ok') { while (rows[id]) id = base + '#' + (++i); }
       else while (rows[id] && !(rows[id].status === 'ok' && rows[id].sei === x.sei && rows[id].tori === x.tori && rows[id].gSei === x.gSei && rows[id].gTori === x.gTori)) id = base + '#' + (++i);
-      if (rows[id]) { rows[id].raw = r2(rows[id].raw + x.raw); if (x.ima) { rows[id].ima.sei += x.ima.sei; rows[id].ima.tori += x.ima.tori; } rows[id].uchi = rows[id].uchi.concat(x.uchi); rows[id].note = rows[id].note.concat(x.note.filter(function (n) { return rows[id].note.indexOf(n) < 0; })); return; }
+      if (rows[id]) { rows[id].raw = r2(rows[id].raw + x.raw); if (x.cl) rows[id].cl = rows[id].cl.concat(x.cl); if (x.ima) { rows[id].ima.sei += x.ima.sei; rows[id].ima.tori += x.ima.tori; } rows[id].uchi = rows[id].uchi.concat(x.uchi); rows[id].note = rows[id].note.concat(x.note.filter(function (n) { return rows[id].note.indexOf(n) < 0; })); return; }
       x.id = id; rows[id] = x; order.push(x);
     }
     jun.forEach(function (k) {
@@ -133,9 +133,10 @@
       var pa = a.mitsumori || {}, pt = t ? t.mitsumori || {} : pa;
       x.men = a.men || null; x.sei = pa.seisaku || null; x.tori = sei ? null : pt.toritsuke || null;
       if (x.status !== 'ok') { x.sei = a.status === 'ok' ? x.sei : null; x.tori = (t || a).status === 'ok' ? x.tori : null; }
+      var cg = a.genka || {}, ct = (t || a).genka || {}; x.iruS = !!a.iruS; x.iruT = !!(t || a).iruT; x.cl = [[a.qty, cg.seisaku > 0 ? cg.seisaku : null, !sei && ct.toritsuke > 0 ? ct.toritsuke : null]];   // 実行予算の原価（見積の出し方に関係なく控える）
       if (gm2) {   // 原価と、どちらが要るか。単価は行をまとめたあとで出す（下）。ima＝今の単価表での金額（掛率の目安に使う）
         var ot = t || a, gs1 = a.status === 'ok' && a.genka && a.genka.seisaku > 0 ? a.genka.seisaku : null, gt1 = ot.status === 'ok' && ot.genka && ot.genka.toritsuke > 0 ? ot.genka.toritsuke : null;
-        x.iruS = !!a.iruS; x.iruT = !!ot.iruT; x.gSei = x.iruS ? gs1 : null; x.gTori = x.iruT ? gt1 : null;
+        x.gSei = x.iruS ? gs1 : null; x.gTori = x.iruT ? gt1 : null;
         x.hS = hasu(a.q && a.q.table, a.from); x.hT = hasu(ot.q && ot.q.table, ot.from);
         x.hyo = { sei: x.sei, tori: x.tori }; x.ima = { sei: (x.sei || 0) * a.qty, tori: (x.tori || 0) * a.qty }; x.sei = x.tori = null;
       }
@@ -150,7 +151,7 @@
       var t = M.te[x.id], w = wariOf(M, x.sec), mo = (x.free ? x.moji : t && t.moji) || '';
       x.shi = mo === SHI && !sei && x.sec !== '経費'; if (mo === SHI) mo = ''; x.moji = mo;
       var kk = gm2 && !x.free && (x.status === 'ok' || x.shi && x.gTori != null);
-      x.qty = ceil(x.raw, x.unit);
+      x.qty = ceil(x.raw, x.unit); if (x.cl) { x.cS = heikin(x, 1); x.cT = heikin(x, 2); }
       if (kk) {
         x.kyaku = { rs: kakeOf(M, 'mono', x.sec), rt: kakeOf(M, 'tori', x.sec) };   // 客先の掛率。この行だけ変えた掛率（te.rs・te.rt）があればそちら
         var jido = function (rs, rt) { return { sei: x.gSei != null && rs ? kakeru(x.gSei, rs, x.hS, x.men, x.men && x.men.gSei) : null, tori: x.gTori != null && rt ? kakeru(x.gTori, rt, x.hT, x.men, x.men && x.men.gTori) : null }; }, m0 = jido(x.kyaku.rs, x.kyaku.rt);
@@ -172,7 +173,6 @@
         else if (!x.nai) { x.status = x.moto.status === 'erabu' ? 'erabu' : 'nashi'; x.naiT = true; if (x.status === 'nashi') { x.nai = 'tori'; x.why = '取付の単価が分かりません。取付の単価を入れてください（取付もしないときは 0）'; } }
       } else if (x.free && !mo && x.sei == null && x.tori == null) x.status = 'nashi';
       var ok = x.status === 'ok' && !x.moji; x.kSei = ok ? Math.round((x.sei || 0) * x.qty + 1e-6) : 0; x.kTori = ok ? Math.round((x.tori || 0) * x.qty + 1e-6) : 0; x.kin = x.kSei + x.kTori;
-      if (gm2 && ok) { x.genShiru = !x.free && !!kk && (x.shi ? x.gTori != null : (!x.iruS || x.gSei != null) && (!x.iruT || x.gTori != null)); x.gen = x.genShiru ? (x.shi ? 0 : Math.round((x.gSei || 0) * x.qty + 1e-6)) + Math.round((x.gTori || 0) * x.qty + 1e-6) : 0; }
     });
     // 工事区分・区分・系統ごとに分ける
     var G = {}, gl = [], kl = koujiList || [];
@@ -180,15 +180,14 @@
     function kn(n) { var i = kl.indexOf(n); return n ? (i < 0 ? 998 : i) : 999; }
     gl.sort(function (a, b) { return kn(a.kubun[0]) - kn(b.kubun[0]) || a.kubun[0].localeCompare(b.kubun[0], 'ja') || a.sub.localeCompare(b.sub, 'ja', { numeric: true }); });
     var R = { groups: gl, kei: 0, nokori: 0, kotei: kotei };
-    if (gm2) {   // 原価の合計（原価の分かる行だけ）と、掛率の目安（今の単価表の金額 ÷ 原価。段ごと・全体は ''）
-      R.gen = 0; R.genKin = 0; R.genNai = 0; R.meyasu = {}; var ms = {};
+    if (gm2) {   // 掛率の目安（今の単価表の金額 ÷ 原価。段ごと・全体は ''）
+      R.meyasu = {}; var ms = {};
       order.forEach(function (x) {
-        if (x.status === 'ok' && !x.moji) { if (x.genShiru) { R.gen += x.gen; R.genKin += x.kin; } else if (x.kin) R.genNai++; }
         if (x.ima) ['', x.sec].forEach(function (s) { var o = ms[s] = ms[s] || [0, 0, 0, 0]; if (x.gSei && x.ima.sei) { o[0] += x.ima.sei; o[1] += x.gSei * x.raw; } if (x.gTori && x.ima.tori) { o[2] += x.ima.tori; o[3] += x.gTori * x.raw; } });
       });
       Object.keys(ms).forEach(function (s) { var o = ms[s]; R.meyasu[s] = { mono: o[1] ? r2(o[0] / o[1]) : null, tori: o[3] ? r2(o[2] / o[3]) : null }; });
     }
-    var sai = true, kj = M.keihi && M.keihi.on; gl.forEach(function (gr) { var l = keihiRan(M, gr, sai); if (l.length) sai = false; gr.rows = gr.rows.concat(l); if (gm2) l.forEach(function (x) { if (x.kin) R.genNai++; }); });
+    var sai = true, kj = M.keihi && M.keihi.on; gl.forEach(function (gr) { var l = keihiRan(M, gr, sai); if (l.length) sai = false; gr.rows = gr.rows.concat(l); });
     gl.forEach(function (gr) {
       gr.kei = 0; gr.nokori = 0; gr.secs = SEC.map(function (s) {
         var l = gr.rows.filter(function (x) { return x.sec === s; }); if (kj && s === '経費') { l.forEach(function (x) { if (!x.jido) { var i = KEIHI.indexOf(x.name); x.jun = i >= 0 ? i : 4.5; } }); l.sort(function (a, b) { return a.jun - b.jun; }); } else l.sort(narabi);   // 手で足した経費は、諸経費と法定福利費の間
@@ -197,6 +196,11 @@
       R.kei += gr.kei; R.nokori += gr.nokori;
     });
     return R;
+  }
+  // 1行にまとめた物の原価。単価が同じでも原価のちがう物が入ることがある（そのときは数量で割った平均）。1つでも空なら空
+  function heikin(x, i) {
+    var l = x.cl, a = l[0][i], q = 0, v = 0; if (l.every(function (c) { return c[i] === a; })) return a; if (l.some(function (c) { return c[i] == null; })) return null;
+    l.forEach(function (c) { q += c[0]; v += c[0] * c[i]; }); x.cMaze = true; return q ? Math.round(v / q) : a;
   }
   // 取付の割増：段の数が入っていればそれ、無ければ全部の数、どちらも無ければ1倍
   function wariOf(M, sec) { var w = M.wari || {}, a = num(w[sec]), b = num(w['']); return a > 0 ? a : b > 0 ? b : 1; }
@@ -214,4 +218,4 @@
   if (node) module.exports = api; else root.HajiiteMitsu = api;
 })(typeof window !== 'undefined' ? window : this);
 
-;(window.HJ_HAN = window.HJ_HAN || {})['mitsu.js'] = '20261214-04';
+;(window.HJ_HAN = window.HJ_HAN || {})['mitsu.js'] = '20261214-05';
