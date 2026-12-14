@@ -25,6 +25,7 @@
   var KIRIAGE = { '㎡': 1, 'm': 1, 'kg': 1 };
   var KEIHI = ['消耗品雑材料費', '現場調査費', '場内小運搬費', '運搬交通費', '諸経費', '法定福利費'];   // PLANEST の間接費のうち、見本の内訳にある物
 
+  var SHI = '御社支給';   // 工事だけ：物の金額の所に「御社支給」と出し、取付費は残す（2026-12-12 ユーザー決定）。製作用と経費では効かない（印は残り、工事用に戻すと出る）
   function shin(key) { return { app: 'hajiite-mitsu', ver: 1, key: key || 'm' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8), opt: { use: 'koji', flex: 'アルミ二重フレキ', tanka: 'hyo' }, wari: {}, kake: { mono: {}, tori: {} }, kyaku: null, over: {}, all: {}, te: {}, tasu: [], kotei: {}, sho: {}, at: 0 }; }
   function r2(v) { return Math.round(v * 100 + 1e-9) / 100; }
   function ceil(v, unit) { return KIRIAGE[unit] ? Math.ceil(Number(v) - 1e-9) : r2(v); }
@@ -115,7 +116,9 @@
     });
     // 手で直した単価・金額の代わりの文字（御社支給など）
     order.forEach(function (x) {
-      var t = M.te[x.id], w = wariOf(M, x.sec), kk = gm2 && !x.free && x.status === 'ok';
+      var t = M.te[x.id], w = wariOf(M, x.sec), mo = (x.free ? x.moji : t && t.moji) || '';
+      x.shi = mo === SHI && !sei && x.sec !== '経費'; if (mo === SHI) mo = ''; x.moji = mo;
+      var kk = gm2 && !x.free && (x.status === 'ok' || x.shi && x.gTori != null);
       x.qty = ceil(x.raw, x.unit);
       if (kk) {
         x.kyaku = { rs: kakeOf(M, 'mono', x.sec), rt: kakeOf(M, 'tori', x.sec) };   // 客先の掛率。この行だけ変えた掛率（te.rs・te.rt）があればそちら
@@ -125,15 +128,20 @@
       if (w !== 1 && x.tori && !x.free) { x.wari = { bai: w, moto: x.tori }; x.tori = Math.round(x.tori * w + 1e-6); }
       x.moto = { sei: kk ? m0.sei : x.sei, tori: kk ? (m0.tori && w !== 1 ? Math.round(m0.tori * w + 1e-6) : m0.tori) : x.tori, status: x.status, qty: x.qty };
       if (t && !x.free && num(t.qty) > 0) { x.qty = r2(num(t.qty)); x.naoshi = x.teQ = true; }
-      if (t) { if (num(t.sei) != null) x.sei = num(t.sei); if (num(t.tori) != null && !sei) { x.tori = num(t.tori); x.wari = null; } if (t.moji) x.moji = t.moji; if (num(t.sei) != null || num(t.tori) != null || t.moji) { x.status = 'ok'; x.naoshi = true; }
+      if (t) { if (num(t.sei) != null) x.sei = num(t.sei); if (num(t.tori) != null && !sei) { x.tori = num(t.tori); x.wari = null; } if (num(t.sei) != null || num(t.tori) != null || mo) { x.status = 'ok'; x.naoshi = true; }
         x.teS = num(t.sei) != null; x.teT = num(t.tori) != null && !sei; x.teRs = !x.teS && num(t.rs) > 0; x.teRt = !x.teT && num(t.rt) > 0; if (kk && (x.teRs || x.teRt)) x.naoshi = true; }
       if (kk && !x.moji) {   // 要るのに出せない所があれば止める：原価が空・掛率が空
-        var ns = x.iruS && x.sei == null, nt = x.iruT && x.tori == null, gn = [ns && x.gSei == null ? '製作（材料）' : '', nt && x.gTori == null ? '取付' : ''].filter(Boolean), kn2 = [ns && x.gSei != null ? '物' : '', nt && x.gTori != null ? '取付' : ''].filter(Boolean);
+        var ns = !x.shi && x.iruS && x.sei == null, nt = x.iruT && x.tori == null, gn = [ns && x.gSei == null ? '製作（材料）' : '', nt && x.gTori == null ? '取付' : ''].filter(Boolean), kn2 = [ns && x.gSei != null ? '物' : '', nt && x.gTori != null ? '取付' : ''].filter(Boolean);
         x.naiS = ns; x.naiT = nt;
         if (ns || nt) { x.status = 'nashi'; x.nai = gn.length ? 'genka' : 'kake'; x.why = [gn.length ? '原価表の' + gn.join('と') + 'の原価が空です。この見積の単価を入れてください' : '', kn2.length ? '客先の掛率（' + kn2.join('・') + '）が入っていません' : ''].filter(Boolean).join('／'); }
       }
+      if (x.shi) {   // 支給の物：物の単価は無し。取付の単価が分からないまま0円にしない（取付も無いなら 0 を入れてもらう）
+        x.sei = null; x.teS = x.teRs = false; x.naoshi = x.naoshi || !x.free;
+        if (x.tori != null) x.status = 'ok';
+        else if (!x.nai) { x.status = x.moto.status === 'erabu' ? 'erabu' : 'nashi'; x.naiT = true; if (x.status === 'nashi') { x.nai = 'tori'; x.why = '取付の単価が分かりません。取付の単価を入れてください（取付もしないときは 0）'; } }
+      } else if (x.free && !mo && x.sei == null && x.tori == null) x.status = 'nashi';
       var ok = x.status === 'ok' && !x.moji; x.kSei = ok ? Math.round((x.sei || 0) * x.qty + 1e-6) : 0; x.kTori = ok ? Math.round((x.tori || 0) * x.qty + 1e-6) : 0; x.kin = x.kSei + x.kTori;
-      if (gm2 && ok) { x.genShiru = !x.free && kk && (!x.iruS || x.gSei != null) && (!x.iruT || x.gTori != null); x.gen = x.genShiru ? Math.round((x.gSei || 0) * x.qty + 1e-6) + Math.round((x.gTori || 0) * x.qty + 1e-6) : 0; }
+      if (gm2 && ok) { x.genShiru = !x.free && !!kk && (x.shi ? x.gTori != null : (!x.iruS || x.gSei != null) && (!x.iruT || x.gTori != null)); x.gen = x.genShiru ? (x.shi ? 0 : Math.round((x.gSei || 0) * x.qty + 1e-6)) + Math.round((x.gTori || 0) * x.qty + 1e-6) : 0; }
     });
     // 工事区分・区分・系統ごとに分ける
     var G = {}, gl = [], kl = koujiList || [];
@@ -170,6 +178,6 @@
   }
   function kompakt(f) { return { found: true, how: f.how, file: f.file, sheet: f.sheet, line: f.line, name: f.name, mitsumori: f.mitsumori, genka: f.genka, teika: f.teika, unit: f.unit, hyoji: f.hyoji, zero: f.zero }; }
 
-  var api = { shin: shin, tsukuru: tsukuru, onaji: onaji, yobi: yobi, moji: moji, num: num, ceil: ceil, SEC: SEC, KEIHI: KEIHI, qkey: qkey, wariOf: wariOf, kakeOf: kakeOf };
+  var api = { SHI: SHI, shin: shin, tsukuru: tsukuru, onaji: onaji, yobi: yobi, moji: moji, num: num, ceil: ceil, SEC: SEC, KEIHI: KEIHI, qkey: qkey, wariOf: wariOf, kakeOf: kakeOf };
   if (node) module.exports = api; else root.HajiiteMitsu = api;
 })(typeof window !== 'undefined' ? window : this);
