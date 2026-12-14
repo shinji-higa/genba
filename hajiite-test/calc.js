@@ -52,10 +52,9 @@
     { id: 'h_vc', cat: 'kigu', bun: '器具', name: 'ベントキャップ', sizeType: 'D', calc: 'count', unit: '個', sizes: '100,150,200' },
     { id: 'h_chamber', cat: 'rect', bun: '箱・消音', name: 'チャンバー', sizeType: 'WLH', calc: 'count', unit: '台', sizes: '', uchi: 1, zai: 'hako' },
     { id: 'h_elbow', cat: 'rect', bun: '箱・消音', name: '消音エルボ', sizeType: 'WH', calc: 'count', unit: '個', sizes: '', uchi: 1, zai: 'hako' },
-    { id: 'h_canvas', cat: 'rect', bun: 'キャンバス・取出口', name: 'キャンバス', sizeType: 'WH', calc: 'count', unit: '個', sizes: '' },
+    { id: 'h_canvas', cat: 'rect', bun: 'キャンバス', name: 'キャンバス', sizeType: 'WH', calc: 'count', unit: '個', sizes: '' },
     { id: 'h_hood', cat: 'kigu', bun: 'フード', name: 'フード', sizeType: 'text', calc: 'count', unit: '台', sizes: '' },
-    { id: 'h_fan', cat: 'kiki', bun: 'ファン・換気扇', name: '換気扇', sizeType: 'text', calc: 'count', unit: '台', sizes: '' },
-    { id: 'h_toridashi', cat: 'rect', bun: 'キャンバス・取出口', name: '取出口', sizeType: 'D', calc: 'count', unit: '個', sizes: '' }
+    { id: 'h_fan', cat: 'kiki', bun: 'ファン・換気扇', name: '換気扇', sizeType: 'text', calc: 'count', unit: '台', sizes: '' }
   ];
   // 2026-12-12 らくらくの部材から足した物（ユーザーが「部材の決めごと」で「足す」にした物）。id|cat|見出し|名前|サイズの形|数え方|単位|印
   var BUZAI = [
@@ -65,8 +64,8 @@
     'k105|rect|箱・消音|ガラリ|WLH|count|台|zai=hako',
     'k108|rect|箱・消音|消音器|WHL|count|台|uchi,zai=hako',
     'k106|rect|箱・消音|パネル|WLH|count|台|zai=hako',
-    'k1003|rect|キャンバス・取出口|キャンバス ナイロンターポリン|WHLm|count|個|',
-    'k1004|rect|キャンバス・取出口|キャンバス ガラスクロス|WHLm|count|個|',
+    'k1003|rect|キャンバス|キャンバス ナイロンターポリン|WHLm|count|個|',
+    'k1004|rect|キャンバス|キャンバス ガラスクロス|WHLm|count|個|',
     'k109|rect|㎡で入れるダクト・箱|角ダクト㎡|none|num|㎡|zai',
     'k139|rect|㎡で入れるダクト・箱|チャンバー㎡|none|num|㎡|zai',
     'k138|rect|㎡で入れるダクト・箱|6面ボックス㎡|none|num|㎡|zai',
@@ -106,8 +105,8 @@
     'k316|round|継手|SUS金網付カラー|D|count|台|zai=maru',
     'k304|round|継手|FG|D|count|台|zai=maru',
     'k307|round|継手|S管|DS|count|台|zai=maru',
-    'k1002|rect|キャンバス・取出口|キャンバス 排煙|WHLm|count|個|',
-    'k1007|rect|キャンバス・取出口|キャンバス AS800|WHLm|count|個|',
+    'k1002|rect|キャンバス|キャンバス 排煙|WHLm|count|個|',
+    'k1007|rect|キャンバス|キャンバス AS800|WHLm|count|個|',
     'k808|damper||ダンパー SED|WHm|count|台|mats=damper',
     'k805|damper||ダンパー MD|WHm|count|台|mats=damper',
     'k807|damper||ダンパー HFD|WHm|count|台|mats=damper',
@@ -251,20 +250,21 @@
     (a[7] || '').split(',').filter(Boolean).forEach(function (o) { var p = o.split('='); h[p[0]] = p[1] || 1; });
     DEFAULT_HIN.push(h);
   });
-  // 選ぶときに、箱（6面・5面・チャンバー）→ キャンバス・取出口 → … の順に並べる
-  var BUN = ['箱・消音', 'キャンバス・取出口', '㎡で入れるダクト・箱', 'フランジ・補強', 'リブ・シール・養生', '器具', 'フード', 'ファン・換気扇', 'ほかの機器', 'ダクト機器', '点検口・測定口', '金網', '支持金物', '撤去工事', '附帯工事'];
+  // 選ぶときに、箱（6面・5面・チャンバー）→ キャンバス → … の順に並べる
+  var BUN = ['箱・消音', 'キャンバス', '㎡で入れるダクト・箱', 'フランジ・補強', 'リブ・シール・養生', '器具', 'フード', 'ファン・換気扇', 'ほかの機器', 'ダクト機器', '点検口・測定口', '金網', '支持金物', '撤去工事', '附帯工事'];
   function bunOrder(h) { var i = BUN.indexOf(h.bun || ''); return i < 0 ? 99 : i; }
-  // 前の版にあって、今はやめた品目（拾いで使っている物件だけ残す）。制気口ボックス→6面・5面ボックス、SFD→消す（2026-12-12 ユーザー決定）
+  // 前の版にあって、今はやめた品目（拾いで使っている物件だけ残す）。制気口ボックス→6面・5面ボックス、SFD→消す（2026-12-12 ユーザー決定）、取出口→消す（丸はネックで拾う。2026-12-14 ユーザー決定）
   var RETIRED = [
     { id: 'h_box', cat: 'rect', bun: '箱・消音', name: '制気口ボックス', sizeType: 'text', calc: 'count', unit: '個', sizes: '' },
     { id: 'h_sfd', cat: 'damper', name: 'ダンパー SFD', sizeType: 'WH', calc: 'count', unit: '台', sizes: '' },
+    { id: 'h_toridashi', cat: 'rect', bun: 'キャンバス', name: '取出口', sizeType: 'D', calc: 'count', unit: '個', sizes: '' },
     { id: 'k_rkan', cat: 'round', bun: '継手', name: 'R管', sizeType: 'DR', calc: 'count', unit: '台', sizes: '' }   // 前の版の R管（φ・角度）。R管は太さを変える部材＝片落管（2026-12-12 ユーザー）
   ];
-  var HIN_VER = 4, NEW_AT = { k_ry: 4 }, OLD_IDS = ['h_seikiguchi', 'h_vd', 'h_vd_r', 'h_fd', 'h_cd', 'h_vc', 'h_chamber', 'h_elbow', 'h_canvas', 'h_hood', 'h_fan', 'h_toridashi'];
+  var HIN_VER = 5, NEW_AT = { k_ry: 4 }, OLD_IDS = ['h_seikiguchi', 'h_vd', 'h_vd_r', 'h_fd', 'h_cd', 'h_vc', 'h_chamber', 'h_elbow', 'h_canvas', 'h_hood', 'h_fan', 'h_toridashi'];
   // 前の版の登録（品目）を今の一覧にする。直してあった所・自分で足した品目は残す。前に消した品目は戻さない
   // hv＝その登録の版。その版のあとに足した部材だけを足す（NEW_AT。書いていない物は版2）
   function upgradeHin(hin, hv) {
-    var used = {}, out = [];
+    var used = {}, out = []; hin.forEach(function (x) { if (x.bun === 'キャンバス・取出口') x.bun = 'キャンバス'; });
     DEFAULT_HIN.forEach(function (d) {
       var e = hin.find(function (x) { return x.id === d.id; }) || hin.find(function (x) { return !used[x.id] && x.name === d.name && hinCat(x) === d.cat && !DEFAULT_HIN.some(function (y) { return y.id === x.id; }); });
       if (!e) { if (OLD_IDS.indexOf(d.id) < 0 && (NEW_AT[d.id] || 2) > (Number(hv) || 1)) out.push(clone(d)); return; }
@@ -598,4 +598,4 @@
   else root.HiroiCalc = api;
 })(typeof window !== 'undefined' ? window : this);
 
-;(window.HJ_HAN = window.HJ_HAN || {})['calc.js'] = '20261214-07t12141323';
+;(window.HJ_HAN = window.HJ_HAN || {})['calc.js'] = '20261214-08t12141436';
