@@ -349,7 +349,7 @@
   // 行を押したときに開く所：選ぶ・単価を直す・内訳
   function teDake(x) { return x.uchi.length > 0 && x.uchi.every(function (u) { return u.te; }); }
   function kuwashiku(x) {
-    var h = '', k = Object.keys(x.need), g = x.g, ka = x.status === 'erabu' ? [] : kaeru(x);
+    var h = '', k = Object.keys(x.need), g = x.g, ka = x.status === 'erabu' && !x.namae ? [] : kaeru(x);
     if (x.why && x.status !== 'ok') h += '<p class="why">' + esc(x.why) + '</p>';
     k.forEach(function (lb) { h += erabuRan(lb, x.need[lb], undefined, x.slot[lb]); });
     ka.forEach(function (r) { h += erabuRan(r[0], r[1], r[2], null); });
@@ -383,6 +383,7 @@
   function kaeru(x) {
     var g = x.g, q = x.q, a = ate();
     if (x.seal) return [['形状', ['ダクトシール', '厨房ダクトシール', '排煙ダクトシール', '特殊ダクトシール', 'クリーンルームシール'].filter(function (k) { return G.tk.rows('角ダクト', G.M.opt.use, k).length; }), q && q.kj]];
+    if (g && x.namae) return [['形状', a.kjs(x.namae.table), x.namae.kj], ['単価表', Object.keys(T.TABLES), x.namae.table]];   // 名前で自動に当てた物は、ここで選び直せる
     if (!g || !q) return [];
     if (g.kind === 'rect') return [['工法', ['共板', 'FG', '亜鉛FG', 'SUSFG'], q.kh], ['板厚基準', ['低圧', '高圧'], q.ik], ['板厚', [0.5, 0.6, 0.8, 1, 1.2, 1.5, 1.6], q.inn]];
     if (g.kind === 'round') return [['板厚基準', ['低圧', '高圧'], q.ik]];
@@ -658,4 +659,4 @@
   window.NTSM_READY.then(function () { if (!G.M) load(); });
 })();
 
-;(window.HJ_HAN = window.HJ_HAN || {})['gamen.js'] = '20261214-08';
+;(window.HJ_HAN = window.HJ_HAN || {})['gamen.js'] = '20261214-09';

@@ -73,7 +73,7 @@
     return 'hin|' + norm(g.name);
   }
   function yobi(g) {   // 単価がまだ決まらない行の [品名, 規格]
-    if (g.kind === 'rect') return ['角ダクト ' + g.material + '（' + String(g.spec).replace(/（要領書.*?）/, '') + '）', g.thick == null ? '板厚なし' : g.thick + 't'];
+    if (g.kind === 'rect') return [(g.tan ? '短管 ' : '角ダクト ') + g.material + '（' + String(g.spec).replace(/（要領書.*?）/, '') + '）', g.thick == null ? '板厚なし' : g.thick + 't'];
     if (g.kind === 'round') return ['丸ダクト ' + g.material + '（' + String(g.spec).replace(/（要領書.*?）/, '') + '）', g.D + 'φ'];
     if (g.kind === 'flex') return ['フレキ 保温' + (g.insul ? 'あり' : 'なし'), g.D + 'φ'];
     if (g.kind === 'sunpo') return [String(g.kj), g.s.join('×')];
@@ -128,7 +128,7 @@
       if (!nm) { nm = yb[0]; sp = yb[1]; }
       else if (!sp && q) sp = (q.s || []).filter(function (v) { return v != null && v !== ''; }).join('×') || (q.inn ? q.inn + 't' : '');   // 規格の文字が無い物は、サイズか板厚を出す（サイズちがいが1行にまとまらないように）
       var x = { kubun: a.kubun, sec: sec, name: nm, spec: sp, unit: a.unit, raw: a.qty, g: g, seal: a.sub === 'シール', q: q || null, q2: t && t.q || null, status: bad.length ? (bad.some(function (o) { return o.status === 'erabu'; }) ? 'erabu' : 'nashi') : 'ok', why: bad.map(function (o) { return o.why; }).filter(Boolean).join('／'), need: {}, slot: {}, note: [], from: l.map(function (o) { return o.from; }).filter(Boolean), sei: null, tori: null,
-        uchi: [{ te: src[k] && src[k].te || null, qty: a.qty, unit: a.unit, spec: g ? (g.kind === 'rect' ? yb[0] + ' ' + yb[1] : yb.join(' ')) : '', kosu: a.kosu || 0 }] };
+        namae: a.namae || null, uchi: [{ te: src[k] && src[k].te || null, qty: a.qty, unit: a.unit, spec: g ? (g.kind === 'rect' ? yb[0] + ' ' + yb[1] : yb.join(' ')) : '', kosu: a.kosu || 0 }] };
       l.forEach(function (o) { Object.assign(x.need, o.need || {}); Object.assign(x.slot, o.slot || {}); x.note = x.note.concat(o.note || []); });
       var pa = a.mitsumori || {}, pt = t ? t.mitsumori || {} : pa;
       x.men = a.men || null; x.sei = pa.seisaku || null; x.tori = sei ? null : pt.toritsuke || null;
@@ -218,4 +218,4 @@
   if (node) module.exports = api; else root.HajiiteMitsu = api;
 })(typeof window !== 'undefined' ? window : this);
 
-;(window.HJ_HAN = window.HJ_HAN || {})['mitsu.js'] = '20261214-08';
+;(window.HJ_HAN = window.HJ_HAN || {})['mitsu.js'] = '20261214-09';
