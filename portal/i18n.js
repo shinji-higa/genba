@@ -207,7 +207,7 @@
       if (Object.prototype.hasOwnProperty.call(I18N_ES, s)) return I18N_ES[s];
       for (var i = 0; i < I18N_ES_RE.length; i++) {
         var r = I18N_ES_RE[i];
-        if (r[0].test(s)) return s.replace(r[0], r[1]);
+        if (r[0].test(s)) { var o = s.replace(r[0], r[1]); if (o !== s) return o; }   // 変わらなかったら、ほかの決まりと先頭の記号（• など）を外した形も試す
       }
       return null;
     }
@@ -349,7 +349,7 @@ I18N_ES_RE.unshift(
   [/^\(([日月火水木金土])\)$/, function(m, d) { return '(' + I18N_DOW[d] + ')'; }],
   [/^(\d{1,2})月(\d{1,2})日\(([日月火水木金土])\)$/, function(m, a, b, d) { return b + '/' + a + ' (' + I18N_DOW[d] + ')'; }],
   [/^(\d+\/\d+) · 脈拍 (\d+)$/, '$1 · Pulso $2'],
-  [/^(.+、.+)$/, function(m) { return m.split('、').map(function(p) { var h = i18nLookup(p); return h == null ? p : h; }).join(', '); }],
+  [/^(.+、.+)$/, function(m) { var P = m.split(/、(?!できない作業がある|医師の意見書が要る作業がある)/), hit = 0, r; if (P.length < 2) return m; r = P.map(function(p) { var h = i18nLookup(p); if (h != null) hit++; return h == null ? p : h; }).join(', '); return hit ? r : m; }],   // 1つも訳せないときは元のまま（文の「、」だけが「, 」に変わって混ざっていた。2026-12-14）
   [/^(?:(.+)　)?(最新を表示|端末の控えを表示|表示)：([\d.]+)秒(?:（開いてから ([\d.]+)秒）)?$/, function(m, a, b, c) { return (a ? a + ' · ' : '') + (b === '最新を表示' ? 'Actualizado' : b === '表示' ? 'Mostrado' : 'Copia local') + ': ' + c + ' s'; }],
   [/^(.+) あてに、パスワードを決めるメールを送りました。届かないときは迷惑メールも見てください。$/, 'Se envió un correo a $1 para definir la contraseña. Si no llega, revise el correo no deseado.'],
   [/^(.+) へ、パスワードを変えるメールを送りました。$/, 'Se envió a $1 un correo para cambiar la contraseña.'],
@@ -480,6 +480,113 @@ I18N_ES_RE.unshift(
   [/^(\d{1,2}:\d{2}) 測定 · 血圧 (\d+\/\d+)(?: · 脈拍 (\d+))?$/, function(m, a, b, c) { return a + ' · Presión ' + b + (c ? ' · Pulso ' + c : ''); }],
   [/^記録 (\d+)日分　最新：(\d+\/\d+)(?: · 脈拍 (\d+))?$/, function(m, a, b, c) { return a + ' días registrados · Último: ' + b + (c ? ' · Pulso ' + c : ''); }]
 );
+
+/* ---------- 2026-12-14 日本語のまま残っていた文をまとめて足した（体調の結果・持病・報告の下書き・添付・電波なし・日付など）。マスターだけが使う画面は足していない ---------- */
+Object.assign(I18N_ES, {
+  // ログイン・共通
+  '自分': 'Yo', '開く': 'Abrir', '選ぶ': 'Elegir', 'クリア': 'Borrar', '外す': 'Quitar', '向き': 'Orientación', 'ほかの人': 'Otra persona', 'そのほか': 'Otros',
+  '送信できませんでした': 'No se pudo enviar', '読み込めませんでした': 'No se pudo cargar', '失敗しました。': 'Hubo un error.', '電波がないため読み込めませんでした。': 'No se pudo cargar porque no hay señal.',
+  '変換の部品を読み込めませんでした（電波を確かめてください）': 'No se pudo cargar el conversor (revise la señal)',
+  // 会社情報
+  'ロゴの画像が大きすぎます。小さい画像にしてください。': 'La imagen del logotipo es demasiado grande. Use una más pequeña.', 'この画像は読めませんでした（PNG か JPEG にしてください）。': 'No se pudo leer esta imagen (use PNG o JPEG).',
+  'ロゴの画像（PNG・JPEG）をここにドラッグ＆ドロップしてください': 'Arrastre y suelte aquí la imagen del logotipo (PNG o JPEG)', '会社名を入れてください。': 'Escriba el nombre de la empresa.', '会社情報を保存しました。': 'Se guardaron los datos de la empresa.',
+  '例: 株式会社〇〇': 'Ej.: 株式会社〇〇', '例: 代表取締役': 'Ej.: 代表取締役', '例: 兵庫県尼崎市〇〇町1-2-3': 'Ej.: 兵庫県尼崎市〇〇町1-2-3',
+  // 現場詳細・現場情報編集
+  '元請': 'Contratista principal', '所長': 'Jefe de obra', '代理人': 'Representante', '登録済:': 'Registrada:', '📷 写真を選択する': '📷 Elegir foto',
+  '🏢 正式現場名称・元請と協力会社': '🏢 Nombre oficial de la obra, contratista principal y subcontratistas', '正式現場名称': 'Nombre oficial de la obra', '元請・協力会社': 'Contratista principal y subcontratistas',
+  '安全書類の届の現場名に入ります。': 'Sale como nombre de la obra en los avisos de seguridad.', '届の宛先（所長・一次企業・すぐ上の会社）に入ります。': 'Sale como destinatario en los avisos (jefe de obra, primera subcontratista y la empresa inmediatamente superior).',
+  'マスター・新規現場追加者だけが直せます。': 'Solo pueden corregirlo el maestro y quienes agregan obras.', '（見るだけ）': '(solo ver)', '元請の会社名': 'Nombre del contratista principal', '✕ この行を消す': '✕ Borrar esta línea',
+  'キャンセルして戻る': 'Cancelar y volver', '（担当に入っていません）': '(no está asignado a la obra)',
+  '例: （仮称）DPL大阪南港Ⅰ新築工事': 'Ej.: （仮称）DPL大阪南港Ⅰ新築工事', '例: DPL大阪南港1新築工事': 'Ej.: DPL大阪南港1新築工事', '例: 大阪府大阪市住之江区...': 'Ej.: 大阪府大阪市住之江区...',
+  '写真を圧縮しています。少し待ってからもう一度押してください。': 'Se está comprimiendo la foto. Espere un momento y toque de nuevo.', '現場名を入れてください。': 'Escriba el nombre de la obra.', '同じ名前の現場があります。': 'Ya hay una obra con el mismo nombre.', '保存しています...': 'Guardando...',
+  // 報告・写真・資料
+  '報告内容を入力してください。': 'Escriba el contenido del informe.', 'この報告を削除します。よろしいですか？': 'Se eliminará este informe. ¿Continuar?', '添付はまだ届いていません。': 'El archivo adjunto aún no ha llegado.',
+  '移動するフォルダにチェックを入れてください。': 'Marque la carpeta que quiere mover.', '自分の中には移動できません。': 'No se puede mover una carpeta dentro de sí misma.', '削除するフォルダにチェックを入れてください。': 'Marque la carpeta que quiere eliminar.',
+  '新しいフォルダの名前を入れてください。': 'Escriba el nombre de la carpeta nueva.', '保存先のフォルダが見つかりません。選び直してください。': 'No se encuentra la carpeta de destino. Elíjala de nuevo.',
+  'この写真は見つかりません。': 'No se encuentra esta foto.', 'この写真は読み込めません（前のテスト用の写真です）。': 'No se puede cargar esta foto (es una foto de prueba anterior).', 'このPDFは見つかりません。': 'No se encuentra este PDF.', 'このPDFは読み込めません。': 'No se puede cargar este PDF.',
+  // 注文・書類の保存
+  'PDFの保存は、電波のある所で行ってください。入力した内容は保存されています。': 'Guarde el PDF donde haya señal. Lo que escribió está guardado.', 'PDFの保存は、電波のある所で行ってください。': 'Guarde el PDF donde haya señal.',
+  '届は、電波のある所で作ってください。': 'Haga el aviso donde haya señal.', '届を作れるのは、この現場の現場管理者とマスターです。': 'Solo el encargado de esta obra y el maestro pueden hacer los avisos.', '会社名なし': 'Sin nombre de empresa',
+  // 日報
+  '前の期間': 'Período anterior', '次の期間': 'Período siguiente', '日報を書く人がいません。': 'No hay personas que escriban el registro diario.',
+  'ポータルで入れられる日報は1年前の期間までです。': 'En el portal se puede registrar hasta el período de hace un año.', 'ポータルで見られる日報は前の期間までです。': 'En el portal se puede ver hasta el período anterior.',
+  '退勤が出勤より前になっています（夜間作業のときは「夜間作業」にチェックしてください）。': 'La salida es anterior a la entrada (si fue trabajo nocturno, marque «Trabajo nocturno»).',
+  // 体調：結果
+  '原則不可': 'En principio, no trabajar', '一部作業不可': 'No hacer algunos trabajos',
+  '職長（現場の責任者）に伝えてください。下の表で、できる作業・できない作業を確かめてください。': 'Avise a su jefe de cuadrilla (responsable en la obra). Revise en la tabla de abajo qué trabajos puede hacer y cuáles no.',
+  '職長（現場の責任者）に伝えてください。下の表の「できない作業」はしないでください。早めに医療機関を受診してください。': 'Avise a su jefe de cuadrilla (responsable en la obra). No haga los «Trabajos que no puede hacer» de la tabla de abajo. Vaya al médico pronto.',
+  '今日の体調は問題ありません。下の表の作業の決まりを守って、安全に作業しましょう。': 'Hoy su salud está bien. Siga las reglas de trabajo de la tabla de abajo y trabaje con seguridad.',
+  'できない作業': 'Trabajos que no puede hacer', '医師の意見書がないとできない作業': 'Trabajos que no puede hacer sin un informe del médico', '気をつければできる作業': 'Trabajos que puede hacer con cuidado', '工夫すればできる作業': 'Trabajos que puede hacer con adaptaciones',
+  '医師が「働いてよい」と書いた意見書があり、その内容に合わせた配慮ができるときだけできます': 'Solo si tiene un informe del médico que diga que puede trabajar y se pueden tomar las medidas que indica', '一人で作業しない。職長が見回り・様子見を多くする': 'No trabaje solo. El jefe de cuadrilla pasará a verlo más a menudo',
+  '症状を悪くしないように、作業のやり方や量を工夫する': 'Adapte la forma y la cantidad de trabajo para no empeorar los síntomas', '○ そのほかの作業はできます': '○ Puede hacer los demás trabajos',
+  '高所作業': 'Trabajo en altura', '車両系作業': 'Trabajo con maquinaria', '暑い場所': 'Lugares calurosos', '重量物運搬': 'Cargar objetos pesados', '自動車運転': 'Conducir vehículos', 'そのほかの危ない作業': 'Otros trabajos peligrosos', '残業': 'Horas extra', 'うるさい場所': 'Lugares ruidosos',
+  '持病などで、できない作業がある': 'Por enfermedad u otra causa, hay trabajos que no puede hacer', '持病などで、医師の意見書が要る作業がある': 'Por enfermedad u otra causa, hay trabajos que necesitan un informe del médico',
+  // 体調：持病など
+  '既往症・治療中の病気など（あてはまるものを全部）': 'Enfermedades que tuvo o que está tratando (marque todas)', '既往症・治療中の病気など': 'Enfermedades que tuvo o que está tratando', '既往症・治療中の病気': 'Enfermedades que tuvo o que está tratando', '既往症など': 'Enfermedades',
+  '前の記録のチェックが最初から入っています。変わったときだけ直してください。': 'Ya aparece marcado lo de su registro anterior. Corríjalo solo si algo cambió.', '65歳以上は、人の管理の設定から自動で入ります。': '«65 años o más» se marca solo, según los datos registrados.',
+  '糖尿病': 'Diabetes', '糖尿病（血糖値300以上 または HbA1c 10.0以上）': 'Diabetes (glucosa 300 o más, o HbA1c 10.0 o más)', '糖尿病（血糖値126以上 または HbA1c 6.5以上で、治療していない）': 'Diabetes sin tratamiento (glucosa 126 o más, o HbA1c 6.5 o más)',
+  '貧血': 'Anemia', '貧血（血色素量 10.0未満・男性）': 'Anemia (hemoglobina menos de 10.0, hombres)', '貧血（血色素量 8.0未満）': 'Anemia (hemoglobina menos de 8.0)',
+  '心臓': 'Corazón', '心臓の病気（狭心症・心筋梗塞のあと・弁膜症・ICD装着後など）': 'Enfermedad del corazón (angina de pecho, después de un infarto, enfermedad de las válvulas, con desfibrilador implantado (ICD), etc.)',
+  '脳・神経': 'Cerebro y nervios', '脳・神経の病気（てんかん・脳出血・脳梗塞のあとのまひなど）': 'Enfermedad del cerebro o los nervios (epilepsia, parálisis después de una hemorragia o un infarto cerebral, etc.)',
+  '腎臓': 'Riñón', '腎臓の病気（クレアチニン1.5以上・eGFR40以下・慢性腎不全）': 'Enfermedad del riñón (creatinina 1.5 o más, eGFR 40 o menos, insuficiencia renal crónica)',
+  '視力': 'Vista', '目（眼鏡・コンタクトをかけても、両目とも0.3以下）': 'Vista (0.3 o menos en ambos ojos, aun con gafas o lentes de contacto)',
+  '耳': 'Oído', '耳の病気（聴力の異常・難聴・メニエール病・前庭神経炎など）': 'Enfermedad del oído (problemas de audición, sordera, enfermedad de Ménière, neuritis vestibular, etc.)',
+  '薬': 'Medicinas', '飲んでいる薬（降圧剤・インスリン・解熱鎮痛剤・向精神薬など）': 'Medicinas que toma (para la presión, insulina, para la fiebre o el dolor, psicotrópicas, etc.)', '薬のことは主治医に確認してください。': 'Sobre sus medicinas, consulte a su médico.',
+  '腰痛': 'Dolor de espalda baja', '肥満': 'Obesidad', '肥満（BMI 30以上くらい）': 'Obesidad (IMC de 30 o más, aproximadamente)',
+  '熱中症': 'Golpe de calor', '熱中症になったことがある・医師から熱中症に注意するよう言われている': 'Ha tenido un golpe de calor, o su médico le dijo que tenga cuidado con los golpes de calor',
+  '意識障害': 'Pérdida del conocimiento', '病気で気を失ったことがある・体が急に動かなくなったことがある・強い眠気（睡眠時無呼吸など）・アルコール依存症など': 'Se ha desmayado por una enfermedad, se ha quedado de repente sin poder moverse, tiene sueño muy fuerte (apnea del sueño, etc.), alcoholismo, etc.',
+  '免許停止': 'Licencia suspendida', '上のような病気で、運転免許の取り消し・停止を受けている': 'Por una enfermedad como las de arriba, le retiraron o suspendieron la licencia de conducir',
+  '高所が不安': 'Inseguridad en altura', '高所作業が不安': 'Le da inseguridad trabajar en altura', '65歳以上': '65 años o más',
+  '血圧と脈拍のグラフ': 'Gráfica de presión y pulso', '点を押すと、その日の数字が出ます。': 'Toque un punto para ver los datos de ese día.',
+  // 不具合の報告
+  '例：注文書の数が1つ少なく出ます': 'Ej.: en el pedido sale una unidad menos', '報告者：': 'Quién informa: ', '画面：': 'Pantalla: ', '写しています': 'Capturando', '画面を写せませんでした。': 'No se pudo capturar la pantalla.',
+  '画面を写せませんでした。スマホやパソコンで撮った画面の写真を選べます。': 'No se pudo capturar la pantalla. Puede elegir una foto de la pantalla hecha con el teléfono o la computadora.',
+  '写真（画像）を入れてください。': 'Ponga una foto (imagen).', 'この写真は読み込めませんでした。': 'No se pudo cargar esta foto.', 'パソコンは、写真をこの窓に落としても入ります。': 'En la computadora también puede soltar la foto en esta ventana.'
+});
+(function() {
+  var L = function(s) { var h = i18nLookup(s); return h == null ? s : h; }, K = function(k) { return k === '写真' ? 'fotos' : 'documentos'; };
+  var MD = function(m, a, b, d) { return b + '/' + a + (d ? ' (' + I18N_DOW[d] + ')' : ''); };
+  // 体調の1行（12月14日(月) 6:10 測定 · 血圧 146/88 · 脈拍 68 · 血圧が高め（146/88））は「 · 」で分けて訳す
+  var H = function(s) { var e = / ·$/.test(s) ? ' ·' : ''; return (e ? s.slice(0, -2) : s).split(' · ').map(function(p) { return p.replace(/^(\d{1,2})月(\d{1,2})日\(([日月火水木金土])\)(?= \d)/, MD).replace(/(\d{1,2}:\d{2}) 測定$/, '$1').replace(/^血圧 (?=\d)/, 'Presión ').replace(/^脈拍 (?=\d)/, 'Pulso '); }).map(L).join(' · ') + e; };
+  I18N_ES_RE.unshift(
+    [/^(.+) あてに、パスワードを決めるメールを送りました。$/, 'Se envió un correo a $1 para definir la contraseña.'],
+    [/^(?:\d{1,2}月\d{1,2}日\([日月火水木金土]\) )?\d{1,2}:\d{2} 測定(?: ·[\s\S]*)?$/, H],
+    [/^(\d{4})年(\d{1,2})月(\d{1,2})日\(([日月火水木金土])\)$/, function(m, y, a, b, d) { return b + '/' + a + '/' + y + ' (' + I18N_DOW[d] + ')'; }],
+    [/^(\d{4}\/\d{1,2}\/\d{1,2})（([日月火水木金土])）　血圧 (\S+)(?: · 脈拍 (\d+))?$/, function(m, d, w, b, p) { return d + ' (' + I18N_DOW[w] + ')　Presión ' + b + (p ? ' · Pulso ' + p : ''); }],
+    [/^血圧が低め（(.+)）$/, 'Presión algo baja ($1)'],
+    [/^理由：(.+)$/, function(m, s) { return 'Motivo: ' + (I18N_ES[s] || s.split('・').map(L).join(', ')).replace(/脳, 神経/, 'Cerebro y nervios'); }],
+    [/^（(高さ2m以上・深さ2m以上の開口部のそば|重機・高所作業車・フォークリフト・クレーンなど|暑さ指数（WBGT）28以上|85dB以上)）$/, function(m, s) { return ' (' + ({ '高さ2m以上・深さ2m以上の開口部のそば': '2 m de altura o más, o junto a aberturas de 2 m de profundidad o más', '重機・高所作業車・フォークリフト・クレーンなど': 'maquinaria pesada, plataformas elevadoras, montacargas, grúas, etc.', '暑さ指数（WBGT）28以上': 'índice de calor WBGT de 28 o más', '85dB以上': '85 dB o más' })[s] + ')'; }],
+    [/^✓ 確認済み：(.+)$/, '✓ Revisado: $1'],
+    [/^下書きを保存しました（(.+)）。$/, 'Borrador guardado ($1). '],
+    [/^下書き（(.+) 保存）が入っています。$/, 'Aparece el borrador guardado el $1. '],
+    [/^📷 添付写真（(\d+)枚）$/, '📷 Fotos adjuntas ($1)'], [/^📷 添付写真を開く（(\d+)枚）$/, '📷 Abrir fotos adjuntas ($1)'], [/^📄 添付資料（(\d+)件）$/, '📄 Documentos adjuntos ($1)'],
+    [/^編集済み (.+)$/, 'Editado $1'],
+    [/^緊急連絡先 ([▲▼])$/, 'Contacto de emergencia $1'],
+    [/^1つの報告に付けられるのは、写真20枚・資料10件までです。次のものは付けませんでした：\n([\s\S]*)$/, 'En un informe caben hasta 20 fotos y 10 documentos. Esto no se adjuntó:\n$1'],
+    [/^＋ (写真|資料)を追加$/, function(m, k) { return '＋ Agregar ' + K(k); }],
+    [/^「(.+)」内に作成するフォルダ名を入力してください:$/, 'Escriba el nombre de la carpeta nueva (dentro de «$1»):'],
+    [/^選択中のフォルダを、中の(写真|資料)ごと削除します。よろしいですか？$/, function(m, k) { return 'Se eliminarán las carpetas elegidas con ' + (k === '写真' ? 'las fotos' : 'los documentos') + ' que tienen dentro. ¿Continuar?'; }],
+    [/^(写真|資料)TOPには直接追加できません。保存先を選んでください$/, function(m, k) { return 'No se puede agregar directamente en la carpeta principal de ' + K(k) + '. Elija dónde guardar'; }],
+    [/^(\d+)件を削除します。よろしいですか？$/, 'Se eliminarán $1. ¿Continuar?'],
+    [/^1つ200MBを超えるファイルは追加できません：\n([\s\S]*)$/, 'No se pueden agregar archivos de más de 200 MB:\n$1'],
+    [/^次のファイルは保存できませんでした（電波を確かめて、もう一度押してください）：\n([\s\S]*)$/, 'No se pudieron guardar estos archivos (revise la señal y toque de nuevo):\n$1'],
+    [/^この(写真|資料|報告)は削除されています。$/, function(m, k) { return k === '報告' ? 'Este informe fue eliminado.' : k === '写真' ? 'Esta foto fue eliminada.' : 'Este documento fue eliminado.'; }],
+    [/^外観画像(\d)$/, 'Foto de fachada $1'], [/^外観画像(\d) なし$/, 'Sin foto de fachada $1'], [/^外観画像(\d)をここにドラッグ＆ドロップしてください（1枚）$/, 'Arrastre y suelte aquí la foto de fachada $1 (una)'],
+    [/^安全書類の届の現場名に入ります。マスター・新規現場追加者だけが直せます。$/, 'Sale como nombre de la obra en los avisos de seguridad. Solo pueden corregirlo el maestro y quienes agregan obras.'],
+    [/^届の宛先（所長・一次企業・すぐ上の会社）に入ります。マスター・新規現場追加者だけが直せます。$/, 'Sale como destinatario en los avisos. Solo pueden corregirlo el maestro y quienes agregan obras.'],
+    [/^(元請|\d+次)（見るだけ）$/, function(m, k) { return L(k) + ' (solo ver)'; }],
+    [/^(\d+)次$/, 'Subcontratista de nivel $1'], [/^(\d+)次の会社名$/, 'Nombre de la subcontratista de nivel $1'], [/^＋ (\d+)次の会社を足す$/, '＋ Agregar subcontratista de nivel $1'], [/^＋ 元請の会社を足す$/, '＋ Agregar contratista principal'], [/^(所長|代理人)の名前$/, function(m, k) { return 'Nombre del ' + (k === '所長' ? 'jefe de obra' : 'representante'); }],
+    [/^「(.+)」はこれから作ります。$/, function(m, k) { return '«' + L(k) + '» estará disponible próximamente.'; }],
+    [/^「([\s\S]+)」に「(.+)」を保存しました。(?:\n前(?:回)?のPDF（(.+)）は削除しました。)?$/, function(m, f, n, o) { return 'Se guardó «' + n + '» en «' + f + '».' + (o ? '\nSe eliminó el PDF anterior (' + o + ').' : ''); }],
+    [/^「([^」]+)」を保存しました。(?:\n前(?:回)?のPDF（(.+)）は削除しました。)?$/, function(m, n, o) { return 'Se guardó «' + n + '».' + (o ? '\nSe eliminó el PDF anterior (' + o + ').' : ''); }],
+    [/^読み込めませんでした（(.+)）$/, 'No se pudo cargar ($1)'],
+    [/^送れなかったもの：(\d+)件$/, 'No se pudieron enviar: $1'],
+    [/^未送信（電波が戻ったら自動で送ります）：(.*?)(\d+)件$/, 'Sin enviar (se envía solo al volver la señal): $1$2'],
+    [/^会社情報を登録しました。グループは「(.+)」になりました。$/, 'Se registraron los datos de la empresa. Su grupo es «$1».'],
+    [/^(有給|午前有給|午後有給)の申請：(.+)$/, function(m, k, d) { return 'Solicitud de ' + String(L(k)).toLowerCase() + ': ' + d.replace(/\(([日月火水木金土])\)/, function(x, w) { return ' (' + I18N_DOW[w] + ')'; }); }],
+    [/^日時：(.+)$/, 'Fecha: $1']
+  );
+})();
 
 function i18nStart() {
   if (LANG === 'es') i18nHasEs = true;
