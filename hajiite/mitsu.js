@@ -212,10 +212,10 @@
     if (!!b.chokkan !== !!a.chokkan) return a.chokkan ? -1 : 1;
     return a.name.localeCompare(b.name, 'ja') || a.spec.localeCompare(b.spec, 'ja', { numeric: true });
   }
-  function kompakt(f) { return { found: true, how: f.how, file: f.file, sheet: f.sheet, line: f.line, name: f.name, mitsumori: f.mitsumori, genka: f.genka, teika: f.teika, unit: f.unit, hyoji: f.hyoji, zero: f.zero }; }
+  function kompakt(f) { return { found: true, how: f.how, file: f.file, sheet: f.sheet, line: f.line, name: f.name, mitsumori: f.mitsumori, genka: f.genka, teika: f.teika, unit: f.unit, hyoji: f.hyoji, zero: f.zero, memo: f.memo || '' }; }
 
   var api = { SHI: SHI, UNCHIN: UNCHIN, ritsuOf: ritsuOf, shin: shin, tsukuru: tsukuru, onaji: onaji, yobi: yobi, moji: moji, num: num, ceil: ceil, SEC: SEC, KEIHI: KEIHI, qkey: qkey, wariOf: wariOf, kakeOf: kakeOf };
   if (node) module.exports = api; else root.HajiiteMitsu = api;
 })(typeof window !== 'undefined' ? window : this);
 
-;(window.HJ_HAN = window.HJ_HAN || {})['mitsu.js'] = '20261214-05';
+;(window.HJ_HAN = window.HJ_HAN || {})['mitsu.js'] = '20261214-07';

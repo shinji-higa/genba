@@ -151,7 +151,7 @@
     var kj = ov.kj || (n === 'ベントキャップ' || n === 'ベンドキャップ' ? 'ＶＣ' : g.name);
     if (/^制気口ボックス$/.test(n) || /^チャンバー$/.test(n) || /^[56]面ボックス/.test(norm(kj)) || /^消音(エルボ|器)/.test(norm(kj)) || g.ik && /^(ガラリ|パネル)$/.test(norm(kj))) return [this.hako(g, ov, kj, s, name)];
     if (this.tk.rows('丸ダクト', 'koji', kj).length && kj !== '直管') {   // 継手を数えて拾った物
-      if (g.sizeType === 'DDT' && s.length === 3) s = [s[0], s[2]];   // RT管：表は「元」と「取出」の太さで引く（先の太さは使わない。らくらくと同じ）
+      if (g.sizeType === 'DDT' && s.length === 3) s = norm(kj) === 'RY管' ? s : [s[0], s[2]];   // RT管：表は「元」と「取出」の太さで引く（先の太さは使わない。らくらくと同じ）。RY管は3つとも使う
       var tg = this.hyo(Object.assign({}, g, { q: { table: '丸ダクト', kj: kj, s: this.oku('丸ダクト', kj, g.size, s) } }), ov, name);
       if (g.sizeType === 'DS' && tg.hyoji) tg.hyoji = [tg.hyoji[0], g.size];   // S管：フレ・長さも規格に出す
       return [tg];
@@ -201,6 +201,7 @@
   // 製作と取付の両方の単価が入っている表。片方しか無ければ「単価なし」にする（ほかの表は片方だけが普通）
   var BOTH = { 'ボックス': 1, 'チャンバー': 1, '消音エルボ': 1, '角丸': 1, '実管ダクト': 1, 'キャンバス': 1, 'SUS金網': 1, '丸ダクト': 1, 'フレキ類': 1, 'フード類': 1, '金物類': 1, '点検口類': 1 };
   function ranName(r, i, table) {
+    if (table === '丸ダクト' && r.s.filter(function (v) { return v.length; }).length > 2) return ['元 φ', '先 φ', '取出 φ'][i];   // RY管
     if (table === '丸ダクト') return r.s.filter(function (v) { return v.length > 1; }).length < 2 ? '径 φ' : i === 0 ? '太い φ' : '細い φ';
     if (i === 3) return '番手・型'; if (i === 4) return '材質（本体）';
     var n = r.s.slice(0, 3).filter(function (v) { return v.length; }).length; return n < 2 ? (i === 1 ? '長さ（L）' : 'サイズ') : ['幅・径', '高さ・長さ', '奥行き'][i];
@@ -289,4 +290,4 @@
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.HajiiteAte = api;
 })(typeof window !== 'undefined' ? window : this);
 
-;(window.HJ_HAN = window.HJ_HAN || {})['ate.js'] = '20261214-06t12141311';
+;(window.HJ_HAN = window.HJ_HAN || {})['ate.js'] = '20261214-07t12141323';

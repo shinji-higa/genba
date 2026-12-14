@@ -84,9 +84,11 @@
   /* 単価表に無い所を補う（2026-12-14 ユーザー決定）。表は書きかえない。表に入っている数字がいつも勝つ
      - 丸の継手の取付（単価・原価）：空の所は、同じ圧力・材質・太さの直管1mの取付。継手1個＝直管1m分の手間と見る
      - Ｓ管：45°エルボ2個分（取付は1個分）
+     - ＲＹ管：Ｒ管（片落管。元→先）＋Ｙ管（元と取出）（取付はＹ管の1個分）。どちらかの単価が無ければ作らない
      - 角丸の原価：同じ圧力・材質・工法・板厚の角ダクトの原価 */
   function aru(v) { return num(v) > 0; }
   function utsusu(h, f) { var r = h.r.slice(), memo = f(r); if (h.r.genDake) r.genDake = h.r.genDake; if (memo === false) return h; r[C.mf] = aru(r[C.mk]) || aru(r[C.mt]) ? (num(r[C.mk]) || 0) + (num(r[C.mt]) || 0) : r[C.mf]; return { r: r, file: h.file, sheet: h.sheet, line: h.line, memo: memo || h.memo || '' }; }
+  function na(t, re, n) { t = String(t || ''); return /\\IK/.test(t) && re.test(t) ? t.replace(re, n) : '\\ZS ' + n + '(\\IK)'; }   // 見積書の品名は、元の継手の書き方（亜鉛 Y管(低圧) など）に合わせる
   function hojo(ix) {
     var m = ix['丸ダクト|koji'], ch = {}, kd = {}, key = function (r, l) { return l.map(function (c) { return c === C.s1 || c === C.inn ? sz(r[c]) : norm(r[c]); }).join('|'); }, K1 = [C.ik, C.zs, C.s1], K2 = [C.ik, C.zs, C.kh, C.inn], s45 = norm('45°エルボ'), sk = norm('Ｓ管');
     if (m) {
@@ -99,8 +101,20 @@
         });
       });
       if (m[s45] && !m[sk]) m[sk] = m[s45].map(function (h) {
-        return utsusu(h, function (r) { r[C.kj] = 'Ｓ管'; [C.mk, C.gk].forEach(function (c) { if (aru(r[c])) r[c] = num(r[c]) * 2; }); r[C.tei] = ''; r[C.a1] = '\\ZS S管(\\IK)'; return '45°エルボ2個分の金額で出しました（取付は1個分）'; });
+        return utsusu(h, function (r) { r[C.kj] = 'Ｓ管'; [C.mk, C.gk].forEach(function (c) { if (aru(r[c])) r[c] = num(r[c]) * 2; }); r[C.tei] = ''; r[C.a1] = na(r[C.a1], /45°(エルボ|ｴﾙﾎﾞ)/, 'S管'); return '45°エルボ2個分の金額で出しました（取付は1個分）'; });
       });
+      var ry = norm('ＲＹ管'), rk = {};
+      if (!m[ry] && m[norm('Ｙ管')] && m[norm('片落管')]) {
+        m[norm('片落管')].forEach(function (h) { var k = key(h.r, K1); if (sz(h.r[C.s2])) (rk[k] = rk[k] || []).push(h.r); });
+        var l = []; m[norm('Ｙ管')].forEach(function (h) {
+          (rk[key(h.r, K1)] || []).forEach(function (a) {
+            if (!aru(a[C.mk]) || !aru(h.r[C.mk])) return;
+            var x = utsusu(h, function (r) { r[C.kj] = 'ＲＹ管'; r[C.s2] = a[C.s2]; r[C.mk] = num(r[C.mk]) + num(a[C.mk]); r[C.gk] = aru(r[C.gk]) && aru(a[C.gk]) ? num(r[C.gk]) + num(a[C.gk]) : ''; r[C.gf] = aru(r[C.gk]) || aru(r[C.gt]) ? (num(r[C.gk]) || 0) + (num(r[C.gt]) || 0) : ''; r[C.tei] = ''; r[C.a1] = na(r[C.a1], /[YＹ]管/, 'RY管'); r[C.a2] = '\\S1φ×\\S2φ×\\S3φ'; return 'R管とY管を足した金額で出しました（取付は1個分）'; });
+            if (a.genDake) x.r.genDake = true; l.push(x);
+          });
+        });
+        if (l.length) m[ry] = l;
+      }
     }
     (ix['角ダクト|koji'] && ix['角ダクト|koji'][norm('角ダクト')] || []).forEach(function (h) { kd[key(h.r, K2)] = h.r; });
     ['koji', 'sei'].forEach(function (u) {
@@ -182,4 +196,4 @@
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.HajiiteTanka = api;
 })(typeof window !== 'undefined' ? window : this);
 
-;(window.HJ_HAN = window.HJ_HAN || {})['tanka.js'] = '20261214-06t12141311';
+;(window.HJ_HAN = window.HJ_HAN || {})['tanka.js'] = '20261214-07t12141323';

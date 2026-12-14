@@ -567,9 +567,9 @@
     }
     if (G.kd === 'flex') h = RS('種類', 'kj', pr(a.kjs('フレキ類'))) + RI('径 φ', 'D', 70, hd) + RI('長さ m', 'L', 66);
     if (G.kd === 'hako') {   // 寸法×台数。1台の単価は 面積×㎡単価
-      h = RS('形', 'kj', pr(['６面ボックス', '５面ボックス', 'チャンバー']), true); d.table = /ボックス/.test(d.kj) ? 'ボックス' : 'チャンバー';
-      h += RS('内貼', 'uchi', [['0', 'なし']].concat(['25', '50'].filter(function (u) { return G.tk.rows(d.table, G.M.opt.use, d.kj + u + 't').length; }).map(function (u) { return [u, u + 't']; })), true);
-      h += ranH(d.table, d.kj + (Number(d.uchi) ? d.uchi + 't' : '')) + RI('W', 'W', 64, hd) + RI('H', 'H', 64) + RI('L', 'L', 64) + RI('台数', 'n', 56);
+      h = RS('形', 'kj', pr(['６面ボックス', '５面ボックス', 'チャンバー', '角丸']), true); d.table = /ボックス/.test(d.kj) ? 'ボックス' : d.kj; if (d.kj === '角丸') d.uchi = '0';
+      if (d.kj !== '角丸') h += RS('内貼', 'uchi', [['0', 'なし']].concat(['25', '50'].filter(function (u) { return G.tk.rows(d.table, G.M.opt.use, d.kj + u + 't').length; }).map(function (u) { return [u, u + 't']; })), true);
+      h += ranH(d.table, d.kj + (Number(d.uchi) ? d.uchi + 't' : '')) + RI('W', 'W', 64, hd) + RI('H', 'H', 64) + RI('L', 'L', 64) + (d.kj === '角丸' ? RI('丸 φ', 'D', 64) : '') + RI('台数', 'n', 56);
     }
     if (G.kd === 'hood') { h = RS('種類', 'kj', pr(a.kjs('フード類')), true); h += menH(d.kj) ? RI('幅 W', 'W', 64, hd) + RI('奥行 D', 'L', 64) + RI('高さ H', 'H', 64) + RI('台数', 'n', 56) : ranH('フード類', d.kj) + RI('台数', 'n', 56, hd); }
     if (G.kd === 'damper') {
@@ -580,7 +580,7 @@
     if (G.kd === 'kigu') h = RS('種類', 'kj', pr(a.kjs('器具類')), true) + ranH('器具類', d.kj) + RI('台数', 'n', 56, hd);
     if (G.kd === 'kiki') h = RS('種類', 'kj', pr(a.kjs('機器類取付')), true) + ranH('機器類取付', d.kj) + RI('台数', 'n', 56, hd);
     if (G.kd === 'hyo') {
-      h = RS('単価表', 'table', Object.keys(T.TABLES).filter(function (t) { return !/^(丸ダクト|フレキ類|ダンパー類|器具類|機器類取付|フード類)$/.test(t); }).map(function (t) { return [t, /^(ボックス|チャンバー)$/.test(t) ? t + '（㎡で入れる）' : t]; }), true);
+      h = RS('単価表', 'table', Object.keys(T.TABLES).filter(function (t) { return !/^(丸ダクト|フレキ類|ダンパー類|器具類|機器類取付|フード類)$/.test(t); }).map(function (t) { return [t, /^(ボックス|チャンバー|角丸)$/.test(t) ? t + '（㎡で入れる）' : t]; }), true);
       h += RS('品名', 'kj', pr(a.kjs(d.table)), true); h += ranH(d.table, d.kj); h += RI('数量' + (d.unit ? '（' + d.unit + '）' : ''), 'n', 66, hd);
     }
     if (G.kd === 'free') h = RS('入れる段', 'sec', Mi.SEC.map(function (s) { return [s, s]; }), true) + RI('品名', 'name', 210, { text: 1, hd: 1, dl: d.sec === '経費' ? 'hjKeihi' : '' }) + RI('規格', 'spec', 110, { text: 1 }) + RI('数量', 'qty', 56) + RI('単位', 'unit', 50, { text: 1 }) + RI('製作（材料）単価', 'sei', 100) + RI('取付 単価', 'tori', 100) + '<datalist id="hjKeihi">' + Mi.KEIHI.map(function (k) { return '<option value="' + k + '">'; }).join('') + '</datalist>';
@@ -606,8 +606,8 @@
     } else if (G.kd === 'flex') {
       if ((x.err = iru([['D', '径'], ['L', '長さ']]))) return x; x.g = { kind: 'hyo', q: { table: 'フレキ類', kj: d.kj, s: [n('D')] }, unit: 'm', qty: C.round1(n('L')) }; x.memo = n('D') + 'φ';
     } else if (G.kd === 'hako' || (G.kd === 'hood' && menH(d.kj))) {
-      var hk = G.kd === 'hako'; if ((x.err = iru(hk ? [['W', 'W'], ['H', 'H'], ['L', 'L'], ['n', '台数']] : [['W', '幅'], ['L', '奥行'], ['H', '高さ'], ['n', '台数']]))) return x;
-      x.g = { kind: 'sunpo', table: d.table, kj: d.kj, s: hk ? [n('W'), n('H'), n('L')] : [n('W'), n('L'), n('H')], unit: '台', qty: n('n') }; x.memo = x.g.s.join('×');
+      var hk = G.kd === 'hako', km = hk && d.kj === '角丸'; if ((x.err = iru(hk ? [['W', 'W'], ['H', 'H'], ['L', 'L']].concat(km ? [['D', '丸の太さ φ']] : [], [['n', '台数']]) : [['W', '幅'], ['L', '奥行'], ['H', '高さ'], ['n', '台数']]))) return x;
+      x.g = { kind: 'sunpo', table: d.table, kj: d.kj, s: hk ? [n('W'), n('H'), n('L')].concat(km ? [n('D')] : []) : [n('W'), n('L'), n('H')], unit: '台', qty: n('n') }; x.memo = x.g.s.join('×') + (km ? 'φ' : '');
       if (hk) Object.assign(x.g, { ik: d.ik, zs: d.zs, kh: d.kh, inn: num(d.inn), uchi: Number(d.uchi) || 0 });
     } else if (G.kd === 'damper') {
       var m = d.kata === 'maru'; if ((x.err = iru(m ? [['D', '径'], ['n', '台数']] : [['W', 'W'], ['H', 'H'], ['n', '台数']]))) return x;
@@ -658,4 +658,4 @@
   window.NTSM_READY.then(function () { if (!G.M) load(); });
 })();
 
-;(window.HJ_HAN = window.HJ_HAN || {})['gamen.js'] = '20261214-05';
+;(window.HJ_HAN = window.HJ_HAN || {})['gamen.js'] = '20261214-07';

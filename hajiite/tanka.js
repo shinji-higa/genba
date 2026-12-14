@@ -79,6 +79,51 @@
         });
       });
     });
+    hojo(this.ix);
+  }
+  /* 単価表に無い所を補う（2026-12-14 ユーザー決定）。表は書きかえない。表に入っている数字がいつも勝つ
+     - 丸の継手の取付（単価・原価）：空の所は、同じ圧力・材質・太さの直管1mの取付。継手1個＝直管1m分の手間と見る
+     - Ｓ管：45°エルボ2個分（取付は1個分）
+     - ＲＹ管：Ｒ管（片落管。元→先）＋Ｙ管（元と取出）（取付はＹ管の1個分）。どちらかの単価が無ければ作らない
+     - 角丸の原価：同じ圧力・材質・工法・板厚の角ダクトの原価 */
+  function aru(v) { return num(v) > 0; }
+  function utsusu(h, f) { var r = h.r.slice(), memo = f(r); if (h.r.genDake) r.genDake = h.r.genDake; if (memo === false) return h; r[C.mf] = aru(r[C.mk]) || aru(r[C.mt]) ? (num(r[C.mk]) || 0) + (num(r[C.mt]) || 0) : r[C.mf]; return { r: r, file: h.file, sheet: h.sheet, line: h.line, memo: memo || h.memo || '' }; }
+  function na(t, re, n) { t = String(t || ''); return /\\IK/.test(t) && re.test(t) ? t.replace(re, n) : '\\ZS ' + n + '(\\IK)'; }   // 見積書の品名は、元の継手の書き方（亜鉛 Y管(低圧) など）に合わせる
+  function hojo(ix) {
+    var m = ix['丸ダクト|koji'], ch = {}, kd = {}, key = function (r, l) { return l.map(function (c) { return c === C.s1 || c === C.inn ? sz(r[c]) : norm(r[c]); }).join('|'); }, K1 = [C.ik, C.zs, C.s1], K2 = [C.ik, C.zs, C.kh, C.inn], s45 = norm('45°エルボ'), sk = norm('Ｓ管');
+    if (m) {
+      (m[norm('直管')] || []).forEach(function (h) { ch[key(h.r, K1)] = h.r; });
+      Object.keys(m).forEach(function (k) {
+        if (k === norm('直管')) return;
+        m[k] = m[k].map(function (h) {
+          var c = ch[key(h.r, K1)], a = c && !aru(h.r[C.mt]) && aru(c[C.mt]), b = c && !aru(h.r[C.gt]) && aru(c[C.gt]);
+          return a || b ? utsusu(h, function (r) { if (a) r[C.mt] = c[C.mt]; if (b) r[C.gt] = c[C.gt]; return a ? '取付は、同じ太さの直管1mの単価で出しました（単価表の継手の取付が空）' : ''; }) : h;
+        });
+      });
+      if (m[s45] && !m[sk]) m[sk] = m[s45].map(function (h) {
+        return utsusu(h, function (r) { r[C.kj] = 'Ｓ管'; [C.mk, C.gk].forEach(function (c) { if (aru(r[c])) r[c] = num(r[c]) * 2; }); r[C.tei] = ''; r[C.a1] = na(r[C.a1], /45°(エルボ|ｴﾙﾎﾞ)/, 'S管'); return '45°エルボ2個分の金額で出しました（取付は1個分）'; });
+      });
+      var ry = norm('ＲＹ管'), rk = {};
+      if (!m[ry] && m[norm('Ｙ管')] && m[norm('片落管')]) {
+        m[norm('片落管')].forEach(function (h) { var k = key(h.r, K1); if (sz(h.r[C.s2])) (rk[k] = rk[k] || []).push(h.r); });
+        var l = []; m[norm('Ｙ管')].forEach(function (h) {
+          (rk[key(h.r, K1)] || []).forEach(function (a) {
+            if (!aru(a[C.mk]) || !aru(h.r[C.mk])) return;
+            var x = utsusu(h, function (r) { r[C.kj] = 'ＲＹ管'; r[C.s2] = a[C.s2]; r[C.mk] = num(r[C.mk]) + num(a[C.mk]); r[C.gk] = aru(r[C.gk]) && aru(a[C.gk]) ? num(r[C.gk]) + num(a[C.gk]) : ''; r[C.gf] = aru(r[C.gk]) || aru(r[C.gt]) ? (num(r[C.gk]) || 0) + (num(r[C.gt]) || 0) : ''; r[C.tei] = ''; r[C.a1] = na(r[C.a1], /[YＹ]管/, 'RY管'); r[C.a2] = '\\S1φ×\\S2φ×\\S3φ'; return 'R管とY管を足した金額で出しました（取付は1個分）'; });
+            if (a.genDake) x.r.genDake = true; l.push(x);
+          });
+        });
+        if (l.length) m[ry] = l;
+      }
+    }
+    (ix['角ダクト|koji'] && ix['角ダクト|koji'][norm('角ダクト')] || []).forEach(function (h) { kd[key(h.r, K2)] = h.r; });
+    ['koji', 'sei'].forEach(function (u) {
+      var k = ix['角丸|' + u], n = norm('角丸'); if (!k || !k[n]) return;
+      k[n] = k[n].map(function (h) {
+        var c = kd[key(h.r, K2)], a = c && !aru(h.r[C.gk]) && aru(c[C.gk]), b = c && u === 'koji' && !aru(h.r[C.gt]) && aru(c[C.gt]);
+        return a || b ? utsusu(h, function (r) { if (a) r[C.gk] = c[C.gk]; if (b) r[C.gt] = c[C.gt]; return ''; }) : h;
+      });
+    });
   }
   Tanka.prototype.rows = function (table, use, kj) {
     var m = this.ix[table + '|' + use] || this.ix[table + '|koji']; return (m && m[norm(kj)]) || [];
@@ -88,7 +133,7 @@
     var p = priceOf(hit.r), o = { found: true, how: how || '', file: hit.file, sheet: hit.sheet, line: hit.line, name: String(hit.r[C.kj]) };
     Object.keys(p).forEach(function (k) { o[k] = p[k]; });
     o.hyoji = [fill(hit.r[C.a1], hit.r, q.s), fill(hit.r[C.a2], hit.r, q.s), fill(hit.r[C.b1], hit.r, q.s), fill(hit.r[C.b2], hit.r, q.s)];
-    var m = o.mitsumori; o.zero = !(m.seisaku || m.toritsuke || m.fukugo);   // 行はあるが単価が入っていない
+    if (hit.memo) o.memo = hit.memo; var m = o.mitsumori; o.zero = !(m.seisaku || m.toritsuke || m.fukugo);   // 行はあるが単価が入っていない
     return o;
   }
   function times(o, k) {
@@ -151,4 +196,4 @@
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.HajiiteTanka = api;
 })(typeof window !== 'undefined' ? window : this);
 
-;(window.HJ_HAN = window.HJ_HAN || {})['tanka.js'] = '20261214-05';
+;(window.HJ_HAN = window.HJ_HAN || {})['tanka.js'] = '20261214-07';

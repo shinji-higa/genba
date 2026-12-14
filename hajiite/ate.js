@@ -77,7 +77,7 @@
     var sei = this.opt.use === 'sei'; if (sei && iru === 'both') iru = 'sei';
     var f = this.tk.find(Object.assign({ use: this.opt.use }, q)), o = { key: g.key, sub: sub, kubun: g.kubun, qty: g.qty, unit: g.unit, name: name, q: q, status: 'ok', why: '', note: [] };
     if (!f.found) { o.status = 'nashi'; o.why = f.why; return o; }
-    var p = f.mitsumori; o.mitsumori = p; o.genka = f.genka; o.teika = f.teika; o.hyoji = f.hyoji; o.from = f.file + '／' + f.sheet + '／' + f.line + '行';
+    var p = f.mitsumori; o.mitsumori = p; o.genka = f.genka; o.teika = f.teika; o.hyoji = f.hyoji; o.from = f.file + '／' + f.sheet + '／' + f.line + '行'; if (f.memo) o.note.push(f.memo);
     var ks = p.seisaku > 0, kt = p.toritsuke > 0, lack = [];
     if ((iru === 'both' || iru === 'sei') && !ks) lack.push('製作（材料）');
     if ((iru === 'both' || iru === 'tori') && !kt) lack.push('取付');
@@ -150,7 +150,13 @@
     }
     var kj = ov.kj || (n === 'ベントキャップ' || n === 'ベンドキャップ' ? 'ＶＣ' : g.name);
     if (/^制気口ボックス$/.test(n) || /^チャンバー$/.test(n) || /^[56]面ボックス/.test(norm(kj)) || /^消音(エルボ|器)/.test(norm(kj)) || g.ik && /^(ガラリ|パネル)$/.test(norm(kj))) return [this.hako(g, ov, kj, s, name)];
-    if (this.tk.rows('丸ダクト', 'koji', kj).length && kj !== '直管') return [this.hyo(Object.assign({}, g, { q: { table: '丸ダクト', kj: kj, s: this.oku('丸ダクト', kj, g.size, s) } }), ov, name)];   // 継手を数えて拾った物
+    if (this.tk.rows('丸ダクト', 'koji', kj).length && kj !== '直管') {   // 継手を数えて拾った物
+      if (g.sizeType === 'DDT' && s.length === 3) s = norm(kj) === 'RY管' ? s : [s[0], s[2]];   // RT管：表は「元」と「取出」の太さで引く（先の太さは使わない。らくらくと同じ）。RY管は3つとも使う
+      var tg = this.hyo(Object.assign({}, g, { q: { table: '丸ダクト', kj: kj, s: this.oku('丸ダクト', kj, g.size, s) } }), ov, name);
+      if (g.sizeType === 'DS' && tg.hyoji) tg.hyoji = [tg.hyoji[0], g.size];   // S管：フレ・長さも規格に出す
+      return [tg];
+    }
+    if (norm(kj) === '角丸') return [this.hako(g, ov, '角丸', s, name)];
     if (this.tk.rows('器具類', 'koji', kj).length) {
       var s5 = this.oku('器具類', kj, g.size, s), b2 = this.hyo(Object.assign({}, g, { q: { table: '器具類', kj: kj, s: s5 } }), { zs: ov.zs, sl: ov.sl }, name, 'sei'); b2.sub = '本体'; out.push(b2);
       if (b2.q && b2.q.s.indexOf('アルミ') >= 0) b2.note.push('材質はアルミ製で当てました');
@@ -195,6 +201,7 @@
   // 製作と取付の両方の単価が入っている表。片方しか無ければ「単価なし」にする（ほかの表は片方だけが普通）
   var BOTH = { 'ボックス': 1, 'チャンバー': 1, '消音エルボ': 1, '角丸': 1, '実管ダクト': 1, 'キャンバス': 1, 'SUS金網': 1, '丸ダクト': 1, 'フレキ類': 1, 'フード類': 1, '金物類': 1, '点検口類': 1 };
   function ranName(r, i, table) {
+    if (table === '丸ダクト' && r.s.filter(function (v) { return v.length; }).length > 2) return ['元 φ', '先 φ', '取出 φ'][i];   // RY管
     if (table === '丸ダクト') return r.s.filter(function (v) { return v.length > 1; }).length < 2 ? '径 φ' : i === 0 ? '太い φ' : '細い φ';
     if (i === 3) return '番手・型'; if (i === 4) return '材質（本体）';
     var n = r.s.slice(0, 3).filter(function (v) { return v.length; }).length; return n < 2 ? (i === 1 ? '長さ（L）' : 'サイズ') : ['幅・径', '高さ・長さ', '奥行き'][i];
@@ -216,6 +223,8 @@
   };
   // ボックス・チャンバー：面積（㎡）×単価。６面＝全部の面、５面＝W×H の1面を引く（過去の見積の面積と同じ出し方）
   function hakoM2(kj, s) { var w = s[0], h = s[1], l = s[2], a = 2 * (w * h + w * l + h * l); return (a - (/^5面/.test(norm(kj)) ? w * h : 0)) / 1e6; }
+  // 角丸：（角のまわり＋丸のまわり）÷2×長さ。らくらくの過去の拾い47行と同じ
+  function kakumaruM2(s) { return (2 * (s[0] + s[1]) + Math.PI * s[3]) / 2 * s[2] / 1e6; }
   // フード：天井の面＋まわりの4面（高さは100mm足す）。過去の見積書の面積と同じ出し方。面積で出さないフードは 0
   function hoodM2(kj, s) { return /^(亜鉛|ボンデ|SUS|SUS2重)フード$/.test(norm(kj)) ? (s[0] * s[1] + 2 * (s[0] + s[1]) * (s[2] + 100)) / 1e6 : 0; }
   // ㎡の単価 → 1台の単価（10円に丸める）
@@ -237,18 +246,20 @@
     return g.table === 'フード類' ? this.hood(g, o, g.kj, s, name) : this.hako(g, o, g.kj, s, name);
   };
   Ate.prototype.hako = function (g, ov, kj, s, name) {
-    var n = norm(kj), box = /ボックス/.test(n), sho = /^消音/.test(n), need = {}, k = box ? (/^[56]面/.test(n) ? kj : '') : kj;
+    var n = norm(kj), box = /ボックス/.test(n), sho = /^消音/.test(n), km = n === '角丸', need = {}, k = box ? (/^[56]面/.test(n) ? kj : '') : kj;
     if (!k) need['形状'] = ['６面ボックス', '５面ボックス'];
-    if (sho ? !(ov.m2 > 0) : !(s[0] > 0 && s[1] > 0 && s[2] > 0)) need[sho ? '1個の面積' : 'サイズ（W×H×L）'] = [];
+    if (sho ? !(ov.m2 > 0) : !(s[0] > 0 && s[1] > 0 && s[2] > 0)) need[sho ? '1個の面積' : 'サイズ（W×H×L）'] = []; else if (km && !(s[3] > 0)) need['丸の太さ φ'] = [];
     if (!ov.ik) need['板厚基準'] = ['低圧', '高圧'];
-    if (!ov.zs) need['材質'] = ['亜鉛引鉄板', 'ガルバリウム', 'SUS', '1.6t鋼板'];
+    if (!ov.zs) need['材質'] = km ? ['亜鉛引鉄板', 'SUS'] : ['亜鉛引鉄板', 'ガルバリウム', 'SUS', '1.6t鋼板'];
     if (!box && !ov.kh) need['工法'] = ['共板', 'FG', '亜鉛FG', 'SUSFG'];
     if (!ov.inn) need['板厚'] = [0.5, 0.6, 0.8, 1, 1.2, 1.6];
-    if (ov.uchi == null) need['内貼'] = [0, 25, 50];
+    if (ov.uchi == null && !km) need['内貼'] = [0, 25, 50];
     if (Object.keys(need).length) return erabu(g, '', name, need);
-    var memo = ''; if (g.ik && !box && ov.kh === 'FG') { var c = this.fg(sho ? '消音エルボ' : 'チャンバー', { kj: k, ik: ov.ik, zs: ov.zs, inn: ov.inn, uchi: ov.uchi || 0 }); if (c.length === 1 && c[0] !== 'FG') { ov = Object.assign({}, ov, { kh: c[0] }); memo = 'アングルの単価は「' + c[0] + '」の行だけにあるので、それを当てました'; } }
-    var m2 = r2(ov.m2 > 0 ? ov.m2 : hakoM2(k, s)); if (!sho && m2 < 1) m2 = 1;
-    return ichidai(this.hiku(g, '', { table: box ? 'ボックス' : sho ? '消音エルボ' : 'チャンバー', kj: k, ik: ov.ik, zs: ov.zs, kh: ov.kh || '', inn: ov.inn, uchi: ov.uchi || 0, s: s }, 'both', name), g, m2, s, memo);
+    var memo = ''; if (g.ik && !box && ov.kh === 'FG') { var c = this.fg(sho ? '消音エルボ' : km ? '角丸' : 'チャンバー', { kj: k, ik: ov.ik, zs: ov.zs, inn: ov.inn, uchi: ov.uchi || 0 }); if (c.length === 1 && c[0] !== 'FG') { ov = Object.assign({}, ov, { kh: c[0] }); memo = 'アングルの単価は「' + c[0] + '」の行だけにあるので、それを当てました'; } }
+    var m2 = r2(ov.m2 > 0 ? ov.m2 : km ? kakumaruM2(s) : hakoM2(k, s)); if (!sho && m2 < 1) m2 = 1;
+    var o = ichidai(this.hiku(g, '', { table: box ? 'ボックス' : sho ? '消音エルボ' : km ? '角丸' : 'チャンバー', kj: k, ik: ov.ik, zs: ov.zs, kh: ov.kh || '', inn: ov.inn, uchi: km ? 0 : ov.uchi || 0, s: s }, 'both', name), g, m2, s, memo);
+    if (km && o.hyoji) o.hyoji = ['角丸 ' + String(o.hyoji[0]).replace('_', ' '), s.slice(0, 3).join('×') + '×' + s[3] + 'φ'];   // 段が角ダクト工事なので、品名に「角丸」を付ける
+    return o;
   };
 
   // 金額（見積）。数量は小数のまま掛け、1円で四捨五入する。切り上げた数量で出すときは qty を渡す
@@ -275,8 +286,8 @@
     return out;
   };
 
-  var api = { Ate: Ate, matomeru: matomeru, kingaku: kingaku, yomu: yomu, zaishitsu: zaishitsu, hakoM2: hakoM2, ranName: ranName, hoodM2: hoodM2 };
+  var api = { Ate: Ate, matomeru: matomeru, kingaku: kingaku, yomu: yomu, zaishitsu: zaishitsu, hakoM2: hakoM2, kakumaruM2: kakumaruM2, ranName: ranName, hoodM2: hoodM2 };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.HajiiteAte = api;
 })(typeof window !== 'undefined' ? window : this);
 
-;(window.HJ_HAN = window.HJ_HAN || {})['ate.js'] = '20261214-05';
+;(window.HJ_HAN = window.HJ_HAN || {})['ate.js'] = '20261214-07';
