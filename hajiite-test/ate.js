@@ -91,12 +91,14 @@
     return { key: g.key, sub: sub, kubun: g.kubun, qty: g.qty, unit: g.unit, name: name, status: 'erabu', why: Object.keys(need).join('・') + ' を選んでください', need: need, note: [] };
   }
 
-  // アングルの工法。フランジの材質ごとに FG／亜鉛FG／SUSFG の行がある。単価のある行が1つならそれ、2つ以上なら選ぶ
+  // アングルの工法。フランジの材質ごとに FG／亜鉛FG／SUSFG の行がある。単価のある行が1つならそれ、2つ以上なら選ぶ。
+  // 原価×掛率で出すときは、原価のある行を先に見る（どの行にも原価が無ければ、単価のある行）
   Ate.prototype.fg = function (table, q) {
     var self = this, sei = this.opt.use === 'sei';
-    return ['FG', '亜鉛FG', 'SUSFG'].filter(function (k) {
-      var f = self.tk.find(Object.assign({ use: self.opt.use }, q, { table: table, kh: k })); return f.found && f.mitsumori.seisaku > 0 && (sei || f.mitsumori.toritsuke > 0);
-    });
+    function aru(ran) { return ['FG', '亜鉛FG', 'SUSFG'].filter(function (k) {
+      var f = self.tk.find(Object.assign({ use: self.opt.use }, q, { table: table, kh: k })), p = f.found && f[ran]; return p && p.seisaku > 0 && (sei || p.toritsuke > 0);
+    }); }
+    var l = this.opt.genka ? aru('genka') : []; return l.length ? l : aru('mitsumori');
   };
 
   Ate.prototype.rect = function (g, ov) {
@@ -170,7 +172,7 @@
   };
   // その形状で選ぶ必要のある欄：{ 板厚基準:[…], 材質:[…], 工法:[…], 板厚:[…], s:[[S1の一覧]…], haba:'W×H' など幅のある表 }
   Ate.prototype.ran = function (table, kj) {
-    var l = this.tk.rows(table, this.opt.use, kj), o = { unit: l.length ? String(l[0].r[T.COL.unit] || '') : '', s: [] };
+    var gk = this.opt.genka, l = this.tk.rows(table, this.opt.use, kj).filter(function (x) { return gk || !x.r.genDake; }), o = { unit: l.length ? String(l[0].r[T.COL.unit] || '') : '', s: [] };
     function uniq(c) { var h = {}; l.forEach(function (x) { var v = x.r[c]; if (norm(v)) h[v] = 1; }); return Object.keys(h); }
     [['板厚基準', 'ik'], ['材質', 'zs'], ['工法', 'kh'], ['板厚', 'inn']].forEach(function (p) { o[p[0]] = uniq(T.COL[p[1]]); });
     o['板厚'].sort(function (a, b) { return a - b; });
@@ -277,4 +279,4 @@
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.HajiiteAte = api;
 })(typeof window !== 'undefined' ? window : this);
 
-;(window.HJ_HAN = window.HJ_HAN || {})['ate.js'] = '20261214-03t12141107';
+;(window.HJ_HAN = window.HJ_HAN || {})['ate.js'] = '20261214-04t12141146';

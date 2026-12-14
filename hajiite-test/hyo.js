@@ -321,19 +321,27 @@
     });
   }
   /* 縦横の表 → 1行ずつ（tanka.js に渡す形）。genka：原価表（同じ形。無くてもよい）。yobina：見積書に出す文字を返す関数（無くてもよい）
-     複合の欄には 製作＋取付 を入れる。返り：{ book, komatta:[読めなかった所] } */
+     複合の欄には 製作＋取付 を入れる。返り：{ book, komatta:[読めなかった所] }
+     製作の原価は、工事用でも製作用でも同じ（2026-12-14 ユーザー決定）：原価表の工事用の表を、製作用の行にも入れる。
+     原価表に「製作用」の表が残っていても読まない。板厚の表は、原価だけあって単価表に無い物も行を作る（単価は0＝単価なしのまま） */
   function hodoku(tabs, genka, yobina) {
     var komatta = [], book = {}, m = {};
     HYO.forEach(function (h) { (book[h.src[0]] = book[h.src[0]] || {})[h.src[1]] = [[], []]; });
     function ire(off) {
       return function (h, o, kd, v) {
         var r = row(o), k = h.src.join('|') + '|' + r.map(N).join('|'), x = m[k];
-        if (!x) { if (off) return; x = m[k] = r.concat([0, 0, 0, 0, 0, 0, '', '', '', '', '']); book[h.src[0]][h.src[1]].push(x); }
+        if (!x) { if (off && !(h.atsu && v)) return; x = m[k] = r.concat([0, 0, 0, 0, 0, 0, '', '', '', '', '']); if (off) x.genDake = true; book[h.src[0]][h.src[1]].push(x); }
         if (!off && v && x[11 + kd] && x[11 + kd] !== v) komatta.push(h.tab + '「' + h.id + '」：' + r.filter(has).join(' ') + ' が2か所にあり、単価が違います');
         if (v) x[off + 11 + kd] = v;
       };
     }
-    yomu(tabs, ire(0), komatta); if (genka) yomu(genka, ire(3), []);
+    yomu(tabs, ire(0), komatta);
+    var ig = ire(3);
+    if (genka) yomu(genka, function (h, o, kd, v) {
+      if (h.tab === '製作用') return;
+      ig(h, o, kd, v); var f = h.src[0].replace(/単価$/, '製作単価');
+      if (kd === 0 && f !== h.src[0] && book[f]) ig({ src: [f, h.src[1]], atsu: h.atsu }, o, 0, v);
+    }, []);
     Object.keys(book).forEach(function (f) { Object.keys(book[f]).forEach(function (s) { book[f][s].forEach(function (x) {
       if (!x.length) return; x[13] = x[11] + x[12]; x[16] = x[14] + x[15];
       var y = yobina && yobina(f, s, x); if (y) for (var i = 0; i < 4; i++) x[18 + i] = y[i]; else x[18] = x[0];
@@ -345,4 +353,4 @@
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.HajiiteHyo = api;
 })(typeof window !== 'undefined' ? window : this);
 
-;(window.HJ_HAN = window.HJ_HAN || {})['hyo.js'] = '20261214-03t12141107';
+;(window.HJ_HAN = window.HJ_HAN || {})['hyo.js'] = '20261214-04t12141146';

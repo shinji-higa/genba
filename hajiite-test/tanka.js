@@ -100,9 +100,10 @@
   /* 単価を引く
      q = { table:'角ダクト', use:'koji'|'kyodo'|'sei', kj, ik:'低圧', zs:'亜鉛', kh:'共板', inn:0.6, uchi:25|50, s:[S1..S5] } */
   Tanka.prototype.find = function (q) {
-    // 製作用のキャンバス・SUS金網は、角と丸で行が分かれている（角＝W×L×H、丸＝φ×L）
-    if (q.use === 'sei' && q.table === 'キャンバス') q = Object.assign({}, q, { kj: q.kj + (q.round || !sz((q.s || [])[2]) ? '丸' : '角') });
-    if (q.use === 'sei' && q.table === 'SUS金網') q = Object.assign({}, q, { kj: q.kj + (q.round || !sz((q.s || [])[1]) ? '丸' : '角') });
+    // 製作用のキャンバス・SUS金網は、角と丸で行が分かれている（角＝W×L×H、丸＝φ×L）。一覧から「一般角」などを選んだ物は、そのまま引く
+    var kd = q.use === 'sei' && (q.table === 'キャンバス' || q.table === 'SUS金網') && !this.rows(q.table, 'sei', norm(q.kj)).length;
+    if (kd && q.table === 'キャンバス') q = Object.assign({}, q, { kj: q.kj + (q.round || !sz((q.s || [])[2]) ? '丸' : '角') });
+    if (kd && q.table === 'SUS金網') q = Object.assign({}, q, { kj: q.kj + (q.round || !sz((q.s || [])[1]) ? '丸' : '角') });
     var kj = norm(q.kj) + (q.table === 'ダンパー類' && q.round ? '_丸' : '') + (q.uchi ? norm(q.uchi + 't') : '');
     var list = this.rows(q.table, q.use || 'koji', kj);
     if (!list.length) return none('単価表に「' + q.kj + (q.uchi ? ' 内貼' + q.uchi + 't' : '') + '」がありません');
@@ -150,4 +151,4 @@
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.HajiiteTanka = api;
 })(typeof window !== 'undefined' ? window : this);
 
-;(window.HJ_HAN = window.HJ_HAN || {})['tanka.js'] = '20261214-03t12141107';
+;(window.HJ_HAN = window.HJ_HAN || {})['tanka.js'] = '20261214-04t12141146';
