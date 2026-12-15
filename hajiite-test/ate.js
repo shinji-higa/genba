@@ -172,6 +172,8 @@
     var y = yomu(g.spec), name = '丸ダクト 直管 ' + g.material + ' ' + g.D + 'φ', ik = ov.ik || y.ik, t = ov.inn || g.thick, zs = ov.zs || zaishitsu(g.material, t);
     if (this.opt.han > 3) {   // 版4：板厚の表を、拾いの板厚で引く（材工共の表だけは板厚基準で引く）
       if (this.opt.use === 'kyodo' && !ik) return erabu(g, '', name, { '板厚基準': ['低圧', '高圧'] });
+      if (!ov.inn && /高圧/.test(String(ik || ''))) t = T.maruAtsu('直管', ik, g.D);   // 高圧は排煙の板厚（なぞって君の要領書No.17の板厚は使わない。2026-12-15）
+      if (t == null || t === '') t = T.maruAtsu('直管', ik, g.D);   // 板厚が無い（1250φより太いなど）→ 太さで一般の板厚
       if (t == null || t === '') return erabu(g, '', name, { '板厚': [0.5, 0.6, 0.8, 1, 1.2, 1.6] });
       if (!zs) return Object.assign(erabu(g, '', name, {}), { status: 'nashi', why: '単価表の普通鋼板は 1.6t だけです（拾いは ' + t + 't）' });
       return this.hiku(g, '', { table: '丸ダクト', kj: '直管', ik: ik, zs: zs, inn: Number(t), s: [g.D] }, 'both', name);
@@ -386,4 +388,4 @@
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.HajiiteAte = api;
 })(typeof window !== 'undefined' ? window : this);
 
-;(window.HJ_HAN = window.HJ_HAN || {})['ate.js'] = '20261215-04t12151801';
+;(window.HJ_HAN = window.HJ_HAN || {})['ate.js'] = '20261215-05t12151805';
