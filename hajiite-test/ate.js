@@ -311,7 +311,7 @@
       if (v.length === 1) s[i] = v[0]; else { var nm = ranName(r, i, q.table); need[nm] = v; slot[nm] = i; }
     });
     if (r.haba) { q.by = r.haba; if (!(Number(s[0]) > 0)) need['サイズ（W×H）'] = []; } q.s = s;
-    if (q.table === '丸ダクト' && this.opt.han > 3 && need['板厚'] && Number(s[0]) > 0) { delete need['板厚']; q.inn = T.maruAtsu(q.kj, q.ik || '', Number(s[0])); }   // 版4：板厚が空なら、太さで一般の板厚（拾いと同じ決まり）
+    if (q.table === '丸ダクト' && (this.opt.han > 3 || !q.ik) && need['板厚'] && Number(s[0]) > 0) { delete need['板厚']; q.inn = T.maruAtsu(q.kj, q.ik || '', Number(s[0])); }   // 板厚が空なら、太さで一般の板厚（拾いと同じ決まり。前の版の見積に足した行も）
     if (q.table === '丸ダクト' && this.opt.han > 2) q.fk = 1;   // 版3：継手の原価はフカガワの仕切値
     if (q.table === '丸ダクト' && this.opt.han < 4 && q.ik) q.kyu = 1;   // 版3まで：板厚基準と太さで板厚を決めて引く
     name = name || [q.kj].concat(s).filter(function (v) { return v !== '' && v != null; }).join(' ');
@@ -388,4 +388,4 @@
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.HajiiteAte = api;
 })(typeof window !== 'undefined' ? window : this);
 
-;(window.HJ_HAN = window.HJ_HAN || {})['ate.js'] = '20261215-05t12151805';
+;(window.HJ_HAN = window.HJ_HAN || {})['ate.js'] = '20261215-06t12151809';

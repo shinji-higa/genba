@@ -557,7 +557,7 @@
   }
   function ranH(table, kj) {   // 単価表のその品名で、選ぶ・入れる必要がある欄
     var r = ate().ran(table, kj), d = E[G.kd], h = '';
-    var jido = table === '丸ダクト' && (G.M.han || 1) > 3;   // 版4の丸：板厚は「自動」（太さで一般の板厚）を先頭に
+    var jido = table === '丸ダクト';   // 丸：板厚は「自動」（太さで一般の板厚）を先頭に
     [['板厚基準', 'ik'], ['材質', 'zs'], ['工法', 'kh'], ['板厚', 'inn']].forEach(function (p) { if (r[p[0]].length > 1) h += RS(p[0], p[1], (jido && p[1] === 'inn' ? [['', '自動（一般の板厚）']] : []).concat(pr(narabe(table, kj, d)[p[0]], function (v) { return hyoji(p[0], v); })), p[1] !== 'inn'); else d[p[1]] = r[p[0]][0] || ''; });
     if (r.haba) h += RI('W', 's0', 64) + RI('H', 's1', 64);
     else r.s.forEach(function (v, i) {
@@ -672,4 +672,4 @@
   window.NTSM_READY.then(function () { if (!G.M) load(); });
 })();
 
-;(window.HJ_HAN = window.HJ_HAN || {})['gamen.js'] = '20261215-05t12151805';
+;(window.HJ_HAN = window.HJ_HAN || {})['gamen.js'] = '20261215-06t12151809';
