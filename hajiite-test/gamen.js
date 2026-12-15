@@ -388,7 +388,7 @@
     if (g && x.namae) return [['形状', a.kjs(x.namae.table), x.namae.kj], ['単価表', Object.keys(T.TABLES), x.namae.table]];   // 名前で自動に当てた物は、ここで選び直せる
     if (!g || !q) return [];
     if (g.kind === 'rect') return [['工法', ['共板', 'FG', '亜鉛FG', 'SUSFG'], q.kh], ['板厚基準', ['低圧', '高圧'], q.ik], ['板厚', [0.5, 0.6, 0.8, 1, 1.2, 1.5, 1.6], q.inn]];
-    if (g.kind === 'round') return [['板厚基準', ['低圧', '高圧'], q.ik]];
+    if (g.kind === 'round') return (G.M.han || 1) > 3 && G.M.opt.use !== 'kyodo' ? [['板厚', [0.5, 0.6, 0.8, 1, 1.2, 1.6], q.inn]] : [['板厚基準', ['低圧', '高圧'], q.ik]];   // 版4：丸は板厚の表（材工共だけ板厚基準）
     if (g.kind === 'flex') return [['形状', a.kjs('フレキ類'), q.kj]];
     if (g.kind === 'menseki') { var lm = narabe(q.table, q.kj + (q.uchi ? q.uchi + 't' : ''), q); return [['板厚基準', 'ik'], ['材質', 'zs'], ['工法', 'kh'], ['板厚', 'inn']].map(function (p) { return [p[0], lm[p[0]], q[p[1]]]; }).filter(function (p) { return p[1].length > 1; }); }
     if (g.kind === 'canvas') return [['形状', a.kjs('キャンバス').filter(function (k) { return !/[角丸]$/.test(k); }), q.kj]];
@@ -557,7 +557,8 @@
   }
   function ranH(table, kj) {   // 単価表のその品名で、選ぶ・入れる必要がある欄
     var r = ate().ran(table, kj), d = E[G.kd], h = '';
-    [['板厚基準', 'ik'], ['材質', 'zs'], ['工法', 'kh'], ['板厚', 'inn']].forEach(function (p) { if (r[p[0]].length > 1) h += RS(p[0], p[1], pr(narabe(table, kj, d)[p[0]], function (v) { return hyoji(p[0], v); }), p[1] !== 'inn'); else d[p[1]] = r[p[0]][0] || ''; });
+    var jido = table === '丸ダクト' && (G.M.han || 1) > 3;   // 版4の丸：板厚は「自動」（太さで一般の板厚）を先頭に
+    [['板厚基準', 'ik'], ['材質', 'zs'], ['工法', 'kh'], ['板厚', 'inn']].forEach(function (p) { if (r[p[0]].length > 1) h += RS(p[0], p[1], (jido && p[1] === 'inn' ? [['', '自動（一般の板厚）']] : []).concat(pr(narabe(table, kj, d)[p[0]], function (v) { return hyoji(p[0], v); })), p[1] !== 'inn'); else d[p[1]] = r[p[0]][0] || ''; });
     if (r.haba) h += RI('W', 's0', 64) + RI('H', 's1', 64);
     else r.s.forEach(function (v, i) {
       if (v.length < 2) { d['s' + i] = ''; return; }
@@ -671,4 +672,4 @@
   window.NTSM_READY.then(function () { if (!G.M) load(); });
 })();
 
-;(window.HJ_HAN = window.HJ_HAN || {})['gamen.js'] = '20261215-01t12151108';
+;(window.HJ_HAN = window.HJ_HAN || {})['gamen.js'] = '20261215-02t12151750';

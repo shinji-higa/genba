@@ -37,11 +37,14 @@
 
   /* 当て方の版（見積の M.han）。2＝2026-12-14 の決まり、3＝2026-12-15 の決まり。その前に保存した見積は前の版のままにして、金額が変わらないようにする（「単価を読み直す」で今の版になる）
      2 で変わる物：FD に実管を付ける（拾いで選んでいない前の拾いは L500）／キャンバス＝まわりの長さの m／撤去の角ダクト・チャンバー＝㎡／㎡で入れる箱・ダクト＝仕様と板厚の㎡単価／SUS2重フードの面積／横補強・FD実管ナシ・HFD と SED の取付
-     3 で変わる物：丸ダクトの直管と継手の原価（製作）＝フカガワの仕切値（tanka.js の fukaFind。見積の単価は変わらない） */
-  var HAN = 3;
+     3 で変わる物：丸ダクトの直管と継手の原価（製作）＝フカガワの仕切値（tanka.js の fukaFind。見積の単価は変わらない）
+     4 で変わる物（2026-12-15）：丸ダクトを板厚の表で引く。直管＝拾いの板厚、継手＝一般は差込み継手の板厚・高圧は排煙の板厚（tanka.js の maruAtsu。拾いで板厚を選んだ物はその板厚）。
+       原価（製作）＝表の仕切値（無ければ前の原価表）。高圧の丸ダクトの単価は無い（売値は排煙の板厚の欄に入れる）
+       3 までの見積は、問いの形を変えない（控えの鍵が同じ）。控えに無い行は、板厚基準と太さで板厚を決めて引く（q.kyu） */
+  var HAN = 4;
   // 前の決まりと今の決まりで、金額が変わるかもしれない拾い・打ち込みがあるか（前の見積に知らせを出すため）
   function kawaru(C, items, tasu, han) {
-    if (han === 2) return maruAru(items, tasu);
+    if (han >= 2) return maruAru(items, tasu);
     return maruAru(items, tasu) || items.some(function (it) {
       var n = String(it.name || ''), z = it.fz || {};
       return it.kind === 'hin' && (/^キャンバス|^撤去 (角ダクト|チャンバー|ダクト)|^(角ダクト|チャンバー|6面ボックス|勾配角ダクト)㎡$|^横補強$|実管ナシ|^ダンパー (HFD|SED)$|^フード$/.test(n) || C.jikanOk(n) && it.jk == null) || (z.canvas || []).length > 0 || (z.damper || []).some(function (d) { return C.jikanOk(d.n) && d.jk == null || /実管ナシ|HFD|SED/.test(d.n); });
@@ -66,7 +69,7 @@
 
   /* 拾いを、単価が同じ物どうしでまとめる。C は拾いの計算の部品（calc.js の HiroiCalc） */
   function matomeru(C, drawings, items, opt) {   // opt.han＝当て方の版、opt.sei＝製作用
-    var dm = {}, m = {}, shin = !(opt && opt.han < 2), sei = !!(opt && opt.sei);
+    var dm = {}, m = {}, shin = !(opt && opt.han < 2), sei = !!(opt && opt.sei), maruJ = !(opt && opt.han < 4);
     if (shin && C.jikanOk) items = items.map(function (it) {   // 実管を付けるか選んでいない前の拾いは、L500 で付ける
       if (it.kind === 'hin' && C.jikanOk(it.name) && it.jk == null) return Object.assign({}, it, { jk: 500 });
       var l = it.fz && it.fz.damper; return l && l.some(function (d) { return C.jikanOk(d.n) && d.jk == null; }) ? Object.assign({}, it, { fz: Object.assign({}, it.fz, { damper: l.map(function (d) { return C.jikanOk(d.n) && d.jk == null ? Object.assign({}, d, { jk: 500 }) : d; }) }) }) : it;
@@ -99,6 +102,8 @@
       var tk = C.tukuText ? C.tukuText(it) : ''; if (tk) b.tk = tk;
       var v = b.v || 0; delete b.v; b.kubun = kb;
       var key = JSON.stringify(b); if (!m[key]) { m[key] = Object.assign({ key: key, qty: 0 }, b); } m[key].qty += v;
+      // 版4：丸の継手の板厚＝継手の決まり（拾いで板厚を選んだ物はその板厚）。鍵には入れない（前に選んだ答えが外れないように）
+      if (maruJ && it.ik && it.zai === 'maru') m[key].tsugiAtsu = it.thick != null && it.thick !== '' ? Number(it.thick) : T.maruAtsu(it.name, it.ik, Math.max(Number(it.D) || 0, Number(it.D2) || 0));
     });
     var l = Object.keys(m).map(function (k) { m[k].qty = r2(m[k].qty); return m[k]; }), omo = {};
     items.forEach(function (it) {   // 区分ごとに、いちばん面積の多い角ダクトの仕様と材質
@@ -164,11 +169,17 @@
     return o;
   };
   Ate.prototype.round = function (g, ov) {
-    var y = yomu(g.spec), name = '丸ダクト 直管 ' + g.material + ' ' + g.D + 'φ', ik = ov.ik || y.ik, zs = ov.zs || zaishitsu(g.material, g.thick);
-    // 丸ダクトの表は板厚で分かれていない。普通鋼板は 1.6t の行だけ
+    var y = yomu(g.spec), name = '丸ダクト 直管 ' + g.material + ' ' + g.D + 'φ', ik = ov.ik || y.ik, t = ov.inn || g.thick, zs = ov.zs || zaishitsu(g.material, t);
+    if (this.opt.han > 3) {   // 版4：板厚の表を、拾いの板厚で引く（材工共の表だけは板厚基準で引く）
+      if (this.opt.use === 'kyodo' && !ik) return erabu(g, '', name, { '板厚基準': ['低圧', '高圧'] });
+      if (t == null || t === '') return erabu(g, '', name, { '板厚': [0.5, 0.6, 0.8, 1, 1.2, 1.6] });
+      if (!zs) return Object.assign(erabu(g, '', name, {}), { status: 'nashi', why: '単価表の普通鋼板は 1.6t だけです（拾いは ' + t + 't）' });
+      return this.hiku(g, '', { table: '丸ダクト', kj: '直管', ik: ik, zs: zs, inn: Number(t), s: [g.D] }, 'both', name);
+    }
+    // 版3まで：丸ダクトの表は板厚で分かれていない。普通鋼板は 1.6t の行だけ
     if (!ik) return erabu(g, '', name, { '板厚基準': ['低圧', '高圧'] });
     if (!zs) return Object.assign(erabu(g, '', name, {}), { status: 'nashi', why: '単価表の普通鋼板は 1.6t だけです（拾いは ' + g.thick + 't）' });
-    var q = { table: '丸ダクト', kj: '直管', ik: ik, zs: zs, s: [g.D] }; if (this.opt.han > 2) { q.inn = g.thick; q.fk = 1; }   // 版3：拾いの板厚でフカガワの仕切値を選ぶ
+    var q = { table: '丸ダクト', kj: '直管', ik: ik, zs: zs, s: [g.D], kyu: 1 }; if (this.opt.han > 2) { q.inn = g.thick; q.fk = 1; }   // 版3：拾いの板厚でフカガワの仕切値を選ぶ
     return this.hiku(g, '', q, 'both', name);
   };
   Ate.prototype.flex = function (g, ov) {
@@ -211,7 +222,7 @@
   };
   Ate.prototype.hin1 = function (g, ov) {
     if (g.name === 'R管') g = Object.assign({}, g, { name: '片落管' });   // 単価表での呼び名（2026-12-12 ユーザー：同じ物）
-    if (g.ik) { var moto = { ik: g.ik, zs: zaishitsu(g.material, g.thick), inn: g.thick, uchi: g.uchi || 0 }; if (g.koho) moto.kh = g.koho; Object.keys(ov).forEach(function (k) { if (ov[k] != null && ov[k] !== '') moto[k] = ov[k]; }); ov = moto; }
+    if (g.ik) { var tt = g.tsugiAtsu != null ? g.tsugiAtsu : g.thick, moto = { ik: g.ik, zs: zaishitsu(g.material, tt), inn: tt, uchi: g.uchi || 0 }; if (g.koho) moto.kh = g.koho; Object.keys(ov).forEach(function (k) { if (ov[k] != null && ov[k] !== '') moto[k] = ov[k]; }); ov = moto; }
     var n = norm(g.name), name = (g.name + ' ' + g.size).trim(), z = sizes(g.size), maru = g.sizeType === 'D' || /Φ/.test(norm(g.size)), koji = this.opt.use !== 'sei', self = this, out = [];
     var s = ov.s || (g.sizeType === 'WH' ? [g.W, g.H] : g.sizeType === 'D' ? [g.D] : z);
     if (g.calc !== 'count' && !ov.table) return [erabu(g, '', name, { '単価表': Object.keys(T.TABLES) })];
@@ -291,13 +302,16 @@
     var q = Object.assign({}, g.q), r, need = {}, slot = {}, uc = ov.uchi != null ? ov.uchi : q.uchi;
     ['kj', 'ik', 'zs', 'kh', 'inn'].forEach(function (k) { if (ov[k] != null && ov[k] !== '') q[k] = ov[k]; }); if (ov.s) q.s = ov.s; if (uc) q.uchi = uc;
     r = this.ran(q.table, q.kj + (uc ? uc + 't' : ''));
-    [['板厚基準', 'ik'], ['材質', 'zs'], ['工法', 'kh'], ['板厚', 'inn']].forEach(function (p) { var v = r[p[0]]; if (q[p[1]] != null && q[p[1]] !== '') return; if (v.length === 1) q[p[1]] = v[0]; else if (v.length > 1) need[p[0]] = v; });
+    var kyu = q.table === '丸ダクト' && this.opt.han < 4 && q.ik;   // 版3までの丸：板厚は選ばせず、板厚基準と太さで決める
+    [['板厚基準', 'ik'], ['材質', 'zs'], ['工法', 'kh'], ['板厚', 'inn']].forEach(function (p) { var v = r[p[0]]; if (q[p[1]] != null && q[p[1]] !== '') return; if (kyu && p[1] === 'inn') return; if (v.length === 1) q[p[1]] = v[0]; else if (v.length > 1) need[p[0]] = v; });
     var s = (q.s || []).slice(); r.s.forEach(function (v, i) {
       if (ov.sl && ov.sl[i] != null && ov.sl[i] !== '') s[i] = ov.sl[i]; if (!v.length || (s[i] != null && s[i] !== '')) return;
       if (v.length === 1) s[i] = v[0]; else { var nm = ranName(r, i, q.table); need[nm] = v; slot[nm] = i; }
     });
     if (r.haba) { q.by = r.haba; if (!(Number(s[0]) > 0)) need['サイズ（W×H）'] = []; } q.s = s;
+    if (q.table === '丸ダクト' && this.opt.han > 3 && need['板厚'] && Number(s[0]) > 0) { delete need['板厚']; q.inn = T.maruAtsu(q.kj, q.ik || '', Number(s[0])); }   // 版4：板厚が空なら、太さで一般の板厚（拾いと同じ決まり）
     if (q.table === '丸ダクト' && this.opt.han > 2) q.fk = 1;   // 版3：継手の原価はフカガワの仕切値
+    if (q.table === '丸ダクト' && this.opt.han < 4 && q.ik) q.kyu = 1;   // 版3まで：板厚基準と太さで板厚を決めて引く
     name = name || [q.kj].concat(s).filter(function (v) { return v !== '' && v != null; }).join(' ');
     if (Object.keys(need).length) return Object.assign(erabu(g, '', name, need), { slot: slot, qq: q });
     return this.hiku(g, '', q, iru || (BOTH[q.table] ? 'both' : 'any'), name);
@@ -363,7 +377,7 @@
       var g = seal[k], kj = (self.opt.over[g.key] || {}).kj || 'ダクトシール'; out.push(self.hiku(g, 'シール', { table: '角ダクト', kj: kj }, 'sei', kj));
     });
     (tsugite || []).forEach(function (x, i) {
-      out.push(self.hiku({ key: '継手' + i, kubun: x.kubun, qty: Number(x.qty) || 0, unit: '個' }, '継手', { table: '丸ダクト', kj: x.kj, ik: x.ik, zs: x.zs, s: x.s }, 'both', x.kj + ' ' + (x.s || []).filter(Boolean).join('×') + 'φ'));
+      out.push(self.hiku({ key: '継手' + i, kubun: x.kubun, qty: Number(x.qty) || 0, unit: '個' }, '継手', self.opt.han > 3 ? { table: '丸ダクト', kj: x.kj, ik: x.ik, zs: x.zs, inn: x.inn || T.maruAtsu(x.kj, x.ik, (x.s || [])[0]), s: x.s } : { table: '丸ダクト', kj: x.kj, ik: x.ik, zs: x.zs, s: x.s, kyu: 1 }, 'both', x.kj + ' ' + (x.s || []).filter(Boolean).join('×') + 'φ'));
     });
     return out;
   };
@@ -372,4 +386,4 @@
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.HajiiteAte = api;
 })(typeof window !== 'undefined' ? window : this);
 
-;(window.HJ_HAN = window.HJ_HAN || {})['ate.js'] = '20261215-01t12151108';
+;(window.HJ_HAN = window.HJ_HAN || {})['ate.js'] = '20261215-02t12151750';
