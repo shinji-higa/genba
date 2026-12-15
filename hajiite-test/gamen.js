@@ -44,7 +44,7 @@
     G.err = '';
     G.loading = (async function () {
       try {
-        var kr = srv('keihiGet').catch(function (e) { UI.toast('経費の初めの率を読めませんでした。決まった率で出しています：' + e.message, true); return null; }), x = await srv('tanka'), h = window.HajiiteHyo.hodoku(x.tanka, x.genka, window.HajiiteYobina);
+        var kr = srv('keihiGet').catch(function (e) { UI.toast('経費の初めの率を読めませんでした。決まった率で出しています：' + e.message, true); return null; }), x = await srv('tanka', { ita: 1 }), h = window.HajiiteHyo.hodoku(x.tanka, x.genka, window.HajiiteYobina);
         kr = await kr; if (kr) { G.keihi = Mi.ritsuOf(kr.d); G.genR = Yo.ritsuOf(kr.d && kr.d.gen); }
         G.tk = new T.Tanka(h.book, { fuka: x.genka && x.genka['フカガワ'], atsu: function (ik, D) { return C.itemThickness({ ik: ik, zai: 'maru', D: D }); } });   // 丸ダクトの原価はフカガワの仕切値（版3）
         if (h.komatta.length) UI.toast('単価表に読めない所があります：' + h.komatta[0] + (h.komatta.length > 1 ? '（ほか ' + (h.komatta.length - 1) + '件）' : ''), true);
@@ -672,4 +672,4 @@
   window.NTSM_READY.then(function () { if (!G.M) load(); });
 })();
 
-;(window.HJ_HAN = window.HJ_HAN || {})['gamen.js'] = '20261215-02t12151750';
+;(window.HJ_HAN = window.HJ_HAN || {})['gamen.js'] = '20261215-03t12151757';
