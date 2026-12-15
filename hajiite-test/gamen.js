@@ -240,7 +240,7 @@
       '<button type="button" data-a="modosu" title="ひとつ戻す（Ctrl+Z）"' + (G.undo.length ? '' : ' disabled') + '>↩ 戻す</button>' +
       '<button type="button" data-a="yominaosu" title="単価表を読み直して、今の単価で計算し直します">単価を読み直す</button>' +
       '<button type="button" data-a="ent" class="' + (G.ent ? 'hjOn' : 'go') + '">' + (G.ent ? '打ち込み欄を閉じる' : '＋ 行を足す') + '</button>' +
-      (M.han < A.HAN && A.kawaru(C, S.proj.items, M.tasu, M.han) ? '<div class="hjMae">この見積は、前の単価の当て方で保存した物です（金額は変えていません）。「単価を読み直す」を押すと、' + (M.han < 2 ? 'FDの実管・キャンバスのm・撤去の㎡などが自動で入り、' : '') + '丸ダクトの原価がフカガワの仕切値になります。</div>' : '');
+      (M.han < A.HAN && A.kawaru(C, S.proj.items, M.tasu, M.han) ? '<div class="hjMae">この見積は、前の単価の当て方で保存した物です（金額は変えていません）。「単価を読み直す」を押すと、' + (M.han < 2 ? 'FDの実管・キャンバスのm・撤去の㎡などが自動で入り、' : '') + (M.han < 3 ? '丸ダクトの原価がフカガワの仕切値になり、' : '') + '丸ダクトは板厚の表（太さで決まる板厚の単価）で引き直します。見積書の品名も「(低圧)」から「(0.5t)」のような板厚になります。</div>' : '');
   }
   function gm() { return !!G.M && G.M.opt.tanka === 'genka'; }   // 原価×掛率で出している見積か
   // 掛率の欄：全体と種類（段）ごとに、物と取付。目安＝この見積を今の単価表で出したときの 見積÷原価
@@ -475,7 +475,7 @@
         case 'yomu': yomu(true); byoga(); return;
         case 'yomiM': load(); return;
         case 'yominaosu':
-          UI.modal('<p>単価表を読み直して、この見積を<b>今の単価で計算し直し</b>ますか？<br>' + (G.M.han < A.HAN ? '単価の当て方も今の決まり（' + (G.M.han < 2 ? 'FDの実管・キャンバスのm・SUS2重フードの面積、' : '') + '丸ダクトの原価＝フカガワの仕切値）になります。<br>' : '') + '手で直した単価は、そのまま残ります。</p>', function () {
+          UI.modal('<p>単価表を読み直して、この見積を<b>今の単価で計算し直し</b>ますか？<br>' + (G.M.han < A.HAN ? '単価の当て方も今の決まり（' + (G.M.han < 2 ? 'FDの実管・キャンバスのm・SUS2重フードの面積、' : '') + (G.M.han < 3 ? '丸ダクトの原価＝フカガワの仕切値、' : '') + '丸ダクトは板厚の表で引く。品名は「(0.5t)」のような板厚）になります。<br>' : '') + '手で直した単価は、そのまま残ります。</p>', function () {
             var m = G.R ? G.R.kei : 0; UI.toast('単価表を読んでいます…');
             yomu(true).then(function () { if (G.err) return; naosu(function (M) { M.kotei = {}; M.han = A.HAN; }); UI.toast('今の単価で計算し直しました（' + yen(m) + ' → ' + yen(G.R.kei) + '）'); });
           }, '計算し直す'); return;
@@ -672,4 +672,4 @@
   window.NTSM_READY.then(function () { if (!G.M) load(); });
 })();
 
-;(window.HJ_HAN = window.HJ_HAN || {})['gamen.js'] = '20261215-03t12151757';
+;(window.HJ_HAN = window.HJ_HAN || {})['gamen.js'] = '20261215-04t12151801';
