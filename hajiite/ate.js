@@ -35,15 +35,21 @@
     return { ik: /高圧/.test(n) ? '高圧' : (/低圧|共板Zリブ/.test(n) ? '低圧' : ''), koho: /共板/.test(n) ? '共板' : (/アングル|スライドオン|FG/.test(n) ? 'FG' : '') };
   }
 
-  /* 当て方の版（見積の M.han）。2＝2026-12-14 の決まり。その前に保存した見積は 1 のままにして、金額が変わらないようにする（「単価を読み直す」で 2 になる）
-     2 で変わる物：FD に実管を付ける（拾いで選んでいない前の拾いは L500）／キャンバス＝まわりの長さの m／撤去の角ダクト・チャンバー＝㎡／㎡で入れる箱・ダクト＝仕様と板厚の㎡単価／SUS2重フードの面積／横補強・FD実管ナシ・HFD と SED の取付 */
-  var HAN = 2;
+  /* 当て方の版（見積の M.han）。2＝2026-12-14 の決まり、3＝2026-12-15 の決まり。その前に保存した見積は前の版のままにして、金額が変わらないようにする（「単価を読み直す」で今の版になる）
+     2 で変わる物：FD に実管を付ける（拾いで選んでいない前の拾いは L500）／キャンバス＝まわりの長さの m／撤去の角ダクト・チャンバー＝㎡／㎡で入れる箱・ダクト＝仕様と板厚の㎡単価／SUS2重フードの面積／横補強・FD実管ナシ・HFD と SED の取付
+     3 で変わる物：丸ダクトの直管と継手の原価（製作）＝フカガワの仕切値（tanka.js の fukaFind。見積の単価は変わらない） */
+  var HAN = 3;
   // 前の決まりと今の決まりで、金額が変わるかもしれない拾い・打ち込みがあるか（前の見積に知らせを出すため）
-  function kawaru(C, items, tasu) {
-    return items.some(function (it) {
+  function kawaru(C, items, tasu, han) {
+    if (han === 2) return maruAru(items, tasu);
+    return maruAru(items, tasu) || items.some(function (it) {
       var n = String(it.name || ''), z = it.fz || {};
       return it.kind === 'hin' && (/^キャンバス|^撤去 (角ダクト|チャンバー|ダクト)|^(角ダクト|チャンバー|6面ボックス|勾配角ダクト)㎡$|^横補強$|実管ナシ|^ダンパー (HFD|SED)$|^フード$/.test(n) || C.jikanOk(n) && it.jk == null) || (z.canvas || []).length > 0 || (z.damper || []).some(function (d) { return C.jikanOk(d.n) && d.jk == null || /実管ナシ|HFD|SED/.test(d.n); });
     }) || (tasu || []).some(function (t) { return t.g && t.g.kind === 'sunpo' && /2重/.test(norm(t.g.kj)) && !t.g.men2; });
+  }
+  // 丸ダクトの直管・継手があるか（版3で原価が変わる物）
+  function maruAru(items, tasu) {
+    return items.some(function (it) { return it.kind === 'round' || it.kind === 'hin' && it.zai === 'maru'; }) || (tasu || []).some(function (t) { return t.g && (t.g.kind === 'round' || t.g.q && t.g.q.table === '丸ダクト'); });
   }
   var TORI_DAMPER = { VD: 'VD･CD･MD', CD: 'VD･CD･MD', MD: 'VD･CD･MD', FD: 'FD･FVD･SFD', FVD: 'FD･FVD･SFD', SFD: 'FD･FVD･SFD' };
   function toriKigu(kj) {   // 器具の取付の表での呼び名
@@ -162,7 +168,8 @@
     // 丸ダクトの表は板厚で分かれていない。普通鋼板は 1.6t の行だけ
     if (!ik) return erabu(g, '', name, { '板厚基準': ['低圧', '高圧'] });
     if (!zs) return Object.assign(erabu(g, '', name, {}), { status: 'nashi', why: '単価表の普通鋼板は 1.6t だけです（拾いは ' + g.thick + 't）' });
-    return this.hiku(g, '', { table: '丸ダクト', kj: '直管', ik: ik, zs: zs, s: [g.D] }, 'both', name);
+    var q = { table: '丸ダクト', kj: '直管', ik: ik, zs: zs, s: [g.D] }; if (this.opt.han > 2) { q.inn = g.thick; q.fk = 1; }   // 版3：拾いの板厚でフカガワの仕切値を選ぶ
+    return this.hiku(g, '', q, 'both', name);
   };
   Ate.prototype.flex = function (g, ov) {
     var kj = ov.kj || g.fk || (g.insul ? '保温フレキ' : this.opt.flex);
@@ -290,6 +297,7 @@
       if (v.length === 1) s[i] = v[0]; else { var nm = ranName(r, i, q.table); need[nm] = v; slot[nm] = i; }
     });
     if (r.haba) { q.by = r.haba; if (!(Number(s[0]) > 0)) need['サイズ（W×H）'] = []; } q.s = s;
+    if (q.table === '丸ダクト' && this.opt.han > 2) q.fk = 1;   // 版3：継手の原価はフカガワの仕切値
     name = name || [q.kj].concat(s).filter(function (v) { return v !== '' && v != null; }).join(' ');
     if (Object.keys(need).length) return Object.assign(erabu(g, '', name, need), { slot: slot, qq: q });
     return this.hiku(g, '', q, iru || (BOTH[q.table] ? 'both' : 'any'), name);
@@ -364,4 +372,4 @@
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.HajiiteAte = api;
 })(typeof window !== 'undefined' ? window : this);
 
-;(window.HJ_HAN = window.HJ_HAN || {})['ate.js'] = '20261214-10';
+;(window.HJ_HAN = window.HJ_HAN || {})['ate.js'] = '20261215-01';

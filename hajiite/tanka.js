@@ -62,9 +62,55 @@
       .replace(/[\\¥￥]S([1-5])/g, function (_, i) { var v = s && s[i - 1]; if (v == null || v === '') v = r[C.s1 + Number(i) - 1]; return v == null ? '' : String(v); });
   }
 
+  /* フカガワの仕切値（2026-12-15 ユーザー決定「①仕入れ値＝仕切値」「②厚さで選ぶ」）
+     原価表のタブ「フカガワ」（材質・品名・板厚・太さ φ・枝管 φ・長さ・単位・定価・掛率・仕切値・価格表のシート・備考）を、丸ダクトの直管と継手の原価（製作）に使う。
+     取付の原価と、見積の単価（単価表）は変えない。当て方の版3から（q.fk。前の見積は変わらない）
+     - 板厚：直管は拾いの板厚。継手は拾いの板厚（無ければ 板厚基準と太さから、丸ダクトの仕様で決める）
+     - 同じ板厚の行 → 無ければ、継手で板厚が低圧の板厚以下なら「標準」の行（標準が無い太さは「通常板厚」の行）→ 無ければ前の原価
+     - エルボは 200φ まで プレス、それより太いとハゼ（ユーザー）。プレスが無い材質・太さはハゼ
+     - Ｔカラー＝カラー（ユーザー）、片落管＝R管、Ｓ管＝45°エルボ2個分。ネック・キャップなどフカガワに無い物は前の原価
+     - 備考が「確認：」の行（フカガワに確認が要る数字）は使わない */
+  var FZ = { '亜鉛引鉄板': '亜鉛', 'ガルバリウム': 'ガルバ', 'SUS': 'ステンレス', '塩ビ被覆鉄板': '塩ビ', 'ダイマ': 'ダイマ' };
+  var FH = { '直管': ['直管'], '90°エルボ': ['エルボ', '90°'], '45°エルボ': ['エルボ', '45°'], 'S管': ['エルボ', '45°', 2], 'ニップル': ['ニップル'], 'Tカラー': ['カラー'], '片落管': ['R管', 1], 'T管': ['T管', 2], 'Y管': ['Y管', 2], 'RT管': ['RT管', 2], 'RY管': ['RY管', 2] };
+  function fukaIx(rows) {
+    var ix = {}; if (!rows) return null;
+    rows.forEach(function (r) {
+      var v = num(r[9]), d = num(r[3]); if (!(v > 0) || !(d > 0)) return;
+      var e = String(r[4] == null ? '' : r[4]).normalize('NFKC').match(/(\d+)\D+(\d+)/), t = String(r[2]).trim();
+      (ix[norm(r[0]) + '|' + norm(r[1]) + '|' + d] = ix[norm(r[0]) + '|' + norm(r[1]) + '|' + d] || []).push({
+        t: t === '標準' ? '標準' : num(t.replace(/t$/i, '')), tsujo: /通常/.test(String(r[10])), a: e ? Number(e[1]) : null, b: e ? Number(e[2]) : null,
+        v: v, tei: num(r[7]), kake: num(r[8]), kakunin: /^確認/.test(String(r[11] || '')), sheet: String(r[10] || ''), hin: String(r[1]), ita: t
+      });
+    });
+    return Object.keys(ix).length ? ix : null;
+  }
+  // 丸ダクトの1つの原価を、フカガワの表から探す。返り：{ v, x:行, memo } か { nai:'理由' }
+  Tanka.prototype.fukaFind = function (q) {
+    var z = FZ[zai(q.zs)], kj = norm(q.kj), h = FH[kj], s = q.s || [], D = num(s[0]), ix = this.fuka, self = this;
+    if (!h || !z) return { nai: 'フカガワの価格表に無い物' };
+    var br = h[1] === 1 ? num(s[1]) : h[1] === 2 || (h[0] === 'RY管') ? num(s[2]) : null, t = num(q.inn);
+    if (t == null && q.ik && this.atsu) t = this.atsu(q.ik, Math.max(D || 0, num(s[1]) || 0, num(s[2]) || 0));
+    if (t == null) return { nai: '板厚が分からない' };
+    var names = h[0] === 'エルボ' ? (D <= 200 ? ['プレスエルボ' + h[1], 'ハゼエルボ' + h[1]] : ['ハゼエルボ' + h[1]]) : [h[0]];
+    var std = this.atsu ? this.atsu('低圧', D) : null, kak = null;
+    for (var i = 0; i < names.length; i++) {
+      var l = (ix[norm(z) + '|' + norm(names[i]) + '|' + D] || []).filter(function (x) { return br == null ? x.a == null : x.a != null && x.a <= br && br <= x.b; });
+      if (!l.length) continue;
+      var x = l.filter(function (x) { return x.t === t; })[0];
+      if (!x && h[0] !== '直管' && std != null && t <= std) x = l.filter(function (x) { return x.t === '標準'; })[0] || l.filter(function (x) { return x.tsujo; })[0];
+      if (!x) { if (!kak) kak = { nai: 'フカガワの表に ' + t + 't の物が無い' }; continue; }
+      if (x.kakunin) return { nai: 'フカガワの表の数字に確認が要る', x: x };
+      var k = h[2] || 1;
+      return { v: x.v * k, x: x, memo: '原価はフカガワの仕切値（' + x.hin + ' ' + (x.ita === '標準' ? '標準' : x.ita) + (x.tsujo ? '・通常板厚' : '') + (k > 1 ? '×' + k + '個' : '') + '）' };
+    }
+    return kak || { nai: 'フカガワの表にこの太さが無い' };
+  };
+
   // book: { ファイル名: { シート名: [[行], …] } }（見出しの2行を含む、単価表そのままの形）
-  function Tanka(book) {
+  // o.fuka：原価表のタブ「フカガワ」の行、o.atsu(板厚基準, 太さ)：丸ダクトの仕様の板厚（どちらも無くてもよい）
+  function Tanka(book, o) {
     var self = this; this.book = book; this.ix = {}; this.missing = [];
+    this.fuka = fukaIx(o && o.fuka); this.atsu = o && o.atsu || null;
     Object.keys(TABLES).forEach(function (t) {
       ['koji', 'kyodo', 'sei'].forEach(function (u) {
         if (!TABLES[t][u]) return;
@@ -145,6 +191,15 @@
   /* 単価を引く
      q = { table:'角ダクト', use:'koji'|'kyodo'|'sei', kj, ik:'低圧', zs:'亜鉛', kh:'共板', inn:0.6, uchi:25|50, s:[S1..S5] } */
   Tanka.prototype.find = function (q) {
+    var o = this.find0(q);
+    if (o.found && q.fk && q.table === '丸ダクト' && this.fuka) {
+      var f = this.fukaFind(q), g = o.genka;
+      if (f.v > 0) { g.seisaku = f.v; g.fukugo = f.v + (g.toritsuke > 0 ? g.toritsuke : 0); o.fuka = { v: f.v, tei: f.x.tei, kake: f.x.kake, sheet: f.x.sheet }; }
+      o.memo = [o.memo, f.memo || '原価は前の原価表の数字です（' + f.nai + '）'].filter(Boolean).join('／');
+    }
+    return o;
+  };
+  Tanka.prototype.find0 = function (q) {
     // 製作用のキャンバス・SUS金網は、角と丸で行が分かれている（角＝W×L×H、丸＝φ×L）。一覧から「一般角」などを選んだ物は、そのまま引く
     var kd = q.use === 'sei' && (q.table === 'キャンバス' || q.table === 'SUS金網') && !this.rows(q.table, 'sei', norm(q.kj)).length;
     if (kd && q.table === 'キャンバス') q = Object.assign({}, q, { kj: q.kj + (q.round || !sz((q.s || [])[2]) ? '丸' : '角') });
@@ -196,4 +251,4 @@
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.HajiiteTanka = api;
 })(typeof window !== 'undefined' ? window : this);
 
-;(window.HJ_HAN = window.HJ_HAN || {})['tanka.js'] = '20261214-10';
+;(window.HJ_HAN = window.HJ_HAN || {})['tanka.js'] = '20261215-01';
