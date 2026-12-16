@@ -533,7 +533,7 @@
   var ZAI = ['亜鉛鉄板', '亜鉛鉄板(シール付)', 'ガルバリウム鋼板', 'ステンレス鋼板', '普通鋼板'];
   var E = { rect: {}, round: { kj: '直管' }, flex: {}, hako: {}, hood: { table: 'フード類' }, damper: { kata: 'kaku' }, kigu: {}, kiki: { table: '機器類取付' }, hyo: { table: 'キャンバス' }, free: { sec: 'ダクト附帯工事', qty: '1', unit: '式' } }, KB = null;
   function specs(k) { return (S.proj.master && S.proj.master.specs && S.proj.master.specs[k]) || C.SPECS[k]; }
-  function sname(n) { return String(n).replace(/（要領書.*?）/, ''); }
+  function sname(n) { return String(n).replace(/（(要領書|消防予).*?）/, ''); }
   function onajiKoho(kb) {   // 同じ区分で一番多い角ダクトの工法（無ければ共板）。拾いの実管と同じ決め方
     var w = null; G.R && G.R.groups.forEach(function (g) { g.rows.forEach(function (x) { if (x.g && x.g.kind === 'rect' && JSON.stringify(x.kubun) === JSON.stringify(kb) && x.qty > (w ? w.qty : 0)) w = x; }); });
     return w && A.yomu(w.g.spec).koho || '共板';
@@ -558,7 +558,7 @@
   }
   function ranH(table, kj) {   // 単価表のその品名で、選ぶ・入れる必要がある欄
     var r = ate().ran(table, kj), d = E[G.kd], h = '';
-    var siyo = table === '丸ダクト' && (G.M.han || 1) > 3;   // 版4の丸：選ぶのは仕様（低圧・排煙・厨房排気）。板厚は仕様と太さで決まる（2026-12-16 ユーザー）
+    var siyo = table === '丸ダクト';   // 丸：選ぶのは仕様（低圧・排煙・厨房排気）。板厚は仕様と太さで決まる（2026-12-16 ユーザー。前の版の見積に足す行も同じ）
     if (siyo) h += RS('仕様', 'ik', pr(T.MARU_SIYO));
     [['板厚基準', 'ik'], ['材質', 'zs'], ['工法', 'kh'], ['板厚', 'inn']].forEach(function (p) { if (siyo && (p[1] === 'inn' || p[1] === 'ik')) { if (p[1] === 'inn') d.inn = ''; return; } if (r[p[0]].length > 1) h += RS(p[0], p[1], pr(narabe(table, kj, siyo ? Object.assign({}, d, { ik: '' }) : d)[p[0]], function (v) { return hyoji(p[0], v); }), p[1] !== 'inn'); else d[p[1]] = r[p[0]][0] || ''; });   // 板厚の表には仕様の列が無いので、仕様で絞らない
     if (r.haba) h += RI('W', 's0', 64) + RI('H', 's1', 64);
@@ -674,4 +674,4 @@
   window.NTSM_READY.then(function () { if (!G.M) load(); });
 })();
 
-;(window.HJ_HAN = window.HJ_HAN || {})['gamen.js'] = '20261216-01t12161114';
+;(window.HJ_HAN = window.HJ_HAN || {})['gamen.js'] = '20261216-02t12161119';
