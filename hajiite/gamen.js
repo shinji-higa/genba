@@ -77,7 +77,7 @@
     var m = Mi.shin(key); Object.keys(m).forEach(function (k) { if (o[k] != null) m[k] = o[k]; });
     m.han = o.han || (o.at > 0 ? 1 : A.HAN);   // 当て方の版が無い前の見積は、金額が変わらないように前の当て方のまま（「単価を読み直す」で今の当て方になる）
     m.keihi = o.keihi || null;   // 経費の自動ができる前の見積は、金額が変わらないように自動にしない
-    m.opt = Object.assign(Mi.shin(key).opt, o.opt || {}); delete m.opt.maru; delete m.opt.ritsu; m.key = key; return m;   // 継手の「一式％」は 2026-12-12 にやめた
+    m.opt = Object.assign(Mi.shin(key).opt, o.opt || {}); delete m.opt.maru; delete m.opt.ritsu; m.key = key; if (o.hozonAt) m.hozonAt = o.hozonAt; return m;   // 継手の「一式％」は 2026-12-12 にやめた
   }
   function kara(M) { return !M || !(M.at > 0); }   // まだ何も入れていない見積
   // 物件が開いたとき（app.js から）。この端末の控えとドライブの、新しい方を使う
@@ -95,7 +95,9 @@
       if (!window.HAJIITE_TEST) await matsu();
       var x = await srv('mitsuGet', { key: key }); if (S.proj.mitsuKey !== key) return;
       var m = x.text ? JSON.parse(x.text) : null; G.yomi = '';
-      if (m && m.key === key && m.at > (G.M.at || 0)) { G.M = katachi(m, key); await kv('current', G.M); }
+      if (m && m.key === key && m.at > (G.M.at || 0)) { G.M = katachi(m, key); G.M.hozonAt = G.M.at; await kv('current', G.M); }
+      else if (m && m.key === key && m.at === G.M.at && !G.M.hozonAt) G.M.hozonAt = G.M.at;   // ドライブと同じ＝保存してある
+      if (UI.mada) UI.mada();
       dasu();
     } catch (e) {
       if (S.proj.mitsuKey !== key) return;
@@ -116,7 +118,8 @@
     if (G.yomi) throw new Error(G.yomi === 'ng' ? 'ドライブの前の見積を読めていません。物件を開き直してください' : 'ドライブの見積を読んでいる途中です');
     if (!G.M || kara(G.M)) return '';
     keisan(); var i = S.proj.info || {};
-    var x = await srv('mitsuSave', { key: G.M.key, info: { no: i.no, client: i.client, name: S.proj.name || '' }, text: JSON.stringify(G.M) });
+    var at = G.M.at, x = await srv('mitsuSave', { key: G.M.key, info: { no: i.no, client: i.client, name: S.proj.name || '' }, text: JSON.stringify(G.M) });
+    G.M.hozonAt = at; shimau();   // 保存していない所の印（上の帯）を消すため
     return x.path;
   }
   var tm = 0;
@@ -124,7 +127,7 @@
   function naosu(fn, quiet) {   // 見積を直す。元に戻せるように前の形を控える
     if (mada()) return false;
     G.undo.push(JSON.stringify(G.M)); if (G.undo.length > 40) G.undo.shift();
-    fn(G.M); G.naosu++; G.M.at = Date.now(); shimau(); if (!quiet) dasu();
+    fn(G.M); G.naosu++; G.M.at = Date.now(); shimau(); if (!quiet) dasu(); if (UI.mada) UI.mada();
   }
   /* 欄を直したあとの描き直しは、次に押した物が決まってからにする。すぐ描き直すと、押した次の欄やボタンが消えて、1回目が効かないため。
      ato(直すこと)：マウス・指で押している間は、離したとき（クリックの直前）まで待つ。一覧（select）を開いたときは、選び終わるまで待つ */
@@ -161,7 +164,7 @@
   // ---------------- 上の切り替え（拾い・見積・見積書・実行予算） ----------------
   var nav = document.createElement('div'); nav.id = 'hjNav';
   nav.innerHTML = [['hiroi', '拾い'], ['mitsu', '見積'], ['sho', '見積書'], ['jik', '実行予算']].map(function (x) { return '<button type="button" data-t="' + x[0] + '">' + x[1] + '</button>'; }).join('');
-  $('btnInfo').after(nav); nav.onclick = function (e) { var b = e.target.closest('[data-t]'); if (b) tab(b.getAttribute('data-t')); };
+  $('topMid').appendChild(nav); nav.onclick = function (e) { var b = e.target.closest('[data-t]'); if (b) tab(b.getAttribute('data-t')); };
   var mainH = document.querySelector('main'), box = document.createElement('section'); box.id = 'hjMitsu'; box.hidden = true; mainH.after(box);
   var sho = document.createElement('section'); sho.id = 'hjSho'; sho.hidden = true; box.after(sho);
   var jik = document.createElement('section'); jik.id = 'hjJik'; jik.hidden = true; sho.after(jik);
@@ -669,9 +672,10 @@
   });
 
   var kt = 0; function kawatta() { clearTimeout(kt); kt = setTimeout(dasu, 60); }   // 拾い・物件情報が変わったとき（app.js から）
+  window.NTSM_MADA = function () { return !!(G.M && G.M.at > 0 && G.M.at !== G.M.hozonAt); };   // 見積に保存していない所があるか（上の帯の印）
   window.HAJIITE = { kengen: kengen, kawatta: kawatta, load: load, save: save, G: G, keisan: keisan, naosu: naosu, ato: ato, srv: srv, yomu: yomu, modosu: modosu, ima: ima, tab: tab, yen: yen, kazu: kazu };
   tab('hiroi');
   window.NTSM_READY.then(function () { if (!G.M) load(); });
 })();
 
-;(window.HJ_HAN = window.HJ_HAN || {})['gamen.js'] = '20261216-03';
+;(window.HJ_HAN = window.HJ_HAN || {})['gamen.js'] = '20261216-05';

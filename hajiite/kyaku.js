@@ -129,7 +129,7 @@
   var H = root.HAJIITE, UI = root.NTSM_UI, S = root.__hiroi, Mi = root.HajiiteMitsu, esc = UI.esc, $ = function (id) { return document.getElementById(id); };
   var K = { custs: null, kake: [], c: null, nao: null, kao: null, q: '', top: 0, machi: false };
   if (root.HAJIITE_TEST) { net.token = function () { return Promise.resolve('t'); }; net.me = function () { return { uid: 'test', name: '試験' }; }; net.fetch = function (u, o) { return root.HAJIITE_TEST('net', { u: u, o: o }); }; }
-  var bt = document.createElement('button'); bt.id = 'btnKyaku'; bt.className = 'pinfo'; bt.type = 'button'; bt.textContent = '客先情報'; bt.title = '客先の会社の情報（請求管理の得意先と同じ物）と、客先ごとの掛率'; $('btnInfo').after(bt);
+  var bt = document.createElement('button'); bt.id = 'btnKyaku'; bt.type = 'button'; bt.textContent = '客先情報'; bt.title = '客先の会社の情報（請求管理の得意先と同じ物）と、客先ごとの掛率'; $('moreMenu').prepend(bt);   // 「☰ その他」の中（2026-12-16 上の帯をまとめ直した）
   var P = document.createElement('div'); P.id = 'kyakuPane'; P.hidden = true; document.body.appendChild(P);
   P.innerHTML = '<div class="kyH"><b>客先情報</b><span id="kyIma"></span><button type="button" id="kyNo">閉じる</button></div><div id="kyM"></div>';
 
@@ -316,4 +316,4 @@
   };
 })(typeof window !== 'undefined' ? window : this);
 
-;(window.HJ_HAN = window.HJ_HAN || {})['kyaku.js'] = '20261216-03';
+;(window.HJ_HAN = window.HJ_HAN || {})['kyaku.js'] = '20261216-05';
