@@ -199,10 +199,19 @@
   var saveTimer = 0;
   function changed() {
     clearTimeout(saveTimer);
-    saveTimer = setTimeout(function () { idbPut('kv', 'current', JSON.stringify(S.proj)); }, 500);
+    saveTimer = setTimeout(function () { idbPut('kv', 'current', JSON.stringify(S.proj)); madaDasu(); }, 500);
     renderLists();
     if (window.HAJIITE) window.HAJIITE.kawatta();
   }
+  /* 保存していない所の印（2026-12-16 上の帯をまとめ直したとき）。拾いの中身の「しるし」を保存したときの物と比べる。
+     見ている所（view）・選んでいる区分（sel）・ドライブの番号など、保存しなくても困らない物は比べない。はじいて君は見積の分を NTSM_MADA で足す */
+  function sigOf(p) {
+    var t = JSON.stringify(p, function (k, v) { return k === 'sel' || k === 'view' || k === 'hozon' || k === 'mitsuKey' || k === 'driveId' ? undefined : v; }), h = 5381;
+    for (var i = 0; i < t.length; i++) h = ((h << 5) + h + t.charCodeAt(i)) | 0;
+    return t.length + ':' + h;
+  }
+  function madaDasu() { var m = $('madaMark'); if (!m || !S.proj) return; m.hidden = !(sigOf(S.proj) !== S.proj.hozon || (window.NTSM_MADA && window.NTSM_MADA())); }
+  function hozonZumi() { S.proj.hozon = sigOf(S.proj); idbPut('kv', 'current', JSON.stringify(S.proj)); madaDasu(); }
 
   // ---------------- 元に戻す ----------------
   function snap() {
@@ -1688,7 +1697,7 @@
       BK = null;   // 物件の一覧の控えを古くする
       var hjE = hj ? await hj : 'x'; if (hjE || renum) hjE = await hjS();
       if (hjE) throw new Error('拾いは保存できましたが、見積が保存できませんでした（' + hjE + '）。もう一度「保存」を押してください');
-      toast('保存しました：' + r.path + (renum ? '（物件番号 ' + renum + ' はほかの物件と同じだったので ' + r.no + ' にしました）' : ''));
+      hozonZumi(); toast('保存しました：' + r.path + (renum ? '（物件番号 ' + renum + ' はほかの物件と同じだったので ' + r.no + ' にしました）' : ''));
     } catch (e) { toast('ドライブに保存できませんでした：' + e.message, true); }
   }
   async function savePC() {
@@ -1698,14 +1707,20 @@
       try {
         var h = await window.showSaveFilePicker({ suggestedName: fn, types: [{ description: '拾いファイル', accept: { 'application/json': ['.json'] } }] });
         var w = await h.createWritable(); await w.write(blob); await w.close();
-        toast('保存しました：' + h.name + nameHint); return;
+        hozonZumi(); toast('保存しました：' + h.name + nameHint); return;
       } catch (e) { if (e && e.name === 'AbortError') return; }
     }
     var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = fn; document.body.appendChild(a); a.click();
     setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 2000);
-    toast('保存しました：' + fn + '（ダウンロードのフォルダ）' + nameHint);
+    hozonZumi(); toast('保存しました：' + fn + '（ダウンロードのフォルダ）' + nameHint);
   }
   $('btnSave').onclick = saveFile;
+  // 「☰ その他」（設定・フィードバック・使い方・版・ログアウト。はじいて君は客先情報も）。中のボタンを押すと閉じる
+  function moreTojiru() { $('moreMenu').hidden = true; $('btnMore').setAttribute('aria-expanded', 'false'); }
+  $('btnMore').onclick = function (e) { e.stopPropagation(); var m = $('moreMenu'), r = $('btnMore').getBoundingClientRect(); m.style.top = (r.bottom + 6) + 'px'; m.hidden = !m.hidden; $('btnMore').setAttribute('aria-expanded', String(!m.hidden)); };
+  $('moreMenu').addEventListener('click', function (e) { if (e.target.closest('button')) setTimeout(moreTojiru, 0); });
+  document.addEventListener('click', function (e) { if (!$('moreMenu').hidden && !e.target.closest('#moreMenu') && !e.target.closest('#btnMore')) moreTojiru(); }, true);
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !$('moreMenu').hidden) moreTojiru(); }, true);
   // 開く：ドライブを使える人は「物件管理」（PLANEST と同じ考え方）。ほかの人は今までどおりPCのファイルを開く
   $('btnOpen').onclick = function () { if (!driveOk()) return $('fileProj').click(); openBk(); };
 
@@ -1788,6 +1803,7 @@
     if (S.tracing) stopTracing(true);
     S.proj = fixProj(proj); S.master = S.proj.master; applyMaster(); // この現場の登録を使う
     S.pdfs = {}; S.undo = []; S.redo = []; S.cur = null; S.curItem = null; S.base = null; S.editId = null;
+    if (writeIdb || !S.proj.hozon) S.proj.hozon = sigOf(S.proj);   // 開いた物・新しい物は保存してある物。前回の続き（writeIdb なし）は前の印のまま
     if (writeIdb) { await idbClear('pdf'); }
     for (var k in pdfsB64) {
       var bytes = pdfsB64[k].bytes || bytesFromB64(pdfsB64[k].b64);
@@ -1796,7 +1812,7 @@
     }
     if (writeIdb) await idbPut('kv', 'current', JSON.stringify(S.proj));
     $('projName').value = S.proj.name || '';
-    renderProjHead();
+    renderProjHead(); madaDasu();
     $('empty').hidden = !!S.proj.drawings.length;
     renderLists(); renderForm();
     if (window.HAJIITE) window.HAJIITE.load();
@@ -1820,7 +1836,9 @@
   function renderProjHead() {
     var i = S.proj.info || {};
     $('projNo').textContent = i.no || '';
-    $('projNo').title = '物件番号' + (i.client ? '　客先：' + i.client : '');
+    $('projCl').textContent = i.client ? '客先：' + i.client : '';
+    var nm = (S.proj.name || '').trim(); $('projTitle').textContent = nm || '物件名なし（押して入れる）'; $('btnInfo').classList.toggle('nashi', !nm);
+    $('btnInfo').title = '押すと物件情報（物件番号・物件名・客先・工事場所・工期・担当者・メモ・工事区分）' + (i.no ? '\n' + i.no : '') + (nm ? '　' + nm : '') + (i.client ? '\n客先：' + i.client : '');
   }
   var IW = null;   // 物件情報の画面で直している途中の 工事区分 { isNew, all, on }
   function koujiUsed(n) { return S.proj.items.filter(function (it) { return it.kouji === n; }).length; }
@@ -2352,8 +2370,8 @@
   })();
 
   window.__hiroi = S; // 確認用
-  window.NTSM_UI = { modal: modal, toast: toast, esc: esc, changed: changed, renderSelBar: renderSelBar, saveBlob: saveBlob };   // ログイン（login.js）から使う
+  window.NTSM_UI = { modal: modal, toast: toast, mada: madaDasu, esc: esc, changed: changed, renderSelBar: renderSelBar, saveBlob: saveBlob };   // ログイン（login.js）から使う
   var ready = window.NTSM_READY = init();
 })();
 
-;(window.HJ_HAN = window.HJ_HAN || {})['app.js'] = '20261216-03t12161553';
+;(window.HJ_HAN = window.HJ_HAN || {})['app.js'] = '20261216-04t12161635';

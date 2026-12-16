@@ -12,38 +12,45 @@
 <link rel="icon" href="hajiite192.png">
 <link rel="apple-touch-icon" href="hajiite180.png">
 <link rel="manifest" href="manifest.json">
-<link id="appcss" rel="stylesheet" href="app.css?v=20261216-03t12161553">
-<link rel="stylesheet" href="hajiite.css?v=20261216-03t12161553">
+<link id="appcss" rel="stylesheet" href="app.css?v=20261216-04t12161635">
+<link rel="stylesheet" href="hajiite.css?v=20261216-04t12161635">
 </head>
 <body>
 <header id="top">
-  <div class="brand">はじいて君 <span id="ver"></span></div>
-  <span id="projNo" class="pno" title="物件番号"></span>
-  <label class="pname">物件名 <input id="projName" type="text" placeholder="物件名を入れる"></label>
-  <button id="btnInfo" class="pinfo" title="物件番号・客先・工事場所・工期・担当者・メモ・工事区分">物件情報</button>
-  <div class="tb">
-    <button id="btnAddPdf" class="strong">図面を追加</button>
-    <span class="tbsep"></span>
-    <button id="btnOpen">開く</button>
-    <button id="btnSave">保存</button>
+  <!-- 上の帯（2026-12-16 ユーザー決定「1段のまままとめ直す案」）：物件の札（押すと物件情報）→ 新規・開く・保存 → まん中（はじいて君は画面の切り替え）→ 登録・集計・Excel・その他 -->
+  <div class="brand">はじいて君</div>
+  <button id="btnInfo" class="pcard" type="button" title="押すと物件情報（物件番号・物件名・客先・工事場所・工期・担当者・メモ・工事区分）"><small><span id="projNo" class="pno"></span><span id="projCl"></span></small><b id="projTitle">物件名なし</b></button>
+  <input id="projName" type="text" hidden>
+  <div class="tb tbF">
     <button id="btnNew">新規</button>
-    <span class="tbsep"></span>
+    <button id="btnOpen">開く</button>
+    <button id="btnSave" class="save">保存</button>
+    <span id="madaMark" hidden title="直したあと、まだ保存していません">● 保存していない所あり</span>
+  </div>
+  <span id="topMid"></span>
+  <div class="tb tbR">
     <button id="btnMaster">登録</button>
     <button id="btnSum">集計</button>
     <button id="btnXlsx" class="strong">Excel</button>
-    <span class="tbsep"></span>
-    <button id="btnSettings">設定</button>
-    <button id="btnFeedback">フィードバック</button>
-    <button id="btnHelp">使い方</button>
+    <button id="btnMore" type="button" title="設定・フィードバック・使い方・ログアウト">☰ その他</button>
   </div>
   <input id="filePdf" type="file" accept=".pdf,application/pdf" multiple hidden>
   <input id="fileProj" type="file" accept=".json,.hiroi" hidden>
 </header>
+<!-- 「☰ その他」の中（帯の外に置く。帯は横にはみ出した所を隠すため） -->
+<div id="moreMenu" hidden>
+  <button id="btnSettings">設定</button>
+  <button id="btnFeedback">フィードバック</button>
+  <button id="btnHelp">使い方</button>
+  <div class="mVer">版 <span id="ver"></span></div>
+</div>
 
 <main>
   <aside id="left">
     <h2>図面</h2>
     <div id="drawList"></div>
+    <!-- 図面を追加（2026-12-16 ユーザー指示で上の帯から左のメニューへ移した。動きは同じ） -->
+    <button id="btnAddPdf" class="strong addPdf" type="button">＋ 図面を追加</button>
     <div class="scaleBox" id="scaleBox">
       <div class="row">縮尺 1 / <input id="scaleIn" type="number" step="0.01" min="1"></div>
       <button id="btnCalib">縮尺を図面から出す</button>
@@ -86,7 +93,7 @@
       <button id="tglRight" class="ptgl ptgl-r" title="右のメニューを隠す／出す">›</button>
       <div id="riseHint" hidden></div>
       <div id="empty">
-        <div class="big">「図面（PDF）を追加」から図面を入れてください</div>
+        <div class="big">左の「＋ 図面を追加」から図面を入れてください</div>
         <div>PDF をこの画面に引っぱって入れることもできます</div>
       </div>
     </div>
@@ -254,7 +261,7 @@
 <script src="lib/xlsx.full.min.js"></script>
 <script>
 /* 版番号。公開するとき（公開.js）は、下の ?v= もこの番号にそろえる */
-var APP_VER = 'Ver.20261216-03（試し 12/16 15:53）';   // なぞって君 Ver.20261216-01 の写し
+var APP_VER = 'Ver.20261216-04（試し 12/16 16:35）';   // なぞって君 Ver.20261216-02 の写し
 /* 新しい版の知らせ（ポータルと同じ）：表に出たときと10分ごとに、公開中の版番号を確かめる。押すと端末の控えを入れ替えて開き直す */
 (function () {
   var CACHE = location.pathname.split('/').filter(Boolean)[0] + '-shell-v1';   // nazotte-shell-v1（試し用は nazotte-test-shell-v1）。sw.js と同じ名前
@@ -284,27 +291,27 @@ var APP_VER = 'Ver.20261216-03（試し 12/16 15:53）';   // なぞって君 Ve
   window.NTSM_VER = { refresh: async function () { try { await refreshShell(); } catch (e) { } location.reload(); }, check: function () { checkVer(true); } };
   document.addEventListener('visibilitychange', function () { checkVer(); });
   setInterval(function () { checkVer(); }, 600000);
-  setTimeout(function () { var h = window.HJ_HAN || {}; if (["calc.js","app.js","tanka.js","ate.js","hyo.js","yobina.js","mitsu.js","yosan.js","gamen.js","sho.js","yosan_gamen.js","kyaku.js"].some(function (f) { return h[f] !== '20261216-03t12161553'; })) showUpdate(); checkVer(); }, 3000);
+  setTimeout(function () { var h = window.HJ_HAN || {}; if (["calc.js","app.js","tanka.js","ate.js","hyo.js","yobina.js","mitsu.js","yosan.js","gamen.js","sho.js","yosan_gamen.js","kyaku.js"].some(function (f) { return h[f] !== '20261216-04t12161635'; })) showUpdate(); checkVer(); }, 3000);
   if ('serviceWorker' in navigator && location.protocol === 'https:') {
     navigator.serviceWorker.register('sw.js').catch(function () { });
     navigator.serviceWorker.addEventListener('message', function (e) { if (e.data && e.data.type === 'nazotte-update') checkVer(true); });
   }
 })();
 </script>
-<script src="calc.js?v=20261216-03t12161553"></script>
-<script src="app.js?v=20261216-03t12161553"></script>
-<script src="tanka.js?v=20261216-03t12161553"></script>
-<script src="ate.js?v=20261216-03t12161553"></script>
-<script src="hyo.js?v=20261216-03t12161553"></script>
-<script src="yobina.js?v=20261216-03t12161553"></script>
-<script src="mitsu.js?v=20261216-03t12161553"></script>
-<script src="yosan.js?v=20261216-03t12161553"></script>
-<script src="gamen.js?v=20261216-03t12161553"></script>
-<script src="sho.js?v=20261216-03t12161553"></script>
-<script src="yosan_gamen.js?v=20261216-03t12161553"></script>
-<script src="kyaku.js?v=20261216-03t12161553"></script>
-<script type="module" src="login.js?v=20261216-03t12161553"></script>
-<div id="ntestLabel" style="position:fixed;bottom:8px;left:50%;transform:translateX(-50%);z-index:99999;pointer-events:none;background:#c00;color:#fff;font-weight:800;font-size:12px;padding:2px 10px;border-radius:10px;white-space:nowrap">試し用（本番ではありません）12/16 15:53</div>
+<script src="calc.js?v=20261216-04t12161635"></script>
+<script src="app.js?v=20261216-04t12161635"></script>
+<script src="tanka.js?v=20261216-04t12161635"></script>
+<script src="ate.js?v=20261216-04t12161635"></script>
+<script src="hyo.js?v=20261216-04t12161635"></script>
+<script src="yobina.js?v=20261216-04t12161635"></script>
+<script src="mitsu.js?v=20261216-04t12161635"></script>
+<script src="yosan.js?v=20261216-04t12161635"></script>
+<script src="gamen.js?v=20261216-04t12161635"></script>
+<script src="sho.js?v=20261216-04t12161635"></script>
+<script src="yosan_gamen.js?v=20261216-04t12161635"></script>
+<script src="kyaku.js?v=20261216-04t12161635"></script>
+<script type="module" src="login.js?v=20261216-04t12161635"></script>
+<div id="ntestLabel" style="position:fixed;bottom:8px;left:50%;transform:translateX(-50%);z-index:99999;pointer-events:none;background:#c00;color:#fff;font-weight:800;font-size:12px;padding:2px 10px;border-radius:10px;white-space:nowrap">試し用（本番ではありません）12/16 16:35</div>
 <script>setTimeout(function () { var l = document.getElementById('ntestLabel'); if (l) l.remove(); }, 4000);</script>
 </body>
 </html>

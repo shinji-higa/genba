@@ -100,7 +100,7 @@ function showDenied(who, text) {
 }
 
 function addLogoutBtn(name) {
-  const tb = document.querySelector('#top .tb');
+  const tb = document.getElementById('moreMenu') || document.querySelector('#top .tb');   // 2026-12-16 から「☰ その他」の中
   if (!tb || $('btnLogout')) return;
   const b = document.createElement('button');
   b.id = 'btnLogout';
@@ -112,7 +112,7 @@ function addLogoutBtn(name) {
     if (ui && ui.modal) ui.modal('<p>ログアウトしますか？<br>この端末の現場管理ポータルなども、いっしょにログアウトになります（同じアカウントのため）。</p>', go, 'ログアウト');
     else go();
   };
-  tb.appendChild(b);
+  tb.insertBefore(b, tb.querySelector('.mVer'));
 }
 
 function start() {
