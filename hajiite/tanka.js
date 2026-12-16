@@ -23,7 +23,8 @@
     'キャンバス': { koji: [['キャンバス単価', 'キャンバス']], sei: [['キャンバス製作単価', 'キャンバス']] },
     'SUS金網': { koji: [['SUS金網単価', 'SUS金網']], sei: [['SUS金網製作単価', 'SUS金網']] },
     '金物類': { koji: [['金物類単価', '金物類']], sei: [['金物類製作単価', '金物類']] },
-    '丸ダクト': { kyodo: [['丸ダクト単価', '材工共'], ['丸部材単価', '低圧_丸部材'], ['丸部材単価', '高圧_丸部材']], koji: [['丸ダクト単価', '材工別'], ['丸部材単価', '低圧_丸部材'], ['丸部材単価', '高圧_丸部材']] },
+    // 丸ダクト：板厚とサイズで引く表（2026-12-15 ユーザー「単価表に仕様の概念は必要ありません」）。材工共は前の表のまま
+    '丸ダクト': { kyodo: [['丸ダクト単価', '材工共'], ['丸ダクト板厚', '継手']], koji: [['丸ダクト板厚', '直管'], ['丸ダクト板厚', '継手']] },
     'フレキ類': { koji: [['フレキ単価', 'フレキ']] },
     'フード類': { koji: [['フード単価', 'フード'], ['フード単価', 'ハイガード']] },
     'ダンパー類': { koji: [['ダンパー単価', 'ダンパー']] },
@@ -35,6 +36,24 @@
     'ダクト附帯': { koji: [['ダクト附帯工事', 'ダクト附帯工事'], ['ダクト附帯工事', '工事項目']] },
     '撤去工事': { koji: [['撤去工事', '撤去工事']] }
   };
+
+  /* 丸ダクトの板厚（2026-12-15 ユーザー決定）。単価は板厚とサイズで引き、仕様は板厚を決めるためだけに使う
+     一般（標準）：直管＝要領書 No.15（450φ以下0.5／710以下0.6／1000以下0.8／それより太い1.0）、継手＝No.15 の差込み継手（315φ以下0.6／710以下0.8／1000以下1.0／それより太い1.2）
+     排煙：要領書 No.19（直管 450φ以下0.8／700以下1.0／それより太い1.2、継手 450φ以下1.0／それより太い1.2）。丸ダクトの「高圧」は使わない（「高圧の欄を排煙に使って」）ので、前の見積の高圧は排煙の板厚
+     厨房排気：消防予第78号の表2（300φ以下0.5／750以下0.6／1000以下0.8／1250以下1.0／それより太い1.2）と一般の板厚の厚い方（2026-12-15 ユーザー「表2」）
+     見積書の品名には、板厚ではなく仕様（低圧・排煙・厨房排気）を書く（2026-12-16 ユーザー「見積は低圧などの仕様を記入します」） */
+  function hyo2(d) { return d <= 300 ? 0.5 : d <= 750 ? 0.6 : d <= 1000 ? 0.8 : d <= 1250 ? 1.0 : 1.2; }
+  var MARU = {
+    choku: { ippan: function (d) { return d <= 450 ? 0.5 : d <= 710 ? 0.6 : d <= 1000 ? 0.8 : 1.0; }, haien: function (d) { return d <= 450 ? 0.8 : d <= 700 ? 1.0 : 1.2; } },
+    tsugi: { ippan: function (d) { return d <= 315 ? 0.6 : d <= 710 ? 0.8 : d <= 1000 ? 1.0 : 1.2; }, haien: function (d) { return d <= 450 ? 1.0 : 1.2; } }
+  };
+  MARU.choku.chubo = function (d) { return Math.max(MARU.choku.ippan(d), hyo2(d)); };
+  MARU.tsugi.chubo = function (d) { return Math.max(MARU.tsugi.ippan(d), hyo2(d)); };
+  // 丸ダクトの仕様（見積書の品名に出す）
+  var MARU_SIYO = ['低圧', '排煙', '厨房排気'];
+  function maruSiyo(v) { var n = norm(v); return /排煙/.test(n) ? '排煙' : /厨房/.test(n) ? '厨房排気' : /低圧/.test(n) ? '低圧' : ''; }   // 仕様の名前から。高圧・分からない物は ''（選んでもらう）
+  // 丸ダクトの品名（直管か継手か）と仕様（低圧・排煙・厨房排気。前の見積の高圧＝排煙）と太さ → 板厚
+  function maruAtsu(kj, ik, D) { var k = norm(kj) === norm('直管') ? 'choku' : 'tsugi', d = Number(D) || 0, n = String(ik || ''); if (!(d > 0)) return null; return MARU[k][/高圧|排煙/.test(n) ? 'haien' : /厨房/.test(n) ? 'chubo' : 'ippan'](d); }
 
   // 全角・半角、大文字・小文字、空白のちがいをそろえる
   function norm(v) {
@@ -133,10 +152,10 @@
      - ＲＹ管：Ｒ管（片落管。元→先）＋Ｙ管（元と取出）（取付はＹ管の1個分）。どちらかの単価が無ければ作らない
      - 角丸の原価：同じ圧力・材質・工法・板厚の角ダクトの原価 */
   function aru(v) { return num(v) > 0; }
-  function utsusu(h, f) { var r = h.r.slice(), memo = f(r); if (h.r.genDake) r.genDake = h.r.genDake; if (memo === false) return h; r[C.mf] = aru(r[C.mk]) || aru(r[C.mt]) ? (num(r[C.mk]) || 0) + (num(r[C.mt]) || 0) : r[C.mf]; return { r: r, file: h.file, sheet: h.sheet, line: h.line, memo: memo || h.memo || '' }; }
-  function na(t, re, n) { t = String(t || ''); return /\\IK/.test(t) && re.test(t) ? t.replace(re, n) : '\\ZS ' + n + '(\\IK)'; }   // 見積書の品名は、元の継手の書き方（亜鉛 Y管(低圧) など）に合わせる
+  function utsusu(h, f) { var r = h.r.slice(); if (h.r.ita) r.ita = h.r.ita; if (h.r.fk) r.fk = h.r.fk; var memo = f(r); if (h.r.genDake) r.genDake = h.r.genDake; if (memo === false) return h; r[C.mf] = aru(r[C.mk]) || aru(r[C.mt]) ? (num(r[C.mk]) || 0) + (num(r[C.mt]) || 0) : r[C.mf]; return { r: r, file: h.file, sheet: h.sheet, line: h.line, memo: memo || h.memo || '' }; }
+  function na(t, re, n) { t = String(t || ''); return /\\(IK|IN)/.test(t) && re.test(t) ? t.replace(re, n) : /\\KJ/.test(t) ? t.replace(/\\KJ/, n) : '\\ZS ' + n + (/\\IN/.test(t) ? '(\\INt)' : '(\\IK)'); }   // 見積書の品名は、元の継手の書き方（亜鉛 Y管(低圧) など）に合わせる
   function hojo(ix) {
-    var m = ix['丸ダクト|koji'], ch = {}, kd = {}, key = function (r, l) { return l.map(function (c) { return c === C.s1 || c === C.inn ? sz(r[c]) : norm(r[c]); }).join('|'); }, K1 = [C.ik, C.zs, C.s1], K2 = [C.ik, C.zs, C.kh, C.inn], s45 = norm('45°エルボ'), sk = norm('Ｓ管');
+    var m = ix['丸ダクト|koji'], ch = {}, kd = {}, key = function (r, l) { return l.map(function (c) { return c === C.s1 || c === C.inn ? sz(r[c]) : norm(r[c]); }).join('|'); }, K1 = [C.ik, C.zs, C.s1], K1i = [C.ik, C.zs, C.inn, C.s1], K2 = [C.ik, C.zs, C.kh, C.inn], s45 = norm('45°エルボ'), sk = norm('Ｓ管');
     if (m) {
       (m[norm('直管')] || []).forEach(function (h) { ch[key(h.r, K1)] = h.r; });
       Object.keys(m).forEach(function (k) {
@@ -147,15 +166,15 @@
         });
       });
       if (m[s45] && !m[sk]) m[sk] = m[s45].map(function (h) {
-        return utsusu(h, function (r) { r[C.kj] = 'Ｓ管'; [C.mk, C.gk].forEach(function (c) { if (aru(r[c])) r[c] = num(r[c]) * 2; }); r[C.tei] = ''; r[C.a1] = na(r[C.a1], /45°(エルボ|ｴﾙﾎﾞ)/, 'S管'); return '45°エルボ2個分の金額で出しました（取付は1個分）'; });
+        return utsusu(h, function (r) { r[C.kj] = 'Ｓ管'; delete r.fk; [C.mk, C.gk].forEach(function (c) { if (aru(r[c])) r[c] = num(r[c]) * 2; }); r[C.tei] = ''; r[C.a1] = na(r[C.a1], /45°(エルボ|ｴﾙﾎﾞ)/, 'S管'); return '45°エルボ2個分の金額で出しました（取付は1個分）'; });
       });
       var ry = norm('ＲＹ管'), rk = {};
       if (!m[ry] && m[norm('Ｙ管')] && m[norm('片落管')]) {
-        m[norm('片落管')].forEach(function (h) { var k = key(h.r, K1); if (sz(h.r[C.s2])) (rk[k] = rk[k] || []).push(h.r); });
+        m[norm('片落管')].forEach(function (h) { var k = key(h.r, K1i); if (sz(h.r[C.s2])) (rk[k] = rk[k] || []).push(h.r); });
         var l = []; m[norm('Ｙ管')].forEach(function (h) {
-          (rk[key(h.r, K1)] || []).forEach(function (a) {
+          (rk[key(h.r, K1i)] || []).forEach(function (a) {
             if (!aru(a[C.mk]) || !aru(h.r[C.mk])) return;
-            var x = utsusu(h, function (r) { r[C.kj] = 'ＲＹ管'; r[C.s2] = a[C.s2]; r[C.mk] = num(r[C.mk]) + num(a[C.mk]); r[C.gk] = aru(r[C.gk]) && aru(a[C.gk]) ? num(r[C.gk]) + num(a[C.gk]) : ''; r[C.gf] = aru(r[C.gk]) || aru(r[C.gt]) ? (num(r[C.gk]) || 0) + (num(r[C.gt]) || 0) : ''; r[C.tei] = ''; r[C.a1] = na(r[C.a1], /[YＹ]管/, 'RY管'); r[C.a2] = '\\S1φ×\\S2φ×\\S3φ'; return 'R管とY管を足した金額で出しました（取付は1個分）'; });
+            var x = utsusu(h, function (r) { r[C.kj] = 'ＲＹ管'; delete r.fk; r[C.s2] = a[C.s2]; r[C.mk] = num(r[C.mk]) + num(a[C.mk]); r[C.gk] = aru(r[C.gk]) && aru(a[C.gk]) ? num(r[C.gk]) + num(a[C.gk]) : ''; r[C.gf] = aru(r[C.gk]) || aru(r[C.gt]) ? (num(r[C.gk]) || 0) + (num(r[C.gt]) || 0) : ''; r[C.tei] = ''; r[C.a1] = na(r[C.a1], /[YＹ]管/, 'RY管'); r[C.a2] = '\\S1φ×\\S2φ×\\S3φ'; return 'R管とY管を足した金額で出しました（取付は1個分）'; });
             if (a.genDake) x.r.genDake = true; l.push(x);
           });
         });
@@ -178,7 +197,9 @@
   function result(hit, q, how) {
     var p = priceOf(hit.r), o = { found: true, how: how || '', file: hit.file, sheet: hit.sheet, line: hit.line, name: String(hit.r[C.kj]) };
     Object.keys(p).forEach(function (k) { o[k] = p[k]; });
-    o.hyoji = [fill(hit.r[C.a1], hit.r, q.s), fill(hit.r[C.a2], hit.r, q.s), fill(hit.r[C.b1], hit.r, q.s), fill(hit.r[C.b2], hit.r, q.s)];
+    var r = hit.r; if (r.ita) { r = r.slice(); r[C.ik] = q.ik || ''; }   // 板厚の表の行：見積書の品名には仕様を書く（亜鉛 直管(低圧)）。前の版の見積は 低圧・高圧
+    o.hyoji = [fill(r[C.a1], r, q.s), fill(r[C.a2], r, q.s), fill(r[C.b1], r, q.s), fill(r[C.b2], r, q.s)];
+    if (hit.r.fk) o.fkInfo = hit.r.fk;
     if (hit.memo) o.memo = hit.memo; var m = o.mitsumori; o.zero = !(m.seisaku || m.toritsuke || m.fukugo);   // 行はあるが単価が入っていない
     return o;
   }
@@ -192,6 +213,12 @@
      q = { table:'角ダクト', use:'koji'|'kyodo'|'sei', kj, ik:'低圧', zs:'亜鉛', kh:'共板', inn:0.6, uchi:25|50, s:[S1..S5] } */
   Tanka.prototype.find = function (q) {
     var o = this.find0(q);
+    if (o.found && o.fkInfo) {   // 板厚の表の行：原価（製作）は表の仕切値。無い・確認中なら前の原価表の数字
+      var x = o.fkInfo, mm = x.moto === 'fuka' ? '原価はフカガワの仕切値（' + x.tei + '×' + x.kake + '）' : x.moto === 'mae' ? '原価は前の原価表の数字です（' + (x.kaku ? 'フカガワの仕切値は確認中' : 'フカガワの表にこの板厚が無い') + '）' : x.kaku ? '原価がありません（フカガワの仕切値は確認中）' : '';
+      if (x.moto === 'fuka') o.fuka = { v: o.genka.seisaku, tei: x.tei, kake: x.kake, sheet: '単価表' };
+      if (mm) o.memo = [o.memo, mm].filter(Boolean).join('／');
+      delete o.fkInfo; return o;
+    }
     if (o.found && q.fk && q.table === '丸ダクト' && this.fuka) {
       var f = this.fukaFind(q), g = o.genka;
       if (f.v > 0) { g.seisaku = f.v; g.fukugo = f.v + (g.toritsuke > 0 ? g.toritsuke : 0); o.fuka = { v: f.v, tei: f.x.tei, kake: f.x.kake, sheet: f.x.sheet }; }
@@ -206,6 +233,8 @@
     if (kd && q.table === 'SUS金網') q = Object.assign({}, q, { kj: q.kj + (q.round || !sz((q.s || [])[1]) ? '丸' : '角') });
     var kj = norm(q.kj) + (q.table === 'ダンパー類' && q.round ? '_丸' : '') + (q.uchi ? norm(q.uchi + 't') : '');
     var list = this.rows(q.table, q.use || 'koji', kj);
+    // 前の版（3まで）の丸ダクトの問いは、板厚基準（低圧・高圧）で引いていた。板厚の表では、板厚基準と太さから板厚を決めて引く（低圧＝一般の板厚なので、売値は前と同じ）
+    if (q.kyu && q.table === '丸ダクト' && list.some(function (h) { return h.r.ita; })) q = Object.assign({}, q, { inn: maruAtsu(q.kj, q.ik, (q.s || [])[0]) });
     if (!list.length) return none('単価表に「' + q.kj + (q.uchi ? ' 内貼' + q.uchi + 't' : '') + '」がありません');
     var s = [0, 1, 2, 3, 4].map(function (i) { return sz((q.s || [])[i]); });
     var keys = [['ik', C.ik, norm(q.ik)], ['zs', C.zs, zai(q.zs)], ['kh', C.kh, norm(q.kh)]], lab = { ik: '板厚基準', zs: '材質', kh: '工法' };
@@ -231,6 +260,8 @@
     // ダンパーの表は「長い方×短い方」で入っているので、300×650 は 650×300 で探す（らくらく と同じ）
     if (!hit.length && q.table === 'ダンパー類' && !q.round) q = Object.assign({}, q, { swap: [0, 2] });
     if (!hit.length && q.swap) { var a = q.swap[0], b = q.swap[1], s2 = s.slice(); s2[a] = s[b]; s2[b] = s[a]; hit = list.filter(function (h) { return used.every(function (i) { return sz(h.r[C.s1 + i]) === s2[i]; }); }); }
+    // 丸の継手で、フカガワにだけある枝の範囲の行（「101～200」など）
+    if (!hit.length) hit = list.filter(function (h) { return used.every(function (i) { var v = String(h.r[C.s1 + i] == null ? '' : h.r[C.s1 + i]); if (/～/.test(v)) { var p = v.split('～').map(num), x = num(s[i]); return x != null && p[0] <= x && x <= p[1]; } return sz(h.r[C.s1 + i]) === s[i]; }); });
     // 表にだけある欄（ガルバのエルボの R など）は、拾いが空なら1つ目の行を使う
     if (!hit.length) hit = list.filter(function (h) { return used.every(function (i) { return s[i] === '' || sz(h.r[C.s1 + i]) === s[i]; }); }).slice(0, used.some(function (i) { return s[i] !== ''; }) ? 1 : 0);
     if (!hit.length) return none('サイズ ' + (q.s || []).filter(function (v) { return v !== '' && v != null; }).join('×') + ' の単価がありません');
@@ -247,8 +278,8 @@
     return l.length ? result(l[0], Object.assign({}, q, { s: null })) : none('単価表の範囲より大きいサイズです');   // 文字は表の「○㎡以下」をそのまま出す
   };
 
-  var api = { Tanka: Tanka, TABLES: TABLES, COL: C, norm: norm, zai: zai, num: num, fill: fill };
+  var api = { Tanka: Tanka, TABLES: TABLES, COL: C, norm: norm, zai: zai, num: num, fill: fill, MARU: MARU, maruAtsu: maruAtsu, MARU_SIYO: MARU_SIYO, maruSiyo: maruSiyo };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.HajiiteTanka = api;
 })(typeof window !== 'undefined' ? window : this);
 
-;(window.HJ_HAN = window.HJ_HAN || {})['tanka.js'] = '20261215-01';
+;(window.HJ_HAN = window.HJ_HAN || {})['tanka.js'] = '20261216-02';

@@ -8,6 +8,7 @@
  *   hodoku(tabs)  … 縦横の表 → 1行ずつ（アプリが使う）
  *   kumu(book, 列) … 1行ずつ → 縦横の表（表を作るときに使う）
  * 表の書き方：「■ 名前」の行 → 見出し → 単価の行 → 空の行。行や列を足してもよい。「、」で並べた物は同じ単価
+ * 丸ダクトの板厚の表（2026-12-15〜）：「◆ 品名｜材質」の行 → 見出し2段（板厚／売値・定価・掛率・仕切値、右端に取付）→ 行（φ、太い×細い、太い×枝の範囲「101～200」）。yomuIta
  * ========================================================================== */
 (function (root) {
   'use strict';
@@ -213,6 +214,7 @@
     ichiran('ＳＵＳ金網（製作用）', '製作用', ['SUS金網製作単価', 'SUS金網']),
     ichiran('金物（製作用）', '製作用', ['金物類製作単価', '金物類'])
   ];
+  HYO.forEach(function (h) { if (/^(直管 低圧（材工別）|継手 低圧（サイズ[12]つ）)$/.test(h.id)) h.maru = true; });
   var SEI = '製作（材料）', TORI = '取付';
   function kind(v) { var n = N(v); return /^(製作|材料)/.test(n) ? 0 : /^取付/.test(n) ? 1 : -1; }
   function J(v) { return JSON.stringify(v); }
@@ -320,6 +322,48 @@
       }
     });
   }
+  /* 丸ダクトの板厚の表（◆）を読む。返り：[{ kj, zs, key, s, t, uri, tei, kake, shi, kaku, tori, choku }]
+     uri＝売値、shi＝仕切値（数字のときだけ）、kaku＝仕切値が数字でない（「確認 …」「数字※」＝フカガワに確かめる所）、tori＝取付 */
+  function yomuIta(tabs, komatta) {
+    var out = [], TW = ['片落管'].map(N);
+    Object.keys(tabs).forEach(function (tab) {
+      var g = tabs[tab] || [], i = 0;
+      while (i < g.length) {
+        var a = String(g[i][0] == null ? '' : g[i][0]).trim(); if (a.charAt(0) !== '◆') { i++; continue; }
+        var p = a.slice(1).trim().split('｜'), kj = String(p[0] || '').trim(), zs = from(ZS, String(p[1] || '').trim()), h1 = g[i + 1] || [], h2 = g[i + 2] || [], col = [], tc = -1, t = null, c;
+        for (c = 1; c < Math.max(h1.length, h2.length); c++) {
+          var l = String(h1[c] == null ? '' : h1[c]).trim(); if (l === '取付') { tc = c; continue; } if (l) t = num(l.replace(/t$/i, ''));
+          var k = String(h2[c] == null ? '' : h2[c]).trim(); if (t != null && /^(売値|定価|掛率|仕切値)$/.test(k)) col.push([c, t, k]);
+        }
+        var choku = N(kj) === N('直管'), y;
+        for (y = i + 3; y < g.length; y++) {
+          var r = g[y] || []; if (String(r[0] == null ? '' : r[0]).trim().charAt(0) === '◆' || !r.some(has)) break;
+          var key = String(r[0] == null ? '' : r[0]).trim(); if (!key) { komatta.push(tab + ' ' + (y + 1) + '行目：左の見出しが空です'); continue; }
+          var d = key.normalize('NFKC').split(/[×x]/), D = num(d[0]), e = d.length > 1 ? d[1].replace(/~/g, '～') : null;
+          if (!(D > 0) || (e != null && !/^\d+(～\d+)?$/.test(e))) { komatta.push(tab + ' ' + (y + 1) + '行目：太さ「' + key + '」が読めません'); continue; }
+          var ev = e == null ? null : /～/.test(e) ? e : num(e), sz = e == null ? [D] : TW.indexOf(N(kj)) >= 0 ? [D, ev] : [D, '', ev];
+          var by = {}, tori = num(r[tc]); if (tc >= 0 && has(r[tc]) && tori == null) komatta.push(tab + ' ' + (y + 1) + '行目：取付が数字でありません「' + r[tc] + '」');
+          col.forEach(function (x) { var v = r[x[0]]; if (!has(v)) return; (by[x[1]] = by[x[1]] || {})[x[2]] = v; });
+          if (!Object.keys(by).length && tori != null) by[T.MARU[choku ? 'choku' : 'tsugi'].ippan(D)] = {};   // 取付だけの太さは、一般の板厚の行（「製作の単価が入っていません」と出す）
+          Object.keys(by).forEach(function (tk) {
+            var b = by[tk], uri = num(b['売値']), shi = num(b['仕切値']);
+            if (has(b['売値']) && uri == null) komatta.push(tab + ' ' + (y + 1) + '行目：売値が数字でありません「' + b['売値'] + '」');
+            out.push({ kj: kj, zs: zs, key: key, s: sz, t: Number(tk), uri: uri, tei: num(b['定価']), kake: num(b['掛率']), shi: shi, kaku: has(b['仕切値']) && shi == null, tori: tori, choku: choku });
+          });
+        }
+        i = y;
+      }
+    });
+    return out;
+  }
+  // 板厚の表の行の、見積書に出す文字：前の表の文字のまま（「(\IK)」には引くときに仕様＝低圧・排煙・厨房排気が入る。2026-12-16 ユーザー「見積は低圧などの仕様を記入します」）
+  function itaYobina(yobina, s, x) {
+    var f = s === '直管' ? ['丸ダクト単価', '材工別'] : ['丸部材単価', '低圧_丸部材'], z = x.slice(); z[1] = '低圧';
+    var y = yobina && yobina(f[0], f[1], z);
+    return (y || ['\\ZS \\KJ(\\IK)', x[C2.s2] !== '' || x[C2.s3] !== '' ? '\\S1φ×' + (x[C2.s2] !== '' ? '\\S2' : '\\S3') + 'φ' : '\\S1φ', '', '']).map(String);
+  }
+  var C2 = T.COL;
+
   /* 縦横の表 → 1行ずつ（tanka.js に渡す形）。genka：原価表（同じ形。無くてもよい）。yobina：見積書に出す文字を返す関数（無くてもよい）
      複合の欄には 製作＋取付 を入れる。返り：{ book, komatta:[読めなかった所] }
      製作の原価は、工事用でも製作用でも同じ（2026-12-14 ユーザー決定）：原価表の工事用の表を、製作用の行にも入れる。
@@ -330,27 +374,42 @@
     function ire(off) {
       return function (h, o, kd, v) {
         var r = row(o), k = h.src.join('|') + '|' + r.map(N).join('|'), x = m[k];
-        if (!x) { if (off && !(h.atsu && v)) return; x = m[k] = r.concat([0, 0, 0, 0, 0, 0, '', '', '', '', '']); if (off) x.genDake = true; book[h.src[0]][h.src[1]].push(x); }
+        if (!x) { if (off && !((h.atsu || h.maru) && v)) return; x = m[k] = r.concat([0, 0, 0, 0, 0, 0, '', '', '', '', '']); if (off) x.genDake = true; book[h.src[0]][h.src[1]].push(x); }
         if (!off && v && x[11 + kd] && x[11 + kd] !== v) komatta.push(h.tab + '「' + h.id + '」：' + r.filter(has).join(' ') + ' が2か所にあり、単価が違います');
         if (v) x[off + 11 + kd] = v;
       };
     }
     yomu(tabs, ire(0), komatta);
+    var ita = yomuIta(tabs, komatta), IB = book['丸ダクト板厚'] = { '直管': [[], []], '継手': [[], []] }, im = {};
+    ita.forEach(function (o) {
+      var r = [o.kj, '', o.zs, '', o.t, o.choku ? 'm' : '個', o.s[0], o.s[1] == null ? '' : o.s[1], o.s[2] == null ? '' : o.s[2], '', '', o.uri || 0, o.tori || 0, 0, o.shi || 0, 0, 0, o.tei || '', '', '', '', ''];
+      var k = o.choku ? '直管' : '継手', mk = [k, N(o.kj), N(o.zs), o.t, o.key.normalize('NFKC')].join('|');
+      if (im[mk]) { komatta.push('丸ダクトの板厚の表：' + o.kj + ' ' + o.zs + ' ' + o.key + ' ' + o.t + 't が2か所にあります'); return; }
+      r.ita = true; r.fk = { moto: o.shi > 0 ? 'fuka' : '', tei: o.tei, kake: o.kake, kaku: o.kaku }; im[mk] = r; IB[k].push(r);
+    });
     var ig = ire(3);
     if (genka) yomu(genka, function (h, o, kd, v) {
       if (h.tab === '製作用') return;
       ig(h, o, kd, v); var f = h.src[0].replace(/単価$/, '製作単価');
       if (kd === 0 && f !== h.src[0] && book[f]) ig({ src: [f, h.src[1]], atsu: h.atsu }, o, 0, v);
     }, []);
+    // 板厚の表の原価：前の原価表の「低圧」の行（材工別の直管・低圧の継手）。製作は一般の板厚の欄で仕切値が無い物だけ、取付はどの板厚にも
+    var mae = {}, mk2 = function (r) { return [N(r[0]), N(r[2]), [6, 7, 8].map(function (c) { var n = num(r[c]); return n == null ? N(r[c]) : String(n); }).join('×')].join('|'); };
+    [['丸ダクト単価', '材工別'], ['丸部材単価', '低圧_丸部材']].forEach(function (fs) { ((book[fs[0]] || {})[fs[1]] || []).forEach(function (r) { if (r.length && N(r[1]) === N('低圧')) mae[mk2(r)] = r; }); });
+    ['直管', '継手'].forEach(function (k) { IB[k].forEach(function (r) {
+      var m0 = mae[mk2(r)]; if (!m0) return;
+      if (num(m0[15]) > 0) r[15] = num(m0[15]);
+      if (!(r[14] > 0) && num(m0[14]) > 0 && T.MARU[k === '直管' ? 'choku' : 'tsugi'].ippan(num(r[6])) === r[4]) { r[14] = num(m0[14]); r.fk.moto = 'mae'; }
+    }); });
     Object.keys(book).forEach(function (f) { Object.keys(book[f]).forEach(function (s) { book[f][s].forEach(function (x) {
       if (!x.length) return; x[13] = x[11] + x[12]; x[16] = x[14] + x[15];
-      var y = yobina && yobina(f, s, x); if (y) for (var i = 0; i < 4; i++) x[18 + i] = y[i]; else x[18] = x[0];
+      var y = f === '丸ダクト板厚' ? itaYobina(yobina, s, x) : yobina && yobina(f, s, x); if (y) for (var i = 0; i < 4; i++) x[18 + i] = y[i]; else x[18] = x[0];
     }); }); });
     return { book: book, komatta: komatta };
   }
 
-  var api = { HYO: HYO, kumu: kumu, hodoku: hodoku };
+  var api = { HYO: HYO, kumu: kumu, hodoku: hodoku, yomuIta: yomuIta };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.HajiiteHyo = api;
 })(typeof window !== 'undefined' ? window : this);
 
-;(window.HJ_HAN = window.HJ_HAN || {})['hyo.js'] = '20261215-01';
+;(window.HJ_HAN = window.HJ_HAN || {})['hyo.js'] = '20261216-02';
