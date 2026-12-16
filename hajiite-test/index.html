@@ -12,8 +12,8 @@
 <link rel="icon" href="hajiite192.png">
 <link rel="apple-touch-icon" href="hajiite180.png">
 <link rel="manifest" href="manifest.json">
-<link id="appcss" rel="stylesheet" href="app.css?v=20261216-04t12161635">
-<link rel="stylesheet" href="hajiite.css?v=20261216-04t12161635">
+<link id="appcss" rel="stylesheet" href="app.css?v=20261216-05t12161646">
+<link rel="stylesheet" href="hajiite.css?v=20261216-05t12161646">
 </head>
 <body>
 <header id="top">
@@ -48,9 +48,9 @@
 <main>
   <aside id="left">
     <h2>図面</h2>
-    <div id="drawList"></div>
-    <!-- 図面を追加（2026-12-16 ユーザー指示で上の帯から左のメニューへ移した。動きは同じ） -->
+    <!-- 図面を追加（2026-12-16 ユーザー指示で上の帯から左のメニューへ移した。動きは同じ。図面が多いと一覧の下では隠れるので、一覧の上） -->
     <button id="btnAddPdf" class="strong addPdf" type="button">＋ 図面を追加</button>
+    <div id="drawList"></div>
     <div class="scaleBox" id="scaleBox">
       <div class="row">縮尺 1 / <input id="scaleIn" type="number" step="0.01" min="1"></div>
       <button id="btnCalib">縮尺を図面から出す</button>
@@ -261,7 +261,7 @@
 <script src="lib/xlsx.full.min.js"></script>
 <script>
 /* 版番号。公開するとき（公開.js）は、下の ?v= もこの番号にそろえる */
-var APP_VER = 'Ver.20261216-04（試し 12/16 16:35）';   // なぞって君 Ver.20261216-02 の写し
+var APP_VER = 'Ver.20261216-05（試し 12/16 16:46）';   // なぞって君 Ver.20261216-03 の写し
 /* 新しい版の知らせ（ポータルと同じ）：表に出たときと10分ごとに、公開中の版番号を確かめる。押すと端末の控えを入れ替えて開き直す */
 (function () {
   var CACHE = location.pathname.split('/').filter(Boolean)[0] + '-shell-v1';   // nazotte-shell-v1（試し用は nazotte-test-shell-v1）。sw.js と同じ名前
@@ -291,27 +291,27 @@ var APP_VER = 'Ver.20261216-04（試し 12/16 16:35）';   // なぞって君 Ve
   window.NTSM_VER = { refresh: async function () { try { await refreshShell(); } catch (e) { } location.reload(); }, check: function () { checkVer(true); } };
   document.addEventListener('visibilitychange', function () { checkVer(); });
   setInterval(function () { checkVer(); }, 600000);
-  setTimeout(function () { var h = window.HJ_HAN || {}; if (["calc.js","app.js","tanka.js","ate.js","hyo.js","yobina.js","mitsu.js","yosan.js","gamen.js","sho.js","yosan_gamen.js","kyaku.js"].some(function (f) { return h[f] !== '20261216-04t12161635'; })) showUpdate(); checkVer(); }, 3000);
+  setTimeout(function () { var h = window.HJ_HAN || {}; if (["calc.js","app.js","tanka.js","ate.js","hyo.js","yobina.js","mitsu.js","yosan.js","gamen.js","sho.js","yosan_gamen.js","kyaku.js"].some(function (f) { return h[f] !== '20261216-05t12161646'; })) showUpdate(); checkVer(); }, 3000);
   if ('serviceWorker' in navigator && location.protocol === 'https:') {
     navigator.serviceWorker.register('sw.js').catch(function () { });
     navigator.serviceWorker.addEventListener('message', function (e) { if (e.data && e.data.type === 'nazotte-update') checkVer(true); });
   }
 })();
 </script>
-<script src="calc.js?v=20261216-04t12161635"></script>
-<script src="app.js?v=20261216-04t12161635"></script>
-<script src="tanka.js?v=20261216-04t12161635"></script>
-<script src="ate.js?v=20261216-04t12161635"></script>
-<script src="hyo.js?v=20261216-04t12161635"></script>
-<script src="yobina.js?v=20261216-04t12161635"></script>
-<script src="mitsu.js?v=20261216-04t12161635"></script>
-<script src="yosan.js?v=20261216-04t12161635"></script>
-<script src="gamen.js?v=20261216-04t12161635"></script>
-<script src="sho.js?v=20261216-04t12161635"></script>
-<script src="yosan_gamen.js?v=20261216-04t12161635"></script>
-<script src="kyaku.js?v=20261216-04t12161635"></script>
-<script type="module" src="login.js?v=20261216-04t12161635"></script>
-<div id="ntestLabel" style="position:fixed;bottom:8px;left:50%;transform:translateX(-50%);z-index:99999;pointer-events:none;background:#c00;color:#fff;font-weight:800;font-size:12px;padding:2px 10px;border-radius:10px;white-space:nowrap">試し用（本番ではありません）12/16 16:35</div>
+<script src="calc.js?v=20261216-05t12161646"></script>
+<script src="app.js?v=20261216-05t12161646"></script>
+<script src="tanka.js?v=20261216-05t12161646"></script>
+<script src="ate.js?v=20261216-05t12161646"></script>
+<script src="hyo.js?v=20261216-05t12161646"></script>
+<script src="yobina.js?v=20261216-05t12161646"></script>
+<script src="mitsu.js?v=20261216-05t12161646"></script>
+<script src="yosan.js?v=20261216-05t12161646"></script>
+<script src="gamen.js?v=20261216-05t12161646"></script>
+<script src="sho.js?v=20261216-05t12161646"></script>
+<script src="yosan_gamen.js?v=20261216-05t12161646"></script>
+<script src="kyaku.js?v=20261216-05t12161646"></script>
+<script type="module" src="login.js?v=20261216-05t12161646"></script>
+<div id="ntestLabel" style="position:fixed;bottom:8px;left:50%;transform:translateX(-50%);z-index:99999;pointer-events:none;background:#c00;color:#fff;font-weight:800;font-size:12px;padding:2px 10px;border-radius:10px;white-space:nowrap">試し用（本番ではありません）12/16 16:46</div>
 <script>setTimeout(function () { var l = document.getElementById('ntestLabel'); if (l) l.remove(); }, 4000);</script>
 </body>
 </html>
