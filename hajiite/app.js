@@ -1858,6 +1858,7 @@
     renderInfoKouji();
     var cl = {}; (BK || []).forEach(function (e) { if (e.client && e.client !== NO_CLIENT) cl[e.client] = 1; });
     $('clientList').innerHTML = Object.keys(cl).sort().map(function (n) { return '<option value="' + esc(n) + '">'; }).join('');
+    if (window.HajiiteKyaku) window.HajiiteKyaku.infoHiraku(isNew);
     $('infoPane').hidden = false;
     setTimeout(function () { $('inName').focus(); }, 30);
   }
@@ -1865,6 +1866,7 @@
   $('btnInfo').onclick = function () { openInfo(false); };
   $('infoCancel').onclick = function () { $('infoPane').hidden = true; IW = null; };
   $('infoOk').onclick = async function () {
+    var hjK = window.HajiiteKyaku ? window.HajiiteKyaku.infoMiru() : null; if (hjK === false) return;
     var info = blankInfo();
     INF.forEach(function (f) { info[f[1]] = $(f[0]).value.trim(); });
     if (!info.no) info.no = nextLocalNo();
@@ -1876,7 +1878,7 @@
       p.master = cloneMaster(TEMPLATE || cleanMaster(null)); p.master.kouji = IW.on.slice(); p.sel.kouji = IW.on[0] || '';
       IW = null; markLocalNo(info.no);
       await loadProject(p, {}, true);
-      toast('新しい物件を始めました：' + info.no + (name ? ' ' + name : ''));
+      toast('新しい物件を始めました：' + info.no + (name ? ' ' + name : '') + (hjK ? window.HajiiteKyaku.infoMusubu(hjK) : ''));
       return;
     }
     var keep = IW.on.slice();
@@ -1885,7 +1887,7 @@
     if (keep.indexOf(S.proj.sel.kouji) < 0) S.proj.sel.kouji = keep[0] || '';
     IW = null; markLocalNo(info.no);
     $('projName').value = name; renderProjHead(); changed(); renderSelBar(); renderForm(); draw();
-    toast('物件情報を保存しました' + (driveOk() && S.proj.driveId ? '（ドライブにも入れるときは「保存」を押してください）' : ''));
+    toast('物件情報を保存しました' + (hjK ? window.HajiiteKyaku.infoMusubu(hjK) : '') + (driveOk() && S.proj.driveId ? '（ドライブにも入れるときは「保存」を押してください）' : ''));
   };
 
   // ---------------- 登録（仕様・品目） ----------------
@@ -2354,4 +2356,4 @@
   var ready = window.NTSM_READY = init();
 })();
 
-;(window.HJ_HAN = window.HJ_HAN || {})['app.js'] = '20261216-02';
+;(window.HJ_HAN = window.HJ_HAN || {})['app.js'] = '20261216-03';

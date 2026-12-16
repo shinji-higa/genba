@@ -239,6 +239,81 @@
     try { var r = await Promise.all([custs(), H.srv('kakeGet')]); K.custs = r[0]; K.kake = r[1].l; var c = K.custs.find(function (x) { return x.id === k.id; }); if (!c) throw new Error('請求管理の得意先に見つかりません'); musubu(c, true); UI.toast(c.name + ' の掛率を入れ直しました'); }
     catch (e) { UI.toast('入れ直せませんでした：' + e.message, true); }
   };
+
+  // ---------------- 「新しい物件」「物件情報」の窓の客先（2026-12-16 ユーザー決定「得意先から選ぶだけ」） ----------------
+  // 客先の欄に打つと、請求管理の得意先が候補に出る。選んだら「この物件の客先にする」と同じく、掛率も見積に入る。
+  // 一覧に無い会社は入れられない（空＝客先なし は入れられる）。前からの物件で、客先を変えないときは前の名前のまま保存できる。
+  // つなぐ所は 公開.js（app.js の openInfo と infoOk から infoHiraku・infoMiru・infoMusubu を呼ぶ）。なぞって君は今のまま
+  var IN = $('inClient'), INF = { moto: '', sel: null, l: [], i: -1, err: '', n: 0 };
+  IN.removeAttribute('list'); IN.setAttribute('autocomplete', 'off'); IN.placeholder = '得意先から選ぶ（空なら「客先なし」）'; IN.parentNode.classList.add('hjKoL');
+  var kouho = document.createElement('div'); kouho.id = 'hjKouho'; kouho.hidden = true; IN.after(kouho);
+  var koNote = document.createElement('span'); koNote.className = 'hjKoNote'; kouho.after(koNote);
+  function codeJun(a, b) { return (Number(a.code) || 1e9) - (Number(b.code) || 1e9); }
+  function ikiteru() { return (K.custs || []).filter(function (c) { return c.active !== false; }).sort(codeJun); }
+  function tanto(c) { return [c.dept, c.person].filter(Boolean).join('　'); }
+  function infoKouho(zenbu) {   // zenbu＝欄を押したとき。打ってある字で絞らずに全部出す
+    if (!K.custs) { INF.l = []; INF.i = -1; kouho.innerHTML = '<div class="nai">' + (INF.err ? '得意先を読めませんでした：' + esc(INF.err) : '得意先を読んでいます…') + '</div>'; kouho.style.top = (IN.offsetTop + IN.offsetHeight + 2) + 'px'; kouho.hidden = false; return; }
+    var q = zenbu === true ? '' : sagasuKey(IN.value.trim());
+    INF.l = ikiteru().filter(function (c) { return !q || sagasuKey([c.name, c.kana, c.person, c.dept, c.code].join(' ')).indexOf(q) >= 0; }); INF.i = -1;
+    kouho.innerHTML = INF.l.map(function (c, i) { return '<div class="ko" data-i="' + i + '"><b>' + esc(c.code) + '</b><span>' + esc(c.name) + '</span><small>' + esc(tanto(c)) + '</small></div>'; }).join('') ||
+      '<div class="nai">得意先に見つかりません。無い会社は、' + (INF.isNew ? '空のまま始めて、' : '') + '上の「客先情報」で足してください</div>';
+    kouho.style.top = (IN.offsetTop + IN.offsetHeight + 2) + 'px'; kouho.hidden = false; kouho.scrollTop = 0;
+  }
+  function koMark() { Array.prototype.forEach.call(kouho.querySelectorAll('.ko'), function (d, i) { d.classList.toggle('on', i === INF.i); if (i === INF.i) d.scrollIntoView({ block: 'nearest' }); }); }
+  function koNoteDasu() {
+    var c = INF.sel, v = IN.value.trim();
+    koNote.classList.remove('na');
+    if (c && v === c.name) koNote.textContent = '得意先 ' + c.code + '　' + c.name + (tanto(c) ? '（' + tanto(c) + '）' : '') + '　掛率もこの見積に入ります';
+    else if (v && v === INF.moto && K.custs && !ikiteru().some(function (x) { return kaisha(x.name) === kaisha(v); })) { koNote.textContent = '前からの客先の名前です（得意先にはありません）'; koNote.classList.add('na'); }
+    else koNote.textContent = '一覧に無い会社は、' + (INF.isNew ? '空のまま始めて、' : '') + '上の「客先情報」で足してください';
+  }
+  function koErabu(c) { IN.value = c.name; INF.sel = c; kouho.hidden = true; koNoteDasu(); }
+  IN.addEventListener('focus', function () { infoKouho(true); });
+  IN.addEventListener('input', function () { INF.sel = null; infoKouho(); koNoteDasu(); });
+  IN.addEventListener('blur', function () { setTimeout(function () { if (document.activeElement !== IN) kouho.hidden = true; }, 150); });
+  IN.addEventListener('keydown', function (e) {
+    if (kouho.hidden || e.isComposing || e.keyCode === 229) return;
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); if (INF.l.length) { INF.i = (INF.i + (e.key === 'ArrowDown' ? 1 : INF.l.length - 1 + (INF.i < 0 ? 1 : 0))) % INF.l.length; koMark(); } return; }
+    if (e.key === 'Enter') { e.preventDefault(); var c = INF.l[INF.i >= 0 ? INF.i : (INF.l.length === 1 ? 0 : -1)]; if (c) koErabu(c); return; }
+    if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); kouho.hidden = true; }
+  });
+  kouho.addEventListener('mousedown', function (e) { e.preventDefault(); });   // 押しても欄から外れない
+  kouho.addEventListener('click', function (e) { e.preventDefault(); var d = e.target.closest('.ko'); if (d) koErabu(INF.l[Number(d.getAttribute('data-i'))]); });
+  // 窓を開いたとき（app.js の openInfo から）。得意先と客先の掛率をその場で読む
+  api.infoHiraku = function (isNew) {
+    var n = ++INF.n; INF.isNew = isNew; INF.moto = IN.value.trim(); INF.sel = null; INF.err = ''; kouho.hidden = true;
+    var k = H.G.M && H.G.M.kyaku; koNoteDasu();
+    Promise.all([custs(), H.srv('kakeGet')]).then(function (r) {
+      if (n !== INF.n) return; K.custs = r[0]; K.kake = r[1].l;
+      if (!isNew && k && IN.value.trim() === INF.moto) { var c = K.custs.find(function (x) { return x.id === k.id && kaisha(x.name) === kaisha(INF.moto); }); if (c) INF.sel = c; }   // 今の客先
+      koNoteDasu(); if (document.activeElement === IN) infoKouho();
+    }, function (e) { if (n !== INF.n) return; INF.err = e.message; if (document.activeElement === IN) infoKouho(); });
+  };
+  /* 「この物件で始める」「保存して閉じる」を押したとき（app.js の infoOk から、欄を読む前に）。
+     返り：false＝進めない（知らせを出す）、null＝客先を変えない・空、得意先＝この得意先を結ぶ */
+  api.infoMiru = function () {
+    var v = IN.value.trim(); kouho.hidden = true;
+    if (!v) return null;
+    if (INF.sel && v === INF.sel.name) return INF.sel;
+    if (v === INF.moto) return null;
+    if (!K.custs) { UI.toast(INF.err ? '得意先を読めないので、客先を選べません（' + INF.err + '）。空にするか、前の客先のままにしてください' : '得意先を読んでいます。少し待ってから押してください', true); return false; }
+    var c = ikiteru().find(function (x) { return kaisha(x.name) === kaisha(v); });
+    if (c) { IN.value = c.name; return c; }
+    UI.toast('「' + v + '」は得意先にありません。一覧から選んでください（無い会社は「客先情報」で足してください）', true); IN.focus(); return false;
+  };
+  // 物件を始めた・保存したあと。この見積に客先と掛率を入れ、知らせに足す文を返す
+  api.infoMusubu = function (c) {
+    if (!c) return '';
+    if (!H.G.yomi) return musubu(c, false);
+    var key = S.proj.mitsuKey;
+    (async function () {
+      for (var i = 0; H.G.yomi === 'yomu' && i < 300; i++) await new Promise(function (r) { setTimeout(r, 100); });
+      if (S.proj.mitsuKey !== key) return;
+      if (H.G.yomi) { UI.toast('前の見積を読めていないので、掛率は入れていません。読めたら「客先情報」で「この物件の客先にする」を押してください', true); return; }
+      var m = musubu(c, false); if (m) UI.toast(c.name + ' を、この物件の客先にしました' + m);
+    })();
+    return '（掛率は、前の見積を読み終わってから入れます）';
+  };
 })(typeof window !== 'undefined' ? window : this);
 
-;(window.HJ_HAN = window.HJ_HAN || {})['kyaku.js'] = '20261216-02';
+;(window.HJ_HAN = window.HJ_HAN || {})['kyaku.js'] = '20261216-03';
