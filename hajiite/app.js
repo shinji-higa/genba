@@ -711,7 +711,7 @@
     while (items.length && !items[items.length - 1]) items.pop();
     if (!items.filter(Boolean).length) return;
     var m = $('ctxMenu');
-    var pk = pickHtml(!hit);
+    var pk = pickHtml(!hit, hit && itemById(hit.itemId) ? hit.itemId : null);
     var hd = items.length && items[0] && items[0].head ? items.shift() : null;
     m.classList.toggle('pick', !!pk);
     m.innerHTML = (hd ? '<div class="chead">' + esc(hd.t) + '</div>' : '') + pk + '<div class="cacts">' + items.map(function (x, i) {
@@ -733,12 +733,12 @@
   // ---------------- 右クリックの窓：サイズ・仕上・系統（レブロの右クリックの窓を参考に。2026-12-16 ユーザー決定） ----------------
   // 一覧を押して選び「確定」（2回押しでも確定）。右の欄のサイズ・仕上と、左の系統が切り替わる。前に拾った線は変わらない
   var PK = null;
-  function pickHtml(head) {
+  function pickHtml(head, hitId) {
     var k = S.kind, f = S.form[k]; if (!f) return '';
     var tf = tkFields(), tk = tkOf();
     var dm = pickDims(k);
-    PK = { k: k, dims: dm, W: f.W, H: f.H, D: f.D, D2: f.D2, D3: f.D3, step: PK && PK.k === k ? PK.step : (dm.length && /^D/.test(dm[0][0]) ? 25 : 50), shiage: tf.indexOf('shiage') >= 0 ? (tk.shiage || '') : null, system: (S.proj.sel && S.proj.sel.system) || '' };
-    return '<div class="pkW">' + (head ? '<div class="chead">' + esc(kindLabel()) + '</div>' : '') + '<div class="pkCols"></div><div class="pkFt"><span class="pkInfo"></span><span class="pkBt"><button type="button" class="go" data-pk="ok">確定</button><button type="button" data-pk="no">キャンセル</button></span></div></div>';
+    PK = { k: k, dims: dm, W: f.W, H: f.H, D: f.D, D2: f.D2, D3: f.D3, step: PK && PK.k === k ? PK.step : (dm.length && /^D/.test(dm[0][0]) ? 25 : 50), shiage: tf.indexOf('shiage') >= 0 ? (tk.shiage || '') : null, system: (S.proj.sel && S.proj.sel.system) || '', kubun: (S.proj.sel && S.proj.sel.kubun) || '', kouji: (S.proj.sel && S.proj.sel.kouji) || '', hitId: hitId || null };
+    return '<div class="pkW">' + (head ? '<div class="chead">' + esc(kindLabel()) + '</div>' : '') + '<div class="pkCols"></div><div class="pkFt"><span class="pkInfo"></span><span class="pkBt">' + (hitId ? '<button type="button" class="fix" data-pk="fix" title="右クリックした拾いを、窓で選んだ中身に直す">この拾いを直す</button>' : '') + '<button type="button" class="go" data-pk="ok" title="これから拾う分に使う（前に拾った線は変わらない）">確定</button><button type="button" data-pk="no">キャンセル</button></span></div></div>';
   }
   // 窓に出すサイズの列：角＝W・H、丸＝φ、部品（エルボ・制気口など）＝その部品のサイズのうち W・H・φ（長さ・角度・フレは右の欄で）
   function pickDims(k) {
@@ -765,7 +765,12 @@
     } else h += '<div class="pkRow">';
     if (PK.shiage != null) h += col('shiage', '仕上', [['', 'なし']].concat(C.TUKU.shiage), PK.shiage, 'txt');
     var sys = selLists().system.slice(); if (PK.system && sys.indexOf(PK.system) < 0) sys.push(PK.system);
-    h += col('system', '系統（流体）', [['', 'なし']].concat(sys), PK.system, 'sys', '<input class="pkAdd" type="text" placeholder="打って足す">');
+    var addIn = function (key) { return '<input class="pkAdd" data-key="' + key + '" type="text" placeholder="打って足す">'; };
+    h += col('system', '系統（流体）', [['', 'なし']].concat(sys), PK.system, 'sys', addIn('system'));
+    var kb = selLists().kubun.slice(); if (PK.kubun && kb.indexOf(PK.kubun) < 0) kb.push(PK.kubun);
+    h += col('kubun', '区分', [['', 'なし']].concat(kb), PK.kubun, 'sys', addIn('kubun'));
+    var kj = selLists().kouji.slice(); if (PK.kouji && kj.indexOf(PK.kouji) < 0) kj.push(PK.kouji);
+    h += col('kouji', '工事区分', [['', 'なし']].concat(kj), PK.kouji, 'txt kj');
     return h + '</div>';
   }
   function pickInfo(m) {
@@ -788,27 +793,48 @@
         setTimeout(function () { var on = c.querySelector('.r.on'), l = c.querySelector('.l'); if (on && l) l.scrollTop = Math.max(0, on.offsetTop - l.offsetTop - l.clientHeight / 2 + on.offsetHeight / 2); }, 0);   // 選んでいる所を真ん中に
       });
       var stp = m.querySelector('.pkStep'); if (stp) stp.onchange = function () { var v = Number(stp.value); if (v >= 5) { PK.step = v; draw1(); } };
-      var ad = m.querySelector('.pkAdd'); if (ad) ad.onkeydown = function (e) {
-        if (e.key !== 'Enter') return; e.preventDefault();
-        var n = ad.value.trim(); if (!n) return;
-        PK.system = n; PK.newSys = n; draw1(); var a2 = m.querySelector('.pkAdd'); if (a2) a2.focus();
-      };
+      Array.prototype.forEach.call(m.querySelectorAll('.pkAdd'), function (ad) {
+        var key = ad.getAttribute('data-key');
+        ad.onkeydown = function (e) {
+          if (e.key !== 'Enter') return; e.preventDefault();
+          var n = ad.value.trim(); if (!n) return;
+          PK[key] = n; draw1(); var a2 = m.querySelector('.pkAdd[data-key=' + key + ']'); if (a2) a2.focus();
+        };
+      });
       pickInfo(m);
     };
     draw1();
     m.querySelector('[data-pk=ok]').onclick = pickOk;
+    var fx = m.querySelector('[data-pk=fix]'); if (fx) fx.onclick = pickFix;
     m.querySelector('[data-pk=no]').onclick = function () { hideCtx(); };
   }
   function pickOk() {
     var k = PK.k, f = S.form[k]; if (!f || k !== S.kind) { hideCtx(); return; }
-    snap();
-    PK.dims.forEach(function (x) { f[x[0]] = Number(PK[x[0]]) || f[x[0]]; });
-    if (PK.shiage != null) { var tk = tkOf(); if (PK.shiage) tk.shiage = PK.shiage; else delete tk.shiage; }
-    var L = selLists().system; if (PK.system && L.indexOf(PK.system) < 0) L.push(PK.system);
-    if (!S.proj.sel) S.proj.sel = { kouji: '', system: '', kubun: '' };
-    S.proj.sel.system = PK.system;
+    snap(); pickApply();
     hideCtx(); renderSelBar(); renderForm(); changed(); draw();
     toast('切り替えました：' + kindLabel() + '　' + sizeLabel() + (PK.system ? '　' + PK.system : ''));
+  }
+  // 窓で選んだ物を、右の欄（サイズ・仕上）と左の 工事区分・区分・系統 に入れる
+  function pickApply() {
+    var f = S.form[PK.k];
+    PK.dims.forEach(function (x) { f[x[0]] = Number(PK[x[0]]) || f[x[0]]; });
+    if (PK.shiage != null) { var tk = tkOf(); if (PK.shiage) tk.shiage = PK.shiage; else delete tk.shiage; }
+    var L = selLists();
+    if (PK.system && L.system.indexOf(PK.system) < 0) L.system.push(PK.system);
+    if (PK.kubun && L.kubun.indexOf(PK.kubun) < 0) L.kubun.push(PK.kubun);
+    if (!S.proj.sel) S.proj.sel = { kouji: '', system: '', kubun: '' };
+    S.proj.sel.system = PK.system; S.proj.sel.kubun = PK.kubun; S.proj.sel.kouji = PK.kouji;
+  }
+  // 線の上の窓の「この拾いを直す」：その拾いを、窓で選んだ中身（サイズ・仕上・系統・区分・工事区分）に直す（2026-12-16 ユーザー決定 案1）
+  function pickFix() {
+    var k = PK.k, ed = itemById(PK.hitId); if (!ed || !S.form[k] || k !== S.kind) { hideCtx(); return; }
+    var keep = JSON.stringify([S.form[k], S.tk, S.proj.sel, S.proj.keitouList, S.proj.kubunList]);
+    pickApply();
+    var it = formItem(), err = formError(it);
+    if (err) { var b = JSON.parse(keep); S.form[k] = b[0]; S.tk = b[1]; S.proj.sel = b[2]; S.proj.keitouList = b[3]; S.proj.kubunList = b[4]; toast(err, true); return; }   // 直せない時は窓の前に戻す
+    snap(); applyToItem(ed, it);
+    hideCtx(); renderSelBar(); renderForm(); renderLists(); changed(); draw();
+    toast('直しました：' + itemTitle(ed));
   }
   function distSeg(p, a, b) {
     var vx = b.x - a.x, vy = b.y - a.y, l2 = vx * vx + vy * vy;
@@ -1365,7 +1391,7 @@
     if (err) return toast(err, true);
     if (S.editId) {
       var ed = itemById(S.editId);
-      if (ed) { snap(); C.EXTRA.concat(['W', 'H', 'D', 'size', 'material', 'spec', 'specName', 'specRows', 'thick']).forEach(function (k) { if (!(k in it)) delete ed[k]; }); Object.keys(it).forEach(function (k) { ed[k] = it[k]; }); if (!ed.color) ed.color = autoColor(); changed(); toast('直しました：' + itemTitle(ed)); }
+      if (ed) { snap(); applyToItem(ed, it); changed(); toast('直しました：' + itemTitle(ed)); }
       S.editId = null; if (S.kind !== 'hin') delete S.fz[S.kind]; renderForm(); draw(); return;
     }
     if (S.tracing) { switchSize(); return; }
@@ -1373,6 +1399,12 @@
     beginItem(it, null);
   }
   $('btnStart').onclick = startClick;
+  // 拾いを、右の欄・左のメニューで作った中身に直す（線・印はそのまま）
+  function applyToItem(ed, it) {
+    C.EXTRA.concat(['W', 'H', 'D', 'size', 'material', 'spec', 'specName', 'specRows', 'thick']).forEach(function (k) { if (!(k in it)) delete ed[k]; });
+    Object.keys(it).forEach(function (k) { ed[k] = it[k]; });
+    if (!ed.color) ed.color = autoColor();
+  }
 
   function beginItem(it, fromPt) {
     snap();
@@ -1466,6 +1498,7 @@
     if (d && document.activeElement !== $('scaleIn')) $('scaleIn').value = d.scale || '';
     renderDrawBox(); renderSelBar();
 
+    $('btnItemBulk').hidden = !S.proj.items.length;
     var il = $('itemList');
     if (!d) { il.innerHTML = ''; $('listCount').textContent = ''; return; }
     var items = S.proj.items.filter(function (i) { return i.drawingId === d.id; });
@@ -1506,6 +1539,50 @@
       };
     });
   }
+  // 拾いをまとめて直す：物件ぜんぶの拾いから選び、工事区分・区分・系統を一度に直す（2026-12-16 ユーザー決定 案2「一覧は物件ぜんぶ」）
+  var KEEP = '\u0002keep';
+  function openItemBulk() {
+    if (S.tracing) stopTracing(true);
+    var sel = {}, L = selLists();
+    var opt = function (key, list) {
+      var used = {}; list.forEach(function (n) { used[n] = 1; });
+      var ex = S.proj.items.map(function (i) { return C.kubunOf(i, null)[key === 'kouji' ? 0 : key === 'kubun' ? 1 : 2]; }).filter(function (n) { return n && !used[n] && (used[n] = 1); });
+      return '<option value="' + KEEP + '">（変えない）</option><option value="">（なし）</option>' + list.concat(ex).map(function (n) { return '<option value="' + esc(n) + '">' + esc(n) + '</option>'; }).join('');
+    };
+    var h = '<p><b>拾いをまとめて直す</b>（この物件の全部の図面の拾い）</p>' +
+      '<div class="bkSel"><b>工事区分</b><select id="bkKouji">' + opt('kouji', L.kouji) + '</select><b>区分</b><select id="bkKubun">' + opt('kubun', L.kubun) + '</select><b>系統</b><select id="bkSystem">' + opt('system', L.system) + '</select></div>' +
+      '<p class="hint">「（変えない）」の物はそのままです。新しい名前は、左の 工事区分・区分・系統 の「＋ 足す」で先に足してください。線・サイズは変わりません。Ctrl+Z で戻せます。</p>' +
+      '<div class="bkBar"><button type="button" data-bk="all">全部選ぶ</button><button type="button" data-bk="none">全部外す</button><span id="bkN"></span></div><div class="bkList">';
+    S.proj.drawings.forEach(function (d) {
+      var its = S.proj.items.filter(function (i) { return i.drawingId === d.id; }); if (!its.length) return;
+      h += '<div class="bkD">' + esc(d.name) + '（' + its.length + '件）<button type="button" data-bkd="' + d.id + '">この図面を全部</button></div>';
+      its.forEach(function (it) { h += '<label class="bkR" data-id="' + it.id + '"><input type="checkbox" data-id="' + it.id + '"><span class="c" style="background:' + it.color + '"></span><span><span class="t">' + esc(itemTitle(it)) + '</span><br><span class="m">' + (kubunText(it, d) || '工事区分・区分・系統：なし') + '</span></span></label>'; });
+    });
+    h += '</div>';
+    modal(h, function () {
+      var ids = Object.keys(sel);
+      if (!ids.length) { toast('直す拾いを選んでください', true); return false; }
+      var v = { kouji: $('bkKouji').value, kb: $('bkKubun').value, system: $('bkSystem').value };
+      var keys = Object.keys(v).filter(function (k) { return v[k] !== KEEP; });
+      if (!keys.length) { toast('工事区分・区分・系統のどれかを選んでください', true); return false; }
+      snap();
+      ids.forEach(function (id) { var it = itemById(id); if (!it) return; keys.forEach(function (k) { it[k] = v[k]; }); });
+      changed(); renderLists(); draw();
+      toast(ids.length + '件を直しました');
+    }, '選んだ 0件を直す', false, { wide: true });
+    var body = $('modalBody');
+    var upd = function () {
+      Array.prototype.forEach.call(body.querySelectorAll('.bkR'), function (r) { var on = !!sel[r.getAttribute('data-id')]; r.classList.toggle('on', on); r.querySelector('input').checked = on; });
+      var n = Object.keys(sel).length; $('modalOk').textContent = '選んだ ' + n + '件を直す'; $('bkN').textContent = n + '件 選んでいます';
+    };
+    Array.prototype.forEach.call(body.querySelectorAll('.bkR input'), function (c) { c.onchange = function () { var id = c.getAttribute('data-id'); if (c.checked) sel[id] = 1; else delete sel[id]; upd(); }; });
+    body.querySelector('[data-bk=all]').onclick = function () { S.proj.items.forEach(function (i) { if (body.querySelector('.bkR[data-id="' + i.id + '"]')) sel[i.id] = 1; }); upd(); };
+    body.querySelector('[data-bk=none]').onclick = function () { sel = {}; upd(); };
+    Array.prototype.forEach.call(body.querySelectorAll('[data-bkd]'), function (b) { b.onclick = function () { var did = b.getAttribute('data-bkd'); S.proj.items.forEach(function (i) { if (i.drawingId === did) sel[i.id] = 1; }); upd(); }; });
+    upd();
+    setTimeout(function () { if (document.activeElement && body.contains(document.activeElement)) document.activeElement.blur(); }, 60);   // 窓は最初の印に手が当たった形で開くので外す
+  }
+  $('btnItemBulk').onclick = openItemBulk;
   // 集計の品目の名前（仕様・材質・板厚つき）
   function hinLabel(r) { return [r.name, r.spec, r.material, r.thick != null ? r.thick.toFixed(1) + 't' : ''].filter(Boolean).join(' '); }
   function loadFormFrom(it) {
@@ -2572,4 +2649,4 @@
   var ready = window.NTSM_READY = init();
 })();
 
-;(window.HJ_HAN = window.HJ_HAN || {})['app.js'] = '20261216-09';
+;(window.HJ_HAN = window.HJ_HAN || {})['app.js'] = '20261216-10';
