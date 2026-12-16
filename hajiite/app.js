@@ -139,19 +139,24 @@
     clearTimeout(toastTimer); toastTimer = setTimeout(function () { t.hidden = true; }, err ? 6000 : 2600);
   }
   var modalCb = null;
-  function modal(html, onOk, okText, noCancel) {
+  // o（無くてよい）：{ no: やめた時の動き, noText: 「やめる」の名前, wide: 広い窓 }（2026-12-16 ページを選ぶ窓・縮尺の窓で使う）
+  var modalNo = null;
+  function modal(html, onOk, okText, noCancel, o) {
+    o = o || {};
     $('modalBody').innerHTML = html;
     $('modalOk').textContent = okText || 'OK';
     $('modalOk').hidden = false;
     $('modalCancel').hidden = !!noCancel;
+    $('modalCancel').textContent = o.noText || 'やめる';
+    $('modal').querySelector('.box').classList.toggle('wide', !!o.wide);
     $('modal').hidden = false;
-    modalCb = onOk;
+    modalCb = onOk; modalNo = o.no || null;
     var inp = $('modalBody').querySelector('input');
     if (inp) { setTimeout(function () { inp.focus(); inp.select(); }, 30); }
   }
-  function closeModal() { $('modal').hidden = true; modalCb = null; }
+  function closeModal() { $('modal').hidden = true; modalCb = null; modalNo = null; }
   $('modalOk').onclick = function () { var cb = modalCb; if (cb && cb() === false) return; closeModal(); draw(); };
-  $('modalCancel').onclick = function () { closeModal(); draw(); };
+  $('modalCancel').onclick = function () { var no = modalNo; closeModal(); if (no) no(); draw(); };
   $('modalBody').addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); $('modalOk').click(); } if (e.key === 'Escape') { e.preventDefault(); $('modalCancel').click(); } });
 
   // ---------------- 保存（このパソコンの中：IndexedDB） ----------------
@@ -256,11 +261,17 @@
       S.pdfs[key] = { name: f.name, bytes: bytes, doc: null };
       var doc;
       try { doc = await loadDoc(key); } catch (e) { delete S.pdfs[key]; toast(f.name + ' を開けませんでした（' + e.message + '）', true); continue; }
+      var pages = [1];
+      if (doc.numPages > 1) {
+        pages = await pickPages(doc, f.name);
+        if (!pages || !pages.length) { delete S.pdfs[key]; continue; }   // やめた：この PDF は入れない
+      }
       var okPut = await idbPut('pdf', key, { name: f.name, bytes: bytes });
       S.lastPdfPut = { key: key, ok: okPut, db: !!db, len: bytes.length };
       var base = f.name.replace(/\.pdf$/i, '');
       snap();
-      for (var p = 1; p <= doc.numPages; p++) {
+      for (var pi = 0; pi < pages.length; pi++) {
+        var p = pages[pi];
         var d = { id: nid('d'), pdf: key, page: p, name: doc.numPages > 1 ? base + ' (' + p + '枚目)' : base, scale: null };
         S.proj.drawings.push(d);
         if (!S.cur) S.cur = d.id;
@@ -268,6 +279,57 @@
       }
     }
     if (added) { changed(); await showDrawing(S.cur || S.proj.drawings[0].id); toast(added + '枚の図面を入れました。縮尺を合わせてください'); }
+  }
+
+  // ページを選ぶ窓：ページの絵を並べ、押して選ぶ（何枚でも）。2回押すと大きく見る。選んだページ番号の並び（やめたら null）を返す
+  function pickPages(doc, fname) {
+    return new Promise(function (res) {
+      var n = doc.numPages, sel = {}, done = false;
+      var h = '<div class="pgPick"><p><b>' + esc(fname) + '</b>（' + n + '枚）　<b>入れるページを選んでください</b><br><span class="hint">ページの絵を押すと選べます（もう一度押すと外れます）。大きく見るときは絵を2回押します。</span></p><div class="pgGrid">';
+      for (var p = 1; p <= n; p++) h += '<div class="pg" data-p="' + p + '"><div class="th"><span class="ck"></span><canvas></canvas></div><b>' + p + '枚目</b></div>';
+      h += '</div><div class="pgAll"><button type="button" data-all="1">全部選ぶ</button><button type="button" data-all="0">全部外す</button></div></div>';
+      var okText = function () { var c = Object.keys(sel).length; $('modalOk').textContent = c ? '選んだ ' + c + '枚を入れる' : 'ページを選んでください'; };
+      modal(h, function () {
+        var l = Object.keys(sel).map(Number).sort(function (a, b) { return a - b; });
+        if (!l.length) { toast('入れるページを選んでください', true); return false; }
+        done = true; res(l);
+      }, 'ページを選んでください', false, { wide: true, no: function () { if (!done) { done = true; res(null); } } });
+      var box = $('modalBody');
+      var mark = function (el, on) { var p = el.getAttribute('data-p'); if (on) sel[p] = 1; else delete sel[p]; el.classList.toggle('on', on); el.querySelector('.ck').textContent = on ? '✓' : ''; };
+      Array.prototype.forEach.call(box.querySelectorAll('.pg'), function (el) {
+        el.onclick = function () { mark(el, !sel[el.getAttribute('data-p')]); okText(); };
+        el.ondblclick = function () { mark(el, true); okText(); pageBig(doc, Number(el.getAttribute('data-p'))); };
+      });
+      Array.prototype.forEach.call(box.querySelectorAll('[data-all]'), function (b) {
+        b.onclick = function () { var on = b.getAttribute('data-all') === '1'; Array.prototype.forEach.call(box.querySelectorAll('.pg'), function (el) { mark(el, on); }); okText(); };
+      });
+      // ページの絵は1枚ずつ描く（多くても窓はすぐ出る）
+      (async function () {
+        for (var p = 1; p <= n; p++) {
+          if (done || $('modal').hidden) return;
+          try {
+            var pg = await doc.getPage(p), v1 = pg.getViewport({ scale: 1 }), k = Math.min(200 / v1.width, 140 / v1.height), v = pg.getViewport({ scale: k });
+            var cv = box.querySelector('.pg[data-p="' + p + '"] canvas'); if (!cv) return;
+            cv.width = Math.ceil(v.width); cv.height = Math.ceil(v.height);
+            var cx = cv.getContext('2d'); cx.fillStyle = '#fff'; cx.fillRect(0, 0, cv.width, cv.height);
+            await pg.render({ canvasContext: cx, viewport: v }).promise;
+          } catch (e) { }
+        }
+      })();
+    });
+  }
+  // ページを大きく見る（押すと閉じる）
+  async function pageBig(doc, p) {
+    var ov = document.createElement('div'); ov.id = 'pgBig'; ov.innerHTML = '<div class="hd">' + p + '枚目（押すと閉じる）</div><canvas></canvas>';
+    ov.onclick = function () { ov.remove(); };
+    document.body.appendChild(ov);
+    try {
+      var pg = await doc.getPage(p), v1 = pg.getViewport({ scale: 1 }), k = Math.min((innerWidth - 60) / v1.width, (innerHeight - 90) / v1.height) * (window.devicePixelRatio || 1), v = pg.getViewport({ scale: k });
+      var cv = ov.querySelector('canvas'); cv.width = Math.ceil(v.width); cv.height = Math.ceil(v.height);
+      cv.style.width = (v.width / (window.devicePixelRatio || 1)) + 'px';
+      var cx = cv.getContext('2d'); cx.fillStyle = '#fff'; cx.fillRect(0, 0, cv.width, cv.height);
+      await pg.render({ canvasContext: cx, viewport: v }).promise;
+    } catch (e) { }
   }
 
   async function showDrawing(id) {
@@ -1276,28 +1338,35 @@
     Array.prototype.forEach.call($('modalBody').querySelectorAll('.qm'), function (b) { b.onclick = function () { $('riseIn').value = b.getAttribute('data-m'); $('modalOk').click(); }; });
   }
 
+  // 縮尺の決まっていない図面を開いたとき（2026-12-16 ユーザー決定「2点を測るだけ」）：押すと窓が閉じ、図面の上で2点を押して長さを入れる
   function askScale(d) {
-    modal('<p><b>' + esc(d.name) + '</b> の縮尺を入れてください。<br>図面に書いてある縮尺（A3 で印刷した図面なら A3 の縮尺）です。<br>わからないときは「やめる」を押して、左の「縮尺を図面から出す」を使ってください。</p>1 / <input id="scIn" type="number" min="1" step="1" value="' + (d.scale || '') + '">', function () {
-      var v = Number($('scIn').value);
-      if (!(v > 0)) { toast('縮尺を入れてください', true); return false; }
-      snap(); d.scale = v; changed(); toast('縮尺を 1/' + v + ' にしました');
-    });
+    modal('<p class="scAsk"><b>縮尺を合わせてください</b></p><p><b>' + esc(d.name) + '</b>　<span style="color:#b00000;font-weight:bold">縮尺 未設定</span></p><p>寸法のわかる線（通り芯など）の両端を、図面の上で2回押して、本当の長さを入れます。</p>', function () {
+      if (S.cur !== d.id || !S.base) return;
+      if (S.tracing) stopTracing(true);
+      S.calib = {};
+    }, '📏 図面で2点を測る', false, { noText: 'あとで' });
   }
 
   // ---------------- 左右の一覧 ----------------
   function renderLists() {
-    var dl = $('drawList');
+    var dl = $('drawList'), ms = S.drawSel;
+    if (ms) Object.keys(ms).forEach(function (id) { if (!S.proj.drawings.some(function (x) { return x.id === id; })) delete ms[id]; });
+    if (S.proj.drawings.length < 2 && ms) ms = S.drawSel = null;
+    dl.classList.toggle('sel', !!ms);
     dl.innerHTML = S.proj.drawings.map(function (d) {
-      var n = S.proj.items.filter(function (i) { return i.drawingId === d.id; }).length;
-      return '<div class="d' + (d.id === S.cur ? ' on' : '') + '" data-id="' + d.id + '"><button class="x" data-del="' + d.id + '">外す</button><div class="n">' + esc(d.name) + '</div><div class="s">' + (d.scale ? '縮尺 1/' + d.scale : '<span style="color:#b00000;font-weight:bold">縮尺 未設定</span>') + '　拾い ' + n + '件</div></div>';
+      var n = S.proj.items.filter(function (i) { return i.drawingId === d.id; }).length, on = ms && ms[d.id];
+      return '<div class="d' + (d.id === S.cur ? ' on' : '') + (on ? ' ck' : '') + '" data-id="' + d.id + '">' + (ms ? '<span class="dck">' + (on ? '✓' : '') + '</span>' : '<button class="x" data-del="' + d.id + '">外す</button>') + '<div class="n">' + esc(d.name) + '</div><div class="s">' + (d.scale ? '縮尺 1/' + d.scale : '<span style="color:#b00000;font-weight:bold">縮尺 未設定</span>') + '　拾い ' + n + '件</div></div>';
     }).join('') || '<div class="hint">まだ図面がありません</div>';
     Array.prototype.forEach.call(dl.querySelectorAll('.d'), function (el) {
       el.onclick = function (e) {
+        var id = el.getAttribute('data-id');
+        if (S.drawSel) { if (S.drawSel[id]) delete S.drawSel[id]; else S.drawSel[id] = 1; renderLists(); return; }
         var del = e.target.getAttribute('data-del');
         if (del) { e.stopPropagation(); removeDrawing(del); return; }
-        showDrawing(el.getAttribute('data-id'));
+        showDrawing(id);
       };
     });
+    renderDrawSel();
     var d = curDrawing();
     $('scaleBox').style.display = d ? '' : 'none';
     if (d && document.activeElement !== $('scaleIn')) $('scaleIn').value = d.scale || '';
@@ -1368,6 +1437,37 @@
     if (isShapeTab(S.tab)) setShape(S.tab, it.kind === 'hin' ? (it.hinId || '') : '');
     else if (it.kind === 'hin') S.tabHin[S.tab] = it.hinId;
     showTabs(); renderForm();
+  }
+  // まとめて外す：「まとめて外す」→ 図面を押して選ぶ → 「選んだ○枚を外す」
+  function renderDrawSel() {
+    var ms = S.drawSel, c = ms ? Object.keys(ms).length : 0, bar = $('drawSelBar');
+    $('btnDrawSel').hidden = !!ms || S.proj.drawings.length < 2;
+    bar.hidden = !ms;
+    if (!ms) return;
+    bar.innerHTML = '<div class="hint">外す図面を押して選んでください</div><div class="row2"><button type="button" data-a="all">全部選ぶ</button><button type="button" data-a="none">全部外す</button></div><div class="row2"><button type="button" data-a="go" class="danger"' + (c ? '' : ' disabled') + '>選んだ ' + c + '枚を外す</button><button type="button" data-a="end">やめる</button></div>';
+    Array.prototype.forEach.call(bar.querySelectorAll('[data-a]'), function (b) {
+      b.onclick = function () {
+        var a = b.getAttribute('data-a');
+        if (a === 'all') { S.drawSel = {}; S.proj.drawings.forEach(function (d) { S.drawSel[d.id] = 1; }); }
+        if (a === 'none') S.drawSel = {};
+        if (a === 'end') S.drawSel = null;
+        if (a === 'go') { removeDrawings(Object.keys(S.drawSel)); return; }
+        renderLists();
+      };
+    });
+  }
+  $('btnDrawSel').onclick = function () { S.drawSel = {}; renderLists(); };
+  function removeDrawings(ids) {
+    if (!ids.length) return;
+    var n = S.proj.items.filter(function (i) { return ids.indexOf(i.drawingId) >= 0; }).length;
+    modal('<p>図面 <b>' + ids.length + '枚</b>を外しますか？' + (n ? '<br><b>この図面の拾い ' + n + '件も一緒に外れます。</b>' : '') + '<br>（Ctrl+Z で戻せます）</p>', function () {
+      snap();
+      S.proj.drawings = S.proj.drawings.filter(function (x) { return ids.indexOf(x.id) < 0; });
+      S.proj.items = S.proj.items.filter(function (i) { return ids.indexOf(i.drawingId) < 0; });
+      S.drawSel = null;
+      if (ids.indexOf(S.cur) >= 0) { S.cur = null; var nx = S.proj.drawings[0]; if (nx) showDrawing(nx.id); else { S.base = null; $('empty').hidden = false; } }
+      changed(); renderLists(); draw(); toast('図面 ' + ids.length + '枚を外しました');
+    }, ids.length + '枚を外す');
   }
   function removeDrawing(id) {
     var d = S.proj.drawings.find(function (x) { return x.id === id; }); if (!d) return;
@@ -2374,4 +2474,4 @@
   var ready = window.NTSM_READY = init();
 })();
 
-;(window.HJ_HAN = window.HJ_HAN || {})['app.js'] = '20261216-05';
+;(window.HJ_HAN = window.HJ_HAN || {})['app.js'] = '20261216-06';
