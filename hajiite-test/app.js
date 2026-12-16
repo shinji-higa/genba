@@ -736,8 +736,16 @@
   function pickHtml(head) {
     var k = S.kind, f = S.form[k]; if (!f) return '';
     var tf = tkFields(), tk = tkOf();
-    PK = { k: k, W: f.W, H: f.H, D: f.D, step: PK && PK.k === k ? PK.step : (k === 'round' ? 25 : 50), shiage: tf.indexOf('shiage') >= 0 ? (tk.shiage || '') : null, system: (S.proj.sel && S.proj.sel.system) || '' };
+    var dm = pickDims(k);
+    PK = { k: k, dims: dm, W: f.W, H: f.H, D: f.D, D2: f.D2, D3: f.D3, step: PK && PK.k === k ? PK.step : (dm.length && /^D/.test(dm[0][0]) ? 25 : 50), shiage: tf.indexOf('shiage') >= 0 ? (tk.shiage || '') : null, system: (S.proj.sel && S.proj.sel.system) || '' };
     return '<div class="pkW">' + (head ? '<div class="chead">' + esc(kindLabel()) + '</div>' : '') + '<div class="pkCols"></div><div class="pkFt"><span class="pkInfo"></span><span class="pkBt"><button type="button" class="go" data-pk="ok">確定</button><button type="button" data-pk="no">キャンセル</button></span></div></div>';
+  }
+  // 窓に出すサイズの列：角＝W・H、丸＝φ、部品（エルボ・制気口など）＝その部品のサイズのうち W・H・φ（長さ・角度・フレは右の欄で）
+  function pickDims(k) {
+    if (k === 'rect') return [['W', 'W'], ['H', 'H']];
+    if (k === 'round') return [['D', 'φ']];
+    if (k !== 'hin' || !hinById(S.form.hin.hinId)) return [];
+    return C.dims(formItem()).filter(function (x) { return /^(W|H|D|D2|D3)$/.test(x[0]); });
   }
   function pickCols() {
     var k = PK.k, h = '', rng = function (a, b, st) { var l = []; for (var v = a; v <= b; v += st) l.push(v); return l; };
@@ -747,11 +755,13 @@
       return c + '</div>' + (extra || '') + '</div>';
     };
     var st = Math.max(5, Number(PK.step) || 50);
-    if (k === 'rect' || k === 'round') {
+    if (PK.dims.length) {
       h += '<div class="pkSt">± <input class="pkStep" type="number" min="5" step="5" value="' + st + '"> mm</div><div class="pkRow">';
       var withCur = function (l, cur) { cur = Number(cur); if (cur > 0 && l.indexOf(cur) < 0) { l.push(cur); l.sort(function (a, b) { return a - b; }); } return l; };
-      if (k === 'rect') { h += col('W', 'W', withCur(rng(st, 3000, st), PK.W), PK.W, 'num'); h += col('H', 'H', withCur(rng(st, 2000, st), PK.H), PK.H, 'num'); }
-      else h += col('D', 'φ', withCur(rng(Math.max(st, 50), 1500, st), PK.D), PK.D, 'num');
+      PK.dims.forEach(function (x) {
+        var key = x[0], l = /^D/.test(key) ? rng(Math.max(st, 50), 1500, st) : rng(st, key === 'W' ? 3000 : 2000, st);
+        h += col(key, x[1], withCur(l, PK[key]), PK[key], 'num');
+      });
     } else h += '<div class="pkRow">';
     if (PK.shiage != null) h += col('shiage', '仕上', [['', 'なし']].concat(C.TUKU.shiage), PK.shiage, 'txt');
     var sys = selLists().system.slice(); if (PK.system && sys.indexOf(PK.system) < 0) sys.push(PK.system);
@@ -760,9 +770,10 @@
   }
   function pickInfo(m) {
     var el = m.querySelector('.pkInfo'); if (!el) return;
-    var k = PK.k; if (k !== 'rect' && k !== 'round') { el.textContent = ''; return; }
-    var tmp = formItem(); if (k === 'rect') { tmp.W = Number(PK.W); tmp.H = Number(PK.H); } else tmp.D = Number(PK.D);
+    var k = PK.k; if (!PK.dims.length) { el.textContent = ''; return; }
+    var tmp = formItem(); PK.dims.forEach(function (x) { tmp[x[0]] = Number(PK[x[0]]); });
     var t = C.itemThickness(tmp);
+    if (k === 'hin') { el.textContent = t == null ? '' : '板厚 ' + t.toFixed(1) + 't'; return; }
     el.textContent = (t == null ? '板厚：表の外' : '板厚 ' + t.toFixed(1) + 't' + (S.form[k].thick ? '（固定）' : '（表から自動）')) + (k === 'rect' ? '　長辺 ' + C.longSide(tmp) : '');
   }
   function pickWire(m) {
@@ -791,8 +802,7 @@
   function pickOk() {
     var k = PK.k, f = S.form[k]; if (!f || k !== S.kind) { hideCtx(); return; }
     snap();
-    if (k === 'rect') { f.W = Number(PK.W) || f.W; f.H = Number(PK.H) || f.H; }
-    if (k === 'round') f.D = Number(PK.D) || f.D;
+    PK.dims.forEach(function (x) { f[x[0]] = Number(PK[x[0]]) || f[x[0]]; });
     if (PK.shiage != null) { var tk = tkOf(); if (PK.shiage) tk.shiage = PK.shiage; else delete tk.shiage; }
     var L = selLists().system; if (PK.system && L.indexOf(PK.system) < 0) L.push(PK.system);
     if (!S.proj.sel) S.proj.sel = { kouji: '', system: '', kubun: '' };
@@ -2562,4 +2572,4 @@
   var ready = window.NTSM_READY = init();
 })();
 
-;(window.HJ_HAN = window.HJ_HAN || {})['app.js'] = '20261216-08t12161754';
+;(window.HJ_HAN = window.HJ_HAN || {})['app.js'] = '20261216-09t12161800';
