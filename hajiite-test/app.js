@@ -286,7 +286,7 @@
     return new Promise(function (res) {
       var n = doc.numPages, sel = {}, done = false;
       var h = '<div class="pgPick"><p><b>' + esc(fname) + '</b>（' + n + '枚）　<b>入れるページを選んでください</b><br><span class="hint">ページの絵を押すと選べます（もう一度押すと外れます）。大きく見るときは絵を2回押します。</span></p><div class="pgGrid">';
-      for (var p = 1; p <= n; p++) h += '<div class="pg" data-p="' + p + '"><div class="th"><span class="ck"></span><canvas></canvas></div><b>' + p + '枚目</b></div>';
+      for (var p = 1; p <= n; p++) h += '<div class="ppg" data-p="' + p + '"><div class="ppth"><span class="ppck"></span><span class="ppwait">読み込み中…</span><canvas></canvas></div><b>' + p + '枚目</b></div>';
       h += '</div><div class="pgAll"><button type="button" data-all="1">全部選ぶ</button><button type="button" data-all="0">全部外す</button></div></div>';
       var okText = function () { var c = Object.keys(sel).length; $('modalOk').textContent = c ? '選んだ ' + c + '枚を入れる' : 'ページを選んでください'; };
       modal(h, function () {
@@ -295,13 +295,13 @@
         done = true; res(l);
       }, 'ページを選んでください', false, { wide: true, no: function () { if (!done) { done = true; res(null); } } });
       var box = $('modalBody');
-      var mark = function (el, on) { var p = el.getAttribute('data-p'); if (on) sel[p] = 1; else delete sel[p]; el.classList.toggle('on', on); el.querySelector('.ck').textContent = on ? '✓' : ''; };
-      Array.prototype.forEach.call(box.querySelectorAll('.pg'), function (el) {
+      var mark = function (el, on) { var p = el.getAttribute('data-p'); if (on) sel[p] = 1; else delete sel[p]; el.classList.toggle('on', on); el.querySelector('.ppck').textContent = on ? '✓' : ''; };
+      Array.prototype.forEach.call(box.querySelectorAll('.ppg'), function (el) {
         el.onclick = function () { mark(el, !sel[el.getAttribute('data-p')]); okText(); };
         el.ondblclick = function () { mark(el, true); okText(); pageBig(doc, Number(el.getAttribute('data-p'))); };
       });
       Array.prototype.forEach.call(box.querySelectorAll('[data-all]'), function (b) {
-        b.onclick = function () { var on = b.getAttribute('data-all') === '1'; Array.prototype.forEach.call(box.querySelectorAll('.pg'), function (el) { mark(el, on); }); okText(); };
+        b.onclick = function () { var on = b.getAttribute('data-all') === '1'; Array.prototype.forEach.call(box.querySelectorAll('.ppg'), function (el) { mark(el, on); }); okText(); };
       });
       // ページの絵は1枚ずつ描く（多くても窓はすぐ出る）
       (async function () {
@@ -309,11 +309,12 @@
           if (done || $('modal').hidden) return;
           try {
             var pg = await doc.getPage(p), v1 = pg.getViewport({ scale: 1 }), k = Math.min(200 / v1.width, 140 / v1.height), v = pg.getViewport({ scale: k });
-            var cv = box.querySelector('.pg[data-p="' + p + '"] canvas'); if (!cv) return;
+            var cv = box.querySelector('.ppg[data-p="' + p + '"] canvas'); if (!cv) return;
             cv.width = Math.ceil(v.width); cv.height = Math.ceil(v.height);
             var cx = cv.getContext('2d'); cx.fillStyle = '#fff'; cx.fillRect(0, 0, cv.width, cv.height);
             await pg.render({ canvasContext: cx, viewport: v }).promise;
-          } catch (e) { }
+            var w8 = cv.parentNode.querySelector('.ppwait'); if (w8) w8.remove();
+          } catch (e) { var w9 = box.querySelector('.ppg[data-p="' + p + '"] .ppwait'); if (w9) w9.textContent = '絵を出せません'; }
         }
       })();
     });
@@ -2474,4 +2475,4 @@
   var ready = window.NTSM_READY = init();
 })();
 
-;(window.HJ_HAN = window.HJ_HAN || {})['app.js'] = '20261216-06t12161709';
+;(window.HJ_HAN = window.HJ_HAN || {})['app.js'] = '20261216-07t12161723';
