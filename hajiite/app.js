@@ -557,7 +557,7 @@
       var it = itemById(S.curItem);
       if (it) {
         t = '拾い中：' + itemTitle(it) + '　';
-        t += isCount(it) ? '— 図面の上をクリックで1つ数える／Escで終わる' : (S.last ? '— クリックで次の点／右クリックで区切る／Escで終わる' : '— 始めの点をクリック');
+        t += isCount(it) ? '— 図面の上をクリックで1つ数える／Escで終わる' : (S.last ? '— クリックで次の点／右クリックで中身を変える／Escで終わる' : '— 始めの点をクリック');
         var q = C.itemQty(it, d.scale || 0);
         live = qtyText(it, q);
       }
@@ -668,77 +668,71 @@
     if (hit) { S.curItem = hit.itemId; }
     renderLists(); draw();
   }
+  // 右クリック（2026-12-16 ユーザー「いちいち拾う部材選んでボタン押すってのがすごく手間」→「それで作って」）
   function rightClick(w, e) {
     if (S.calib) return;
-    if (S.tracing) { S.last = null; draw(); return; } // なぞり中は「区切る」
-    // なぞっていないとき：右クリックでサブメニュー
-    var hit = hitTest(w);
-    S.selSeg = hit; if (hit) S.curItem = hit.itemId;
-    var hitIt = hit && itemById(hit.itemId);
-    if (hitIt) loadFormFrom(hitIt);   // なぞった線の上：その拾いの中身（形・サイズ・仕様・系統など）に切り替える（2026-12-16 ユーザー）
-    renderLists(); draw();
-    showCtxMenu(e.clientX, e.clientY, hit);
+    var hit = hitTest(w), hitIt = hit && itemById(hit.itemId);
+    if (S.tracing) {   // 拾っている最中
+      var cur = itemById(S.curItem);
+      if (hitIt && hitIt !== cur) { traceInto(hitIt); return; }   // なぞった線の上：すぐその線の中身にして、同じ点から続ける（窓は出さない）
+      showPick(e.clientX, e.clientY, 'trace'); return;            // 何もない所：窓で選んで2回押すと、その中身で続ける
+    }
+    if (hitIt) {   // 拾っていない時・なぞった線の上：その線の中身で、すぐ拾いはじめる（その拾いの続き）
+      var d = curDrawing();
+      S.selSeg = null; loadFormFrom(hitIt);
+      if (!d.scale) { askScale(d); return; }
+      S.curItem = hitIt.id; S.tracing = true; S.last = null;
+      renderLists(); renderForm(); draw();
+      toast('「' + itemTitle(hitIt) + '」で拾います（右クリックで中身を変える／Escで終わる）');
+      return;
+    }
+    S.selSeg = null; renderLists(); draw();
+    showPick(e.clientX, e.clientY, 'start');   // 拾っていない時・何もない所：窓で選んで2回押すと拾いはじめる
+  }
+  // 拾っている途中で、なぞった線の中身に切り替えて続ける（その拾いに足していく）
+  function traceInto(it) {
+    var from = S.last;
+    if (S.curItem !== it.id) finishEmpty();
+    S.curItem = it.id; S.last = from; S.selSeg = null;
+    loadFormFrom(it);
+    renderLists(); renderForm(); draw();
+    toast('切り替えました：' + itemTitle(it));
   }
   // ---------------- 右クリックのサブメニュー ----------------
   function hideCtx() { var m = $('ctxMenu'); if (m) m.hidden = true; }
-  // 右クリックメニューに出せる項目（設定でオン/オフ）。順に並ぶ。
-  var CTX_ITEMS = [['start', 'この資材で拾いはじめる'], ['cont', 'この拾いに続けて拾う'], ['edit', 'この拾いを直す'], ['delSeg', 'この線・点を消す'], ['delItem', 'この拾いを全部消す'], ['only', 'この拾いだけ表示'], ['undo', 'ひとつ戻す'], ['redo', 'やり直す'], ['showAll', 'ほかの資材も全部表示'], ['fit', '全体を表示'], ['calib', '縮尺を図面から出す'], ['sum', '集計を見る']];
-  function showCtxMenu(cx, cy, hit) {
-    var d = curDrawing(), items = [];
-    function P(key, t, fn, dng) { if (ctxOn(key)) items.push({ t: t, fn: fn, dng: dng }); }
-    function SEP() { if (items.length && items[items.length - 1]) items.push(null); }
-    if (hit) {
-      var it = itemById(hit.itemId);
-      items.push({ t: '「' + itemTitle(it) + '」に切り替えました', head: true });
-      P('cont', 'この拾いに続けて拾う', function () { if (!d.scale) return askScale(d); if (S.tracing) stopTracing(true); S.curItem = it.id; S.selSeg = null; S.tracing = true; S.last = null; loadFormFrom(it); toast('「' + itemTitle(it) + '」に続けて拾います'); renderLists(); draw(); });
-      P('edit', 'この拾いを直す', function () { S.editId = it.id; S.curItem = it.id; loadFormFrom(it); toast('右の欄で直して「選んだ拾いをこの内容に直す」を押してください'); });
-      if (hit.type === 'seg') P('delSeg', 'この線を1本だけ消す', function () { deleteSel(); }, true);
-      if (hit.type === 'rise') P('delSeg', 'この立上り／立下りを消す', function () { deleteSel(); }, true);
-      if (hit.type === 'count') P('delSeg', 'この1個を消す', function () { deleteSel(); }, true);
-      P('delItem', 'この拾いを全部消す', function () { modal('<p>「' + esc(itemTitle(it)) + '」の拾いを全部消しますか？<br>（Ctrl+Z で戻せます）</p>', function () { snap(); S.proj.items = S.proj.items.filter(function (x) { return x.id !== it.id; }); if (S.curItem === it.id) { S.curItem = null; S.tracing = false; S.last = null; } changed(); }, '消す'); }, true);
-      P('only', 'この拾いだけ表示', function () { $('showOther').checked = false; draw(); });
-      SEP();
-    }
-    P('start', 'この資材で拾いはじめる', function () { startClick(); });
-    SEP();
-    P('undo', 'ひとつ戻す  (Ctrl+Z)', function () { undo(); });
-    P('redo', 'やり直す  (Ctrl+Y)', function () { redo(); });
-    SEP();
-    P('showAll', 'ほかの資材も全部表示', function () { $('showOther').checked = true; draw(); });
-    P('fit', '全体を表示（ズームを合わせる）', function () { fit(); saveView(); draw(); scheduleHi(); });
-    P('calib', '縮尺を図面から出す', function () { if (S.tracing) stopTracing(true); S.calib = {}; draw(); });
-    P('sum', '集計を見る', function () { $('btnSum').onclick(); });
-    while (items.length && !items[items.length - 1]) items.pop();
-    if (!items.filter(Boolean).length) return;
+  // 右クリックの窓。mode：start＝拾っていない時（2回押しで拾いはじめる）、trace＝拾っている最中（2回押しでその中身で続ける）、edit＝右下の一覧の「直す」
+  // 前の右クリックメニュー（続けて拾う・消す・戻す・全体を表示 など11個）は 2026-12-16 にやめた（分かりにくい。ほかの場所にある。全体を表示は図面の左上のボタン）
+  var PKM = null;
+  function showPick(cx, cy, mode, edId, anchor) {
     var m = $('ctxMenu');
-    var pk = pickHtml(!hit, hit && itemById(hit.itemId) ? hit.itemId : null);
-    var hd = items.length && items[0] && items[0].head ? items.shift() : null;
-    m.classList.toggle('pick', !!pk);
-    m.innerHTML = (hd ? '<div class="chead">' + esc(hd.t) + '</div>' : '') + pk + '<div class="cacts">' + items.map(function (x, i) {
-      if (!x) return '<div class="sep"></div>';
-      if (x.head) return '<div class="chead">' + esc(x.t) + '</div>';
-      return '<button data-i="' + i + '"' + (x.dng ? ' class="dng"' : '') + '>' + esc(x.t) + '</button>';
-    }).join('') + '</div>';
-    Array.prototype.forEach.call(m.querySelectorAll('.cacts button'), function (b) {
-      b.onclick = function () { var x = items[+b.getAttribute('data-i')]; hideCtx(); if (x && x.fn) x.fn(); };
-    });
-    if (pk) pickWire(m);
+    var head = mode === 'trace' ? '拾っている途中：選んで2回押すと、その中身で続けます' : mode === 'edit' ? '「' + itemTitle(itemById(edId)) + '」を直す' : kindLabel() + '：選んで2回押すと、拾いはじめます';
+    var btns = mode === 'trace' ? [['go', 'この中身で続ける', 'go'], ['brk', 'ここで区切る'], ['no', 'キャンセル']]
+      : mode === 'edit' ? [['go', '直す', 'go'], ['no', 'やめる']]
+      : [['go', 'この中身で拾いはじめる', 'go'], ['no', 'キャンセル']];
+    var pk = pickHtml(head, btns, mode === 'edit' ? '仕様・材質などは、右の欄で直して「選んだ拾いをこの内容に直す」を押します' : '');
+    if (!pk) return;
+    PKM = { mode: mode, edId: edId || null };
+    m.classList.add('pick');
+    m.innerHTML = pk;
+    pickWire(m);
     m.hidden = false; m.style.left = '0px'; m.style.top = '0px';
     var mw = m.offsetWidth, mh = m.offsetHeight;
+    if (anchor) { cx = anchor.left - mw - 8; cy = anchor.top; }
     m.style.left = Math.max(4, Math.min(cx, window.innerWidth - mw - 6)) + 'px';
     m.style.top = Math.max(4, Math.min(cy, window.innerHeight - mh - 6)) + 'px';
   }
-  window.addEventListener('mousedown', function (e) { var m = $('ctxMenu'); if (m && !m.hidden && !m.contains(e.target)) hideCtx(); });
+  // 窓の外を押したら閉じる。図面の上を左で押したときは、その押しで点を置いたり線を選んだりしない
+  window.addEventListener('mousedown', function (e) { var m = $('ctxMenu'); if (m && !m.hidden && !m.contains(e.target)) { hideCtx(); if (e.target === cv && e.button === 0) e.stopPropagation(); } }, true);
 
   // ---------------- 右クリックの窓：サイズ・仕上・系統（レブロの右クリックの窓を参考に。2026-12-16 ユーザー決定） ----------------
   // 一覧を押して選び「確定」（2回押しでも確定）。右の欄のサイズ・仕上と、左の系統が切り替わる。前に拾った線は変わらない
   var PK = null;
-  function pickHtml(head, hitId) {
+  function pickHtml(head, btns, note) {
     var k = S.kind, f = S.form[k]; if (!f) return '';
     var tf = tkFields(), tk = tkOf();
     var dm = pickDims(k);
-    PK = { k: k, dims: dm, W: f.W, H: f.H, D: f.D, D2: f.D2, D3: f.D3, step: PK && PK.k === k ? PK.step : (dm.length && /^D/.test(dm[0][0]) ? 25 : 50), shiage: tf.indexOf('shiage') >= 0 ? (tk.shiage || '') : null, system: (S.proj.sel && S.proj.sel.system) || '', kubun: (S.proj.sel && S.proj.sel.kubun) || '', kouji: (S.proj.sel && S.proj.sel.kouji) || '', hitId: hitId || null };
-    return '<div class="pkW">' + (head ? '<div class="chead">' + esc(kindLabel()) + '</div>' : '') + '<div class="pkCols"></div><div class="pkFt"><span class="pkInfo"></span><span class="pkBt">' + (hitId ? '<button type="button" class="fix" data-pk="fix" title="右クリックした拾いを、窓で選んだ中身に直す">この拾いを直す</button>' : '') + '<button type="button" class="go" data-pk="ok" title="これから拾う分に使う（前に拾った線は変わらない）">確定</button><button type="button" data-pk="no">キャンセル</button></span></div></div>';
+    PK = { k: k, dims: dm, W: f.W, H: f.H, D: f.D, D2: f.D2, D3: f.D3, step: PK && PK.k === k ? PK.step : (dm.length && /^D/.test(dm[0][0]) ? 25 : 50), shiage: tf.indexOf('shiage') >= 0 ? (tk.shiage || '') : null, system: (S.proj.sel && S.proj.sel.system) || '', kubun: (S.proj.sel && S.proj.sel.kubun) || '', kouji: (S.proj.sel && S.proj.sel.kouji) || '' };
+    return '<div class="pkW"><div class="chead">' + esc(head) + '</div><div class="pkCols"></div>' + (note ? '<p class="pkNote">' + esc(note) + '</p>' : '') + '<div class="pkFt"><span class="pkInfo"></span><span class="pkBt">' + btns.map(function (b) { return '<button type="button"' + (b[2] ? ' class="' + b[2] + '"' : '') + ' data-pk="' + b[0] + '">' + esc(b[1]) + '</button>'; }).join('') + '</span></div></div>';
   }
   // 窓に出すサイズの列：角＝W・H、丸＝φ、部品（エルボ・制気口など）＝その部品のサイズのうち W・H・φ（長さ・角度・フレは右の欄で）
   function pickDims(k) {
@@ -788,7 +782,7 @@
         var key = c.getAttribute('data-key');
         Array.prototype.forEach.call(c.querySelectorAll('.r'), function (r) {
           r.onclick = function () { PK[key] = r.getAttribute('data-v'); Array.prototype.forEach.call(c.querySelectorAll('.r'), function (x) { x.classList.toggle('on', x === r); }); pickInfo(m); };
-          r.ondblclick = function () { r.onclick(); pickOk(); };
+          r.ondblclick = function () { r.onclick(); pickGo(); };
         });
         setTimeout(function () { var on = c.querySelector('.r.on'), l = c.querySelector('.l'); if (on && l) l.scrollTop = Math.max(0, on.offsetTop - l.offsetTop - l.clientHeight / 2 + on.offsetHeight / 2); }, 0);   // 選んでいる所を真ん中に
       });
@@ -804,16 +798,24 @@
       pickInfo(m);
     };
     draw1();
-    m.querySelector('[data-pk=ok]').onclick = pickOk;
-    var fx = m.querySelector('[data-pk=fix]'); if (fx) fx.onclick = pickFix;
+    m.querySelector('[data-pk=go]').onclick = pickGo;
+    var bk = m.querySelector('[data-pk=brk]'); if (bk) bk.onclick = function () { hideCtx(); S.last = null; draw(); toast('ここで区切りました。次に押した所から続けます'); };
     m.querySelector('[data-pk=no]').onclick = function () { hideCtx(); };
   }
-  function pickOk() {
-    var k = PK.k, f = S.form[k]; if (!f || k !== S.kind) { hideCtx(); return; }
-    snap(); pickApply();
-    hideCtx(); renderSelBar(); renderForm(); changed(); draw();
-    toast('切り替えました：' + kindLabel() + '　' + sizeLabel() + (PK.system ? '　' + PK.system : ''));
+  // 窓の「この中身で拾いはじめる」「この中身で続ける」「直す」（一覧を2回押す・Enter でも）
+  function pickGo() {
+    var mode = PKM && PKM.mode;
+    if (mode === 'edit') return pickFix(PKM.edId);
+    var k = PK.k; if (!S.form[k] || k !== S.kind) { hideCtx(); return; }
+    var cur = itemById(S.curItem);
+    pickApply(); hideCtx(); renderSelBar(); renderForm(); changed();
+    if (mode === 'trace' && S.tracing) {
+      if (cur && sameAll(cur, formItem())) { draw(); toast('そのまま続けます'); return; }
+      switchSize(); draw(); return;   // 最後の点から、選んだ中身で続ける
+    }
+    S.editId = null; startClick(); draw();
   }
+  function sameAll(a, b) { return sameSpec(a, b) && ['system', 'kb', 'kouji'].every(function (k) { return (a[k] || '') === (b[k] || ''); }) && C.tukuText(a) === C.tukuText(b); }
   // 窓で選んだ物を、右の欄（サイズ・仕上）と左の 工事区分・区分・系統 に入れる
   function pickApply() {
     var f = S.form[PK.k];
@@ -826,13 +828,13 @@
     S.proj.sel.system = PK.system; S.proj.sel.kubun = PK.kubun; S.proj.sel.kouji = PK.kouji;
   }
   // 線の上の窓の「この拾いを直す」：その拾いを、窓で選んだ中身（サイズ・仕上・系統・区分・工事区分）に直す（2026-12-16 ユーザー決定 案1）
-  function pickFix() {
-    var k = PK.k, ed = itemById(PK.hitId); if (!ed || !S.form[k] || k !== S.kind) { hideCtx(); return; }
+  function pickFix(edId) {
+    var k = PK.k, ed = itemById(edId); if (!ed || !S.form[k] || k !== S.kind) { hideCtx(); return; }
     var keep = JSON.stringify([S.form[k], S.tk, S.proj.sel, S.proj.keitouList, S.proj.kubunList]);
     pickApply();
     var it = formItem(), err = formError(it);
     if (err) { var b = JSON.parse(keep); S.form[k] = b[0]; S.tk = b[1]; S.proj.sel = b[2]; S.proj.keitouList = b[3]; S.proj.kubunList = b[4]; toast(err, true); return; }   // 直せない時は窓の前に戻す
-    snap(); applyToItem(ed, it);
+    snap(); applyToItem(ed, it); S.editId = null;
     hideCtx(); renderSelBar(); renderForm(); renderLists(); changed(); draw();
     toast('直しました：' + itemTitle(ed));
   }
@@ -871,6 +873,7 @@
     if (e.ctrlKey && (e.key === 'y' || e.key === 'Y')) { if (!inInput) { e.preventDefault(); redo(); } return; }
     if (e.ctrlKey && (e.key === 's' || e.key === 'S')) { e.preventDefault(); saveFile(); return; }
     if (e.key === 'F9') { e.preventDefault(); switchSize(); return; }
+    if (e.key === 'Enter' && !$('ctxMenu').hidden && !inInput) { e.preventDefault(); pickGo(); return; }
     if (e.key === 'Escape') {
       if (!$('ctxMenu').hidden) { hideCtx(); return; }
       if (inInput) document.activeElement.blur();
@@ -1385,6 +1388,7 @@
   }
 
   function startClick() {
+    hideCtx();   // 一覧の「直す」の窓が開いていたら閉じる
     var d = curDrawing();
     if (!d) return toast('先に図面を入れてください', true);
     var it = formItem(), err = formError(it);
@@ -1399,6 +1403,7 @@
     beginItem(it, null);
   }
   $('btnStart').onclick = startClick;
+  $('btnFit').onclick = function () { if (!S.base) return; fit(); saveView(); draw(); scheduleHi(); };   // 全体を表示（右クリックメニューから移した 2026-12-16）
   // 拾いを、右の欄・左のメニューで作った中身に直す（線・印はそのまま）
   function applyToItem(ed, it) {
     C.EXTRA.concat(['W', 'H', 'D', 'size', 'material', 'spec', 'specName', 'specRows', 'thick']).forEach(function (k) { if (!(k in it)) delete ed[k]; });
@@ -1534,7 +1539,11 @@
         if (S.tracing) stopTracing(true);
         S.curItem = id; S.selSeg = null;
         if (op === 'cont') { if (!d.scale) return askScale(d); S.tracing = true; S.last = null; loadFormFrom(it); toast('「' + itemTitle(it) + '」に続けて拾います'); }
-        if (op === 'edit') { S.editId = id; loadFormFrom(it); toast('右上で内容を直して「選んだ拾いをこの内容に直す」を押してください'); }
+        if (op === 'edit') {   // 直す窓（2026-12-16 ユーザー「直す窓を出す」）
+          S.editId = id; loadFormFrom(it); renderLists(); draw();
+          var card = $('itemList').querySelector('.it[data-id="' + id + '"]');
+          showPick(0, 0, 'edit', id, card ? card.getBoundingClientRect() : null); return;
+        }
         renderLists(); draw();
       };
     });
@@ -2480,9 +2489,6 @@
     h += setRow('切り離した小窓の中身', segHtml('fm', SET.floatMode, [['compact', 'コンパクト'], ['full', '全部'], ['min', '最小']]));
     h += setRow('なぞる線の太さ', '<input id="setLW" type="range" min="0.4" max="2.2" step="0.1" value="' + SET.lineWidth + '"> <b id="setLWv">' + SET.lineWidth.toFixed(1) + '倍</b>');
     h += setRow('なぞる線の文字の大きさ', '<input id="setLF" type="range" min="9" max="22" step="1" value="' + SET.labelFont + '"> <b id="setLFv">' + SET.labelFont + 'px</b>');
-    h += '<h3 style="margin-top:16px">右クリックメニューに出す項目</h3><div class="ckcol">';
-    CTX_ITEMS.forEach(function (p) { h += '<label><input type="checkbox" data-ck="' + p[0] + '"' + (ctxOn(p[0]) ? ' checked' : '') + '><span>' + esc(p[1]) + '</span></label>'; });
-    h += '</div>';
     h += '<h3 style="margin-top:16px">アプリの版</h3>';
     h += '<div class="updrow">今の版：<b>' + esc(VER) + '</b></div>';
     h += '<div class="updbtns"><button id="updLoad" class="go">🔄 最新の版にする</button></div>';
@@ -2649,4 +2655,4 @@
   var ready = window.NTSM_READY = init();
 })();
 
-;(window.HJ_HAN = window.HJ_HAN || {})['app.js'] = '20261216-10';
+;(window.HJ_HAN = window.HJ_HAN || {})['app.js'] = '20261216-11';
