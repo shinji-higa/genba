@@ -39,13 +39,21 @@
 
   /* 丸ダクトの板厚（2026-12-15 ユーザー決定）。単価は板厚とサイズで引き、仕様は板厚を決めるためだけに使う
      一般（標準）：直管＝要領書 No.15（450φ以下0.5／710以下0.6／1000以下0.8／それより太い1.0）、継手＝No.15 の差込み継手（315φ以下0.6／710以下0.8／1000以下1.0／それより太い1.2）
-     排煙：要領書 No.19（直管 450φ以下0.8／700以下1.0／それより太い1.2、継手 450φ以下1.0／それより太い1.2）。丸ダクトの「高圧」は使わない（「高圧の欄を排煙に使って」）ので、継手の高圧は排煙の板厚 */
+     排煙：要領書 No.19（直管 450φ以下0.8／700以下1.0／それより太い1.2、継手 450φ以下1.0／それより太い1.2）。丸ダクトの「高圧」は使わない（「高圧の欄を排煙に使って」）ので、前の見積の高圧は排煙の板厚
+     厨房排気：消防予第78号の表2（300φ以下0.5／750以下0.6／1000以下0.8／1250以下1.0／それより太い1.2）と一般の板厚の厚い方（2026-12-15 ユーザー「表2」）
+     見積書の品名には、板厚ではなく仕様（低圧・排煙・厨房排気）を書く（2026-12-16 ユーザー「見積は低圧などの仕様を記入します」） */
+  function hyo2(d) { return d <= 300 ? 0.5 : d <= 750 ? 0.6 : d <= 1000 ? 0.8 : d <= 1250 ? 1.0 : 1.2; }
   var MARU = {
     choku: { ippan: function (d) { return d <= 450 ? 0.5 : d <= 710 ? 0.6 : d <= 1000 ? 0.8 : 1.0; }, haien: function (d) { return d <= 450 ? 0.8 : d <= 700 ? 1.0 : 1.2; } },
     tsugi: { ippan: function (d) { return d <= 315 ? 0.6 : d <= 710 ? 0.8 : d <= 1000 ? 1.0 : 1.2; }, haien: function (d) { return d <= 450 ? 1.0 : 1.2; } }
   };
-  // 丸ダクトの品名（直管か継手か）と板厚基準（低圧・高圧）と太さ → 板厚
-  function maruAtsu(kj, ik, D) { var k = norm(kj) === norm('直管') ? 'choku' : 'tsugi', d = Number(D) || 0; if (!(d > 0)) return null; return MARU[k][/高圧|排煙/.test(String(ik || '')) ? 'haien' : 'ippan'](d); }
+  MARU.choku.chubo = function (d) { return Math.max(MARU.choku.ippan(d), hyo2(d)); };
+  MARU.tsugi.chubo = function (d) { return Math.max(MARU.tsugi.ippan(d), hyo2(d)); };
+  // 丸ダクトの仕様（見積書の品名に出す）
+  var MARU_SIYO = ['低圧', '排煙', '厨房排気'];
+  function maruSiyo(v) { var n = norm(v); return /排煙/.test(n) ? '排煙' : /厨房/.test(n) ? '厨房排気' : /低圧/.test(n) ? '低圧' : ''; }   // 仕様の名前から。高圧・分からない物は ''（選んでもらう）
+  // 丸ダクトの品名（直管か継手か）と仕様（低圧・排煙・厨房排気。前の見積の高圧＝排煙）と太さ → 板厚
+  function maruAtsu(kj, ik, D) { var k = norm(kj) === norm('直管') ? 'choku' : 'tsugi', d = Number(D) || 0, n = String(ik || ''); if (!(d > 0)) return null; return MARU[k][/高圧|排煙/.test(n) ? 'haien' : /厨房/.test(n) ? 'chubo' : 'ippan'](d); }
 
   // 全角・半角、大文字・小文字、空白のちがいをそろえる
   function norm(v) {
@@ -189,8 +197,8 @@
   function result(hit, q, how) {
     var p = priceOf(hit.r), o = { found: true, how: how || '', file: hit.file, sheet: hit.sheet, line: hit.line, name: String(hit.r[C.kj]) };
     Object.keys(p).forEach(function (k) { o[k] = p[k]; });
-    o.hyoji = [fill(q.kyu && hit.r.ita && q.ik ? String(hit.r[C.a1]).replace(/[\\¥￥]INt/, q.ik) : hit.r[C.a1], hit.r, q.s),   // 前の版の見積は、品名も前のまま（亜鉛 直管(低圧)）
-      fill(hit.r[C.a2], hit.r, q.s), fill(hit.r[C.b1], hit.r, q.s), fill(hit.r[C.b2], hit.r, q.s)];
+    var r = hit.r; if (r.ita) { r = r.slice(); r[C.ik] = q.ik || ''; }   // 板厚の表の行：見積書の品名には仕様を書く（亜鉛 直管(低圧)）。前の版の見積は 低圧・高圧
+    o.hyoji = [fill(r[C.a1], r, q.s), fill(r[C.a2], r, q.s), fill(r[C.b1], r, q.s), fill(r[C.b2], r, q.s)];
     if (hit.r.fk) o.fkInfo = hit.r.fk;
     if (hit.memo) o.memo = hit.memo; var m = o.mitsumori; o.zero = !(m.seisaku || m.toritsuke || m.fukugo);   // 行はあるが単価が入っていない
     return o;
@@ -270,8 +278,8 @@
     return l.length ? result(l[0], Object.assign({}, q, { s: null })) : none('単価表の範囲より大きいサイズです');   // 文字は表の「○㎡以下」をそのまま出す
   };
 
-  var api = { Tanka: Tanka, TABLES: TABLES, COL: C, norm: norm, zai: zai, num: num, fill: fill, MARU: MARU, maruAtsu: maruAtsu };
+  var api = { Tanka: Tanka, TABLES: TABLES, COL: C, norm: norm, zai: zai, num: num, fill: fill, MARU: MARU, maruAtsu: maruAtsu, MARU_SIYO: MARU_SIYO, maruSiyo: maruSiyo };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.HajiiteTanka = api;
 })(typeof window !== 'undefined' ? window : this);
 
-;(window.HJ_HAN = window.HJ_HAN || {})['tanka.js'] = '20261215-06t12151809';
+;(window.HJ_HAN = window.HJ_HAN || {})['tanka.js'] = '20261216-01t12161114';

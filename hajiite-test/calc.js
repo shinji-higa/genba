@@ -32,12 +32,25 @@
       { id: 'angle_high', name: 'アングル 高圧1・2（要領書No.7）', rows: [[450, 0.8], [1200, 1.0], [null, 1.2]] },
       { id: 'slide_high', name: 'スライドオン 高圧1・2（要領書No.14）', rows: [[1500, 0.8], [2200, 1.0], [null, 1.2]] }
     ],
+    // 丸ダクトの仕様は 低圧・排煙・厨房排気 の3つ（2026-12-16 ユーザー決定。丸の高圧は使わない）
     round: [
       { id: 'spiral_low', name: 'スパイラル 低圧（要領書No.15）', rows: [[450, 0.5], [710, 0.6], [1000, 0.8], [1250, 1.0]] },
-      { id: 'spiral_high', name: 'スパイラル 高圧1・2（要領書No.17）', rows: [[200, 0.5], [560, 0.6], [800, 0.8], [1000, 1.0], [null, 1.2]] },
-      { id: 'smoke_round', name: '排煙 円形（要領書No.19）', rows: [[450, 0.8], [700, 1.0], [null, 1.2]] }
+      { id: 'smoke_round', name: '排煙 円形（要領書No.19）', rows: [[450, 0.8], [700, 1.0], [null, 1.2]] },
+      // 厨房排気：消防予第78号の表2と低圧の板厚の厚い方（2026-12-15 ユーザー「表2」）
+      { id: 'kitchen_round', name: '厨房排気 円形（消防予第78号 表2）', rows: [[300, 0.5], [710, 0.6], [1000, 0.8], [1250, 1.0], [null, 1.2]] }
     ]
   };
+  // 丸の継手の仕様と板厚（2026-12-16）。継手は要領書の差込み継手の段：低圧・厨房排気 315φ以下0.6／710以下0.8／1000以下1.0／それより太い1.2、排煙 450以下1.0／それより太い1.2
+  var MARU_SIYO = ['低圧', '排煙', '厨房排気'];
+  var TSUGI_ROWS = { '低圧': [[315, 0.6], [710, 0.8], [1000, 1.0], [Infinity, 1.2]], '排煙': [[450, 1.0], [Infinity, 1.2]] };
+  function tsugiRows(ik) { return /排煙|高圧/.test(String(ik || '')) ? TSUGI_ROWS['排煙'] : TSUGI_ROWS['低圧']; }   // 前の拾いの「高圧」は排煙の板厚
+  // 登録の版。2＝丸ダクトの仕様を 低圧・排煙・厨房排気 にした（高圧を外し、厨房排気を足す）
+  var SPEC_VER = 2;
+  function fixRoundSpecs(list) {
+    var l = (list || []).filter(function (s) { return s.id !== 'spiral_high'; });
+    if (!l.some(function (s) { return s.id === 'kitchen_round'; })) l.push(clone(DEFAULT_SPECS.round[2]));
+    return l;
+  }
 
   // 最初から入っている品目（ダンパー・ベントキャップなど）
   // sizeType: none=サイズなし / text=自由に入れる / WH=W×H / D=呼び径φ / ほかは下の DIMS
@@ -434,7 +447,7 @@
   // 箱と丸の継手の板厚（2026-12-12 ユーザー決定）：箱は W・L・H の一番長い辺で角ダクトの表、継手は太い方の φ で丸ダクトの表。角丸は W・H の長い方
   function zaiThick(it) {
     var n = function (k) { return Number(it[k]) || 0; }, hi = it.ik === '高圧', t = null;
-    if (it.zai === 'maru') return thicknessFor(findSpec('round', hi ? 'spiral_high' : 'spiral_low') || normSpec(DEFAULT_SPECS.round[hi ? 1 : 0]), Math.max(n('D'), n('D2')));
+    if (it.zai === 'maru') return thicknessFor({ rows: tsugiRows(it.ik) }, Math.max(n('D'), n('D2')));
     var v = Math.max(n('W'), n('H'), it.atsu ? 0 : n('L'));
     (hi ? ['angle_high'] : it.koho === '共板' ? ['kyoita_low', 'kyoita_low2'] : ['angle_low']).forEach(function (id) { if (t == null) t = thicknessFor(findSpec('rect', id) || normSpec(DEFAULT_SPECS.rect.find(function (x) { return x.id === id; })), v); });
     return t;
@@ -605,7 +618,7 @@
   var api = {
     DAMPER: DAMPER, KATA: KATA, BANTE: BANTE, kataOf: kataOf, jikanOk: jikanOk, NUNO: NUNO, MATS: MATS, ANGLE: ANGLE, FLEX: FLEX, TUKU: TUKU, EXTRA: EXTRA, HIN_VER: HIN_VER, bunOrder: bunOrder, upgradeHin: upgradeHin, keepUsed: keepUsed,
     dims: dims, flexName: flexName, tukuText: tukuText, kazu1: kazu1, bunkai: bunkai,
-    PT_MM: PT_MM, DEFAULT_SPECS: DEFAULT_SPECS, DEFAULT_HIN: DEFAULT_HIN, RETIRED: RETIRED, SIZE_TYPES: SIZE_TYPES, CALCS: CALCS,
+    PT_MM: PT_MM, DEFAULT_SPECS: DEFAULT_SPECS, MARU_SIYO: MARU_SIYO, SPEC_VER: SPEC_VER, fixRoundSpecs: fixRoundSpecs, DEFAULT_HIN: DEFAULT_HIN, RETIRED: RETIRED, SIZE_TYPES: SIZE_TYPES, CALCS: CALCS,
     get SPECS() { return cur.specs; }, GROUPS: GROUPS, TABS: TABS, tabById: tabById, hinCat: hinCat, itemTab: itemTab, tabOrder: tabOrder, catNames: catNames, setSpecs: setSpecs, defaultMaster: defaultMaster, checkSpec: checkSpec, checkHin: checkHin,
     findSpec: findSpec, thicknessFor: thicknessFor, specName: specName,
     segLenM: segLenM, itemLenM: itemLenM, itemThickness: itemThickness, rectAreaM2: rectAreaM2,
@@ -617,4 +630,4 @@
   else root.HiroiCalc = api;
 })(typeof window !== 'undefined' ? window : this);
 
-;(window.HJ_HAN = window.HJ_HAN || {})['calc.js'] = '20261215-06t12151809';
+;(window.HJ_HAN = window.HJ_HAN || {})['calc.js'] = '20261216-01t12161114';

@@ -970,8 +970,9 @@
       if (hm && C.jikanOk(hm.name)) h += '<div class="f"><span>実管 1.6t</span><select id="fJk">' + opts(JK, f.jk) + '</select></div>' + (f.jk === 'n' ? '<div class="f"><span>長さ L</span><input id="fJkL" type="number" min="1" step="50" value="' + esc(f.jkL) + '"> mm</div>' : '');
       if (hm && fi.calc === 'num' && !hm.jido || hm && hm.jido === 'fg' && f.fgm === 'kg') h += '<div class="f keep"><span>数量</span><input id="fKazu" type="number" min="0" step="any" value="' + esc(f.kazu) + '"> ' + esc(hm.unit) + '</div>';
       if (hm && hm.zai) h += '<div class="f"><span>材質</span><select id="fMatZ">' + matOptions(f.mat.zai) + '</select></div>';
-      var zm = hm && /box|hako|maru/.test(hm.zai);   // 箱・丸の継手：材質、低圧/高圧、共板/アングル、板厚（2026-12-12）
-      if (zm) h += '<div class="f"><span>圧力</span><select id="fIk">' + opts(['低圧', '高圧'], f.ik) + '</select></div>' +
+      var zm = hm && /box|hako|maru/.test(hm.zai);   // 箱・丸の継手：材質、低圧/高圧、共板/アングル、板厚（2026-12-12）。丸の継手は 仕様＝低圧・排煙・厨房排気（2026-12-16 丸の高圧は無し）
+      var ikL = zm && hm.zai === 'maru' ? C.MARU_SIYO : ['低圧', '高圧']; if (zm && ikL.indexOf(f.ik) < 0) f.ik = ikL[0];   // 箱と丸の継手で選べる物が違うので、選べない物が残らないように
+      if (zm) h += '<div class="f"><span>' + (hm.zai === 'maru' ? '仕様' : '圧力') + '</span><select id="fIk">' + opts(ikL, f.ik) + '</select></div>' +
         (hm.zai === 'hako' ? '<div class="f"><span>工法</span><select id="fKoho">' + opts([['共板', '共板'], ['FG', 'アングル']], f.koho) + '</select></div>' : '') +
         '<div class="f"><span>板厚</span><select id="fAt">' + thickOptions(f.at) + '</select></div>';
       else if (hm && (hm.zai || hm.atsu)) h += '<div class="f"><span>仕様</span><select id="fSpec">' + specOptions('rect', f.spec) + '</select></div>';
@@ -1895,7 +1896,8 @@
     var d = C.defaultMaster();
     return {
       hv: C.HIN_VER,   // 品目の一覧の版。前の版の登録には、足した部材を入れる（2026-12-12）
-      specs: { rect: (m.specs && m.specs.rect) ? m.specs.rect : d.specs.rect, round: (m.specs && m.specs.round) ? m.specs.round : d.specs.round },
+      sv: C.SPEC_VER,   // 仕様の版。前の登録の丸ダクトは、高圧を外して厨房排気を足す（2026-12-16）
+      specs: { rect: (m.specs && m.specs.rect) ? m.specs.rect : d.specs.rect, round: (m.specs && m.specs.round) ? ((m.sv || 1) >= C.SPEC_VER ? m.specs.round : C.fixRoundSpecs(m.specs.round)) : d.specs.round },
       hin: (m.hin ? (m.hv >= C.HIN_VER ? m.hin : C.upgradeHin(m.hin, m.hv)) : d.hin).map(function (h) { if (!h.cat) h.cat = C.hinCat(h); return h; }),   // カテゴリ（2026-12-11）。前の登録は決まった所へ
       kouji: Array.isArray(m.kouji) ? m.kouji : DEFAULT_KOUJI.slice()   // 工事区分（2026-12-11）
     };
@@ -1923,7 +1925,7 @@
       specs: {
         rect: src.specs.rect.map(function (s) { return { id: s.id, name: s.name, rows: rowsForSave(s.rows) }; }),
         round: src.specs.round.map(function (s) { return { id: s.id, name: s.name, rows: rowsForSave(s.rows) }; })
-      }, hin: src.hin, hv: C.HIN_VER,
+      }, hin: src.hin, hv: C.HIN_VER, sv: C.SPEC_VER,
       kouji: (src.kouji || []).map(function (n) { return { name: n, orig: n }; })   // 名前を直したら、その工事区分の拾いも直すため元の名前を控える
     }));
   }
@@ -2352,4 +2354,4 @@
   var ready = window.NTSM_READY = init();
 })();
 
-;(window.HJ_HAN = window.HJ_HAN || {})['app.js'] = '20261215-06t12151809';
+;(window.HJ_HAN = window.HJ_HAN || {})['app.js'] = '20261216-01t12161114';

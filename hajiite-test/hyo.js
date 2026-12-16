@@ -356,11 +356,11 @@
     });
     return out;
   }
-  // 板厚の表の行の、見積書に出す文字：前の表の文字の「(低圧)」を「(0.6t)」にする
+  // 板厚の表の行の、見積書に出す文字：前の表の文字のまま（「(\IK)」には引くときに仕様＝低圧・排煙・厨房排気が入る。2026-12-16 ユーザー「見積は低圧などの仕様を記入します」）
   function itaYobina(yobina, s, x) {
     var f = s === '直管' ? ['丸ダクト単価', '材工別'] : ['丸部材単価', '低圧_丸部材'], z = x.slice(); z[1] = '低圧';
     var y = yobina && yobina(f[0], f[1], z);
-    return (y || ['\\ZS \\KJ(\\IK)', x[C2.s2] !== '' || x[C2.s3] !== '' ? '\\S1φ×' + (x[C2.s2] !== '' ? '\\S2' : '\\S3') + 'φ' : '\\S1φ', '', '']).map(function (v) { return String(v).replace(/\(\\IK\)/, '(\\INt)'); });
+    return (y || ['\\ZS \\KJ(\\IK)', x[C2.s2] !== '' || x[C2.s3] !== '' ? '\\S1φ×' + (x[C2.s2] !== '' ? '\\S2' : '\\S3') + 'φ' : '\\S1φ', '', '']).map(String);
   }
   var C2 = T.COL;
 
@@ -412,4 +412,4 @@
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.HajiiteHyo = api;
 })(typeof window !== 'undefined' ? window : this);
 
-;(window.HJ_HAN = window.HJ_HAN || {})['hyo.js'] = '20261215-06t12151809';
+;(window.HJ_HAN = window.HJ_HAN || {})['hyo.js'] = '20261216-01t12161114';
