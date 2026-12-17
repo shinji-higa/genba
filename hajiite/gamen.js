@@ -17,7 +17,7 @@
   var $ = function (id) { return document.getElementById(id); }, esc = UI.esc, num = Mi.num;
   var yen = function (n) { return n == null ? '' : Math.round(n).toLocaleString('ja-JP'); };
   var kazu = function (n) { return n == null ? '' : Number(n).toLocaleString('ja-JP', { maximumFractionDigits: 2 }); };
-  var G = { M: null, R: null, tk: null, tab: 'hiroi', sel: null, filter: 'all', open: null, zen: true, ent: false, kd: 'rect', undo: [], loading: null, err: '', naosu: 0 };
+  var G = { M: null, R: null, tk: null, tab: 'hiroi', sel: null, filter: 'all', open: null, zen: false, ent: false, kd: 'rect', undo: [], loading: null, err: '', naosu: 0 };
 
   // ---------------- サーバー ----------------
   async function srv(action, d) {
@@ -85,7 +85,7 @@
     var p = S.proj, key = p.mitsuKey, isNew = !key;
     if (isNew) { key = p.mitsuKey = Mi.shin().key; UI.changed(); }
     G.M = Mi.shin(key);
-    G.undo = []; G.sel = null; G.open = null; G.R = null; G.naosu = 0; G.entKey = null;
+    G.undo = []; G.sel = null; G.open = null; G.R = null; G.naosu = 0; G.entKey = null; G.zen = false;   // 「全部に同じ答え」は初めは外す（2026-12-17 ユーザー「デフォはチェック外しておいて」。付いたままだと、1階の板厚を直したら2階も変わった）
     G.yomi = isNew ? '' : 'yomu';   // 前の見積を読み終わるまで直せない（読めていないまま直して保存すると、前の見積を上書きしてしまうため）
     var c = await kv('current'); if (S.proj.mitsuKey !== key) return;
     var ari = !!(c && c.key === key); if (ari) G.M = katachi(c, key);
@@ -698,4 +698,4 @@
   window.NTSM_READY.then(function () { if (!G.M) load(); });
 })();
 
-;(window.HJ_HAN = window.HJ_HAN || {})['gamen.js'] = '20261217-10';
+;(window.HJ_HAN = window.HJ_HAN || {})['gamen.js'] = '20261217-11';
