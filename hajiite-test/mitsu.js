@@ -211,6 +211,37 @@
   function wariOf(M, sec) { var w = M.wari || {}, a = num(w[sec]), b = num(w['']); return a > 0 ? a : b > 0 ? b : 1; }
   // 並び：直管→継手、シールは最後。同じ品名はサイズ順。手で入れた一式・経費は入れた順
   // 手で並べた順（見積ごと。M.jun）：段＝sec の名前の並び（経費はいつも最後）、品目＝区分と段ごとの行の id の並び。並べていない物は、決まりの並びのまま後ろ
+  /* 見積書だけ、区分・系統をまとめる（2026-12-17 ユーザー「区分ごとに分ける」「系統ごとに分ける」ボタン。両方分けたり片方だけまとめたり。経費なども合算）
+     wkb・wsys が false の物をまとめる。工事区分はいつも分ける。同じ品名・規格・単位・単価の行は足して1行（単価がちがえば別の行）。
+     経費は同じ名前で足して1行（台数×単価の運賃は単価が同じなら台数も足す。1式はそのまま1式）。決まっていない行・出さない行は足さずにそのまま */
+  function matome(R, wkb, wsys, J) {
+    if (wkb !== false && wsys !== false) return R;
+    var jun = secJun(J || {}), mp = {}, gl = [];
+    var tasu = function (a, b) { return a == null && b == null ? a : (a || 0) + (b || 0); }, r3 = function (v) { return Math.round(v * 1000) / 1000; };
+    R.groups.forEach(function (g) {
+      var kb = [g.kubun[0], wkb !== false ? g.kubun[1] : '', wsys !== false ? g.kubun[2] : ''], k = JSON.stringify(kb), n = mp[k];
+      if (!n) { n = mp[k] = { key: k, kubun: kb, name: g.name, sub: [kb[1], kb[2]].filter(Boolean).join('　'), secs: [], kei: 0, nokori: 0, moto: [] }; gl.push(n); }
+      n.moto.push(g.key); n.kei += g.kei; n.nokori += g.nokori;
+      g.secs.forEach(function (s) {
+        var t = n.secs.find(function (o) { return o.name === s.name; }), kei = s.name === '経費';
+        if (!t) { t = { name: s.name, rows: [], sei: 0, tori: 0, kei: 0 }; n.secs.push(t); }
+        t.sei += s.sei; t.tori += s.tori; t.kei += s.kei;
+        s.rows.forEach(function (x) {
+          var dai = x.jido && x.jido.how === 'dai';
+          if (x.status !== 'ok' || x.off) { t.rows.push(x); return; }
+          var mk = JSON.stringify(kei ? [x.name, x.unit, dai ? x.sei : '', x.moji || ''] : [x.name, x.spec, x.unit, x.sei, x.tori, x.moji || '', x.shi ? 1 : 0]);
+          var y = t.rows.find(function (o) { return o._mk === mk; });
+          if (y) { if (!kei || dai) y.qty = r3(y.qty + x.qty); y.kSei = tasu(y.kSei, x.kSei); y.kTori = tasu(y.kTori, x.kTori); y.kin = tasu(y.kin, x.kin); return; }
+          var c = Object.assign({}, x, { _mk: mk }), at = -1;
+          if (!kei) t.rows.forEach(function (o, i) { if (o.name === x.name) at = i; });   // 同じ品名の後ろに入れる（品名が並ぶように）
+          if (at >= 0) t.rows.splice(at + 1, 0, c); else t.rows.push(c);
+        });
+      });
+    });
+    var ix = function (nm) { var i = jun.indexOf(nm); return nm === '経費' ? 1e6 : i < 0 ? 1e5 : i; };
+    gl.forEach(function (n) { n.secs.sort(function (a, b) { return ix(a.name) - ix(b.name); }); });
+    return { groups: gl, kei: R.kei, nokori: R.nokori, kotei: R.kotei };
+  }
   function secJun(J) { var l = (J.sec || []).filter(function (s) { return s !== '経費' && SEC.indexOf(s) >= 0; }); return l.concat(SEC.filter(function (s) { return l.indexOf(s) < 0; })); }
   function rowJun(l, o) { if (!o || !o.length) return; var m = l.map(function (x, i) { var j = o.indexOf(x.id); return { x: x, k: j < 0 ? 1e6 + i : j }; }); m.sort(function (a, b) { return a.k - b.k; }); m.forEach(function (y, i) { l[i] = y.x; }); }
   function narabi(a, b) {
@@ -222,8 +253,8 @@
   }
   function kompakt(f) { return { found: true, how: f.how, file: f.file, sheet: f.sheet, line: f.line, name: f.name, mitsumori: f.mitsumori, genka: f.genka, teika: f.teika, unit: f.unit, hyoji: f.hyoji, zero: f.zero, memo: f.memo || '' }; }
 
-  var api = { SHI: SHI, UNCHIN: UNCHIN, ritsuOf: ritsuOf, shin: shin, tsukuru: tsukuru, onaji: onaji, yobi: yobi, moji: moji, num: num, ceil: ceil, SEC: SEC, KEIHI: KEIHI, qkey: qkey, wariOf: wariOf, kakeOf: kakeOf };
+  var api = { SHI: SHI, UNCHIN: UNCHIN, ritsuOf: ritsuOf, shin: shin, tsukuru: tsukuru, onaji: onaji, yobi: yobi, moji: moji, num: num, ceil: ceil, SEC: SEC, KEIHI: KEIHI, qkey: qkey, wariOf: wariOf, kakeOf: kakeOf, matome: matome, secJun: secJun };
   if (node) module.exports = api; else root.HajiiteMitsu = api;
 })(typeof window !== 'undefined' ? window : this);
 
-;(window.HJ_HAN = window.HJ_HAN || {})['mitsu.js'] = '20261217-16t12171512';
+;(window.HJ_HAN = window.HJ_HAN || {})['mitsu.js'] = '20261217-17t12171524';
