@@ -17,7 +17,7 @@
   var $ = function (id) { return document.getElementById(id); }, esc = UI.esc, num = Mi.num;
   var yen = function (n) { return n == null ? '' : Math.round(n).toLocaleString('ja-JP'); };
   var kazu = function (n) { return n == null ? '' : Number(n).toLocaleString('ja-JP', { maximumFractionDigits: 2 }); };
-  var G = { M: null, R: null, tk: null, tab: 'hiroi', sel: null, filter: 'all', open: null, zen: false, ent: false, kd: 'rect', undo: [], loading: null, err: '', naosu: 0 };
+  var G = { M: null, R: null, tk: null, tab: 'hiroi', sel: null, filter: 'all', open: null, zen: false, ent: false, kd: 'rect', undo: [], redo: [], loading: null, err: '', naosu: 0 };
 
   // ---------------- サーバー ----------------
   async function srv(action, d) {
@@ -85,7 +85,7 @@
     var p = S.proj, key = p.mitsuKey, isNew = !key;
     if (isNew) { key = p.mitsuKey = Mi.shin().key; UI.changed(); }
     G.M = Mi.shin(key);
-    G.undo = []; G.sel = null; G.open = null; G.R = null; G.naosu = 0; G.entKey = null; G.zen = false;   // 「全部に同じ答え」は初めは外す（2026-12-17 ユーザー「デフォはチェック外しておいて」。付いたままだと、1階の板厚を直したら2階も変わった）
+    G.undo = []; G.redo = []; G.sel = null; G.open = null; G.R = null; G.naosu = 0; G.entKey = null; G.zen = false;   // 「全部に同じ答え」は初めは外す（2026-12-17 ユーザー「デフォはチェック外しておいて」。付いたままだと、1階の板厚を直したら2階も変わった）
     G.yomi = isNew ? '' : 'yomu';   // 前の見積を読み終わるまで直せない（読めていないまま直して保存すると、前の見積を上書きしてしまうため）
     var c = await kv('current'); if (S.proj.mitsuKey !== key) return;
     var ari = !!(c && c.key === key); if (ari) G.M = katachi(c, key);
@@ -126,7 +126,7 @@
   function shimau() { clearTimeout(tm); tm = setTimeout(function () { kv('current', G.M); }, 400); }
   function naosu(fn, quiet, hiroi) {   // 見積を直す。元に戻せるように前の形を控える。hiroi＝拾いも直す（拾いの形も控え、拾いの「ひとつ戻す」にも入れる）
     if (mada()) return false;
-    G.undo.push(hiroi ? '\u0001' + JSON.stringify({ M: G.M, items: S.proj.items }) : JSON.stringify(G.M)); if (G.undo.length > 40) G.undo.shift();
+    G.undo.push(hiroi ? '\u0001' + JSON.stringify({ M: G.M, items: S.proj.items }) : JSON.stringify(G.M)); if (G.undo.length > 40) G.undo.shift(); G.redo = [];
     if (hiroi && S.undo) { S.undo.push(JSON.stringify({ items: S.proj.items, drawings: S.proj.drawings })); if (S.undo.length > 100) S.undo.shift(); S.redo = []; }
     fn(G.M); G.naosu++; G.M.at = Date.now(); shimau(); if (!quiet) dasu(); if (UI.mada) UI.mada();
   }
@@ -149,8 +149,20 @@
   function modosu() {
     if (!G.undo.length) return UI.toast('これ以上は戻せません');
     var u = G.undo.pop();
+    G.redo.push(ima_(u)); if (G.redo.length > 40) G.redo.shift();
+    hirogeru(u); UI.toast('ひとつ戻しました');
+  }
+  // 戻したあとに、戻す前の形へ進む（2026-12-17 ユーザー「一つ戻ると戻った状態からの進むも追加」）
+  function susumu() {
+    if (!G.redo.length) return UI.toast('これ以上は進めません');
+    var u = G.redo.pop();
+    G.undo.push(ima_(u)); if (G.undo.length > 40) G.undo.shift();
+    hirogeru(u); UI.toast('ひとつ進みました');
+  }
+  function ima_(u) { return u.charAt(0) === '\u0001' ? '\u0001' + JSON.stringify({ M: G.M, items: S.proj.items }) : JSON.stringify(G.M); }   // 今の形を、u と同じ形で控える
+  function hirogeru(u) {
     if (u.charAt(0) === '\u0001') { var o = JSON.parse(u.slice(1)); G.M = o.M; S.proj.items = o.items; if (UI.changed) UI.changed(); } else G.M = JSON.parse(u);
-    G.M.at = Date.now(); shimau(); dasu(); UI.toast('ひとつ戻しました');
+    G.M.at = Date.now(); shimau(); dasu();
   }
 
   // ---------------- 計算 ----------------
@@ -184,6 +196,7 @@
     if (G.tab === 'hiroi') return;
     if (!(e.ctrlKey && /^s$/i.test(e.key))) e.stopPropagation(); else if (/INPUT|TEXTAREA/.test(document.activeElement.tagName)) document.activeElement.blur();   // 打ちかけの欄も入れてから保存する
     if (e.ctrlKey && /^z$/i.test(e.key) && !/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName) && $('modal').hidden) { e.preventDefault(); modosu(); }
+    if (e.ctrlKey && /^y$/i.test(e.key) && !/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName) && $('modal').hidden) { e.preventDefault(); susumu(); }
   });
   function dasu() { if (G.tab === 'mitsu') byoga(); else if (G.tab === 'te') teByoga(); else if (G.tab === 'sho' && window.HAJIITE_SHO) window.HAJIITE_SHO.dasu(); else if (G.tab === 'jik' && window.HAJIITE_YOSAN) window.HAJIITE_YOSAN.dasu(); }
 
@@ -246,6 +259,7 @@
       sg('tanka', [['hyo', '今の単価表'], ['genka', '原価×掛率']], M.opt.tanka) + (gm() ? '<button type="button" data-a="kake" class="' + (G.kakeOn ? 'hjOn' : '') + '">' + (G.kakeOn ? '掛率を閉じる' : '掛率') + '</button>' : '') +
       sg('use', [['koji', '工事用'], ['sei', '製作用']], M.opt.use) +
       '<button type="button" data-a="modosu" title="ひとつ戻す（Ctrl+Z）"' + (G.undo.length ? '' : ' disabled') + '>↩ 戻す</button>' +
+      '<button type="button" data-a="susumu" title="ひとつ進む（Ctrl+Y）"' + (G.redo.length ? '' : ' disabled') + '>進む ↪</button>' +
       '<button type="button" data-a="yominaosu" title="単価表を読み直して、今の単価で計算し直します">単価を読み直す</button>' +
       '<button type="button" data-a="nara" class="' + (G.nara ? 'hjOn' : '') + '" title="区分・段・品目の並びを、この見積だけ手で変えます">' + (G.nara ? '並べ替えを終わる' : '↕ 並べ替え') + '</button>' +
       '<button type="button" data-a="teTab" class="go">＋ 手拾い入力で足す</button>' +
@@ -500,6 +514,7 @@
         case 'irenaosu': window.HajiiteKyaku.irenaosu(); return;
         case 'kake': G.kakeOn = !G.kakeOn; byoga(); return;
         case 'modosu': modosu(); return;
+        case 'susumu': susumu(); return;
         case 'yomu': yomu(true); byoga(); return;
         case 'yomiM': load(); return;
         case 'yominaosu':
@@ -780,9 +795,9 @@
 
   var kt = 0; function kawatta() { clearTimeout(kt); kt = setTimeout(dasu, 60); }   // 拾い・物件情報が変わったとき（app.js から）
   window.NTSM_MADA = function () { return !!(G.M && G.M.at > 0 && G.M.at !== G.M.hozonAt); };   // 見積に保存していない所があるか（上の帯の印）
-  window.HAJIITE = { kengen: kengen, kawatta: kawatta, load: load, save: save, G: G, keisan: keisan, naosu: naosu, ato: ato, srv: srv, yomu: yomu, modosu: modosu, ima: ima, tab: tab, yen: yen, kazu: kazu };
+  window.HAJIITE = { kengen: kengen, kawatta: kawatta, load: load, save: save, G: G, keisan: keisan, naosu: naosu, ato: ato, srv: srv, yomu: yomu, modosu: modosu, susumu: susumu, ima: ima, tab: tab, yen: yen, kazu: kazu };
   tab('hiroi');
   window.NTSM_READY.then(function () { if (!G.M) load(); });
 })();
 
-;(window.HJ_HAN = window.HJ_HAN || {})['gamen.js'] = '20261217-13';
+;(window.HJ_HAN = window.HJ_HAN || {})['gamen.js'] = '20261217-14';
