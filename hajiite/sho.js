@@ -48,7 +48,7 @@
       (n.biko.trim() ? '<div class="note"><b>備考・別途工事</b>' + esc(n.biko.trim()).replace(/\n/g, '<br>') + '</div>' : '') + '</div><div class="hf"></div></div>';
   }
   // 行に出す [単価, 金額]。製作（材料）がある行は製作、取付だけの行（ダンパー取付・器具・機器など）は取付の単価と金額をその行に出す
-  function tk(x) { return x.moji || x.shi ? [null, null] : x.sei ? [x.sei, x.kSei] : x.mono ? [null, null] : x.tori ? [x.tori, x.kTori] : [null, null]; }   // メーカー品で物が空白：行の単価・金額は空白（取付は同上取付費）
+  function tk(x) { return x.moji || x.shi ? [null, null] : x.jido && x.jido.how === 'tsugi' ? [null, x.kSei] : x.sei ? [x.sei, x.kSei] : x.mono ? [null, null] : x.tori ? [x.tori, x.kTori] : [null, null]; }   // メーカー品で物が空白：行の単価・金額は空白（取付は同上取付費）
   // 「同上取付費」＝製作のある行と、御社支給の行の取付の合計（見本の機器類工事と同じ）
   function doujou(s) { return s.rows.reduce(function (a, x) { return a + (x.sei || x.shi || x.mono ? x.kTori : 0); }, 0); }
   function dai(x) { return x.jido && x.jido.how === 'dai'; }   // 運賃（台数×1台いくら）だけは、経費でも単価を出す
@@ -89,7 +89,7 @@
   }
   function uchiwake(n, R, ps, kei) {
     var nb = num(n.nebiki) || 0, tk = n.tokki.split('\n').map(function (t) { return t.trim(); }).filter(Boolean);
-    return '<div class="pg">' + atama('工事内訳書', n) + '<div class="bd"><div class="leadU"><div class="to">' + esc(n.to) + '</div><div class="tot">御見積金額（消費税別）<b class="num">¥' + yen(kei) + '-</b></div></div>' +
+    return '<div class="pg">' + atama('工事内訳書', n) + '<div class="bd"><div class="leadU"><div class="to">' + esc(n.mei) + '</div><div class="tot">御見積金額（消費税別）<b class="num">¥' + yen(kei) + '-</b></div></div>' +
       '<table class="t u"><tr><th style="width:34px">No.</th><th class="l">工事名</th><th class="l" style="width:150px">場所・区分</th><th style="width:46px">数量</th><th style="width:44px">単位</th><th style="width:120px">金額</th><th style="width:78px">明細</th></tr>' +
       R.groups.map(function (g, i) { var p = ps[i]; return '<tr><td class="c">' + (i + 1) + '</td><td>' + esc(g.name) + '</td><td>' + esc(g.sub) + '</td><td class="r">1</td><td class="c">式</td><td class="r num">' + yen(g.kei) + '</td><td class="c num">' + (p ? 'P.' + p[0] + (p[1] > p[0] ? '〜' + p[1] : '') : '') + '</td></tr>'; }).join('') +
       (nb ? '<tr><td></td><td>出精値引</td><td></td><td class="r">1</td><td class="c">式</td><td class="r num">▲' + yen(nb) + '</td><td></td></tr>' : '') +
@@ -163,4 +163,4 @@
   window.HAJIITE_SHO = { dasu: dasu, pages: function () { return PG; }, naka: naka, print: function (on) { style.textContent = on ? '@page{size:A4 portrait;margin:0}' : ''; document.body.classList.toggle('hj-print', !!on); } };
 })();
 
-;(window.HJ_HAN = window.HJ_HAN || {})['sho.js'] = '20261217-22';
+;(window.HJ_HAN = window.HJ_HAN || {})['sho.js'] = '20261217-24';

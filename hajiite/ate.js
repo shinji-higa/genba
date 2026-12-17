@@ -9,7 +9,7 @@
  *  - スライドオンの角ダクト＝アングル（FG）の単価
  *  - フレキ「保温なし」＝アルミ二重フレキを最初に当て、見積の画面で替えられる
  *  - 「亜鉛鉄板(シール付)」の角ダクト・丸ダクト＝亜鉛鉄板の単価で出し、シール代は「ダクトシール」の別の行にする（区分ごとに面積を合計。丸は 円周×長さ）
- *  - 丸ダクトの継手＝1個いくらで出す（一式・直管の何％ では出さない）
+ *  - 丸ダクトの継手：取付費は入れない（版6）。工事用は「個数（1個いくら）」か「同上継手類＝直管の製作金額×率」（mitsu.js）。製作用は個数
  *  - ボックス・チャンバー・フード＝1台いくらで出す。1台の単価＝面積（小数2位）×㎡単価を10円に丸めた金額。どれも1㎡未満は1㎡にする
  *  - 2026-12-14 ユーザー決定：防火ダンパーの実管・キャンバスは m・撤去と㎡で入れる物は㎡・SUS2重フードは4面を2回（下の「当て方の版」）
  * 決められない物は勝手に当てず、「選ぶ」（erabu）にして、選べる物の一覧を返す
@@ -42,9 +42,11 @@
        板厚は仕様と太さで決める（tanka.js の maruAtsu。直管は拾いの板厚、継手は拾いで板厚を選んだ物はその板厚）。見積書の品名は仕様（亜鉛 直管(低圧)）。
        原価（製作）＝表の仕切値（無ければ前の原価表）
        3 までの見積は、問いの形を変えない（控えの鍵が同じ）。控えに無い行は、板厚基準と太さで板厚を決めて引く（q.kyu） */
-  var HAN = 5;   // 版5（2026-12-17）：工事用（材工別）のメーカー品（機器・制気口・ベントキャップなど＝単価表の「機器の取付」「器具類」）は、物の単価が空白でも決まった扱い。取付は表の単価で出し、見積書では「同上取付費」に入る。物の値段（定価・仕切値）は見積で都度入れる（ユーザー 2026-12-17「取付費は表示しその商品の単価は空白か御社支給で大丈夫」）
+  var HAN = 6;   // 版6（2026-12-17）：丸ダクトの継手に取付費は入れない（製作・工事・同上継手類のどれも。ユーザー「どれも取付費は入れません」）。工事用は継手を「個数」か「同上継手類＝直管の製作金額×率」で出す（opt.tsugi）
+  // 版5：   // 版5（2026-12-17）：工事用（材工別）のメーカー品（機器・制気口・ベントキャップなど＝単価表の「機器の取付」「器具類」）は、物の単価が空白でも決まった扱い。取付は表の単価で出し、見積書では「同上取付費」に入る。物の値段（定価・仕切値）は見積で都度入れる（ユーザー 2026-12-17「取付費は表示しその商品の単価は空白か御社支給で大丈夫」）
   // 前の決まりと今の決まりで、金額が変わるかもしれない拾い・打ち込みがあるか（前の見積に知らせを出すため）
   function kawaru(C, items, tasu, han) {
+    if (han < 6 && tsugiAru(items, tasu)) return true;
     if (han < 5 && monoAru(items, tasu)) return true;
     if (han >= 4) return false;
     if (han >= 2) return maruAru(items, tasu);
@@ -56,6 +58,10 @@
   // メーカー品（機器・器具）があるか（版5で、物の単価が空白でも決まる・取付が同上取付費に入る物）
   function monoAru(items, tasu) {
     return items.some(function (it) { return it.kind === 'hin' && (it.cat === 'kiki' || it.cat === 'kigu' || /換気扇|ファン|有圧扇|ロスナイ/.test(String(it.name || ''))); }) || (tasu || []).some(function (t) { var j = JSON.stringify(t.g || {}); return j.indexOf('機器類取付') >= 0 || j.indexOf('器具類') >= 0; });
+  }
+  // 丸ダクトの継手があるか（版6で取付費が無くなる物）
+  function tsugiAru(items, tasu) {
+    return items.some(function (it) { return it.kind === 'hin' && it.zai === 'maru'; }) || (tasu || []).some(function (t) { return t.g && t.g.q && t.g.q.table === '丸ダクト' && norm(t.g.q.kj) !== norm('直管'); });
   }
   // 丸ダクトの直管・継手があるか（版3で原価が変わる物）
   function maruAru(items, tasu) {
@@ -144,6 +150,7 @@
     // 版5：工事用のメーカー品。機器（機器の取付）は取付だけ要る。器具類の本体は物の単価が空白でもよい（mono＝物の単価を入れなくても決まる）
     var mono = this.opt.han > 4 && !sei && (q.table === '機器類取付' || q.table === '器具類');
     if (mono) iru = q.table === '機器類取付' ? 'tori' : 'mono';
+    var noTori = this.opt.han > 5 && q.table === '丸ダクト' && norm(q.kj) !== norm('直管'); if (noTori) iru = 'sei';   // 版6：丸の継手は製作（物）だけ。取付費は入れない
     var f = this.tk.find(Object.assign({ use: this.opt.use }, q)), o = { key: g.key, sub: sub, kubun: g.kubun, qty: g.qty, unit: g.unit, name: name, q: q, status: 'ok', why: '', note: [] };
     if (!f.found) { o.status = 'nashi'; o.why = f.why; return o; }
     var p = f.mitsumori; o.mitsumori = p; o.genka = f.genka; o.teika = f.teika; o.hyoji = f.hyoji; o.from = f.file + '／' + f.sheet + '／' + f.line + '行'; if (f.memo) o.note.push(f.memo);
@@ -151,7 +158,7 @@
     if ((iru === 'both' || iru === 'sei') && !ks) lack.push('製作（材料）');
     if ((iru === 'both' || iru === 'tori') && !kt) lack.push('取付');
     if (iru === 'any' && !ks && !kt) lack.push('製作・取付');
-    if (mono) o.mono = true;   // 附帯・撤去など、片方だけの単価が普通の物
+    if (mono) o.mono = true; if (noTori) o.noTori = true;   // 附帯・撤去など、片方だけの単価が普通の物
     // 原価×掛率で出すとき：製作・取付のどちらが要る行か。原価が空でも、ここでは止めない（mitsu.js が「原価なし」にする）
     var c = f.genka || {}; o.iruS = iru === 'both' || iru === 'sei' || ((iru === 'any' || iru === 'mono') && (ks || c.seisaku > 0)); o.iruT = !sei && (iru === 'both' || iru === 'tori' || (iru === 'any' && (kt || c.toritsuke > 0))); if (this.opt.genka && (o.iruS || o.iruT)) return o;
     if (lack.length) { o.status = 'nashi'; o.why = '単価表の' + lack.join('と') + 'の単価が入っていません'; }
@@ -417,4 +424,4 @@
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.HajiiteAte = api;
 })(typeof window !== 'undefined' ? window : this);
 
-;(window.HJ_HAN = window.HJ_HAN || {})['ate.js'] = '20261217-22';
+;(window.HJ_HAN = window.HJ_HAN || {})['ate.js'] = '20261217-24';
