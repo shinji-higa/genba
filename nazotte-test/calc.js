@@ -58,8 +58,7 @@
   // bun=選ぶときの見出し。uchi=内貼を選ぶ箱、atsu=サイズから板厚を決めて板厚ごとに数える、zai=材質・仕様・板厚を選ぶ（1＝㎡で入れる物。box＝材質と低圧/高圧、hako＝＋共板/アングル、maru＝丸の継手。box・hako・maru の板厚はサイズから自動）、mats=本体の材質、jido=数を計算で出す（peri=周長、fg=アングルの重さ）、alt=なぞって面積でも拾える、nini=サイズは空でもよい
   var DEFAULT_HIN = [
     { id: 'h_seikiguchi', cat: 'kigu', bun: '器具', name: '制気口', sizeType: 'text', calc: 'count', unit: '個', sizes: '' },
-    { id: 'h_vd', cat: 'damper', name: 'ダンパー VD', sizeType: 'WH', calc: 'count', unit: '台', sizes: '' },
-    { id: 'h_vd_r', cat: 'damper', name: 'ダンパー VD（丸）', sizeType: 'D', calc: 'count', unit: '台', sizes: '' },
+    { id: 'h_vd', cat: 'damper', name: 'ダンパー VD', sizeType: 'WHm', calc: 'count', unit: '台', sizes: '' },   // 角・丸を選ぶ（2026-12-17 ユーザー「VDだけ角と丸が別項目」→ VD（丸）は VD にまとめた）
     { id: 'h_fd', cat: 'damper', name: 'ダンパー FD', sizeType: 'WHm', calc: 'count', unit: '台', sizes: '' },
     { id: 'h_cd', cat: 'damper', name: 'ダンパー CD', sizeType: 'WH', calc: 'count', unit: '台', sizes: '' },
     { id: 'h_vc', cat: 'kigu', bun: '器具', name: 'ベントキャップ', sizeType: 'D', calc: 'count', unit: '個', sizes: '100,150,200' },
@@ -270,10 +269,11 @@
   var RETIRED = [
     { id: 'h_box', cat: 'rect', bun: '箱・消音', name: '制気口ボックス', sizeType: 'text', calc: 'count', unit: '個', sizes: '' },
     { id: 'h_sfd', cat: 'damper', name: 'ダンパー SFD', sizeType: 'WH', calc: 'count', unit: '台', sizes: '' },
+    { id: 'h_vd_r', cat: 'damper', name: 'ダンパー VD（丸）', sizeType: 'D', calc: 'count', unit: '台', sizes: '' },   // 2026-12-17 VD の「丸」にまとめた（拾いは開いたときに VD の丸へ直す）
     { id: 'h_toridashi', cat: 'rect', bun: 'キャンバス', name: '取出口', sizeType: 'D', calc: 'count', unit: '個', sizes: '' },
     { id: 'k_rkan', cat: 'round', bun: '継手', name: 'R管', sizeType: 'DR', calc: 'count', unit: '台', sizes: '' }   // 前の版の R管（φ・角度）。R管は太さを変える部材＝片落管（2026-12-12 ユーザー）
   ];
-  var HIN_VER = 6, NEW_AT = { k_ry: 4 }, OLD_IDS = ['h_seikiguchi', 'h_vd', 'h_vd_r', 'h_fd', 'h_cd', 'h_vc', 'h_chamber', 'h_elbow', 'h_canvas', 'h_hood', 'h_fan', 'h_toridashi'];
+  var HIN_VER = 7, NEW_AT = { k_ry: 4 }, OLD_IDS = ['h_seikiguchi', 'h_vd', 'h_vd_r', 'h_fd', 'h_cd', 'h_vc', 'h_chamber', 'h_elbow', 'h_canvas', 'h_hood', 'h_fan', 'h_toridashi'];
   // 前の版の登録（品目）を今の一覧にする。直してあった所・自分で足した品目は残す。前に消した品目は戻さない
   // hv＝その登録の版。その版のあとに足した部材だけを足す（NEW_AT。書いていない物は版2）
   function upgradeHin(hin, hv) {
@@ -286,12 +286,15 @@
     });
     // 版6（2026-12-14）：FD・キャンバスを丸でも拾えるようにした。前の登録のままの物だけ替える
     if (!(Number(hv) >= 6)) out.forEach(function (x) { if ((x.id === 'h_fd' || x.id === 'h_canvas') && x.sizeType === 'WH') x.sizeType = x.id === 'h_fd' ? 'WHm' : 'WHLm'; });
+    // 版7（2026-12-17）：VD も角・丸を選べるようにして、VD（丸）をまとめた
+    if (!(Number(hv) >= 7)) out.forEach(function (x) { if (x.id === 'h_vd' && x.sizeType === 'WH') x.sizeType = 'WHm'; });
     hin.forEach(function (x) { if (!used[x.id] && !RETIRED.some(function (r) { return r.id === x.id; })) out.push(x); });
     return out;
   }
   // やめた品目を拾いで使っていたら、その物件の登録に戻す
   function keepUsed(hin, items) {
     items.forEach(function (it) { if (it.hinId === 'k313' && it.name === '片落管') it.name = 'R管'; });   // 片落管と R管は同じ物（2026-12-12 ユーザー）
+    items.forEach(function (it) { if (it.kind === 'hin' && it.hinId === 'h_vd_r') { it.hinId = 'h_vd'; it.name = 'ダンパー VD'; it.sizeType = 'WHm'; it.maru = true; } });   // VD（丸）→ VD の丸（2026-12-17）
     RETIRED.forEach(function (r) { if (!hin.some(function (x) { return x.id === r.id; }) && items.some(function (it) { return it.kind === 'hin' && it.hinId === r.id; })) hin.push(clone(r)); });
     return hin;
   }
@@ -362,7 +365,7 @@
   function bunkai(it) {
     var z = it.fz || {}, n = it.kind === 'hin' ? (it.counts || []).length : 1, out = [it];
     function add(o, q) { if (!(q > 0)) return; var v = Object.assign({ oya: it.id, id: it.id, drawingId: it.drawingId, kouji: it.kouji, kb: it.kb, system: it.system, kubun: it.kubun, color: it.color, kind: 'hin', calc: 'count', unit: '台', sizeType: 'none', segs: [], rises: [], counts: [] }, o); if (v.kind === 'hin') v.counts = new Array(Math.round(q * n)).fill(0); out.push(v); }
-    (z.damper || []).forEach(function (d) { var m = it.kind === 'round'; add({ name: 'ダンパー ' + d.n + (m && d.n === 'VD' ? '（丸）' : ''), cat: 'damper', sizeType: m ? 'D' : 'WH', W: it.W, H: it.H, D: it.D, material: d.m || '' }, Number(d.q)); jikan(it, d, Number(d.q), add); });
+    (z.damper || []).forEach(function (d) { var m = it.kind === 'round'; add({ name: 'ダンパー ' + d.n, cat: 'damper', sizeType: m ? 'D' : 'WH', W: it.W, H: it.H, D: it.D, material: d.m || '' }, Number(d.q)); jikan(it, d, Number(d.q), add); });
     if (it.kind === 'hin') jikan(it, { n: it.name, jk: it.jk }, 1, add);
     if (z.box) add({ name: '制気口ボックス', cat: 'rect', sizeType: 'WLH', W: z.box.W, L: z.box.L, H: z.box.H, uchi: z.box.uchi || '', shikyu: z.box.shikyu || '' }, 1);
     if (z.tan) add({ name: '短管', cat: 'rect', sizeType: 'WHL', W: z.tan.W, H: z.tan.H, L: z.tan.L }, 1);

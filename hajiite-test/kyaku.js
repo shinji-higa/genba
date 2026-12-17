@@ -316,4 +316,4 @@
   };
 })(typeof window !== 'undefined' ? window : this);
 
-;(window.HJ_HAN = window.HJ_HAN || {})['kyaku.js'] = '20261217-05t12170939';
+;(window.HJ_HAN = window.HJ_HAN || {})['kyaku.js'] = '20261217-06t12171013';

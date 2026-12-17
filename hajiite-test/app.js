@@ -35,12 +35,12 @@
   var LSP = IS_TEST ? 'hajiite_test_' : 'hajiite_';   // 試し用は ntsm_test_settings など
 
   // ---------------- 設定（このパソコンに保存） ----------------
-  var SET = { theme: 'light', uiScale: 1, lineWidth: 1, labelFont: 13, invert: false, floatMode: 'compact', ctx: {} };
+  var SET = { theme: 'light', uiScale: 1, lineWidth: 1, labelFont: 13, invert: false, floatMode: 'compact', ctx: {}, boxUp: 100 };
   function loadSettings() {
     try {
       var s = JSON.parse(localStorage.getItem(LSP + 'settings') || '{}');
       var fm = (s.floatMode === 'full' || s.floatMode === 'min') ? s.floatMode : 'compact';
-      SET = { theme: s.theme === 'dark' ? 'dark' : 'light', uiScale: Number(s.uiScale) || 1, lineWidth: Number(s.lineWidth) || 1, labelFont: Number(s.labelFont) || 13, invert: !!s.invert, floatMode: fm, ctx: s.ctx || {} };
+      SET = { theme: s.theme === 'dark' ? 'dark' : 'light', uiScale: Number(s.uiScale) || 1, lineWidth: Number(s.lineWidth) || 1, labelFont: Number(s.labelFont) || 13, invert: !!s.invert, floatMode: fm, ctx: s.ctx || {}, boxUp: s.boxUp == null ? 100 : Number(s.boxUp) || 0 };
     } catch (e) { }
   }
   function saveSettings() { try { localStorage.setItem(LSP + 'settings', JSON.stringify(SET)); } catch (e) { } }
@@ -466,6 +466,35 @@
     ctx.lineWidth = big ? 4 : 3; ctx.strokeStyle = color; ctx.stroke();
   }
 
+  // 右下の一覧で選んだ拾いを、図面の上で黄色く光らせる。はじめは点滅（2026-12-17 ユーザー「選択部材をハイライト若しくは点滅などでどれかわかるように」）
+  var HI_MS = 2400;
+  function hiItem() { var it = S.hiItem && !S.tracing && S.hiItem === S.curItem ? itemById(S.hiItem) : null; return it && it.drawingId === S.cur ? it : null; }
+  function hiDraw() {
+    var it = hiItem(); if (!it) return;
+    var t = performance.now() - (S.hiT || 0), a = t < HI_MS ? 0.2 + 0.75 * (0.5 + 0.5 * Math.cos(t / HI_MS * Math.PI * 2 * 4)) : 0.6;
+    ctx.save(); ctx.globalAlpha = a; ctx.strokeStyle = ctx.fillStyle = '#ffd400'; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.lineWidth = 22;
+    (it.segs || []).forEach(function (sg) { var p1 = w2s({ x: sg.x1, y: sg.y1 }), p2 = w2s({ x: sg.x2, y: sg.y2 }); ctx.beginPath(); ctx.moveTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y); ctx.stroke(); });
+    (it.counts || []).concat(it.rises || []).forEach(function (c) { var q = w2s(c); ctx.beginPath(); ctx.arc(q.x, q.y, 20, 0, Math.PI * 2); ctx.fill(); });
+    ctx.restore();
+  }
+  function hiStart(id) {
+    S.hiItem = id; S.hiT = performance.now();
+    var it = itemById(id); if (!it || it.drawingId !== S.cur) return;
+    // 画面の外にあるときは、その拾いが真ん中に来るように動かす（大きさはそのまま）
+    var ps = [];
+    (it.segs || []).forEach(function (sg) { ps.push({ x: sg.x1, y: sg.y1 }, { x: sg.x2, y: sg.y2 }); });
+    (it.counts || []).concat(it.rises || []).forEach(function (c) { ps.push(c); });
+    if (ps.length) {
+      var dpr = window.devicePixelRatio || 1, W = cv.width / dpr, H = cv.height / dpr;
+      var seen = ps.some(function (p) { var q = w2s(p); return q.x >= 0 && q.y >= 0 && q.x <= W && q.y <= H; });
+      if (!seen) {
+        var x0 = Math.min.apply(null, ps.map(function (p) { return p.x; })), x1 = Math.max.apply(null, ps.map(function (p) { return p.x; }));
+        var y0 = Math.min.apply(null, ps.map(function (p) { return p.y; })), y1 = Math.max.apply(null, ps.map(function (p) { return p.y; }));
+        S.panX = W / 2 - (x0 + x1) / 2 * S.zoom; S.panY = H / 2 - (y0 + y1) / 2 * S.zoom; saveView(); scheduleHi();
+      }
+    }
+    (function loop() { draw(); if (S.hiItem === id && performance.now() - S.hiT < HI_MS + 50) requestAnimationFrame(loop); })();
+  }
   function draw() {
     var dpr = window.devicePixelRatio || 1;
     ctx.setTransform(1, 0, 0, 1, 0, 0);
@@ -485,6 +514,7 @@
     var d = curDrawing();
     var showLen = $('showLen').checked, showSize = $('showSize').checked, showOther = $('showOther').checked;
     var items = S.proj.items.filter(function (it) { return it.drawingId === S.cur && (showOther || it.id === S.curItem); });
+    hiDraw();
     items.forEach(function (it) {
       var on = it.id === S.curItem;
       var col = it.color;
@@ -906,7 +936,7 @@
       if (inInput) document.activeElement.blur();
       if (S.calib) { S.calib = null; draw(); return; }
       if (S.tracing) { stopTracing(); return; }
-      S.selSeg = null; draw(); return;
+      S.selSeg = null; S.hiItem = null; draw(); return;
     }
     if (inInput) return;
     if (e.key === 'u' || e.key === 'U') { e.preventDefault(); askRise('up'); }
@@ -1006,7 +1036,7 @@
     ks.forEach(function (k) {
       if (k === 'damper') { var l = z.damper.filter(function (d) { return d.n; }).map(function (d) { var r = { n: d.n, q: n(d.q), m: d.m }; if (C.jikanOk(d.n)) r.jk = jkNum(d); return r; }); if (l.length) o.damper = l; }
       else if (k === 'canvas') { var c = z.canvas.filter(function (x) { return x.on; }).map(function (x) { return x.maru ? { maru: true, D: n(x.D), L: n(x.L), n: x.n, q: n(x.q) } : { W: n(x.W), H: n(x.H), L: n(x.L), n: x.n, q: n(x.q) }; }); if (c.length) o.canvas = c; }
-      else if (z[k].on) { o[k] = {}; Object.keys(z[k]).forEach(function (p) { if (p !== 'on') o[k][p] = /^(uchi|shikyu|fk)$/.test(p) ? z[k][p] : n(z[k][p]); }); }
+      else if (z[k].on) { o[k] = {}; Object.keys(z[k]).forEach(function (p) { if (p !== 'on' && p !== 'autoW' && p !== 'autoL') o[k][p] = /^(uchi|shikyu|fk)$/.test(p) ? z[k][p] : n(z[k][p]); }); }
     });
     return Object.keys(o).length ? o : null;
   }
@@ -1019,6 +1049,7 @@
     (fz.damper || []).forEach(function (d, i) { if (i < 3) { Object.assign(z.damper[i], d); jkIn(z.damper[i], d.jk); } });
     (fz.canvas || []).forEach(function (d, i) { if (i < 2) Object.assign(z.canvas[i], d, { on: true }); });
     ['box', 'tan', 'flex', 'ten'].forEach(function (k) { if (fz[k]) Object.assign(z[k], fz[k], { on: true }); });
+    if (fz.box) z.box.autoW = z.box.autoL = '?';   // 前の拾いのボックスは、制気口のサイズを変えるまでそのまま
     return z;
   }
   function fzText(fz) {
@@ -1096,6 +1127,23 @@
     });
     if (ks.indexOf('ten') >= 0) h += '<div class="f fz">' + c('ten.on', z.ten.on, '点検口') + (z.ten.on ? n('ten.q', z.ten.q) + '台' : '') + '</div>';
     return h;
+  }
+  // 制気口ボックスの自動入力（2026-12-17 ユーザー「300×300の制気口ならボックス100アップの400×400…設定で50・100・150アップ…自動入力後もフリーサイズで」）
+  // 制気口の W（と H。W×L の器具は L）が変わった時だけ、ボックスの W（と L）を「サイズ＋アップ」にする。ボックスを自分で直した数は、制気口のその辺を変えるまで残る
+  var BOX_UPS = [[0, 'しない'], [50, '50アップ'], [100, '100アップ'], [150, '150アップ'], [200, '200アップ']];
+  function boxAuto() {
+    if (S.kind !== 'hin' || fzKinds().indexOf('box') < 0) return;
+    var up = Number(SET.boxUp) || 0, fi = formItem(); if (!up || fi.maru) return;
+    var z = fzOf().box, a = Number(fi.W) || 0, b = Number(/^WL/.test(fi.sizeType || '') ? fi.L : fi.H) || 0, ch = false;
+    var one = function (k, v, src) {
+      if (!(v > 0)) return;
+      if (z[src] === '?') { z[src] = v + '+' + up; return; }
+      if (z[src] === v + '+' + up) return;
+      z[src] = v + '+' + up; z[k] = v + up; ch = true;
+      var el = document.querySelector('[data-fz="box.' + k + '"]'); if (el) el.value = z[k];
+    };
+    one('W', a, 'autoW'); one('L', b, 'autoL');
+    if (ch && $('fFzB')) { var bt = $('fFzB').querySelector('b'); if (bt) bt.textContent = fzText(fzItem()) || 'なし'; }
   }
   function flexList() { return [['保温付', '保温フレキ（保温付）'], ['保温なし', 'アルミ二重フレキ（保温なし）']].concat(C.FLEX); }
   function bindTkFz() {
@@ -1247,6 +1295,7 @@
       if (has('fFgm')) f.fgm = v('fFgm'); if (has('fAng')) f.ang = v('fAng'); if (has('fKgm')) f.kgm = v('fKgm'); if (has('fMai')) f.mai = Number(v('fMai')) || 1;
       if (has('fMatZ')) f.mat.zai = v('fMatZ'); if (has('fSpec')) f.spec = v('fSpec'); if (has('fThick')) f.thick = v('fThick'); if (has('fIk')) f.ik = v('fIk'); if (has('fKoho')) f.koho = v('fKoho'); if (has('fAt')) f.at = v('fAt'); if (has('fMatS')) { var hs = hinById(f.hinId); if (hs && hs.mats) f.mat[hs.mats] = v('fMatS'); }
     }
+    boxAuto();
     updateRInfo();
     var a = $('fAuto'); if (!a) return;
     var tmp = formItem();
@@ -1564,7 +1613,7 @@
           return;
         }
         if (S.tracing) stopTracing(true);
-        S.curItem = id; S.selSeg = null;
+        S.curItem = id; S.selSeg = null; hiStart(id);
         if (op === 'cont') { if (!d.scale) return askScale(d); S.tracing = true; S.last = null; loadFormFrom(it); toast('「' + itemTitle(it) + '」に続けて拾います'); }
         if (op === 'edit') {   // 直す窓（2026-12-16 ユーザー「直す窓を出す」）
           S.editId = id; loadFormFrom(it); renderLists(); draw();
@@ -2515,6 +2564,7 @@
     h += setRow('画面の文字の大きさ', segHtml('ui', SET.uiScale, [[0.9, '小'], [1, '中'], [1.3, '大']]));
     h += setRow('切り離した小窓の中身', segHtml('fm', SET.floatMode, [['compact', 'コンパクト'], ['full', '全部'], ['min', '最小']]));
     h += setRow('なぞる線の太さ', '<input id="setLW" type="range" min="0.4" max="2.2" step="0.1" value="' + SET.lineWidth + '"> <b id="setLWv">' + SET.lineWidth.toFixed(1) + '倍</b>');
+    h += setRow('制気口ボックスの自動入力', segHtml('bx', SET.boxUp, BOX_UPS) + '<p class="hint" style="margin:4px 0 0">制気口のサイズに足して、ボックスの W・L を入れます（例 300×300 で100アップ → 400×400）。入ったあとも自分で直せます。H は自分で入れます。</p>');
     h += setRow('なぞる線の文字の大きさ', '<input id="setLF" type="range" min="9" max="22" step="1" value="' + SET.labelFont + '"> <b id="setLFv">' + SET.labelFont + 'px</b>');
     h += '<h3 style="margin-top:16px">アプリの版</h3>';
     h += '<div class="updrow">今の版：<b>' + esc(VER) + '</b></div>';
@@ -2532,6 +2582,7 @@
           else if (name === 'ui') SET.uiScale = Number(v);
           else if (name === 'inv') SET.invert = (v === '1');
           else if (name === 'fm') SET.floatMode = v;
+          else if (name === 'bx') { SET.boxUp = Number(v) || 0; saveApply(); renderForm(); return; }
           saveApply();
         };
       });
@@ -2543,7 +2594,7 @@
   function saveApply() { saveSettings(); applySettings(); draw(); }
   $('btnSettings').onclick = function () { renderSettings(); $('setPane').hidden = false; };
   $('setClose').onclick = function () { $('setPane').hidden = true; };
-  $('setReset').onclick = function () { SET = { theme: 'light', uiScale: 1, lineWidth: 1, labelFont: 13, invert: false, floatMode: 'compact', ctx: {} }; saveSettings(); applySettings(); renderSettings(); draw(); toast('設定を最初に戻しました'); };
+  $('setReset').onclick = function () { SET = { theme: 'light', uiScale: 1, lineWidth: 1, labelFont: 13, invert: false, floatMode: 'compact', ctx: {}, boxUp: 100 }; saveSettings(); applySettings(); renderSettings(); draw(); toast('設定を最初に戻しました'); };
 
   // ===== フィードバック（要望・不具合を開発へ送る） =====
   (function () {
@@ -2682,4 +2733,4 @@
   var ready = window.NTSM_READY = init();
 })();
 
-;(window.HJ_HAN = window.HJ_HAN || {})['app.js'] = '20261217-05t12170939';
+;(window.HJ_HAN = window.HJ_HAN || {})['app.js'] = '20261217-06t12171013';
