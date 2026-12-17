@@ -1131,10 +1131,19 @@
   // 制気口ボックスの自動入力（2026-12-17 ユーザー「300×300の制気口ならボックス100アップの400×400…設定で50・100・150アップ…自動入力後もフリーサイズで」）
   // 制気口の W（と H。W×L の器具は L）が変わった時だけ、ボックスの W（と L）を「サイズ＋アップ」にする。ボックスを自分で直した数は、制気口のその辺を変えるまで残る
   var BOX_UPS = [[0, 'しない'], [50, '50アップ'], [100, '100アップ'], [150, '150アップ'], [200, '200アップ']];
+  // 丸い制気口の番手 → φ。ノズルは番手に φ が書いてある（4-100φ）。PK は番手×25（ユーザー「#8が200φ」）。C2・E2・PC・PE・AC・AE・APC は番手×10（空研 C2 #20＝ネック200φ）
+  function noPhi(kata, no) {
+    var t = String(no || ''), m = t.match(/(\d+)\s*φ/); if (m) return Number(m[1]);
+    var n = parseFloat(t.replace(/^#/, '')); if (!(n > 0)) return 0;
+    if (kata === 'PK') return Math.round(n * 25);
+    if (/^(C2|E2|PC|PE|AC|AE|APC)$/.test(kata || '')) return Math.round(n * 10);
+    return 0;
+  }
   function boxAuto() {
     if (S.kind !== 'hin' || fzKinds().indexOf('box') < 0) return;
     var up = Number(SET.boxUp) || 0, fi = formItem(); if (!up || fi.maru) return;
     var z = fzOf().box, a = Number(fi.W) || 0, b = Number(/^WL/.test(fi.sizeType || '') ? fi.L : fi.H) || 0, ch = false;
+    if (fi.sizeType === 'NO') { var ph = noPhi(fi.kata, fi.no); a = b = ph; }   // 丸い制気口：番手の φ ＋アップの四角（2026-12-17 ユーザー「丸い制気口のボックスは番手のφに100アップで」）
     var one = function (k, v, src) {
       if (!(v > 0)) return;
       if (z[src] === '?') { z[src] = v + '+' + up; return; }
@@ -2733,4 +2742,4 @@
   var ready = window.NTSM_READY = init();
 })();
 
-;(window.HJ_HAN = window.HJ_HAN || {})['app.js'] = '20261217-06t12171013';
+;(window.HJ_HAN = window.HJ_HAN || {})['app.js'] = '20261217-07t12171028';
