@@ -146,6 +146,11 @@
   document.addEventListener('click', function () { osu = false; nagasu(); }, true);
   document.addEventListener('focusout', function () { if (mati.length) setTimeout(nagasu, 0); }, true);
   function mada() { if (!G.yomi) return false; UI.toast(G.yomi === 'ng' ? 'ドライブの前の見積を読めていないので、直せません。「もう一度読む」を押してください' : '前の見積を読んでいます。少し待ってください', true); return true; }
+  // 前の版の見積を今の当て方にすると変わること（版ごと）
+  function kawari(h) {
+    return [h < 2 ? 'FDの実管・キャンバスのm・撤去の㎡・SUS2重フードの面積などが自動で入ります' : '', h < 3 ? '丸ダクトの原価がフカガワの仕切値になります' : '', h < 4 ? '丸ダクトは、仕様（低圧・排煙・厨房排気）と太さで板厚を決めて、板厚の表で引き直します。丸の高圧は無くなったので、高圧の丸ダクトは仕様を選んでください' : '',
+      h < 5 ? '機器（天井扇・ファンなど）は、機器の値段（物）を入れるまで「単価なし」になります。取付は「同上取付費」に入ります（支給品なら「御社支給」を選ぶ）' : ''].filter(Boolean);
+  }
   function modosu() {
     if (!G.undo.length) return UI.toast('これ以上は戻せません');
     var u = G.undo.pop();
@@ -263,7 +268,7 @@
       '<button type="button" data-a="yominaosu" title="単価表を読み直して、今の単価で計算し直します">単価を読み直す</button>' +
       '<button type="button" data-a="nara" class="' + (G.nara ? 'hjOn' : '') + '" title="区分・段・品目の並びを、この見積だけ手で変えます">' + (G.nara ? '並べ替えを終わる' : '↕ 並べ替え') + '</button>' +
       '<button type="button" data-a="teTab" class="go">＋ 手拾い入力で足す</button>' +
-      (M.han < A.HAN && A.kawaru(C, S.proj.items, M.tasu, M.han) ? '<div class="hjMae">この見積は、前の単価の当て方で保存した物です（金額は変えていません）。「単価を読み直す」を押すと、' + (M.han < 2 ? 'FDの実管・キャンバスのm・撤去の㎡などが自動で入り、' : '') + (M.han < 3 ? '丸ダクトの原価がフカガワの仕切値になり、' : '') + '丸ダクトは、仕様（低圧・排煙・厨房排気）と太さで板厚を決めて、板厚の表で引き直します。丸の高圧は無くなったので、高圧の丸ダクトは仕様を選んでください。</div>' : '');
+      (M.han < A.HAN && A.kawaru(C, S.proj.items, M.tasu, M.han) ? '<div class="hjMae">この見積は、前の単価の当て方で保存した物です（金額は変えていません）。「単価を読み直す」を押すと、' + kawari(M.han).join('。') + '。</div>' : '');
   }
   function gm() { return !!G.M && G.M.opt.tanka === 'genka'; }   // 原価×掛率で出している見積か
   // 掛率の欄：全体と種類（段）ごとに、物と取付。目安＝この見積を今の単価表で出したときの 見積÷原価
@@ -518,7 +523,7 @@
         case 'yomu': yomu(true); byoga(); return;
         case 'yomiM': load(); return;
         case 'yominaosu':
-          UI.modal('<p>単価表を読み直して、この見積を<b>今の単価で計算し直し</b>ますか？<br>' + (G.M.han < A.HAN ? '単価の当て方も今の決まり（' + (G.M.han < 2 ? 'FDの実管・キャンバスのm・SUS2重フードの面積、' : '') + (G.M.han < 3 ? '丸ダクトの原価＝フカガワの仕切値、' : '') + '丸ダクトは仕様と太さで決めた板厚で引く。高圧の丸ダクトは仕様を選び直す）になります。<br>' : '') + '手で直した単価は、そのまま残ります。</p>', function () {
+          UI.modal('<p>単価表を読み直して、この見積を<b>今の単価で計算し直し</b>ますか？<br>' + (G.M.han < A.HAN ? '単価の当て方も今の決まりになります：' + kawari(G.M.han).join('。') + '。<br>' : '') + '手で直した単価は、そのまま残ります。</p>', function () {
             var m = G.R ? G.R.kei : 0; UI.toast('単価表を読んでいます…');
             yomu(true).then(function () { if (G.err) return; naosu(function (M) { M.kotei = {}; M.han = A.HAN; }); UI.toast('今の単価で計算し直しました（' + yen(m) + ' → ' + yen(G.R.kei) + '）'); });
           }, '計算し直す'); return;
@@ -808,4 +813,4 @@
   window.NTSM_READY.then(function () { if (!G.M) load(); });
 })();
 
-;(window.HJ_HAN = window.HJ_HAN || {})['gamen.js'] = '20261217-17t12171524';
+;(window.HJ_HAN = window.HJ_HAN || {})['gamen.js'] = '20261217-18t12171548';

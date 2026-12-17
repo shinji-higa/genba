@@ -134,7 +134,7 @@
       l.forEach(function (o) { Object.assign(x.need, o.need || {}); Object.assign(x.slot, o.slot || {}); x.note = x.note.concat(o.note || []); });
       var pa = a.mitsumori || {}, pt = t ? t.mitsumori || {} : pa;
       x.men = a.men || null; x.sei = pa.seisaku || null; x.tori = sei ? null : pt.toritsuke || null;
-      if (x.status !== 'ok') { x.sei = a.status === 'ok' ? x.sei : null; x.tori = (t || a).status === 'ok' ? x.tori : null; }
+      if (x.status !== 'ok') { x.sei = a.status === 'ok' ? x.sei : null; x.tori = (t || a).status === 'ok' || !t && a.toriOk ? x.tori : null; }
       var cg = a.genka || {}, ct = (t || a).genka || {}; x.iruS = !!a.iruS; x.iruT = !!(t || a).iruT; x.cl = [[a.qty, cg.seisaku > 0 ? cg.seisaku : null, !sei && ct.toritsuke > 0 ? ct.toritsuke : null]];   // 実行予算の原価（見積の出し方に関係なく控える）
       if (gm2) {   // 原価と、どちらが要るか。単価は行をまとめたあとで出す（下）。ima＝今の単価表での金額（掛率の目安に使う）
         var ot = t || a, gs1 = a.status === 'ok' && a.genka && a.genka.seisaku > 0 ? a.genka.seisaku : null, gt1 = ot.status === 'ok' && ot.genka && ot.genka.toritsuke > 0 ? ot.genka.toritsuke : null;
@@ -142,7 +142,7 @@
         x.hS = hasu(a.q && a.q.table, a.from); x.hT = hasu(ot.q && ot.q.table, ot.from);
         x.hyo = { sei: x.sei, tori: x.tori }; x.ima = { sei: (x.sei || 0) * a.qty, tori: (x.tori || 0) * a.qty }; x.sei = x.tori = null;
       }
-      l.forEach(function (o) { if (o.status === 'ok' && o.q) { var kk = qkey(Object.assign({ use: opt.use }, o.q)); if (!kotei[kk]) kotei[kk] = kompakt(hk.find(Object.assign({ use: opt.use }, o.q))); } });
+      l.forEach(function (o) { if ((o.status === 'ok' || o.toriOk) && o.q) { var kk = qkey(Object.assign({ use: opt.use }, o.q)); if (!kotei[kk]) kotei[kk] = kompakt(hk.find(Object.assign({ use: opt.use }, o.q))); } });
       x.chokkan = !!(g && g.kind === 'round'); ire(x);
     });
     free.forEach(function (t) {
@@ -169,7 +169,7 @@
       if (kk && !x.moji) {   // 要るのに出せない所があれば止める：原価が空・掛率が空
         var ns = !x.shi && x.iruS && x.sei == null, nt = x.iruT && x.tori == null, gn = [ns && x.gSei == null ? '製作（材料）' : '', nt && x.gTori == null ? '取付' : ''].filter(Boolean), kn2 = [ns && x.gSei != null ? '物' : '', nt && x.gTori != null ? '取付' : ''].filter(Boolean);
         x.naiS = ns; x.naiT = nt;
-        if (ns || nt) { x.status = 'nashi'; x.nai = gn.length ? 'genka' : 'kake'; x.why = [gn.length ? '原価表の' + gn.join('と') + 'の原価が空です。この見積の単価を入れてください' : '', kn2.length ? '客先の掛率（' + kn2.join('・') + '）が入っていません' : ''].filter(Boolean).join('／'); }
+        if (ns || nt) { x.status = 'nashi'; x.nai = gn.length ? 'genka' : 'kake'; x.why = [ns && x.q && x.q.table === '機器類取付' ? '機器の値段（物）は原価表にありません。見積で機器の単価を入れてください（支給品なら「御社支給」を選ぶ）' : gn.length ? '原価表の' + gn.join('と') + 'の原価が空です。この見積の単価を入れてください' : '', kn2.length ? '客先の掛率（' + kn2.join('・') + '）が入っていません' : ''].filter(Boolean).join('／'); }
       }
       if (x.shi) {   // 支給の物：物の単価は無し。取付の単価が分からないまま0円にしない（取付も無いなら 0 を入れてもらう）
         x.sei = null; x.teS = x.teRs = false; x.naoshi = x.naoshi || !x.free;
@@ -257,4 +257,4 @@
   if (node) module.exports = api; else root.HajiiteMitsu = api;
 })(typeof window !== 'undefined' ? window : this);
 
-;(window.HJ_HAN = window.HJ_HAN || {})['mitsu.js'] = '20261217-17t12171524';
+;(window.HJ_HAN = window.HJ_HAN || {})['mitsu.js'] = '20261217-18t12171548';

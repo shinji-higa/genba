@@ -42,14 +42,20 @@
        板厚は仕様と太さで決める（tanka.js の maruAtsu。直管は拾いの板厚、継手は拾いで板厚を選んだ物はその板厚）。見積書の品名は仕様（亜鉛 直管(低圧)）。
        原価（製作）＝表の仕切値（無ければ前の原価表）
        3 までの見積は、問いの形を変えない（控えの鍵が同じ）。控えに無い行は、板厚基準と太さで板厚を決めて引く（q.kyu） */
-  var HAN = 4;
+  var HAN = 5;   // 版5（2026-12-17）：工事用（材工別）の機器は、機器の値段（物）も要る。単価表の「機器の取付」には取付しか無いので、物を入れるまで「単価なし」
   // 前の決まりと今の決まりで、金額が変わるかもしれない拾い・打ち込みがあるか（前の見積に知らせを出すため）
   function kawaru(C, items, tasu, han) {
+    if (han < 5 && kikiAru(items, tasu)) return true;
+    if (han >= 4) return false;
     if (han >= 2) return maruAru(items, tasu);
     return maruAru(items, tasu) || items.some(function (it) {
       var n = String(it.name || ''), z = it.fz || {};
       return it.kind === 'hin' && (/^キャンバス|^撤去 (角ダクト|チャンバー|ダクト)|^(角ダクト|チャンバー|6面ボックス|勾配角ダクト)㎡$|^横補強$|実管ナシ|^ダンパー (HFD|SED)$|^フード$/.test(n) || C.jikanOk(n) && it.jk == null) || (z.canvas || []).length > 0 || (z.damper || []).some(function (d) { return C.jikanOk(d.n) && d.jk == null || /実管ナシ|HFD|SED/.test(d.n); });
     }) || (tasu || []).some(function (t) { return t.g && t.g.kind === 'sunpo' && /2重/.test(norm(t.g.kj)) && !t.g.men2; });
+  }
+  // 機器（単価表「機器の取付」で引く物）があるか（版5で、機器の値段を入れるまで「単価なし」になる物）
+  function kikiAru(items, tasu) {
+    return items.some(function (it) { return it.kind === 'hin' && (it.cat === 'kiki' || /換気扇|ファン|有圧扇|ロスナイ/.test(String(it.name || ''))); }) || (tasu || []).some(function (t) { return JSON.stringify(t.g || {}).indexOf('機器類取付') >= 0; });
   }
   // 丸ダクトの直管・継手があるか（版3で原価が変わる物）
   function maruAru(items, tasu) {
@@ -133,6 +139,7 @@
   function Ate(tanka, opt) { this.tk = tanka; this.opt = Object.assign({ han: HAN, use: 'koji', flex: 'アルミ二重フレキ', over: {} }, opt || {}); }
 
   // 単価を1つ引いて、使えるかどうかを決める。iru＝要る単価（both：製作と取付、sei：製作だけ、tori：取付だけ）
+  var KIKI_NASHI = '機器の値段（物）は単価表にありません。見積で機器の単価を入れてください（支給品なら「御社支給」を選ぶ）';
   Ate.prototype.hiku = function (g, sub, q, iru, name) {
     var sei = this.opt.use === 'sei'; if (sei && iru === 'both') iru = 'sei';
     var f = this.tk.find(Object.assign({ use: this.opt.use }, q)), o = { key: g.key, sub: sub, kubun: g.kubun, qty: g.qty, unit: g.unit, name: name, q: q, status: 'ok', why: '', note: [] };
@@ -141,10 +148,10 @@
     var ks = p.seisaku > 0, kt = p.toritsuke > 0, lack = [];
     if ((iru === 'both' || iru === 'sei') && !ks) lack.push('製作（材料）');
     if ((iru === 'both' || iru === 'tori') && !kt) lack.push('取付');
-    if (iru === 'any' && !ks && !kt) lack.push('製作・取付');   // 機器の取付・附帯など、片方だけの単価が普通の物
+    if (iru === 'any' && !ks && !kt) lack.push('製作・取付');   // 附帯・撤去など、片方だけの単価が普通の物
     // 原価×掛率で出すとき：製作・取付のどちらが要る行か。原価が空でも、ここでは止めない（mitsu.js が「原価なし」にする）
     var c = f.genka || {}; o.iruS = iru === 'both' || iru === 'sei' || (iru === 'any' && (ks || c.seisaku > 0)); o.iruT = !sei && (iru === 'both' || iru === 'tori' || (iru === 'any' && (kt || c.toritsuke > 0))); if (this.opt.genka && (o.iruS || o.iruT)) return o;
-    if (lack.length) { o.status = 'nashi'; o.why = '単価表の' + lack.join('と') + 'の単価が入っていません'; }
+    if (lack.length) { o.status = 'nashi'; o.why = q.table === '機器類取付' && lack[0] === '製作（材料）' ? KIKI_NASHI : '単価表の' + lack.join('と') + 'の単価が入っていません'; if (q.table === '機器類取付' && kt && lack.length === 1) o.toriOk = true; }   // 機器：物が無いだけなら取付の単価は使う（物を入れる・御社支給にすると決まる）
     return o;
   };
   function erabu(g, sub, name, need) {   // need：{ 欄: [選べる物] }（空の並び＝自分で入れる）
@@ -335,7 +342,9 @@
     if (q.table === '丸ダクト' && this.opt.han < 4 && q.ik) q.kyu = 1;   // 版3まで：板厚基準と太さで板厚を決めて引く
     name = name || [q.kj].concat(s).filter(function (v) { return v !== '' && v != null; }).join(' ');
     if (Object.keys(need).length) return Object.assign(erabu(g, '', name, need), { slot: slot, qq: q });
-    return this.hiku(g, '', q, iru || (BOTH[q.table] ? 'both' : 'any'), name);
+    // 版5：工事用（材工別）の機器は、取付だけでなく機器の値段（物）も要る（2026-12-17 ユーザー「機器も買って取付の場合は材工別でしょ？…機器の単価が12000なの？」）
+    var kiki = q.table === '機器類取付' && this.opt.han > 4 && this.opt.use !== 'sei';
+    return this.hiku(g, '', q, iru || (BOTH[q.table] || kiki ? 'both' : 'any'), name);
   };
   // ボックス・チャンバー：面積（㎡）×単価。６面＝全部の面、５面＝W×H の1面を引く（過去の見積の面積と同じ出し方）
   function hakoM2(kj, s) { var w = s[0], h = s[1], l = s[2], a = 2 * (w * h + w * l + h * l); return (a - (/^5面/.test(norm(kj)) ? w * h : 0)) / 1e6; }
@@ -407,4 +416,4 @@
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.HajiiteAte = api;
 })(typeof window !== 'undefined' ? window : this);
 
-;(window.HJ_HAN = window.HJ_HAN || {})['ate.js'] = '20261217-17t12171524';
+;(window.HJ_HAN = window.HJ_HAN || {})['ate.js'] = '20261217-18t12171548';
