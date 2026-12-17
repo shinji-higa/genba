@@ -732,7 +732,8 @@
     var k = S.kind, f = S.form[k]; if (!f) return '';
     var tf = tkFields(), tk = tkOf();
     var dm = pickDims(k);
-    PK = { k: k, dims: dm, texts: pickTexts(), step: PK && PK.k === k ? PK.step : (dm.length && /^D/.test(dm[0][0]) ? 25 : 50), shiage: tf.indexOf('shiage') >= 0 ? (tk.shiage || '') : null, system: (S.proj.sel && S.proj.sel.system) || '', kubun: (S.proj.sel && S.proj.sel.kubun) || '', kouji: (S.proj.sel && S.proj.sel.kouji) || '' };
+    var d0 = !!(dm.length && /^D/.test(dm[0][0]));   // 丸（φ）から始まる物は 25mm、ほかは 50mm 刻み。変えた刻みは同じ形の間だけ残す
+    PK = { k: k, dims: dm, texts: pickTexts(), d0: d0, step: PK && PK.k === k && PK.d0 === d0 ? PK.step : (d0 ? 25 : 50), shiage: tf.indexOf('shiage') >= 0 ? (tk.shiage || '') : null, system: (S.proj.sel && S.proj.sel.system) || '', kubun: (S.proj.sel && S.proj.sel.kubun) || '', kouji: (S.proj.sel && S.proj.sel.kouji) || '' };
     dm.forEach(function (x) { PK[x[0]] = f[x[0]] == null ? '' : f[x[0]]; });
     PK.texts.forEach(function (x) { PK[x[0]] = f[x[0]] == null ? '' : String(f[x[0]]); });
     return '<div class="pkW"><div class="chead">' + esc(head) + '</div><div class="pkCols"></div>' + (note ? '<p class="pkNote">' + esc(note) + '</p>' : '') + '<div class="pkFt"><span class="pkInfo"></span><span class="pkBt">' + btns.map(function (b) { return '<button type="button"' + (b[2] ? ' class="' + b[2] + '"' : '') + ' data-pk="' + b[0] + '">' + esc(b[1]) + '</button>'; }).join('') + '</span></div></div>';
