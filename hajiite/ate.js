@@ -103,6 +103,8 @@
       var tk = C.tukuText ? C.tukuText(it) : ''; if (tk) b.tk = tk;
       var v = b.v || 0; delete b.v; b.kubun = kb;
       var key = JSON.stringify(b); if (!m[key]) { m[key] = Object.assign({ key: key, qty: 0 }, b); } m[key].qty += v;
+      // 元の拾い（見積で御社支給を選んだとき、拾いの支給品にも付けるため。2026-12-17）。付属品はボックス・フレキだけ支給品を持てる。ほかの付属品は ''
+      (m[key].ref = m[key].ref || []).push([it.id, it.oya ? (it.name === '制気口ボックス' ? 'box' : it.kind === 'flex' ? 'flex' : '') : 'it']);
       // 版4：丸の継手の板厚＝継手の決まり（拾いで板厚を選んだ物はその板厚）。鍵には入れない（前に選んだ答えが外れないように）
       if (maruJ && it.ik && it.zai === 'maru') m[key].tsugiAtsu = it.thick != null && it.thick !== '' ? Number(it.thick) : T.maruAtsu(it.name, it.ik, Math.max(Number(it.D) || 0, Number(it.D2) || 0));
     });
@@ -405,4 +407,4 @@
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.HajiiteAte = api;
 })(typeof window !== 'undefined' ? window : this);
 
-;(window.HJ_HAN = window.HJ_HAN || {})['ate.js'] = '20261217-08';
+;(window.HJ_HAN = window.HJ_HAN || {})['ate.js'] = '20261217-10';

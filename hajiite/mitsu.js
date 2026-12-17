@@ -117,10 +117,10 @@
 
     var rows = {}, order = [], kotei = {};
     function ire(x) {   // 同じ品名・規格・単価は1行にまとめる
-      var base = JSON.stringify([x.kubun, x.sec, x.name, x.spec, x.unit]), id = base, i = 1;
+      var base = JSON.stringify([x.kubun, x.sec, x.name, x.spec, x.unit].concat(x.shiH ? ['支給'] : [])), id = base, i = 1;   // 拾いで支給品にした物は、ほかの物と1行にしない
       if (x.status !== 'ok') { while (rows[id]) id = base + '#' + (++i); }
       else while (rows[id] && !(rows[id].status === 'ok' && rows[id].sei === x.sei && rows[id].tori === x.tori && rows[id].gSei === x.gSei && rows[id].gTori === x.gTori)) id = base + '#' + (++i);
-      if (rows[id]) { rows[id].raw = r2(rows[id].raw + x.raw); if (x.cl) rows[id].cl = rows[id].cl.concat(x.cl); if (x.ima) { rows[id].ima.sei += x.ima.sei; rows[id].ima.tori += x.ima.tori; } rows[id].uchi = rows[id].uchi.concat(x.uchi); rows[id].note = rows[id].note.concat(x.note.filter(function (n) { return rows[id].note.indexOf(n) < 0; })); return; }
+      if (rows[id]) { rows[id].raw = r2(rows[id].raw + x.raw); if (x.cl) rows[id].cl = rows[id].cl.concat(x.cl); if (x.ima) { rows[id].ima.sei += x.ima.sei; rows[id].ima.tori += x.ima.tori; } rows[id].uchi = rows[id].uchi.concat(x.uchi); rows[id].ref = (rows[id].ref || []).concat(x.ref || []); rows[id].note = rows[id].note.concat(x.note.filter(function (n) { return rows[id].note.indexOf(n) < 0; })); return; }
       x.id = id; rows[id] = x; order.push(x);
     }
     jun.forEach(function (k) {
@@ -130,7 +130,7 @@
       if (!nm) { nm = yb[0]; sp = yb[1]; }
       else if (!sp && q) sp = (q.s || []).filter(function (v) { return v != null && v !== ''; }).join('×') || (q.inn ? q.inn + 't' : '');   // 規格の文字が無い物は、サイズか板厚を出す（サイズちがいが1行にまとまらないように）
       var x = { kubun: a.kubun, sec: sec, name: nm, spec: sp, unit: a.unit, raw: a.qty, g: g, seal: a.sub === 'シール', q: q || null, q2: t && t.q || null, status: bad.length ? (bad.some(function (o) { return o.status === 'erabu'; }) ? 'erabu' : 'nashi') : 'ok', why: bad.map(function (o) { return o.why; }).filter(Boolean).join('／'), need: {}, slot: {}, note: [], from: l.map(function (o) { return o.from; }).filter(Boolean), sei: null, tori: null,
-        namae: a.namae || null, uchi: [{ te: src[k] && src[k].te || null, qty: a.qty, unit: a.unit, spec: g ? (g.kind === 'rect' ? yb[0] + ' ' + yb[1] : yb.join(' ')) : '', kosu: a.kosu || 0 }] };
+        namae: a.namae || null, shiH: !!(g && g.tk && String(g.tk).split('・').indexOf('支給') >= 0), ref: g && g.ref ? g.ref.slice() : [], uchi: [{ te: src[k] && src[k].te || null, qty: a.qty, unit: a.unit, spec: g ? (g.kind === 'rect' ? yb[0] + ' ' + yb[1] : yb.join(' ')) : '', kosu: a.kosu || 0 }] };
       l.forEach(function (o) { Object.assign(x.need, o.need || {}); Object.assign(x.slot, o.slot || {}); x.note = x.note.concat(o.note || []); });
       var pa = a.mitsumori || {}, pt = t ? t.mitsumori || {} : pa;
       x.men = a.men || null; x.sei = pa.seisaku || null; x.tori = sei ? null : pt.toritsuke || null;
@@ -151,7 +151,9 @@
     // 手で直した単価・金額の代わりの文字（御社支給など）
     order.forEach(function (x) {
       var t = M.te[x.id], w = wariOf(M, x.sec), mo = (x.free ? x.moji : t && t.moji) || '';
-      x.shi = mo === SHI && !sei && x.sec !== '経費'; if (mo === SHI) mo = ''; x.moji = mo;
+      // 拾いで「支給品」にした物も御社支給（2026-12-17 ユーザー「拾い・見積どちらで選んでも御社支給にして」）。見積でほかの文字を選んだらそちら
+      x.shi = (mo === SHI || !!x.shiH && !mo) && !sei && x.sec !== '経費'; if (mo === SHI) mo = ''; x.moji = mo;
+      x.refOk = !x.free && !!(x.ref && x.ref.length) && x.ref.every(function (r) { return !!r[1]; });   // 見積で御社支給を選ぶと、拾いの支給品にも付けられる行
       var kk = gm2 && !x.free && (x.status === 'ok' || x.shi && x.gTori != null);
       x.qty = ceil(x.raw, x.unit); if (x.cl) { x.cS = heikin(x, 1); x.cT = heikin(x, 2); }
       if (kk) {
@@ -220,4 +222,4 @@
   if (node) module.exports = api; else root.HajiiteMitsu = api;
 })(typeof window !== 'undefined' ? window : this);
 
-;(window.HJ_HAN = window.HJ_HAN || {})['mitsu.js'] = '20261217-08';
+;(window.HJ_HAN = window.HJ_HAN || {})['mitsu.js'] = '20261217-10';
