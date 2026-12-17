@@ -763,7 +763,7 @@
     var tf = tkFields(), tk = tkOf();
     var dm = pickDims(k);
     var d0 = !!(dm.length && /^D/.test(dm[0][0]));   // 丸（φ）から始まる物は 25mm、ほかは 50mm 刻み。変えた刻みは同じ形の間だけ残す
-    PK = { k: k, dims: dm, texts: pickTexts(), d0: d0, step: PK && PK.k === k && PK.d0 === d0 ? PK.step : (d0 ? 25 : 50), shiage: tf.indexOf('shiage') >= 0 ? (tk.shiage || '') : null, system: (S.proj.sel && S.proj.sel.system) || '', kubun: (S.proj.sel && S.proj.sel.kubun) || '', kouji: (S.proj.sel && S.proj.sel.kouji) || '' };
+    PK = { k: k, dims: dm, texts: pickTexts(), d0: d0, step: PK && PK.k === k && PK.d0 === d0 ? PK.step : (d0 ? 25 : 50), shiage: tf.indexOf('shiage') >= 0 ? (tk.shiage || '') : null, shikyu: tf.indexOf('shikyu') >= 0 ? (tk.shikyu ? '1' : '') : null, system: (S.proj.sel && S.proj.sel.system) || '', kubun: (S.proj.sel && S.proj.sel.kubun) || '', kouji: (S.proj.sel && S.proj.sel.kouji) || '' };
     dm.forEach(function (x) { PK[x[0]] = f[x[0]] == null ? '' : f[x[0]]; });
     PK.texts.forEach(function (x) { PK[x[0]] = f[x[0]] == null ? '' : String(f[x[0]]); });
     // ボタンは窓の左上（見出しのすぐ下）にまとめる（2026-12-17 ユーザー「右下の…は左上に全て移動」）
@@ -812,6 +812,7 @@
       h += col(x[0], x[1], l, cur, 'txt', x[3] ? '<input class="pkAdd" data-key="' + x[0] + '" type="text" placeholder="打って足す">' : '');
     });
     if (PK.shiage != null) h += col('shiage', '仕上', [['', 'なし']].concat(C.TUKU.shiage), PK.shiage, 'txt');
+    if (PK.shikyu != null) h += col('shikyu', '支給品', [['', 'なし'], ['1', '支給品']], PK.shikyu, 'txt');   // 2026-12-17 フィードバック「直すところと右クリックメニューに支給品にするか決めるボタン追加」
     var sys = selLists().system.slice(); if (PK.system && sys.indexOf(PK.system) < 0) sys.push(PK.system);
     var addIn = function (key) { return '<input class="pkAdd" data-key="' + key + '" type="text" placeholder="打って足す">'; };
     h += col('system', '系統（流体）', [['', 'なし']].concat(sys), PK.system, 'sys', addIn('system'));
@@ -877,6 +878,7 @@
     PK.dims.forEach(function (x) { if (x[2] && PK[x[0]] === '') f[x[0]] = ''; else f[x[0]] = Number(PK[x[0]]) || f[x[0]]; });
     (PK.texts || []).forEach(function (x) { if (x[0] === 'ang' && f.ang !== PK.ang) f.kgm = ''; f[x[0]] = PK[x[0]]; });   // アングルを変えたら kg/m は表から
     if (PK.shiage != null) { var tk = tkOf(); if (PK.shiage) tk.shiage = PK.shiage; else delete tk.shiage; }
+    if (PK.shikyu != null) { var tk2 = tkOf(); if (PK.shikyu) tk2.shikyu = 1; else delete tk2.shikyu; }
     var L = selLists();
     if (PK.system && L.system.indexOf(PK.system) < 0) L.system.push(PK.system);
     if (PK.kubun && L.kubun.indexOf(PK.kubun) < 0) L.kubun.push(PK.kubun);
