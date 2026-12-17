@@ -241,10 +241,11 @@
     S.redo.push(JSON.stringify({ items: S.proj.items, drawings: S.proj.drawings }));
     restore(S.undo.pop()); S.last = null; changed(); draw(); toast('ひとつ戻しました');
   }
+  // 戻したあとに、戻す前の形へ進む（2026-12-17 ユーザー「一つ戻ると戻った状態からの進むも追加」。Ctrl+Y・「進む」ボタン）
   function redo() {
-    if (!S.redo.length) return;
+    if (!S.redo.length) return toast('これ以上は進めません');
     S.undo.push(JSON.stringify({ items: S.proj.items, drawings: S.proj.drawings }));
-    restore(S.redo.pop()); changed(); draw();
+    restore(S.redo.pop()); S.last = null; changed(); draw(); toast('ひとつ進みました');
   }
 
   // ---------------- PDF ----------------
@@ -578,20 +579,24 @@
     updateStatus();
   }
 
+  // 下の案内：今の状態から何ができるかだけを、ごく短く出す（2026-12-17 ユーザー「今の状態から何ができるかを超簡潔に常に表示する」）
   function updateStatus() {
     var t = '', live = '';
     var d = curDrawing();
-    if (!d) t = '図面を入れてください';
-    else if (S.calib) t = S.calib.p1 ? '縮尺合わせ：2点目をクリック（Escでやめる）' : '縮尺合わせ：寸法のわかる線の1点目をクリック（Escでやめる）';
-    else if (S.tracing) {
-      var it = itemById(S.curItem);
-      if (it) {
-        t = '拾い中：' + itemTitle(it) + '　';
-        t += isCount(it) ? '— クリックで1つ数える／置いた点をクリックで選ぶ（Deleteで消す）／Escで終わる' : (S.last ? '— クリックで次の点／右クリックで中身を変える／Escで区切る' : '— 何もない所をクリックで始めの点／線の途中をクリックで選ぶ（Deleteで消す）／Escで終わる');
-        var q = C.itemQty(it, d.scale || 0);
-        live = qtyText(it, q);
-      }
-    } else t = '何もない所をクリックで、左の資材で拾いはじめる／線や点をクリックで選ぶ（Deleteで消す）。ホイールで拡大・縮小、中ボタンのドラッグで移動。';
+    if (!d) t = '図面を入れる：「＋ 図面を追加」か、PDFをここへ引っぱる';
+    else if (S.calib) t = '縮尺合わせ：' + (S.calib.p1 ? '2点目' : '1点目') + 'をクリック／Esc やめる';
+    else {
+      var it = S.tracing ? itemById(S.curItem) : null, a;
+      if (S.selSeg) a = ['Delete 消す', 'Esc 選ぶのをやめる'];
+      else if (it && isCount(it)) a = ['クリック 1つ数える', '置いた点をクリック 選ぶ', 'Esc 終わる'];
+      else if (it && S.last) a = ['クリック 次の点', '押したまま上下 立上り・立下り', '右クリック 中身を変える', 'Esc 区切る'];
+      else if (it) a = ['クリック 引きはじめる', '線・点をクリック 選ぶ', '右クリック 中身を変える', 'Esc 終わる'];
+      else a = ['クリック 左の資材で拾いはじめる', '線・点をクリック 選ぶ', '右クリック 資材を選ぶ'];
+      if (S.undo.length) a.push('Ctrl+Z 戻す');
+      if (S.redo.length) a.push('Ctrl+Y 進む');
+      t = (it ? '拾い中：' + itemTitle(it) + '　' : '') + a.join(' ／ ');
+      if (it) live = qtyText(it, C.itemQty(it, d.scale || 0));
+    }
     $('modeText').textContent = t;
     $('liveText').textContent = live;
   }
@@ -1566,6 +1571,7 @@
   $('btnUp').onclick = function () { askRise('up'); };
   $('btnDown').onclick = function () { askRise('down'); };
   $('btnUndo').onclick = function () { undo(); };
+  $('btnRedo').onclick = function () { redo(); };
   $('btnDelSeg').onclick = function () { if (S.selSeg) deleteSel(); else toast('消したい線か点を、図面でクリックして選んでから押してください', true); };
 
   function askRise(dir, at) {
@@ -2780,4 +2786,4 @@
   var ready = window.NTSM_READY = init();
 })();
 
-;(window.HJ_HAN = window.HJ_HAN || {})['app.js'] = '20261217-13t12171429';
+;(window.HJ_HAN = window.HJ_HAN || {})['app.js'] = '20261217-14t12171444';

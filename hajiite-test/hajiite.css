@@ -44,7 +44,9 @@ button.dng { color: var(--danger); border-color: var(--danger); }
 #hjEnt .pv { align-self: center; font-size: 14px; padding-top: 14px; } #hjEnt .pv b { font-variant-numeric: tabular-nums; font-size: 15px; }
 
 /* 表 */
-#hjTbl { flex: 1; min-height: 0; overflow: auto; }
+#hjTbl { flex: 1; min-height: 0; overflow: auto; scrollbar-gutter: stable; }
+/* 右端の列が画面の端にくっついて見えにくい（2026-12-17 ユーザー「見積タブ内の右端が余白なさ過ぎて見えずらい」）→ 右に余白 */
+.hjT th:last-child, .hjT td:last-child { padding-right: 22px; }
 .hjT { width: 100%; border-collapse: separate; border-spacing: 0; table-layout: fixed; font-size: 14px; }
 .hjT .c0 { width: 104px; } .hjT .c2 { width: 190px; } .hjT .c3 { width: 78px; } .hjT .c4 { width: 48px; } .hjT .c5 { width: 100px; } .hjT .c8 { width: 124px; }
 .hjT th { position: sticky; top: 0; z-index: 2; background: var(--hjHead); color: #fff; font-size: 13px; padding: 7px 8px; text-align: left; white-space: nowrap; }
