@@ -586,11 +586,11 @@
       var it = itemById(S.curItem);
       if (it) {
         t = '拾い中：' + itemTitle(it) + '　';
-        t += isCount(it) ? '— 図面の上をクリックで1つ数える／Escで終わる' : (S.last ? '— クリックで次の点／右クリックで中身を変える／Escで終わる' : '— 始めの点をクリック');
+        t += isCount(it) ? '— クリックで1つ数える／置いた点をクリックで選ぶ（Deleteで消す）／Escで終わる' : (S.last ? '— クリックで次の点／右クリックで中身を変える／Escで区切る' : '— 何もない所をクリックで始めの点／線の途中をクリックで選ぶ（Deleteで消す）／Escで終わる');
         var q = C.itemQty(it, d.scale || 0);
         live = qtyText(it, q);
       }
-    } else t = '資材を選んで「この資材で拾いはじめる」を押してください。ホイールで拡大・縮小、ドラッグで移動。';
+    } else t = '何もない所をクリックで、左の資材で拾いはじめる／線や点をクリックで選ぶ（Deleteで消す）。ホイールで拡大・縮小、中ボタンのドラッグで移動。';
     $('modeText').textContent = t;
     $('liveText').textContent = live;
   }
@@ -682,22 +682,46 @@
       });
       return;
     }
-    if (S.tracing) {
-      var it = itemById(S.curItem); if (!it) return;
-      snap();
-      if (isCount(it)) { it.counts.push({ x: w.x, y: w.y }); changed(); draw(); return; }
-      var pp = placePoint(w, e.ctrlKey);
-      if (!S.last) { S.last = pp.p; S.undo.pop(); draw(); return; }
-      if (Math.hypot(pp.p.x - S.last.x, pp.p.y - S.last.y) * S.zoom < 2) { S.undo.pop(); return; }
-      it.segs.push({ x1: S.last.x, y1: S.last.y, x2: pp.p.x, y2: pp.p.y });
-      S.last = pp.p; changed(); draw();
-      return;
-    }
-    // 拾っていないとき：軌跡を選ぶ
+    // 「拾う前」と「拾っている最中」を分けない（2026-12-17 ユーザー「拾う前と拾い中のパターンが分かりにく過ぎて使い物にならない」→ 1つに。
+    //   線を押したら選ぶだけ／Esc で区切る）。押した所で決める：
+    //   ・線を引いている途中（前の点がある）… どこを押しても次の点（線の上ならそこにつながる）
+    //   ・置いた点・立上りの印 … 選ぶ（Delete・「選んだ線・点を消す」で消せる）
+    //   ・数える物（制気口など）を拾っている時 … 線の上でも点を置く（ダクトの上に付けるため）
+    //   ・線の端の近く … そこから線を引きはじめる（つながる）　・線の途中 … 選ぶ（Ctrl を押しながらならそこから引きはじめる）
+    //   ・何もない所 … 左で選んでいる資材で拾いはじめる（「この資材で拾いはじめる」を押さなくてよい）。何か選んでいたら、まず選ぶのをやめるだけ
+    var it = S.tracing ? itemById(S.curItem) : null;
+    if (it && !isCount(it) && S.last) { addPoint(it, w, e); return; }
     var hit = hitTest(w);
-    S.selSeg = hit;
-    if (hit) { S.curItem = hit.itemId; }
-    renderLists(); draw();
+    if (hit && (hit.type !== 'seg' || !(it && isCount(it)))) {
+      var onEnd = hit.type === 'seg' && !(it && isCount(it)) && (e.ctrlKey || snapEnd(w));
+      if (!onEnd) {
+        S.selSeg = hit;
+        if (!S.tracing) S.curItem = hit.itemId;
+        renderLists(); draw();
+        toast((hit.type === 'seg' ? '線' : '点') + 'を選びました（Delete で消せます）');
+        return;
+      }
+    }
+    if (S.selSeg) { S.selSeg = null; renderLists(); draw(); return; }
+    if (!it) {   // まだ何も拾っていない：左で選んでいる資材で拾いはじめる
+      var d = curDrawing(); if (!d) return;
+      if (S.editId) return;
+      var fi = formItem(), err = formError(fi);
+      if (err) return toast(err, true);
+      if (!d.scale) { askScale(d); return; }
+      beginItem(fi, null);
+      it = itemById(S.curItem); if (!it) return;
+    }
+    if (isCount(it)) { snap(); it.counts.push({ x: w.x, y: w.y }); changed(); draw(); return; }
+    addPoint(it, w, e);
+  }
+  function addPoint(it, w, e) {
+    snap();
+    var pp = placePoint(w, e.ctrlKey);
+    if (!S.last) { S.last = pp.p; S.undo.pop(); draw(); return; }
+    if (Math.hypot(pp.p.x - S.last.x, pp.p.y - S.last.y) * S.zoom < 2) { S.undo.pop(); return; }
+    it.segs.push({ x1: S.last.x, y1: S.last.y, x2: pp.p.x, y2: pp.p.y });
+    S.last = pp.p; changed(); draw();
   }
   // 右クリック（2026-12-16 ユーザー「いちいち拾う部材選んでボタン押すってのがすごく手間」→「それで作って」）
   function rightClick(w, e) {
@@ -936,6 +960,9 @@
       if (!$('ctxMenu').hidden) { hideCtx(); return; }
       if (inInput) document.activeElement.blur();
       if (S.calib) { S.calib = null; draw(); return; }
+      // Esc：まず選んだのをやめる → 引いている線を区切る（資材はそのまま。次に押した所から引きはじめる）→ もう一度で拾いを終わる（2026-12-17 ユーザー「Esc で区切る」）
+      if (S.selSeg) { S.selSeg = null; renderLists(); draw(); return; }
+      if (S.tracing && S.last) { S.last = null; draw(); return; }
       if (S.tracing) { stopTracing(); return; }
       S.selSeg = null; S.hiItem = null; draw(); return;
     }
@@ -1538,7 +1565,7 @@
   $('btnUp').onclick = function () { askRise('up'); };
   $('btnDown').onclick = function () { askRise('down'); };
   $('btnUndo').onclick = function () { undo(); };
-  $('btnDelSeg').onclick = function () { if (S.selSeg) deleteSel(); else toast('消したい線を、図面でクリックして選んでから押してください', true); };
+  $('btnDelSeg').onclick = function () { if (S.selSeg) deleteSel(); else toast('消したい線か点を、図面でクリックして選んでから押してください', true); };
 
   function askRise(dir, at) {
     var it = S.tracing ? itemById(S.curItem) : null;
