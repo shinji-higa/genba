@@ -124,9 +124,10 @@
   }
   var tm = 0;
   function shimau() { clearTimeout(tm); tm = setTimeout(function () { kv('current', G.M); }, 400); }
-  function naosu(fn, quiet) {   // 見積を直す。元に戻せるように前の形を控える
+  function naosu(fn, quiet, hiroi) {   // 見積を直す。元に戻せるように前の形を控える。hiroi＝拾いも直す（拾いの形も控え、拾いの「ひとつ戻す」にも入れる）
     if (mada()) return false;
-    G.undo.push(JSON.stringify(G.M)); if (G.undo.length > 40) G.undo.shift();
+    G.undo.push(hiroi ? '\u0001' + JSON.stringify({ M: G.M, items: S.proj.items }) : JSON.stringify(G.M)); if (G.undo.length > 40) G.undo.shift();
+    if (hiroi && S.undo) { S.undo.push(JSON.stringify({ items: S.proj.items, drawings: S.proj.drawings })); if (S.undo.length > 100) S.undo.shift(); S.redo = []; }
     fn(G.M); G.naosu++; G.M.at = Date.now(); shimau(); if (!quiet) dasu(); if (UI.mada) UI.mada();
   }
   /* 欄を直したあとの描き直しは、次に押した物が決まってからにする。すぐ描き直すと、押した次の欄やボタンが消えて、1回目が効かないため。
@@ -147,7 +148,9 @@
   function mada() { if (!G.yomi) return false; UI.toast(G.yomi === 'ng' ? 'ドライブの前の見積を読めていないので、直せません。「もう一度読む」を押してください' : '前の見積を読んでいます。少し待ってください', true); return true; }
   function modosu() {
     if (!G.undo.length) return UI.toast('これ以上は戻せません');
-    G.M = JSON.parse(G.undo.pop()); G.M.at = Date.now(); shimau(); dasu(); UI.toast('ひとつ戻しました');
+    var u = G.undo.pop();
+    if (u.charAt(0) === '\u0001') { var o = JSON.parse(u.slice(1)); G.M = o.M; S.proj.items = o.items; if (UI.changed) UI.changed(); } else G.M = JSON.parse(u);
+    G.M.at = Date.now(); shimau(); dasu(); UI.toast('ひとつ戻しました');
   }
 
   // ---------------- 計算 ----------------
@@ -370,7 +373,7 @@
     var t = G.M.te[x.id] || {};
     var kr = function (k, v, te) { return '<label>掛率<input data-te="' + k + '" inputmode="decimal" style="width:76px" value="' + esc(te ? '手入力' : v == null ? '' : v) + '"></label>'; };
     h += '<div class="rw"><label>数量（' + esc(x.unit) + '）<input data-te="qty" inputmode="decimal" style="width:80px" value="' + esc(x.qty) + '"></label>' + (x.shi ? '' : (x.kyaku && x.iruS && x.gSei != null ? kr('rs', x.rS, x.teS) : '') + '<label>' + (gm() ? '物' : '製作') + ' 単価<input data-te="sei" inputmode="decimal" style="width:110px" value="' + esc(x.sei == null ? '' : x.sei) + '"></label>') + (x.kyaku && x.iruT && x.gTori != null ? kr('rt', x.rT, x.teT) : '') + (G.M.opt.use === 'sei' ? '' : '<label>取付 単価<input data-te="tori" inputmode="decimal" style="width:110px" value="' + esc(x.tori == null ? '' : x.tori) + '"></label>') + mojiRan('te', t.moji || (x.shiH ? Mi.SHI : ''), x) + (x.naoshi && !(x.shiH && !Object.keys(t).length) ? '<button type="button" data-a="moto">手で直した所をもとに戻す</button>' : '') + '</div>';
-    if (x.shiH && x.shi && !t.moji) h += '<p>拾いで「支給品」にした物なので御社支給です。やめるときは拾いの「支給品」を外してください</p>';   // 2026-12-17 ユーザー「拾い・見積どちらで選んでも御社支給にして」
+    if (x.shiH && x.shi && !t.moji) h += '<p>拾いの「支給品」と同じです。' + (x.refOk ? '「（なし）」にすると、拾いの「支給品」も外れます' : 'やめるときは拾いの「支給品」を外してください') + '</p>';   // 2026-12-17 ユーザー「拾い・見積どちらで選んでも御社支給にして」
     if (x.teQ) h += '<p>数量を手で直しています（拾いからの数は ' + kazu(x.moto.qty) + esc(x.unit) + '）</p>';
     var gl = !x.kyaku ? '' : [x.gSei != null ? '物の原価 ' + yen(x.gSei) : '', x.gTori != null ? '取付の原価 ' + yen(x.gTori) : ''].filter(Boolean).join('・');
     h += '<ul>' + (gl ? '<li>' + gl + (x.hyo.sei || x.hyo.tori ? '（今の単価表の単価は' + (x.hyo.sei ? ' 製作 ' + yen(x.hyo.sei) : '') + (x.hyo.tori ? ' 取付 ' + yen(x.hyo.tori) : '') + '）' : '') + '</li>' : '') + (x.kyaku && x.men ? '<li>1台の面積＝' + kazu(x.men.m2) + '㎡</li>' : '') + (x.men && !x.kyaku ? '<li>1台の単価＝' + kazu(x.men.m2) + '㎡ × 製作 ' + yen(x.men.sei || 0) + (G.M.opt.use === 'sei' ? '' : '・取付 ' + yen(x.men.tori || 0)) + '（10円に丸める）</li>' : '') + (x.wari ? '<li>取付の単価＝' + yen(x.wari.moto) + ' × 割増 ' + x.wari.bai + '倍</li>' : '') + x.uchi.map(function (u) { return '<li>' + (u.te ? '手で入力　' + esc(u.te.memo || u.spec) : x.seal ? 'シール付のダクトの面積' : '拾い　' + esc(u.spec)) + '　' + kazu(u.qty) + esc(u.unit) + (u.kosu ? '（' + u.kosu + '個）' : '') + (u.te ? ' <button type="button" class="dng" data-a="kesu" data-i="' + u.te.id + '">消す</button>' : '') + '</li>'; }).join('') + x.note.map(function (n) { return '<li>※ ' + esc(n) + '</li>'; }).join('') + '</ul>';
@@ -429,6 +432,22 @@
     if (k === 'rs' || k === 'rt') {   // 掛率を入れたら、手で入れた単価はやめる。空にしたら客先の掛率に戻る
       if (num(v) != null && !(num(v) > 0)) { UI.toast('掛率は 1.3 のように数字で入れてください', true); byoga(); return; }
       naosu(function (M) { var t = Object.assign({}, M.te[x.id]), n = num(v); delete t[k === 'rs' ? 'sei' : 'tori']; if (n == null || n === x.kyaku[k]) delete t[k]; else t[k] = n; if (Object.keys(t).length) M.te[x.id] = t; else delete M.te[x.id]; }); return;
+    }
+    // 御社支給を選ぶ・やめると、拾いの「支給品」にも付ける・外す（2026-12-17 ユーザー「拾いにも付けて」）。拾いから来た行だけ。ほかの文字は今までどおり見積だけ
+    if (k === 'moji' && x.refOk && G.M.opt.use !== 'sei' && x.sec !== '経費' && (v === Mi.SHI ? !x.shiH : !v && x.shiH)) {
+      var on = v === Mi.SHI, nid = JSON.stringify(JSON.parse(x.id.replace(/#\d+$/, '')).slice(0, 5).concat(on ? ['支給'] : []));
+      if (naosu(function (M) {
+        var t = Object.assign({}, M.te[x.id]); delete t.moji; delete M.te[x.id]; if (Object.keys(t).length && !M.te[nid]) M.te[nid] = t;   // 手で直した数量・取付の単価は、移った行に持っていく
+        x.ref.forEach(function (r) {
+          var it = S.proj.items.find(function (i) { return i.id === r[0]; }); if (!it) return;
+          if (r[1] === 'it') { if (on) it.shikyu = 1; else delete it.shikyu; }
+          else if (it.fz && it.fz[r[1]]) it.fz[r[1]].shikyu = on ? 1 : '';
+        });
+        G.open = nid;
+      }, false, true) === false) return;
+      if (UI.changed) UI.changed();
+      UI.toast(on ? '拾いの「支給品」にも付けました' : '拾いの「支給品」も外しました');
+      return;
     }
     naosu(function (M) {
       var t = Object.assign({}, M.te[x.id]);
@@ -679,4 +698,4 @@
   window.NTSM_READY.then(function () { if (!G.M) load(); });
 })();
 
-;(window.HJ_HAN = window.HJ_HAN || {})['gamen.js'] = '20261217-09t12171053';
+;(window.HJ_HAN = window.HJ_HAN || {})['gamen.js'] = '20261217-10t12171117';
