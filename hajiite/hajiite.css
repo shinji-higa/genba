@@ -75,7 +75,8 @@ html[data-theme=dark] .hjT tr.d.ok td, html[data-theme=dark] .hjT tr.op.ok td { 
 /* 見積書の左の欄と、ページの並び */
 #hjForm { width: 320px; } #hjForm label { display: block; margin: 9px 0; font-size: 12.5px; font-weight: 700; color: var(--ink2); } #hjForm input:not([type=checkbox]), #hjForm textarea { display: block; width: 100%; margin-top: 3px; font: inherit; font-weight: 400; font-size: 14px; padding: 6px 8px; border: 1.5px solid var(--line2); border-radius: 7px; background: var(--panel); color: var(--ink); } #hjForm .ck { display: flex; gap: 8px; align-items: center; font-size: 14px; font-weight: 400; }
 #hjPages { flex: 1; min-height: 0; overflow: auto; display: flex; flex-wrap: wrap; justify-content: center; align-content: flex-start; gap: 18px; padding: 18px; background: #8a93a1; }
-#hjPages .pw { flex: none; width: 572px; height: 808px; overflow: hidden; box-shadow: 0 3px 14px rgba(0,0,0,.4); } #hjPages .pg { transform: scale(.72); transform-origin: 0 0; }   /* zoom だと行の高さが紙と変わるので、絵として縮める */
+#hjPages .pw { flex: none; width: calc(794px * var(--hjZ, .72)); height: calc(1122px * var(--hjZ, .72)); overflow: hidden; box-shadow: 0 3px 14px rgba(0,0,0,.4); } #hjPages .pg { transform: scale(var(--hjZ, .72)); transform-origin: 0 0; }
+.hjZm { display: inline-flex; align-items: center; gap: 4px; } .hjTot2 .hjZm button { padding: 4px 0; width: 38px; font-size: 18px; line-height: 1.2; } #hjZv { min-width: 46px; text-align: center; font-weight: 700; font-variant-numeric: tabular-nums; }   /* zoom だと行の高さが紙と変わるので、絵として縮める */
 #hjHost { position: absolute; left: -9999px; top: 0; visibility: hidden; }
 
 /* 見積書（見本_見積書 と同じ形。A4＝794×1123） */
@@ -95,11 +96,13 @@ html[data-theme=dark] .hjT tr.d.ok td, html[data-theme=dark] .hjT tr.op.ok td { 
 .pg .co { flex: none; } .pg .co img.logo { width: 230px; display: block; } .pg .co .nm { font-size: 18px; font-weight: 700; margin: 6px 0 4px; } .pg .co .ad { font-size: 12.5px; line-height: 1.6; white-space: nowrap; } .pg .seal { height: 44px; vertical-align: middle; margin-left: 8px; }
 .pg .amt { margin: 56px 0 34px; border: 2.5px solid #1f2937; display: flex; align-items: stretch; } .pg .amt .l { background: #1f2937; color: #fff; font-size: 17px; font-weight: 700; letter-spacing: 6px; padding: 0 22px; display: flex; align-items: center; white-space: nowrap; } .pg .amt .v { flex: 1; font-size: 42px; font-weight: 800; padding: 20px 26px; display: flex; align-items: baseline; justify-content: space-between; } .pg .amt small { font-size: 13px; font-weight: 600; color: #333; }
 .pg table.info { width: 100%; border-collapse: collapse; font-size: 16px; } .pg table.info th { width: 160px; text-align: left; font-weight: 600; padding: 17px 8px; border-bottom: 1px solid #555; letter-spacing: 3px; } .pg table.info td { padding: 17px 8px; border-bottom: 1px solid #555; font-weight: 600; }
+.pg tr.mt td { background: #fde8e8; } .pg tr.mt td:first-child { box-shadow: inset 4px 0 0 #dc2626; }   /* 未定の行（画面だけ） */
 .pg .note { margin-top: auto; border: 1.5px solid #333; padding: 12px 16px; font-size: 13px; line-height: 1.85; } .pg .note b { display: block; font-size: 14px; margin-bottom: 4px; }
 
 @media print {
   body.hj-print { background: #fff; height: auto; } body.hj-print > *:not(#hjSho) { display: none !important; }
   body.hj-print #hjSho { display: block; height: auto; } body.hj-print .hjSide, body.hj-print #hjMsg2, body.hj-print .hjTot2 { display: none !important; }
+  body.hj-print .pg tr.mt td { background: none; box-shadow: none; }
   body.hj-print .hjBody, body.hj-print #hjPages { display: block; padding: 0; overflow: visible; background: #fff; }
   html:has(body.hj-print) { height: auto; overflow: visible; } body.hj-print { overflow: visible; } body.hj-print #hjPages .pw { width: auto; height: auto; overflow: visible; box-shadow: none; break-after: page; } body.hj-print #hjPages .pg { transform: none; } body.hj-print #hjPages .pw:last-child { break-after: auto; }
 }
@@ -111,7 +114,7 @@ html[data-theme=dark] .hjT tr.d.ok td, html[data-theme=dark] .hjT tr.op.ok td { 
   #hjMitsu .hjSide { display: none; } #hjPick { display: block; max-width: 100%; }
   body.hj-on #top { overflow-x: auto; } body.hj-on #top .pname, body.hj-on #top #projNo, body.hj-on #ver { display: none; } body.hj-on #top > * { flex-shrink: 0; }
   .hjT .c0 { width: 84px; } .hjT .c2 { width: 100px; } .hjT .c3 { width: 58px; } .hjT .c4 { width: 36px; } .hjT .c5 { width: 70px; } .hjT .c8 { width: 86px; } .hjT td, .hjT th { padding: 5px 4px; font-size: 12.5px; } .hjIn { width: 60px; }
-  #hjSho { flex-direction: column; overflow: auto; } #hjForm { width: auto; overflow: visible; order: 2; } #hjSho .hjBody { flex: none; } #hjPages { max-height: 70vh; } #hjPages .pw { width: 357px; height: 505px; } #hjPages .pg { transform: scale(.45); }
+  #hjSho { flex-direction: column; overflow: auto; } #hjForm { width: auto; overflow: visible; order: 2; } #hjSho .hjBody { flex: none; } #hjPages { max-height: 70vh; } 
 }
 /* スマホ：1行を2段にする（上＝品名と金額、下＝規格・数量・状態）。単価は行を押すと出る */
 @media screen and (max-width: 620px) {

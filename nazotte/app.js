@@ -2231,7 +2231,7 @@
 
   // ---------------- 物件情報（表紙。PLANEST と同じ考え方。2026-12-11） ----------------
   // 物件番号は 26-12-11-001 の形で自動で付ける（ドライブに保存するとき、ほかの物件と同じならサーバーが付け直す）。ほかは空のままでも拾える
-  function blankInfo() { return { no: '', client: '', place: '', kStart: '', kEnd: '', tanto: '', memo: '' }; }
+  function blankInfo() { return { no: '', client: '', place: '', kStart: '', kEnd: '', kigen: '', tanto: '', memo: '' }; }   // kigen＝見積有効期限（はじいて君だけ欄を出す。なぞって君でも消さずに残す）
   function todayNoPrefix() { var d = new Date(); return String(d.getFullYear()).slice(-2) + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
   function noSeq() { try { var x = JSON.parse(localStorage.getItem(LSP + 'noSeq') || '{}'); return x && typeof x === 'object' ? x : {}; } catch (e) { return {}; } }
   function markLocalNo(no) {
@@ -2269,7 +2269,7 @@
     $('inKoujiNew').value = ''; renderInfoKouji();
   };
   $('inKoujiNew').addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); $('inKoujiAdd').click(); } });
-  var INF = [['inNo', 'no'], ['inClient', 'client'], ['inPlace', 'place'], ['inKs', 'kStart'], ['inKe', 'kEnd'], ['inTanto', 'tanto'], ['inMemo', 'memo']];
+  var INF = [['inNo', 'no'], ['inClient', 'client'], ['inPlace', 'place'], ['inKs', 'kStart'], ['inKe', 'kEnd'], ['inKigen', 'kigen'], ['inTanto', 'tanto'], ['inMemo', 'memo']];
   async function openInfo(isNew) {
     if (isNew && driveOk() && !BK) { toast('物件番号を決めるため、ドライブの物件を読んでいます…'); try { BK = (await window.NTSM.drive('bukkenList')).list || []; } catch (e) { } }
     var info = isNew ? blankInfo() : Object.assign(blankInfo(), S.proj.info || {});

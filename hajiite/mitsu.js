@@ -135,6 +135,7 @@
       var pa = a.mitsumori || {}, pt = t ? t.mitsumori || {} : pa;
       x.men = a.men || null; x.sei = pa.seisaku || null; x.tori = sei ? null : pt.toritsuke || null;
       if (x.status !== 'ok') { x.sei = a.status === 'ok' ? x.sei : null; x.tori = (t || a).status === 'ok' ? x.tori : null; }
+      x.mono = !!a.mono;   // 版5：メーカー品。物の単価が空白でも決まり、取付は見積書の「同上取付費」に入る
       var cg = a.genka || {}, ct = (t || a).genka || {}; x.iruS = !!a.iruS; x.iruT = !!(t || a).iruT; x.cl = [[a.qty, cg.seisaku > 0 ? cg.seisaku : null, !sei && ct.toritsuke > 0 ? ct.toritsuke : null]];   // 実行予算の原価（見積の出し方に関係なく控える）
       if (gm2) {   // 原価と、どちらが要るか。単価は行をまとめたあとで出す（下）。ima＝今の単価表での金額（掛率の目安に使う）
         var ot = t || a, gs1 = a.status === 'ok' && a.genka && a.genka.seisaku > 0 ? a.genka.seisaku : null, gt1 = ot.status === 'ok' && ot.genka && ot.genka.toritsuke > 0 ? ot.genka.toritsuke : null;
@@ -257,4 +258,4 @@
   if (node) module.exports = api; else root.HajiiteMitsu = api;
 })(typeof window !== 'undefined' ? window : this);
 
-;(window.HJ_HAN = window.HJ_HAN || {})['mitsu.js'] = '20261217-17';
+;(window.HJ_HAN = window.HJ_HAN || {})['mitsu.js'] = '20261217-22';
