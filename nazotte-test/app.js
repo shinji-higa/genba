@@ -736,7 +736,8 @@
     PK = { k: k, dims: dm, texts: pickTexts(), d0: d0, step: PK && PK.k === k && PK.d0 === d0 ? PK.step : (d0 ? 25 : 50), shiage: tf.indexOf('shiage') >= 0 ? (tk.shiage || '') : null, system: (S.proj.sel && S.proj.sel.system) || '', kubun: (S.proj.sel && S.proj.sel.kubun) || '', kouji: (S.proj.sel && S.proj.sel.kouji) || '' };
     dm.forEach(function (x) { PK[x[0]] = f[x[0]] == null ? '' : f[x[0]]; });
     PK.texts.forEach(function (x) { PK[x[0]] = f[x[0]] == null ? '' : String(f[x[0]]); });
-    return '<div class="pkW"><div class="chead">' + esc(head) + '</div><div class="pkCols"></div>' + (note ? '<p class="pkNote">' + esc(note) + '</p>' : '') + '<div class="pkFt"><span class="pkInfo"></span><span class="pkBt">' + btns.map(function (b) { return '<button type="button"' + (b[2] ? ' class="' + b[2] + '"' : '') + ' data-pk="' + b[0] + '">' + esc(b[1]) + '</button>'; }).join('') + '</span></div></div>';
+    // ボタンは窓の左上（見出しのすぐ下）にまとめる（2026-12-17 ユーザー「右下の…は左上に全て移動」）
+    return '<div class="pkW"><div class="chead">' + esc(head) + '</div><div class="pkBt">' + btns.map(function (b) { return '<button type="button"' + (b[2] ? ' class="' + b[2] + '"' : '') + ' data-pk="' + b[0] + '">' + esc(b[1]) + '</button>'; }).join('') + '</div><div class="pkCols"></div>' + (note ? '<p class="pkNote">' + esc(note) + '</p>' : '') + '<div class="pkFt"><span class="pkInfo"></span></div></div>';
   }
   // 窓に出すサイズの列：角＝W・H、丸・フレキ＝φ、部品＝その部品のサイズ全部（長さ・奥行・フレ・R・角度も。2026-12-17）
   function pickDims(k) {
