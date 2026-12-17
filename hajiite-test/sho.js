@@ -56,14 +56,15 @@
   function gyoList(g) {
     var l = [], no = 0;
     g.secs.forEach(function (s) {
-      if (s.name === '経費') { s.rows.forEach(function (x) { if (!x.off) l.push(row('e', ++no, x.name, x.spec, kazu(x.qty), x.unit, dai(x) ? yen(x.sei) : '', kingaku(x, x.kin))); }); return; }
+      if (s.name === '経費') { s.rows.forEach(function (x) { if (!x.off) l.push(row('e' + mt(x), ++no, x.name, x.spec, kazu(x.qty), x.unit, dai(x) ? yen(x.sei) : '', kingaku(x, x.kin))); }); return; }
       l.push('<tr class="g"><td class="c">' + (++no) + '</td><td colspan="6">' + esc(s.name) + '</td></tr>'); var mae = null;
-      s.rows.forEach(function (x) { var nm = x.name === mae && x.spec ? '' : x.name, t = tk(x); mae = x.name; l.push(row('i', '', nm, x.spec, kazu(x.qty), x.unit, t[0] == null ? '' : yen(t[0]), kingaku(x, t[1]))); });
+      s.rows.forEach(function (x) { var nm = x.name === mae && x.spec ? '' : x.name, t = tk(x); mae = x.name; l.push(row('i' + mt(x), '', nm, x.spec, kazu(x.qty), x.unit, t[0] == null ? '' : yen(t[0]), kingaku(x, t[1]))); });
       var dj = doujou(s); if (dj) l.push(row('k', '', '同上取付費', '', '1', '式', '', yen(dj)));
       l.push('<tr class="s"><td></td><td colspan="5" class="lb">小計</td><td class="r num">' + yen(s.kei) + '</td></tr>');
     });
     l.push('<tr class="tot"><td></td><td colspan="5" class="lb2">合計</td><td class="r num">' + yen(g.kei) + '</td></tr>'); return l;
   }
+  function mt(x) { return !x.moji && x.status !== 'ok' ? ' mt' : ''; }   // 未定の行：画面では少し色を付ける（印刷・PDFには出さない。2026-12-17 ユーザー「赤文字未定のみではなく、白地から少しハイライト」）
   function kingaku(x, v) { return x.moji ? '<span class="sh">' + esc(x.moji) + '</span>' : x.status !== 'ok' ? '<span class="mi">未定</span>' : x.shi ? '<span class="sh">' + Mi.SHI + '</span>' : v == null ? '' : yen(v); }
   function row(k, no, nm, sp, q, u, p, a) { return '<tr class="' + k + '"><td class="c">' + no + '</td><td class="nm"' + (sp ? '' : ' colspan="2"') + '>' + esc(nm) + '</td>' + (sp ? '<td class="r sp">' + esc(sp) + '</td>' : '') + '<td class="r num">' + q + '</td><td class="c">' + esc(u) + '</td><td class="r num">' + p + '</td><td class="r num">' + a + '</td></tr>'; }
   var HEAD = '<tr><th style="width:34px">No.</th><th>品名</th><th style="width:150px">規格</th><th style="width:50px">数量</th><th style="width:40px">単位</th><th style="width:84px">単価</th><th style="width:100px">金額</th></tr>';
@@ -154,4 +155,4 @@
   window.HAJIITE_SHO = { dasu: dasu, pages: function () { return PG; }, naka: naka, print: function (on) { style.textContent = on ? '@page{size:A4 portrait;margin:0}' : ''; document.body.classList.toggle('hj-print', !!on); } };
 })();
 
-;(window.HJ_HAN = window.HJ_HAN || {})['sho.js'] = '20261217-19t12171601';
+;(window.HJ_HAN = window.HJ_HAN || {})['sho.js'] = '20261217-20t12171612';
