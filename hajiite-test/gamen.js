@@ -149,7 +149,7 @@
   // 前の版の見積を今の当て方にすると変わること（版ごと）
   function kawari(h) {
     return [h < 2 ? 'FDの実管・キャンバスのm・撤去の㎡・SUS2重フードの面積などが自動で入ります' : '', h < 3 ? '丸ダクトの原価がフカガワの仕切値になります' : '', h < 4 ? '丸ダクトは、仕様（低圧・排煙・厨房排気）と太さで板厚を決めて、板厚の表で引き直します。丸の高圧は無くなったので、高圧の丸ダクトは仕様を選んでください' : '',
-      h < 5 ? 'メーカー品（機器・制気口・ベントキャップなど）は、物の単価が空白でも決まります。取付は見積書の「同上取付費」に入ります（物の値段は見積で入れる・支給品なら「御社支給」）' : ''].filter(Boolean);
+      h < 6 ? '丸ダクトの継手に取付費を入れなくなります（継手は物の単価だけ）' : '', h < 5 ? 'メーカー品（機器・制気口・ベントキャップなど）は、物の単価が空白でも決まります。取付は見積書の「同上取付費」に入ります（物の値段は見積で入れる・支給品なら「御社支給」）' : ''].filter(Boolean);
   }
   function modosu() {
     if (!G.undo.length) return UI.toast('これ以上は戻せません');
@@ -261,6 +261,7 @@
       sg('filter', [['all', '全部 ' + n.all], ['erabu', '<i class="er">●</i> 選ぶ ' + n.erabu], ['nashi', '<i class="na">×</i> ' + (gm() ? '金額なし ' : '単価なし ') + n.nashi]], G.filter) + '<span class="hjSp"></span>' +
       '<label>フレキ保温なし <select data-o="flex">' + kj.filter(function (k) { return k !== '保温フレキ'; }).map(function (k) { return '<option value="' + esc(k) + '"' + (T.norm(k) === T.norm(M.opt.flex) ? ' selected' : '') + '>' + esc(Mi.moji(k)) + '</option>'; }).join('') + '</select></label>' +
       (M.opt.use === 'sei' ? '' : '<label title="単価表の取付の単価に、まとめて掛けます。段ごとに変えるときは、表の段の見出しの「割増」に入れてください。手で直した取付の単価と、一式・経費には掛けません">取付の割増 <input data-w="" inputmode="decimal" style="width:56px" placeholder="1" value="' + esc(wa('')) + '"> 倍</label>') +
+      (M.opt.use === 'sei' ? '' : '<label title="丸ダクトの継手の出し方。直管×率＝継手の行は出さず「同上継手類」1式（直管の製作の金額×率）。どちらも継手に取付費は入れません">継手 <select data-o="tsugi"><option value=""' + (M.opt.tsugi === 'ritsu' ? '' : ' selected') + '>個数で</option><option value="ritsu"' + (M.opt.tsugi === 'ritsu' ? ' selected' : '') + '>直管×率（同上継手類）</option></select>' + (M.opt.tsugi === 'ritsu' ? ' × <input data-o="tsugiR" inputmode="decimal" style="width:52px" value="' + esc(num(M.opt.tsugiR) > 0 ? M.opt.tsugiR : Mi.TSUGI_R) + '">' : '') + '</label>') +
       sg('tanka', [['hyo', '今の単価表'], ['genka', '原価×掛率']], M.opt.tanka) + (gm() ? '<button type="button" data-a="kake" class="' + (G.kakeOn ? 'hjOn' : '') + '">' + (G.kakeOn ? '掛率を閉じる' : '掛率') + '</button>' : '') +
       sg('use', [['koji', '工事用'], ['sei', '製作用']], M.opt.use) +
       '<button type="button" data-a="modosu" title="ひとつ戻す（Ctrl+Z）"' + (G.undo.length ? '' : ' disabled') + '>↩ 戻す</button>' +
@@ -317,12 +318,18 @@
   function jidoBtn(R) { var k = G.M.keihi; return (!k || !k.on) && mieru(R).some(function (g) { return g.rows.some(function (x) { return x.sec !== '経費'; }); }) ? '<p class="kjA"><button type="button" data-a="kjido">経費を自動で出す</button></p>' : ''; }
   // 経費の自動の行。率（運賃は台数・1台の金額）と金額を、表の中で直せる。n＝まん中の空の欄
   function gyoJ(x, n) {
+    if (x.jido.how === 'tsugi') return gyoT(x, n);
     var j = x.jido, op = G.open === x.id, un = j.how !== 'koji', i = function (a, v, w, te, nai) { return '<input class="hjI2' + (te ? ' te2' : '') + (nai ? ' nai' : '') + '" ' + a + ' inputmode="decimal" style="width:' + w + 'px"' + (nai ? ' placeholder="入れる"' : '') + ' value="' + esc(v) + '">'; };
     var seg = un ? ' <span class="hjSeg kjS">' + [['dai', '台数で'], ['ritsu', '率で']].map(function (p) { return '<button type="button" data-a="khow" data-v="' + p[0] + '"' + (j.how === p[0] ? ' class="on"' : '') + '>' + p[1] + '</button>'; }).join('') + '</span>' : '';
     var ri = j.how === 'dai' ? '<label>1台 ' + i('data-ku="tan"', yen(j.tan), 74) + ' 円</label>' : '<label>' + i(un ? 'data-ku="r"' : 'data-kr="' + esc(x.name) + '"', x.teK ? '手入力' : j.r, 62, x.teK) + ' %</label>';
     return '<tr class="i jd ' + x.status + (x.off ? ' off' : '') + (op ? ' op' : '') + '" data-id="' + esc(x.id) + '"><td>' + (x.status !== 'ok' ? '<span class="na">× 台数なし</span>' : '<span class="ok">' + (x.off ? '出さない' : '自動') + '</span>' + (x.teK ? ' <span class="te">直し</span>' : '')) + '</td><td class="nm">' + esc(x.name) + seg + '</td><td class="kr">' + ri + '</td><td class="r">' + (j.how === 'dai' ? i('data-ku="dai"', j.dai == null ? '' : j.dai, 62, false, j.dai == null) : kazu(x.qty)) + '</td><td>' + esc(x.unit) + '</td>' + n + '<td class="r">' + (j.how === 'dai' ? (x.status === 'ok' ? yen(x.kin) : '—') : i('data-kn="1"', yen(x.kin), 92, x.teK)) + '</td></tr>';
   }
+  // 同上継手類の行（直管×率）。率はこの見積の全部で同じ
+  function gyoT(x, n) {
+    return '<tr class="i jd ok' + (G.open === x.id ? ' op' : '') + '" data-id="' + esc(x.id) + '"><td><span class="ok">自動</span></td><td class="nm">' + esc(x.name) + '</td><td class="kr"><label>直管 × <input class="hjI2" data-o="tsugiR" inputmode="decimal" style="width:56px" value="' + esc(x.jido.r) + '"></label></td><td class="r">1</td><td>式</td>' + n + '<td class="r">' + yen(x.kin) + '</td></tr>';
+  }
   function kuwashikuJ(x) {   // どう計算したか
+    if (x.jido.how === 'tsugi') return '<p>' + esc('直管の製作の合計 ' + yen(x.jido.base) + ' × ' + x.jido.r + ' を10円単位で切り上げ ＝ ' + yen(x.jido.moto)) + '</p><p>継手の行は出しません。取付費は入れません。率は、この見積の全部で同じです</p>';
     var j = x.jido, t = x.why || (j.how === 'dai' ? kazu(j.dai) + '台 × ' + yen(j.tan) + '円' : (j.how === 'ritsu' ? '製作の合計 ' : j.hou ? '取付費の合計 ' : '工事の合計 ') + yen(j.base) + ' × ' + j.r + '％' + (j.hou ? '（1円単位）' : ' を1万円単位で切り上げ') + (j.hasu ? ' ＋ 工事の合計を1万円ちょうどにする端数 ' + yen(j.hasu) : '') + ' ＝ ' + yen(j.moto));
     return '<p>' + esc(t) + '</p>' + (x.teK ? '<p>金額を手で直しています。<button type="button" data-a="kmoto">計算の金額に戻す</button></p>' : '') + (x.off && x.status === 'ok' ? '<p>0円なので、見積書には出ません</p>' : '') + (j.how === 'dai' ? '' : '<p>率は、この見積の全部の工事で同じです。金額は、この工事だけ変わります</p>');
   }
@@ -813,4 +820,4 @@
   window.NTSM_READY.then(function () { if (!G.M) load(); });
 })();
 
-;(window.HJ_HAN = window.HJ_HAN || {})['gamen.js'] = '20261217-23t12171636';
+;(window.HJ_HAN = window.HJ_HAN || {})['gamen.js'] = '20261217-24t12171657';
