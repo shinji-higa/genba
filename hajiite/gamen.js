@@ -727,7 +727,7 @@
     var dl = [S.proj.master.kouji || [], S.proj.kubunList || [], S.proj.keitouList || []];
     $('hjEnt').innerHTML = '<div class="kd">' + KD.map(function (k) { return '<button type="button" data-kd="' + k[0] + '"' + (G.kd === k[0] ? ' class="on"' : '') + '>' + k[1] + '</button>'; }).join('') + '<span class="hjSp"></span>' +
       // 工事区分・区分・系統は選ぶだけ（2026-12-17 ユーザー「区分に1階と2階足してるんだけど、2階は出ないけど？」：前の打つ欄は、入っている字に合う候補しか出なかった。何の欄かも名前で出す）
-      ['工事区分', '区分', '系統'].map(function (n, i) { var l = dl[i].slice(); if (KB[i] && l.indexOf(KB[i]) < 0) l.unshift(KB[i]); return '<label class="hjKbL">' + n + '<select data-kb="' + i + '"><option value="">（なし）</option>' + l.map(function (v) { return '<option value="' + esc(v) + '"' + (v === KB[i] ? ' selected' : '') + '>' + esc(v) + '</option>'; }).join('') + '</select></label>'; }).join('') +
+      ['工事区分', '区分', '系統'].map(function (n, i) { var l = dl[i].slice(); if (KB[i] && l.indexOf(KB[i]) < 0) l.unshift(KB[i]); return '<label class="hjKbL">' + n + '<select data-kb="' + i + '"><option value="">（なし）</option>' + l.map(function (v) { return '<option value="' + esc(v) + '"' + (v === KB[i] ? ' selected' : '') + '>' + esc(v) + '</option>'; }).join('') + (UI.addName ? '<option value="\u0001add">＋ ' + n + 'を足す…</option>' : '') + '</select></label>'; }).join('') +
       '</div><div class="fl">' + h + '<button type="button" class="go" data-kd="tasu">足す（Enter）</button><div class="pv" id="hjPv"></div></div>';
     pv();
   }
@@ -790,7 +790,14 @@
   }
   $('hjEnt').addEventListener('click', function (e) { var b = e.target.closest('[data-kd]'); if (!b) return; var k = b.getAttribute('data-kd'); if (k === 'tasu') return tasu(); G.kd = k; ent(); saisho(); });
   $('hjEnt').addEventListener('input', function (e) {
-    var t = e.target, k = t.getAttribute('data-e'), b = t.getAttribute('data-kb'); if (b != null) { KB[Number(b)] = t.value; return; } if (!k) return;
+    var t = e.target, k = t.getAttribute('data-e'), b = t.getAttribute('data-kb'); if (b != null) {
+      if (t.value === '\u0001add') {   // 「＋ ○○を足す…」：拾いと同じ窓で一覧に足して、その名前を選ぶ（2026-12-17 ユーザー「手拾いの方でも工事区分・区分・系統を追加できるようにして」）
+        var bi = Number(b); t.value = KB[bi] || '';
+        UI.addName(['kouji', 'kubun', 'system'][bi], ['工事区分', '区分', '系統'][bi], function (n) { KB[bi] = n; ent(); });
+        return;
+      }
+      KB[Number(b)] = t.value; return;
+    } if (!k) return;
     E[G.kd][k] = t.value; if (t.hasAttribute('data-re')) { ent(); var s = $('hjEnt').querySelector('[data-e="' + k + '"]'); if (s) s.focus(); } else pv();
   });
 
@@ -801,4 +808,4 @@
   window.NTSM_READY.then(function () { if (!G.M) load(); });
 })();
 
-;(window.HJ_HAN = window.HJ_HAN || {})['gamen.js'] = '20261217-15';
+;(window.HJ_HAN = window.HJ_HAN || {})['gamen.js'] = '20261217-16';

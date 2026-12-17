@@ -1821,17 +1821,18 @@
     changed(); renderSelBar();
     if (S.tracing) { switchSize(); }   // 途中で変えたら、そこで区切って新しい方で続ける
   }
-  function addSelName(key, label) {
+  // done があるとき（はじいて君の手拾い入力から）は、一覧に足して done(名前) を呼ぶだけ。拾いで選んでいる物は変えない（2026-12-17 ユーザー「手拾いの方でも工事区分・区分・系統を追加できるようにして」）
+  function addSelName(key, label, done) {
     modal('<p><b>' + label + 'を足す</b>' + (key === 'kouji' ? '（この物件の登録に入ります。ほかの物件でも使うときは「登録」で「ひな形に保存」）' : '（この物件だけ）') + '</p><p><input id="selNew" type="text" style="width:100%" placeholder="' + (key === 'kouji' ? '例 排煙ダクト設備工事' : key === 'system' ? '例 SA-1、EA-2' : '例 1F、2F、本館') + '"></p>', function () {
       var n = ($('selNew').value || '').trim();
       if (!n) { toast('名前を入れてください', true); return false; }
       var list = selLists()[key];
       snap();
       if (list.indexOf(n) < 0) list.push(n);
-      S.proj.sel[key] = n;
+      if (!done) S.proj.sel[key] = n;
       changed(); renderSelBar();
       if (key === 'kouji') saveMaster();
-      if (S.tracing) switchSize();
+      if (done) done(n); else if (S.tracing) switchSize();
     }, '足す');
   }
   [['selKouji', 'kouji', '工事区分'], ['selKb', 'kubun', '区分'], ['selSys', 'system', '系統']].forEach(function (p) {
@@ -2776,6 +2777,6 @@
   })();
 
   window.__hiroi = S; // 確認用
-  window.NTSM_UI = { modal: modal, toast: toast, mada: madaDasu };   // ログイン（login.js）から使う
+  window.NTSM_UI = { modal: modal, toast: toast, mada: madaDasu, addName: addSelName };   // ログイン（login.js）から使う
   var ready = init();
 })();
