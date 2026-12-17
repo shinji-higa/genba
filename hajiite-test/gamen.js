@@ -725,8 +725,9 @@
     }
     if (G.kd === 'free') h = RS('入れる段', 'sec', Mi.SEC.map(function (s) { return [s, s]; }), true) + RI('品名', 'name', 210, { text: 1, hd: 1, dl: d.sec === '経費' ? 'hjKeihi' : '' }) + RI('規格', 'spec', 110, { text: 1 }) + RI('数量', 'qty', 56) + RI('単位', 'unit', 50, { text: 1 }) + RI('製作（材料）単価', 'sei', 100) + RI('取付 単価', 'tori', 100) + '<datalist id="hjKeihi">' + Mi.KEIHI.map(function (k) { return '<option value="' + k + '">'; }).join('') + '</datalist>';
     var dl = [S.proj.master.kouji || [], S.proj.kubunList || [], S.proj.keitouList || []];
-    $('hjEnt').innerHTML = '<div class="kd">' + KD.map(function (k) { return '<button type="button" data-kd="' + k[0] + '"' + (G.kd === k[0] ? ' class="on"' : '') + '>' + k[1] + '</button>'; }).join('') + '<span class="hjSp"></span><b>入れる所</b>' +
-      ['工事区分', '区分', '系統'].map(function (n, i) { return '<input data-kb="' + i + '" list="hjKb' + i + '" placeholder="' + n + '" title="' + n + '" value="' + esc(KB[i]) + '"><datalist id="hjKb' + i + '">' + dl[i].map(function (v) { return '<option value="' + esc(v) + '">'; }).join('') + '</datalist>'; }).join('') +
+    $('hjEnt').innerHTML = '<div class="kd">' + KD.map(function (k) { return '<button type="button" data-kd="' + k[0] + '"' + (G.kd === k[0] ? ' class="on"' : '') + '>' + k[1] + '</button>'; }).join('') + '<span class="hjSp"></span>' +
+      // 工事区分・区分・系統は選ぶだけ（2026-12-17 ユーザー「区分に1階と2階足してるんだけど、2階は出ないけど？」：前の打つ欄は、入っている字に合う候補しか出なかった。何の欄かも名前で出す）
+      ['工事区分', '区分', '系統'].map(function (n, i) { var l = dl[i].slice(); if (KB[i] && l.indexOf(KB[i]) < 0) l.unshift(KB[i]); return '<label class="hjKbL">' + n + '<select data-kb="' + i + '"><option value="">（なし）</option>' + l.map(function (v) { return '<option value="' + esc(v) + '"' + (v === KB[i] ? ' selected' : '') + '>' + esc(v) + '</option>'; }).join('') + '</select></label>'; }).join('') +
       '</div><div class="fl">' + h + '<button type="button" class="go" data-kd="tasu">足す（Enter）</button><div class="pv" id="hjPv"></div></div>';
     pv();
   }
@@ -800,4 +801,4 @@
   window.NTSM_READY.then(function () { if (!G.M) load(); });
 })();
 
-;(window.HJ_HAN = window.HJ_HAN || {})['gamen.js'] = '20261217-14t12171444';
+;(window.HJ_HAN = window.HJ_HAN || {})['gamen.js'] = '20261217-15t12171502';
