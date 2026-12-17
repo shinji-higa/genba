@@ -281,6 +281,7 @@
   kouho.addEventListener('click', function (e) { e.preventDefault(); var d = e.target.closest('.ko'); if (d) koErabu(INF.l[Number(d.getAttribute('data-i'))]); });
   // 窓を開いたとき（app.js の openInfo から）。得意先と客先の掛率をその場で読む
   api.infoHiraku = function (isNew) {
+    var kg = document.getElementById('inKigenL'); if (kg) kg.hidden = false;   // 見積有効期限は はじいて君だけ（見積書と同じ物。2026-12-17 フィードバック）
     var n = ++INF.n; INF.isNew = isNew; INF.moto = IN.value.trim(); INF.sel = null; INF.err = ''; kouho.hidden = true;
     var k = H.G.M && H.G.M.kyaku; koNoteDasu();
     Promise.all([custs(), H.srv('kakeGet')]).then(function (r) {
@@ -316,4 +317,4 @@
   };
 })(typeof window !== 'undefined' ? window : this);
 
-;(window.HJ_HAN = window.HJ_HAN || {})['kyaku.js'] = '20261217-20t12171612';
+;(window.HJ_HAN = window.HJ_HAN || {})['kyaku.js'] = '20261217-21t12171619';
