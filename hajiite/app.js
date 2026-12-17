@@ -568,6 +568,8 @@
 
   // ---------------- マウス ----------------
   cv.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+  // 右クリックの窓はマウスの位置に出るので、Windowsではボタンを離したときに窓の上でブラウザの右メニューが出てしまう（2026-12-17 ユーザー指摘）。図面の場所と窓の上では出さない
+  document.addEventListener('contextmenu', function (e) { if (e.target.closest && e.target.closest('#viewWrap, #ctxMenu')) e.preventDefault(); });
   cv.addEventListener('wheel', function (e) {
     e.preventDefault();
     hideCtx();
@@ -2655,4 +2657,4 @@
   var ready = window.NTSM_READY = init();
 })();
 
-;(window.HJ_HAN = window.HJ_HAN || {})['app.js'] = '20261216-11';
+;(window.HJ_HAN = window.HJ_HAN || {})['app.js'] = '20261217-01';
