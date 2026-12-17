@@ -57,7 +57,7 @@
     }).filter(Boolean);
   }
   var SHI = '御社支給';   // 工事だけ：物の金額の所に「御社支給」と出し、取付費は残す（2026-12-12 ユーザー決定）。製作用と経費では効かない（印は残り、工事用に戻すと出る）
-  function shin(key) { return { app: 'hajiite-mitsu', ver: 1, han: A.HAN, key: key || 'm' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8), opt: { use: 'koji', flex: 'アルミ二重フレキ', tanka: 'hyo' }, wari: {}, kake: { mono: {}, tori: {} }, keihi: { on: true, r: null, un: null, kin: {}, dai: {} }, kyaku: null, jikko: { r: null, tan: null, te: {}, kin: {} }, over: {}, all: {}, te: {}, tasu: [], kotei: {}, sho: {}, at: 0 }; }
+  function shin(key) { return { app: 'hajiite-mitsu', ver: 1, han: A.HAN, key: key || 'm' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8), opt: { use: 'koji', flex: 'アルミ二重フレキ', tanka: 'hyo' }, wari: {}, kake: { mono: {}, tori: {} }, keihi: { on: true, r: null, un: null, kin: {}, dai: {} }, kyaku: null, jikko: { r: null, tan: null, te: {}, kin: {} }, over: {}, all: {}, te: {}, tasu: [], kotei: {}, sho: {}, jun: {}, at: 0 }; }
   function r2(v) { return Math.round(v * 100 + 1e-9) / 100; }
   function ceil(v, unit) { return KIRIAGE[unit] ? Math.ceil(Number(v) - 1e-9) : r2(v); }
   function num(v) { if (v === '' || v == null) return null; var n = Number(String(v).normalize('NFKC').replace(/,/g, '')); return isFinite(n) ? n : null; }
@@ -182,7 +182,8 @@
     var G = {}, gl = [], kl = koujiList || [];
     order.forEach(function (x) { var k = JSON.stringify(x.kubun); if (!G[k]) { G[k] = { key: k, kubun: x.kubun, name: x.kubun[0] || '（工事区分なし）', sub: [x.kubun[1], x.kubun[2]].filter(Boolean).join('　'), rows: [] }; gl.push(G[k]); } G[k].rows.push(x); });
     function kn(n) { var i = kl.indexOf(n); return n ? (i < 0 ? 998 : i) : 999; }
-    gl.sort(function (a, b) { return kn(a.kubun[0]) - kn(b.kubun[0]) || a.kubun[0].localeCompare(b.kubun[0], 'ja') || a.sub.localeCompare(b.sub, 'ja', { numeric: true }); });
+    var J = M.jun || {}, jk = J.kb || [], ji = function (k) { var i = jk.indexOf(k); return i < 0 ? 1e6 : i; };   // 手で並べた区分の順（工事区分の中で。2026-12-17 ユーザー「見積ごとに手で並べ替え」）
+    gl.sort(function (a, b) { return kn(a.kubun[0]) - kn(b.kubun[0]) || a.kubun[0].localeCompare(b.kubun[0], 'ja') || ji(a.key) - ji(b.key) || a.sub.localeCompare(b.sub, 'ja', { numeric: true }); });
     var R = { groups: gl, kei: 0, nokori: 0, kotei: kotei };
     if (gm2) {   // 掛率の目安（今の単価表の金額 ÷ 原価。段ごと・全体は ''）
       R.meyasu = {}; var ms = {};
@@ -193,8 +194,8 @@
     }
     var sai = true, kj = M.keihi && M.keihi.on; gl.forEach(function (gr) { var l = keihiRan(M, gr, sai); if (l.length) sai = false; gr.rows = gr.rows.concat(l); });
     gl.forEach(function (gr) {
-      gr.kei = 0; gr.nokori = 0; gr.secs = SEC.map(function (s) {
-        var l = gr.rows.filter(function (x) { return x.sec === s; }); if (kj && s === '経費') { l.forEach(function (x) { if (!x.jido) { var i = KEIHI.indexOf(x.name); x.jun = i >= 0 ? i : 4.5; } }); l.sort(function (a, b) { return a.jun - b.jun; }); } else l.sort(narabi);   // 手で足した経費は、諸経費と法定福利費の間
+      gr.kei = 0; gr.nokori = 0; gr.secs = secJun(J).map(function (s) {
+        var l = gr.rows.filter(function (x) { return x.sec === s; }); if (kj && s === '経費') { l.forEach(function (x) { if (!x.jido) { var i = KEIHI.indexOf(x.name); x.jun = i >= 0 ? i : 4.5; } }); l.sort(function (a, b) { return a.jun - b.jun; }); } else { l.sort(narabi); rowJun(l, (J.row || {})[gr.key + '\u0001' + s]); }   // 手で足した経費は、諸経費と法定福利費の間
         var o = { name: s, rows: l, sei: 0, tori: 0, kei: 0 }; l.forEach(function (x) { o.sei += x.kSei; o.tori += x.kTori; if (x.status !== 'ok') gr.nokori++; }); o.kei = o.sei + o.tori; gr.kei += o.kei; return o;
       }).filter(function (s) { return s.rows.length; });
       R.kei += gr.kei; R.nokori += gr.nokori;
@@ -209,6 +210,9 @@
   // 取付の割増：段の数が入っていればそれ、無ければ全部の数、どちらも無ければ1倍
   function wariOf(M, sec) { var w = M.wari || {}, a = num(w[sec]), b = num(w['']); return a > 0 ? a : b > 0 ? b : 1; }
   // 並び：直管→継手、シールは最後。同じ品名はサイズ順。手で入れた一式・経費は入れた順
+  // 手で並べた順（見積ごと。M.jun）：段＝sec の名前の並び（経費はいつも最後）、品目＝区分と段ごとの行の id の並び。並べていない物は、決まりの並びのまま後ろ
+  function secJun(J) { var l = (J.sec || []).filter(function (s) { return s !== '経費' && SEC.indexOf(s) >= 0; }); return l.concat(SEC.filter(function (s) { return l.indexOf(s) < 0; })); }
+  function rowJun(l, o) { if (!o || !o.length) return; var m = l.map(function (x, i) { var j = o.indexOf(x.id); return { x: x, k: j < 0 ? 1e6 + i : j }; }); m.sort(function (a, b) { return a.k - b.k; }); m.forEach(function (y, i) { l[i] = y.x; }); }
   function narabi(a, b) {
     function w(x) { return x.seal ? 2 : x.free ? 1 : 0; }
     if (w(a) !== w(b)) return w(a) - w(b);
@@ -222,4 +226,4 @@
   if (node) module.exports = api; else root.HajiiteMitsu = api;
 })(typeof window !== 'undefined' ? window : this);
 
-;(window.HJ_HAN = window.HJ_HAN || {})['mitsu.js'] = '20261217-11';
+;(window.HJ_HAN = window.HJ_HAN || {})['mitsu.js'] = '20261217-13';

@@ -12,8 +12,8 @@
 <link rel="icon" href="hajiite192.png">
 <link rel="apple-touch-icon" href="hajiite180.png">
 <link rel="manifest" href="manifest.json">
-<link id="appcss" rel="stylesheet" href="app.css?v=20261217-11">
-<link rel="stylesheet" href="hajiite.css?v=20261217-11">
+<link id="appcss" rel="stylesheet" href="app.css?v=20261217-13">
+<link rel="stylesheet" href="hajiite.css?v=20261217-13">
 </head>
 <body>
 <header id="top">
@@ -31,7 +31,6 @@
   <div class="tb tbR">
     <button id="btnMaster">登録</button>
     <button id="btnSum">集計</button>
-    <button id="btnXlsx" class="strong">Excel</button>
     <button id="btnMore" type="button" title="設定・フィードバック・使い方・ログアウト">☰ その他</button>
   </div>
   <input id="filePdf" type="file" accept=".pdf,application/pdf" multiple hidden>
@@ -132,10 +131,10 @@
     <div class="vbtns">
       <button id="btnUp">△ 立上り (U)</button>
       <button id="btnDown">▽ 立下り (D)</button>
-      <button id="btnBreak">区切る</button>
-      <button id="btnStop">拾いを終わる (Esc)</button>
+      <button id="btnBreak">区切る (Esc)</button>
+      <button id="btnStop">拾いを終わる</button>
       <button id="btnUndo">↩ ひとつ戻す (Ctrl+Z)</button>
-      <button id="btnDelSeg">選んだ線を消す</button>
+      <button id="btnDelSeg">選んだ線・点を消す</button>
     </div>
     <h2 class="itH">この図面の拾い <span id="listCount"></span><button id="btnItemBulk" type="button" class="mini" hidden>まとめて直す</button></h2>
     <div id="itemList"></div>
@@ -154,7 +153,7 @@
 
 <div id="sumPane" class="modal" hidden>
   <div class="box wide">
-    <div class="sumHead"><h2>集計</h2><button id="sumClose">閉じる</button></div>
+    <div class="sumHead"><h2>集計</h2><div id="sumTabs" class="sumTabs"></div><span class="sumSp"></span><button id="btnXlsx" class="strong">Excel で保存</button><button id="sumPdf" class="strong">PDFで保存</button><button id="sumClose">閉じる</button></div>
     <div id="sumBody"></div>
   </div>
 </div>
@@ -263,7 +262,7 @@
 <script src="lib/xlsx.full.min.js"></script>
 <script>
 /* 版番号。公開するとき（公開.js）は、下の ?v= もこの番号にそろえる */
-var APP_VER = 'Ver.20261217-11';   // なぞって君 Ver.20261217-10 の写し
+var APP_VER = 'Ver.20261217-13';   // なぞって君 Ver.20261217-13 の写し
 /* 新しい版の知らせ（ポータルと同じ）：表に出たときと10分ごとに、公開中の版番号を確かめる。押すと端末の控えを入れ替えて開き直す */
 (function () {
   var CACHE = location.pathname.split('/').filter(Boolean)[0] + '-shell-v1';   // nazotte-shell-v1（試し用は nazotte-test-shell-v1）。sw.js と同じ名前
@@ -293,25 +292,25 @@ var APP_VER = 'Ver.20261217-11';   // なぞって君 Ver.20261217-10 の写し
   window.NTSM_VER = { refresh: async function () { try { await refreshShell(); } catch (e) { } location.reload(); }, check: function () { checkVer(true); } };
   document.addEventListener('visibilitychange', function () { checkVer(); });
   setInterval(function () { checkVer(); }, 600000);
-  setTimeout(function () { var h = window.HJ_HAN || {}; if (["calc.js","app.js","tanka.js","ate.js","hyo.js","yobina.js","mitsu.js","yosan.js","gamen.js","sho.js","yosan_gamen.js","kyaku.js"].some(function (f) { return h[f] !== '20261217-11'; })) showUpdate(); checkVer(); }, 3000);
+  setTimeout(function () { var h = window.HJ_HAN || {}; if (["calc.js","app.js","tanka.js","ate.js","hyo.js","yobina.js","mitsu.js","yosan.js","gamen.js","sho.js","yosan_gamen.js","kyaku.js"].some(function (f) { return h[f] !== '20261217-13'; })) showUpdate(); checkVer(); }, 3000);
   if ('serviceWorker' in navigator && location.protocol === 'https:') {
     navigator.serviceWorker.register('sw.js').catch(function () { });
     navigator.serviceWorker.addEventListener('message', function (e) { if (e.data && e.data.type === 'nazotte-update') checkVer(true); });
   }
 })();
 </script>
-<script src="calc.js?v=20261217-11"></script>
-<script src="app.js?v=20261217-11"></script>
-<script src="tanka.js?v=20261217-11"></script>
-<script src="ate.js?v=20261217-11"></script>
-<script src="hyo.js?v=20261217-11"></script>
-<script src="yobina.js?v=20261217-11"></script>
-<script src="mitsu.js?v=20261217-11"></script>
-<script src="yosan.js?v=20261217-11"></script>
-<script src="gamen.js?v=20261217-11"></script>
-<script src="sho.js?v=20261217-11"></script>
-<script src="yosan_gamen.js?v=20261217-11"></script>
-<script src="kyaku.js?v=20261217-11"></script>
-<script type="module" src="login.js?v=20261217-11"></script>
+<script src="calc.js?v=20261217-13"></script>
+<script src="app.js?v=20261217-13"></script>
+<script src="tanka.js?v=20261217-13"></script>
+<script src="ate.js?v=20261217-13"></script>
+<script src="hyo.js?v=20261217-13"></script>
+<script src="yobina.js?v=20261217-13"></script>
+<script src="mitsu.js?v=20261217-13"></script>
+<script src="yosan.js?v=20261217-13"></script>
+<script src="gamen.js?v=20261217-13"></script>
+<script src="sho.js?v=20261217-13"></script>
+<script src="yosan_gamen.js?v=20261217-13"></script>
+<script src="kyaku.js?v=20261217-13"></script>
+<script type="module" src="login.js?v=20261217-13"></script>
 </body>
 </html>
