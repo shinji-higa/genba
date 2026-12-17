@@ -22,7 +22,7 @@
     var s = G.M.sho, i = S.proj.info || {}, v = function (k, d) { return s[k] == null ? d : s[k]; };
     return { to: v('to', i.client ? i.client + '　御中' : ''), mei: v('mei', S.proj.name || ''), no: v('no', i.no || ''), hi: v('hi', kyo()), basho: v('basho', i.place || ''), kouki: v('kouki', i.kStart || i.kEnd ? hiJ(i.kStart) + ' ～ ' + hiJ(i.kEnd) : ''), kigen: i.kigen ? i.kigen : v('kigen', ''), harai: v('harai', ''), biko: v('biko', '見積金額は税別です。'), tokki: v('tokki', ''), nebiki: v('nebiki', ''), pH: v('pH', true), pU: v('pU', true), pM: v('pM', true), wkb: v('wkb', true), wsys: v('wsys', true) };
   }
-  var RAN = [['to', '宛先', 'text'], ['mei', '物件名', 'text'], ['no', '見積番号', 'text'], ['hi', '見積日', 'date'], ['basho', '工事場所', 'text'], ['kouki', '工期', 'text'], ['kigen', '見積有効期限', 'text'], ['harai', '御支払条件', 'text'], ['nebiki', '出精値引（円）', 'num'], ['biko', '備考・別途工事（表紙）', 'area'], ['tokki', '特記事項（工事内訳書）', 'area']];
+  var RAN = [['to', '宛先', 'text'], ['mei', '物件名', 'text'], ['no', '見積番号', 'text'], ['hi', '見積日', 'date'], ['basho', '工事場所', 'text'], ['kouki', '工期', 'text'], ['kigen', '見積有効期限', 'date'], ['harai', '御支払条件', 'text'], ['nebiki', '出精値引（円）', 'num'], ['biko', '備考・別途工事（表紙）', 'area'], ['tokki', '特記事項（工事内訳書）', 'area']];
   var fKey = null;
   function form() {   // 左の欄は物件ごとに1回だけ作り、あとは中の字だけを替える（作り直すと、打っている欄から外れてしまう）
     var n = naka();
@@ -163,4 +163,4 @@
   window.HAJIITE_SHO = { dasu: dasu, pages: function () { return PG; }, naka: naka, print: function (on) { style.textContent = on ? '@page{size:A4 portrait;margin:0}' : ''; document.body.classList.toggle('hj-print', !!on); } };
 })();
 
-;(window.HJ_HAN = window.HJ_HAN || {})['sho.js'] = '20261217-21t12171619';
+;(window.HJ_HAN = window.HJ_HAN || {})['sho.js'] = '20261217-22t12171626';

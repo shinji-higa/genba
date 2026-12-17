@@ -12,8 +12,8 @@
 <link rel="icon" href="hajiite192.png">
 <link rel="apple-touch-icon" href="hajiite180.png">
 <link rel="manifest" href="manifest.json">
-<link id="appcss" rel="stylesheet" href="app.css?v=20261217-21t12171619">
-<link rel="stylesheet" href="hajiite.css?v=20261217-21t12171619">
+<link id="appcss" rel="stylesheet" href="app.css?v=20261217-22t12171626">
+<link rel="stylesheet" href="hajiite.css?v=20261217-22t12171626">
 </head>
 <body>
 <header id="top">
@@ -186,7 +186,7 @@
       <label>客先（注文者）<input id="inClient" type="text" list="clientList" placeholder="空なら「客先なし」"></label>
       <label>工事場所<input id="inPlace" type="text"></label>
       <label>工期<span class="kouki"><input id="inKs" type="date"> 〜 <input id="inKe" type="date"></span></label>
-      <label id="inKigenL" hidden>見積有効期限<input id="inKigen" type="text" placeholder="例：見積日より30日"></label>
+      <label id="inKigenL" hidden>見積有効期限<input id="inKigen" type="date"></label>
       <label>担当者<input id="inTanto" type="text"></label>
       <label class="wide">メモ<textarea id="inMemo" rows="3"></textarea></label>
     </div>
@@ -264,7 +264,7 @@
 <script src="lib/xlsx.full.min.js"></script>
 <script>
 /* 版番号。公開するとき（公開.js）は、下の ?v= もこの番号にそろえる */
-var APP_VER = 'Ver.20261217-21（試し 12/17 16:19）';   // なぞって君 Ver.20261217-21 の写し
+var APP_VER = 'Ver.20261217-22（試し 12/17 16:26）';   // なぞって君 Ver.20261217-22 の写し
 /* 新しい版の知らせ（ポータルと同じ）：表に出たときと10分ごとに、公開中の版番号を確かめる。押すと端末の控えを入れ替えて開き直す */
 (function () {
   var CACHE = location.pathname.split('/').filter(Boolean)[0] + '-shell-v1';   // nazotte-shell-v1（試し用は nazotte-test-shell-v1）。sw.js と同じ名前
@@ -294,27 +294,27 @@ var APP_VER = 'Ver.20261217-21（試し 12/17 16:19）';   // なぞって君 Ve
   window.NTSM_VER = { refresh: async function () { try { await refreshShell(); } catch (e) { } location.reload(); }, check: function () { checkVer(true); } };
   document.addEventListener('visibilitychange', function () { checkVer(); });
   setInterval(function () { checkVer(); }, 600000);
-  setTimeout(function () { var h = window.HJ_HAN || {}; if (["calc.js","app.js","tanka.js","ate.js","hyo.js","yobina.js","mitsu.js","yosan.js","gamen.js","sho.js","yosan_gamen.js","kyaku.js"].some(function (f) { return h[f] !== '20261217-21t12171619'; })) showUpdate(); checkVer(); }, 3000);
+  setTimeout(function () { var h = window.HJ_HAN || {}; if (["calc.js","app.js","tanka.js","ate.js","hyo.js","yobina.js","mitsu.js","yosan.js","gamen.js","sho.js","yosan_gamen.js","kyaku.js"].some(function (f) { return h[f] !== '20261217-22t12171626'; })) showUpdate(); checkVer(); }, 3000);
   if ('serviceWorker' in navigator && location.protocol === 'https:') {
     navigator.serviceWorker.register('sw.js').catch(function () { });
     navigator.serviceWorker.addEventListener('message', function (e) { if (e.data && e.data.type === 'nazotte-update') checkVer(true); });
   }
 })();
 </script>
-<script src="calc.js?v=20261217-21t12171619"></script>
-<script src="app.js?v=20261217-21t12171619"></script>
-<script src="tanka.js?v=20261217-21t12171619"></script>
-<script src="ate.js?v=20261217-21t12171619"></script>
-<script src="hyo.js?v=20261217-21t12171619"></script>
-<script src="yobina.js?v=20261217-21t12171619"></script>
-<script src="mitsu.js?v=20261217-21t12171619"></script>
-<script src="yosan.js?v=20261217-21t12171619"></script>
-<script src="gamen.js?v=20261217-21t12171619"></script>
-<script src="sho.js?v=20261217-21t12171619"></script>
-<script src="yosan_gamen.js?v=20261217-21t12171619"></script>
-<script src="kyaku.js?v=20261217-21t12171619"></script>
-<script type="module" src="login.js?v=20261217-21t12171619"></script>
-<div id="ntestLabel" style="position:fixed;bottom:8px;left:50%;transform:translateX(-50%);z-index:99999;pointer-events:none;background:#c00;color:#fff;font-weight:800;font-size:12px;padding:2px 10px;border-radius:10px;white-space:nowrap">試し用（本番ではありません）12/17 16:19</div>
+<script src="calc.js?v=20261217-22t12171626"></script>
+<script src="app.js?v=20261217-22t12171626"></script>
+<script src="tanka.js?v=20261217-22t12171626"></script>
+<script src="ate.js?v=20261217-22t12171626"></script>
+<script src="hyo.js?v=20261217-22t12171626"></script>
+<script src="yobina.js?v=20261217-22t12171626"></script>
+<script src="mitsu.js?v=20261217-22t12171626"></script>
+<script src="yosan.js?v=20261217-22t12171626"></script>
+<script src="gamen.js?v=20261217-22t12171626"></script>
+<script src="sho.js?v=20261217-22t12171626"></script>
+<script src="yosan_gamen.js?v=20261217-22t12171626"></script>
+<script src="kyaku.js?v=20261217-22t12171626"></script>
+<script type="module" src="login.js?v=20261217-22t12171626"></script>
+<div id="ntestLabel" style="position:fixed;bottom:8px;left:50%;transform:translateX(-50%);z-index:99999;pointer-events:none;background:#c00;color:#fff;font-weight:800;font-size:12px;padding:2px 10px;border-radius:10px;white-space:nowrap">試し用（本番ではありません）12/17 16:26</div>
 <script>setTimeout(function () { var l = document.getElementById('ntestLabel'); if (l) l.remove(); }, 4000);</script>
 </body>
 </html>

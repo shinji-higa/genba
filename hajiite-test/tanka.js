@@ -282,4 +282,4 @@
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.HajiiteTanka = api;
 })(typeof window !== 'undefined' ? window : this);
 
-;(window.HJ_HAN = window.HJ_HAN || {})['tanka.js'] = '20261217-21t12171619';
+;(window.HJ_HAN = window.HJ_HAN || {})['tanka.js'] = '20261217-22t12171626';
