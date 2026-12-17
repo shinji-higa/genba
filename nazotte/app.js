@@ -732,15 +732,30 @@
     var k = S.kind, f = S.form[k]; if (!f) return '';
     var tf = tkFields(), tk = tkOf();
     var dm = pickDims(k);
-    PK = { k: k, dims: dm, W: f.W, H: f.H, D: f.D, D2: f.D2, D3: f.D3, step: PK && PK.k === k ? PK.step : (dm.length && /^D/.test(dm[0][0]) ? 25 : 50), shiage: tf.indexOf('shiage') >= 0 ? (tk.shiage || '') : null, system: (S.proj.sel && S.proj.sel.system) || '', kubun: (S.proj.sel && S.proj.sel.kubun) || '', kouji: (S.proj.sel && S.proj.sel.kouji) || '' };
+    var d0 = !!(dm.length && /^D/.test(dm[0][0]));   // 丸（φ）から始まる物は 25mm、ほかは 50mm 刻み。変えた刻みは同じ形の間だけ残す
+    PK = { k: k, dims: dm, texts: pickTexts(), d0: d0, step: PK && PK.k === k && PK.d0 === d0 ? PK.step : (d0 ? 25 : 50), shiage: tf.indexOf('shiage') >= 0 ? (tk.shiage || '') : null, system: (S.proj.sel && S.proj.sel.system) || '', kubun: (S.proj.sel && S.proj.sel.kubun) || '', kouji: (S.proj.sel && S.proj.sel.kouji) || '' };
+    dm.forEach(function (x) { PK[x[0]] = f[x[0]] == null ? '' : f[x[0]]; });
+    PK.texts.forEach(function (x) { PK[x[0]] = f[x[0]] == null ? '' : String(f[x[0]]); });
     return '<div class="pkW"><div class="chead">' + esc(head) + '</div><div class="pkCols"></div>' + (note ? '<p class="pkNote">' + esc(note) + '</p>' : '') + '<div class="pkFt"><span class="pkInfo"></span><span class="pkBt">' + btns.map(function (b) { return '<button type="button"' + (b[2] ? ' class="' + b[2] + '"' : '') + ' data-pk="' + b[0] + '">' + esc(b[1]) + '</button>'; }).join('') + '</span></div></div>';
   }
-  // 窓に出すサイズの列：角＝W・H、丸＝φ、部品（エルボ・制気口など）＝その部品のサイズのうち W・H・φ（長さ・角度・フレは右の欄で）
+  // 窓に出すサイズの列：角＝W・H、丸・フレキ＝φ、部品＝その部品のサイズ全部（長さ・奥行・フレ・R・角度も。2026-12-17）
   function pickDims(k) {
     if (k === 'rect') return [['W', 'W'], ['H', 'H']];
-    if (k === 'round') return [['D', 'φ']];
+    if (k === 'round' || k === 'flex') return [['D', 'φ']];   // 2026-12-17 ユーザー「フレキの右クリックにサイズがない」
     if (k !== 'hin' || !hinById(S.form.hin.hinId)) return [];
-    return C.dims(formItem()).filter(function (x) { return /^(W|H|D|D2|D3)$/.test(x[0]); });
+    var fi = formItem();   // 2026-12-17 ユーザー「全部の部材でサイズが窓に出るようにして」：長さ・奥行・フレ・R・角度も全部
+    if (fi.jido === 'fg') return fi.fgm === 'size' ? [['W', 'W'], ['H', 'H']] : [];
+    return C.dims(fi);
+  }
+  // 数字でないサイズ：番手・BLの型・CLの本数、自由に入れるサイズ、FG のアングル
+  function pickTexts() {
+    if (S.kind !== 'hin') return [];
+    var hm = hinById(S.form.hin.hinId); if (!hm) return [];
+    var fi = formItem(), l = [];
+    if (/^(NO|BL|CL)$/.test(fi.sizeType)) l.push(['no', fi.sizeType === 'BL' ? 'BLの型' : fi.sizeType === 'CL' ? '本数' : '番手 #', (fi.kata && C.BANTE[fi.kata]) || ['1', '1.5', '2', '2.5', '3', '3.5', '4', '4.5', '5', '6', '7', '8'], true]);
+    if (fi.sizeType === 'text') l.push(['size', 'サイズ', hm.sizes ? String(hm.sizes).split(/[,、，\s]+/).filter(Boolean) : [], true]);
+    if (fi.jido === 'fg' && fi.fgm === 'size') l.push(['ang', 'アングル', C.ANGLE.map(function (a) { return a[0]; }), false]);
+    return l;
   }
   function pickCols() {
     var k = PK.k, h = '', rng = function (a, b, st) { var l = []; for (var v = a; v <= b; v += st) l.push(v); return l; };
@@ -754,10 +769,17 @@
       h += '<div class="pkSt">± <input class="pkStep" type="number" min="5" step="5" value="' + st + '"> mm</div><div class="pkRow">';
       var withCur = function (l, cur) { cur = Number(cur); if (cur > 0 && l.indexOf(cur) < 0) { l.push(cur); l.sort(function (a, b) { return a - b; }); } return l; };
       PK.dims.forEach(function (x) {
-        var key = x[0], l = /^D/.test(key) ? rng(Math.max(st, 50), 1500, st) : rng(st, key === 'W' ? 3000 : 2000, st);
-        h += col(key, x[1], withCur(l, PK[key]), PK[key], 'num');
+        var key = x[0], l = key === 'kaku' ? [15, 30, 45, 60, 90] : /^D/.test(key) ? rng(Math.max(st, 50), 1500, st) : key === 'F' ? rng(st, 1000, st) : rng(st, key === 'H' ? 2000 : 3000, st);
+        l = withCur(l, PK[key]);
+        if (x[2]) l = [['', 'なし']].concat(l);   // 入れなくてもよい寸法（S管の R・L、キャンバスの長さなど）
+        h += col(key, x[1], l, PK[key], 'num');
       });
     } else h += '<div class="pkRow">';
+    PK.texts.forEach(function (x) {
+      var l = x[2].slice(), cur = PK[x[0]]; if (cur && l.indexOf(cur) < 0) l.push(cur);
+      if (x[3]) l = [['', 'なし']].concat(l);
+      h += col(x[0], x[1], l, cur, 'txt', x[3] ? '<input class="pkAdd" data-key="' + x[0] + '" type="text" placeholder="打って足す">' : '');
+    });
     if (PK.shiage != null) h += col('shiage', '仕上', [['', 'なし']].concat(C.TUKU.shiage), PK.shiage, 'txt');
     var sys = selLists().system.slice(); if (PK.system && sys.indexOf(PK.system) < 0) sys.push(PK.system);
     var addIn = function (key) { return '<input class="pkAdd" data-key="' + key + '" type="text" placeholder="打って足す">'; };
@@ -774,6 +796,7 @@
     var tmp = formItem(); PK.dims.forEach(function (x) { tmp[x[0]] = Number(PK[x[0]]); });
     var t = C.itemThickness(tmp);
     if (k === 'hin') { el.textContent = t == null ? '' : '板厚 ' + t.toFixed(1) + 't'; return; }
+    if (k === 'flex') { el.textContent = ''; return; }   // フレキは板厚が無い
     el.textContent = (t == null ? '板厚：表の外' : '板厚 ' + t.toFixed(1) + 't' + (S.form[k].thick ? '（固定）' : '（表から自動）')) + (k === 'rect' ? '　長辺 ' + C.longSide(tmp) : '');
   }
   function pickWire(m) {
@@ -820,7 +843,8 @@
   // 窓で選んだ物を、右の欄（サイズ・仕上）と左の 工事区分・区分・系統 に入れる
   function pickApply() {
     var f = S.form[PK.k];
-    PK.dims.forEach(function (x) { f[x[0]] = Number(PK[x[0]]) || f[x[0]]; });
+    PK.dims.forEach(function (x) { if (x[2] && PK[x[0]] === '') f[x[0]] = ''; else f[x[0]] = Number(PK[x[0]]) || f[x[0]]; });
+    (PK.texts || []).forEach(function (x) { if (x[0] === 'ang' && f.ang !== PK.ang) f.kgm = ''; f[x[0]] = PK[x[0]]; });   // アングルを変えたら kg/m は表から
     if (PK.shiage != null) { var tk = tkOf(); if (PK.shiage) tk.shiage = PK.shiage; else delete tk.shiage; }
     var L = selLists();
     if (PK.system && L.system.indexOf(PK.system) < 0) L.system.push(PK.system);
