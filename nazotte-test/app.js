@@ -738,7 +738,7 @@
   // 窓に出すサイズの列：角＝W・H、丸＝φ、部品（エルボ・制気口など）＝その部品のサイズのうち W・H・φ（長さ・角度・フレは右の欄で）
   function pickDims(k) {
     if (k === 'rect') return [['W', 'W'], ['H', 'H']];
-    if (k === 'round') return [['D', 'φ']];
+    if (k === 'round' || k === 'flex') return [['D', 'φ']];   // 2026-12-17 ユーザー「フレキの右クリックにサイズがない」
     if (k !== 'hin' || !hinById(S.form.hin.hinId)) return [];
     return C.dims(formItem()).filter(function (x) { return /^(W|H|D|D2|D3)$/.test(x[0]); });
   }
@@ -774,6 +774,7 @@
     var tmp = formItem(); PK.dims.forEach(function (x) { tmp[x[0]] = Number(PK[x[0]]); });
     var t = C.itemThickness(tmp);
     if (k === 'hin') { el.textContent = t == null ? '' : '板厚 ' + t.toFixed(1) + 't'; return; }
+    if (k === 'flex') { el.textContent = ''; return; }   // フレキは板厚が無い
     el.textContent = (t == null ? '板厚：表の外' : '板厚 ' + t.toFixed(1) + 't' + (S.form[k].thick ? '（固定）' : '（表から自動）')) + (k === 'rect' ? '　長辺 ' + C.longSide(tmp) : '');
   }
   function pickWire(m) {
