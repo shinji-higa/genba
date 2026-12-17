@@ -120,7 +120,15 @@ main { display: flex; height: calc(100% - 56px); }
 .modal .box input { font-size: 18px; width: 170px; }
 .modal .mbtns { display: flex; gap: 10px; justify-content: flex-end; margin-top: 16px; }
 .modal .mbtns button { min-width: 96px; padding: 9px 14px; }
-.sumHead { display: flex; justify-content: space-between; align-items: center; }
+.sumHead { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; position: sticky; top: -20px; background: #fff; z-index: 2; padding: 6px 0 10px; border-bottom: 2px solid var(--line); margin-bottom: 6px; }
+.sumHead .sumSp { flex: 1; }
+#sumPane .box.wide { width: 1120px; }
+/* 集計の切り替え（2026-12-17 ユーザー「上で切り替える」） */
+.sumTabs { display: flex; border: 2px solid var(--ink); border-radius: 8px; overflow: hidden; margin-left: 10px; }
+.sumTabs button { border: 0; border-radius: 0; background: #fff; color: var(--ink); font-weight: bold; padding: 7px 14px; font-size: 15px; }
+.sumTabs button + button { border-left: 2px solid var(--ink); }
+.sumTabs button.on { background: var(--ink); color: #fff; }
+#sumBody .sumNote { margin: 4px 0 10px; font-weight: bold; color: var(--ink); }
 .sumHead h2 { border-left: none; padding-left: 0; font-size: 20px; }
 table.sum { border-collapse: collapse; width: 100%; margin: 6px 0 16px; font-size: 14px; }
 table.sum th, table.sum td { border: 1px solid var(--line); padding: 5px 9px; }
@@ -144,7 +152,7 @@ html[data-theme=dark] #toast { background: #0c1930; border-color: rgba(255,255,2
 /* 集計の見出し */
 #sumBody h2.sec { margin-top: 24px; border-left: 4px solid var(--blue); }
 #sumBody h3 { color: var(--ink); }
-#sumBody h3.kb { background: var(--bluewash); padding: 6px 10px; border-left: 5px solid var(--blue); border-radius: 0 6px 6px 0; }
+#sumBody h3.kb { background: var(--blue); color: #fff; padding: 8px 12px; margin: 26px 0 6px; border-radius: 6px; font-size: 16px; }
 
 /* 登録（仕様・品目） */
 .tabs { display: flex; gap: 6px; margin: 10px 0 10px; border-bottom: 2px solid var(--teal); }

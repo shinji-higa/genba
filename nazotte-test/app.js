@@ -1840,65 +1840,117 @@
 
   // ---------------- 集計・Excel ----------------
   function qtyFmt(r) { return r.calc === 'area' || r.calc === 'num' ? fmt2(r.qty) : (r.calc === 'length' ? fmt1(r.qty) : String(r.qty)); }
-  function sumTables(sum, withCeil) {
-    var h = '', th = function (l) { return l.some(function (r) { return r.tk; }) ? '<th>付く項目</th>' : ''; }, td = function (l, r) { return th(l) ? '<td>' + esc(r.tk || '') + '</td>' : ''; };
+  // 集計の表の形：画面・PDF・Excel で同じ物を使う（2026-12-17 ユーザー「Excel は画面と同じ並び」）
+  // 1つの表＝{ head:[見出し], rows:[[マス]], tot:[マス]|null }。マス＝{ v:Excel に入れる値, s:画面の字, n:数字（右寄せ）, w:注意の色 }
+  function cell(v, s, n, w) { return { v: v, s: s == null ? (v == null ? '' : String(v)) : s, n: !!n, w: !!w }; }
+  function qtyNum(r) { return r.calc === 'area' || r.calc === 'num' ? C.round2(r.qty) : (r.calc === 'length' ? C.round1(r.qty) : r.qty); }
+  function sumModel(sum, withCeil) {
+    var T = [], tkOn = function (l) { return l.some(function (r) { return r.tk; }); };
+    var thk = function (r) { return r.thick != null ? cell(r.thick, r.thick.toFixed(1) + 't') : cell('表の外', null, false, true); };
     if (sum.rect.length) {
-      h += '<table class="sum"><tr><th>角ダクト 仕様</th><th>材質</th><th>板厚</th><th>長さ (m)</th><th>面積 (㎡)</th>' + (withCeil ? '<th>面積 切り上げ (㎡)</th>' : '') + th(sum.rect) + '</tr>';
-      sum.rect.forEach(function (r) { h += '<tr><td>' + esc(r.spec) + '</td><td>' + esc(r.material) + '</td><td>' + (r.thick != null ? r.thick.toFixed(1) + 't' : '<span class="warn">表の外</span>') + '</td><td class="n">' + fmt1(r.len) + '</td><td class="n">' + fmt2(r.area) + '</td>' + (withCeil ? '<td class="n">' + C.ceilQty(r.area) + '</td>' : '') + td(sum.rect, r) + '</tr>'; });
-      h += '<tr class="tot"><td colspan="4">角ダクト 面積の合計</td><td class="n">' + fmt2(sum.totalArea) + '</td>' + (withCeil ? '<td></td>' : '') + (th(sum.rect) ? '<td></td>' : '') + '</tr></table>';
+      var t1 = tkOn(sum.rect), a = { head: ['角ダクト 仕様', '材質', '板厚', '長さ (m)', '面積 (㎡)'].concat(withCeil ? ['面積 切り上げ (㎡)'] : [], t1 ? ['付く項目'] : []), rows: [] };
+      sum.rect.forEach(function (r) { a.rows.push([cell(r.spec), cell(r.material), thk(r), cell(C.round1(r.len), fmt1(r.len), 1), cell(C.round2(r.area), fmt2(r.area), 1)].concat(withCeil ? [cell(C.ceilQty(r.area), null, 1)] : [], t1 ? [cell(r.tk || '')] : [])); });
+      a.tot = [cell('角ダクト 面積の合計'), cell(''), cell(''), cell(''), cell(C.round2(sum.totalArea), fmt2(sum.totalArea), 1)].concat(withCeil ? [cell('')] : [], t1 ? [cell('')] : []);
+      T.push(a);
     }
     if (sum.round.length) {
-      h += '<table class="sum"><tr><th>丸ダクト 呼び径</th><th>材質</th><th>板厚</th><th>長さ (m)</th>' + th(sum.round) + '</tr>';
-      sum.round.forEach(function (r) { h += '<tr><td>' + r.D + 'φ</td><td>' + esc(r.material) + '</td><td>' + (r.thick != null ? r.thick.toFixed(1) + 't' : '表の外') + '</td><td class="n">' + fmt1(r.len) + '</td>' + td(sum.round, r) + '</tr>'; });
-      h += '</table>';
+      var t2 = tkOn(sum.round), b = { head: ['丸ダクト 呼び径', '材質', '板厚', '長さ (m)'].concat(t2 ? ['付く項目'] : []), rows: [] };
+      sum.round.forEach(function (r) { b.rows.push([cell(r.D + 'φ'), cell(r.material), thk(r), cell(C.round1(r.len), fmt1(r.len), 1)].concat(t2 ? [cell(r.tk || '')] : [])); });
+      T.push(b);
     }
     if (sum.flex.length) {
-      h += '<table class="sum"><tr><th>フレキ 呼び径</th><th>種類</th><th>長さ (m)</th>' + th(sum.flex) + '</tr>';
-      sum.flex.forEach(function (r) { h += '<tr><td>' + r.D + 'φ</td><td>' + esc(r.name) + '</td><td class="n">' + fmt1(r.len) + '</td>' + td(sum.flex, r) + '</tr>'; });
-      h += '</table>';
+      var t3 = tkOn(sum.flex), f = { head: ['フレキ 呼び径', '種類', '長さ (m)'].concat(t3 ? ['付く項目'] : []), rows: [] };
+      sum.flex.forEach(function (r) { f.rows.push([cell(r.D + 'φ'), cell(r.name), cell(C.round1(r.len), fmt1(r.len), 1)].concat(t3 ? [cell(r.tk || '')] : [])); });
+      T.push(f);
     }
     if (sum.hin.length) {
-      h += '<table class="sum"><tr><th>カテゴリ</th><th>種類</th><th>品目</th><th>サイズ</th><th>数量</th><th>単位</th>' + th(sum.hin) + '</tr>';
-      sum.hin.forEach(function (r) { var cn = C.catNames(r.cat); h += '<tr><td>' + esc(cn[0]) + '</td><td>' + esc(cn[1]) + '</td><td>' + esc(hinLabel(r)) + '</td><td>' + esc(r.size) + '</td><td class="n">' + qtyFmt(r) + '</td><td>' + esc(r.unit) + '</td>' + td(sum.hin, r) + '</tr>'; });
-      h += '</table>';
+      var t4 = tkOn(sum.hin), g = { head: ['カテゴリ', '種類', '品目', 'サイズ', '数量', '単位'].concat(t4 ? ['付く項目'] : []), rows: [] };
+      sum.hin.forEach(function (r) { var cn = C.catNames(r.cat); g.rows.push([cell(cn[0]), cell(cn[1]), cell(hinLabel(r)), cell(r.size), cell(qtyNum(r), qtyFmt(r), 1), cell(r.unit)].concat(t4 ? [cell(r.tk || '')] : [])); });
+      T.push(g);
     }
-    if (sum.warn.length) h += '<p class="warn">注意：' + sum.warn.map(function (w) { return esc(w.msg); }).join('、') + '</p>';
+    return { tables: T, warn: sum.warn.map(function (w) { return w.msg; }) };
+  }
+  function tdHtml(c, tag) { return '<' + tag + (c.n ? ' class="n"' : '') + '>' + (c.w ? '<span class="warn">' + esc(c.s) + '</span>' : esc(c.s)) + '</' + tag + '>'; }
+  function sumTables(sum, withCeil) {
+    var m = sumModel(sum, withCeil), h = '';
+    m.tables.forEach(function (t) {
+      h += '<table class="sum"><tr>' + t.head.map(function (x) { return '<th>' + esc(x) + '</th>'; }).join('') + '</tr>';
+      t.rows.forEach(function (r) { h += '<tr>' + r.map(function (c) { return tdHtml(c, 'td'); }).join('') + '</tr>'; });
+      if (t.tot) h += '<tr class="tot">' + t.tot.map(function (c) { return tdHtml(c, 'td'); }).join('') + '</tr>';
+      h += '</table>';
+    });
+    if (m.warn.length) h += '<p class="warn">注意：' + m.warn.map(esc).join('、') + '</p>';
     return h || '<p>まだ拾っていません</p>';
   }
-  function kubunLabel(k) {
-    return [0, 1, 2].map(function (i) { return esc(kn(i)) + '：' + (k[i] ? esc(k[i]) : '（なし）'); }).join('　');
-  }
+  function kubunBand(k) { return [0, 1, 2].map(function (i) { return kn(i) + '：' + (k[i] || '（なし）'); }).join('　'); }
   function kubunInUse(ds) {
     var dmap = {}; ds.forEach(function (d) { dmap[d.id] = d; });
     return S.proj.items.some(function (it) { return dmap[it.drawingId] && C.kubunOf(it, dmap[it.drawingId]).some(Boolean); });
   }
-  $('btnSum').onclick = function () {
-    var ds = S.proj.drawings.filter(function (d) { return d.scale; });
-    var noScale = S.proj.drawings.filter(function (d) { return !d.scale; });
-    var h = noScale.length ? '<p class="warn">縮尺が未設定の図面は集計に入りません：' + noScale.map(function (d) { return esc(d.name); }).join('、') + '</p>' : '';
-    h += '<h3>全部の図面の合計</h3>' + sumTables(C.summarize(ds, S.proj.items), false);
-    if (kubunInUse(ds)) {
-      h += '<h2 class="sec">工事区分・区分・系統ごと</h2>';
-      C.summarizeByKubun(ds, S.proj.items).forEach(function (x) { h += '<h3 class="kb">' + kubunLabel(x.kubun) + '</h3>' + sumTables(x.sum, true); });
-    }
-    h += '<h2 class="sec">図面ごと</h2>';
-    C.summarizeByDrawing(ds, S.proj.items).forEach(function (x) {
-      h += '<h3>' + esc(x.drawing.name) + '（1/' + x.drawing.scale + '）</h3>' + sumTables(x.sum, true);
-    });
-    $('sumBody').innerHTML = h; $('sumPane').hidden = false;
-  };
+  // 集計の3つ：物件全部の合計・工事区分・区分・系統ごと・図面ごと（上で切り替える。2026-12-17 ユーザー決定）
+  function sumParts() {
+    var ds = S.proj.drawings.filter(function (d) { return d.scale; }), kb = kubunInUse(ds);
+    return {
+      ds: ds, noScale: S.proj.drawings.filter(function (d) { return !d.scale; }),
+      parts: [
+        { id: 'all', title: '物件全部の合計', note: '全部の図面の拾いを足した数です', blocks: [{ band: '', sum: C.summarize(ds, S.proj.items), ceil: false }] },
+        { id: 'kb', title: '工事区分・区分・系統ごと', note: kb ? '工事区分・区分・系統が同じ物を足した数です' : 'この物件の拾いには、工事区分・区分・系統が入っていません', blocks: kb ? C.summarizeByKubun(ds, S.proj.items).map(function (x) { return { band: kubunBand(x.kubun), sum: x.sum, ceil: true }; }) : [] },
+        { id: 'zu', title: '図面ごと', note: '図面1枚ずつの数です', blocks: C.summarizeByDrawing(ds, S.proj.items).map(function (x) { return { band: x.drawing.name + '（1/' + x.drawing.scale + '）', sum: x.sum, ceil: true }; }) }
+      ]
+    };
+  }
+  S.sumTab = 'all';
+  function renderSum() {
+    var P = sumParts(), p = P.parts.find(function (x) { return x.id === S.sumTab; }) || P.parts[0];
+    $('sumTabs').innerHTML = P.parts.map(function (x) { return '<button type="button" data-t="' + x.id + '"' + (x.id === p.id ? ' class="on"' : '') + '>' + esc(x.title) + '</button>'; }).join('');
+    var h = P.noScale.length ? '<p class="warn">縮尺が未設定の図面は集計に入りません：' + P.noScale.map(function (d) { return esc(d.name); }).join('、') + '</p>' : '';
+    h += '<p class="sumNote">' + esc(p.note) + '</p>';
+    p.blocks.forEach(function (b) { h += (b.band ? '<h3 class="kb">' + esc(b.band) + '</h3>' : '') + sumTables(b.sum, b.ceil); });
+    $('sumBody').innerHTML = h;
+  }
+  $('btnSum').onclick = function () { renderSum(); $('sumPane').hidden = false; };
+  $('sumTabs').onclick = function (e) { var b = e.target.closest('[data-t]'); if (!b) return; S.sumTab = b.getAttribute('data-t'); renderSum(); $('sumPane').querySelector('.box').scrollTop = 0; };
   $('sumClose').onclick = function () { $('sumPane').hidden = true; };
+  function projInfoRows() { var pi = S.proj.info || {}; return [['物件番号', pi.no || ''], ['物件名', S.proj.name || ''], ['客先', pi.client || ''], ['作成', new Date().toLocaleString('ja-JP')]]; }
+  // PDF：3つを順に（1つずつ新しいページ）。印刷の画面で「PDF に保存」を選ぶ
+  $('sumPdf').onclick = function () {
+    if (!S.proj.items.length) return toast('まだ拾っていません', true);
+    var P = sumParts(), info = projInfoRows();
+    var h = '<!DOCTYPE html><html><head><meta charset="utf-8"><title>' + esc((S.proj.name || '拾い') + '_拾い集計_' + ymd()) + '</title><style>' +
+      '@page{size:A4;margin:12mm}body{font-family:"Yu Gothic","Meiryo",sans-serif;color:#000;font-size:10.5pt;-webkit-print-color-adjust:exact;print-color-adjust:exact}' +
+      'h1{font-size:16pt;margin:0 0 4px}.inf{margin:0 0 10px;font-size:10pt}.inf span{margin-right:16px}' +
+      'h2{font-size:14pt;margin:0 0 2px;padding:4px 8px;background:#1f2d3d;color:#fff}.pt{page-break-before:always}.pt.first{page-break-before:auto}.nt{margin:2px 0 8px;font-size:9.5pt;color:#333}' +
+      'h3{font-size:11.5pt;margin:12px 0 4px;padding:3px 8px;background:#dfe8f3;border-left:5px solid #1f4e8c;page-break-after:avoid}' +
+      'table{border-collapse:collapse;width:100%;margin:4px 0 10px;page-break-inside:auto}th,td{border:1px solid #555;padding:3px 6px;text-align:left}th{background:#e6e6e6}td.n{text-align:right}tr{page-break-inside:avoid}tr.tot td{font-weight:bold;background:#f2f2f2}.warn{color:#b00}' +
+      '</style></head><body>';
+    P.parts.forEach(function (p, i) {
+      h += '<div class="pt' + (i ? '' : ' first') + '"><h1>拾い集計</h1><p class="inf">' + info.map(function (r) { return '<span>' + esc(r[0]) + '：' + esc(r[1]) + '</span>'; }).join('') + '</p>';
+      h += '<h2>' + esc(p.title) + '</h2><p class="nt">' + esc(p.note) + '</p>';
+      p.blocks.forEach(function (b) { h += (b.band ? '<h3>' + esc(b.band) + '</h3>' : '') + sumTables(b.sum, b.ceil); });
+      h += '</div>';
+    });
+    h += '</body></html>';
+    var fr = document.createElement('iframe'); fr.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0'; document.body.appendChild(fr);
+    var d = fr.contentWindow.document; d.open(); d.write(h); d.close();
+    setTimeout(function () { fr.contentWindow.focus(); fr.contentWindow.print(); setTimeout(function () { fr.remove(); }, 1000); }, 200);
+  };
 
-  // 集計の行：[カテゴリ, 種類, 仕様・名称, 材質, サイズ, 板厚, 長さ, 面積, 面積 切り上げ, 数量, 単位]（カテゴリ・種類は 2026-12-11 ユーザー指示）。並びはタブの順
-  function sumRowsCore(sum) {
-    var rows = [];
-    sum.rect.forEach(function (r) { rows.push(['角ダクト', r.spec, r.material, '', r.thick, C.round1(r.len), C.round2(r.area), C.ceilQty(r.area), '', '', r.tk]); });
-    sum.round.forEach(function (r) { rows.push(['丸ダクト', '', r.material, r.D + 'φ', r.thick, C.round1(r.len), '', '', '', '', r.tk]); });
-    sum.flex.forEach(function (r) { rows.push(['フレキ', r.name, '', r.D + 'φ', '', C.round1(r.len), '', '', '', '', r.tk]); });
-    var out = rows.map(function (r) { var tab = { '角ダクト': 'rect', '丸ダクト': 'round', 'フレキ': 'flex' }[r[0]]; return { o: C.tabOrder(tab) * 10, r: C.catNames(tab).concat(r.slice(1)) }; });
-    sum.hin.forEach(function (r) { out.push({ o: C.tabOrder(r.cat) * 10 + 1, r: C.catNames(r.cat).concat([r.name + (r.spec ? ' ' + r.spec : ''), r.material || '', r.size, r.thick == null ? '' : r.thick, '', '', '', r.qty, r.unit, r.tk]) }); });
-    out.sort(function (a, b) { return a.o - b.o; });
-    return out.map(function (x) { return x.r; });
+  // Excel：集計の画面と同じ並び（2026-12-17 ユーザー「Excel の並びが非常にわかりづらい」→「画面と同じ並び」）
+  // シート＝物件全部の合計・工事区分・区分・系統ごと・図面ごと（画面の切り替えと同じ）＋ 角ダクト サイズ別・明細（細かい物は後ろ）
+  function partAoa(p) {
+    var out = projInfoRows().concat([[], ['■ ' + p.title], [p.note], []]), tb = [];
+    p.blocks.forEach(function (b) {
+      if (b.band) out.push(['◆ ' + b.band]);
+      var m = sumModel(b.sum, b.ceil);
+      m.tables.forEach(function (t) {
+        var rs = [t.head].concat(t.rows.map(function (r) { return r.map(function (c) { return c.v; }); }), t.tot ? [t.tot.map(function (c) { return c.v; })] : []);
+        rs.forEach(function (r) { out.push(r); tb.push(r); }); out.push([]);
+      });
+      if (m.warn.length) out.push(['注意：' + m.warn.join('、')]);
+      if (!m.tables.length) out.push(['まだ拾っていません']);
+      out.push([]);
+    });
+    var sh = XLSX.utils.aoa_to_sheet(out); sh['!cols'] = fitCols(tb); return sh;   // 列の幅は表の中身だけで決める（上の物件名・帯の字で広がらないように）
   }
   // 列の幅を中身に合わせる（全角は2つ分で数える。見出しや「VHS 300×300」が切れないように）
   function fitCols(aoa) {
@@ -1912,23 +1964,11 @@
     });
     return w.map(function (x) { return { wch: x || 6 }; });
   }
-  function sumRows(sum, drawName) { return sumRowsCore(sum).map(function (r) { return [drawName].concat(r); }); }
   $('btnXlsx').onclick = function () {
     if (!window.XLSX) return toast('Excel の部品が読めていません', true);
     var ds = S.proj.drawings.filter(function (d) { return d.scale; });
     if (!S.proj.items.length) return toast('まだ拾っていません', true);
     var dmap = {}; ds.forEach(function (d) { dmap[d.id] = d; });
-    var head = ['図面', 'カテゴリ', '種類', '仕様・名称', '材質', 'サイズ', '板厚(t)', '長さ(m)', '面積(㎡)', '面積 切り上げ(㎡)', '数量', '単位', '付く項目'];
-    // 上の見出し：物件番号・物件名・客先（2026-12-11 ユーザー指示）
-    var pinfo = S.proj.info || {};
-    var projRows = [['物件番号', pinfo.no || ''], ['物件名', S.proj.name || ''], ['客先', pinfo.client || '']];
-    var r1 = projRows.concat([['作成', new Date().toLocaleString('ja-JP')], [], head]);
-    sumRows(C.summarize(ds, S.proj.items), '全部の図面').forEach(function (r) { r1.push(r); });
-    r1.push([]);
-    C.summarizeByDrawing(ds, S.proj.items).forEach(function (x) { sumRows(x.sum, x.drawing.name + '（1/' + x.drawing.scale + '）').forEach(function (r) { r1.push(r); }); });
-    // 区分別
-    var r4 = [[kn(0), kn(1), kn(2)].concat(head.slice(1))];
-    C.summarizeByKubun(ds, S.proj.items).forEach(function (x) { sumRowsCore(x.sum).forEach(function (r) { r4.push(x.kubun.concat(r)); }); });
     // 明細
     var r2 = [['図面', kn(0), kn(1), kn(2), 'カテゴリ', '種類', '名称', 'サイズ', '長辺', '仕様', '材質', '板厚(t)', '長さ(m)', '面積(㎡)', '数量', '単位', '区間数', '立上り・立下り', '付く項目', '付属品']];
     ds.forEach(function (d) {
@@ -1955,40 +1995,9 @@
     var r3 = [['図面', '系統', 'W×H', '長辺', '板厚(t)', '長さ(m)', '面積(㎡)']];
     Object.keys(bySize).forEach(function (k) { var r = bySize[k]; r[5] = C.round1(r[5]); r[6] = C.round2(r[6]); r3.push(r); });
     var wb = XLSX.utils.book_new();
-    var s1 = XLSX.utils.aoa_to_sheet(r1); s1['!cols'] = fitCols(r1.slice(projRows.length + 2));   // 上の「物件番号・物件名・客先・作成」の行は幅に入れない（作成の日時で列が広がらないように）
-    var s4 = XLSX.utils.aoa_to_sheet(r4); s4['!cols'] = fitCols(r4);
     var s2 = XLSX.utils.aoa_to_sheet(r2); s2['!cols'] = fitCols(r2);
     var s3 = XLSX.utils.aoa_to_sheet(r3); s3['!cols'] = fitCols(r3);
-    XLSX.utils.book_append_sheet(wb, s1, '集計');
-    // 工事区分ごとのシート（2026-12-11 ユーザー指示）：使っている工事区分ごとに1枚。中身は「集計」と同じ形＋その工事区分の 区分・系統ごと
-    var used = {}, nameOrder = [];
-    S.proj.items.forEach(function (it) { if (dmap[it.drawingId]) used[it.kouji || ''] = 1; });
-    (S.master.kouji || []).forEach(function (n) { if (used[n]) nameOrder.push(n); });
-    Object.keys(used).forEach(function (n) { if (n && nameOrder.indexOf(n) < 0) nameOrder.push(n); });
-    if (used['']) nameOrder.push('');
-    var sheetNames = ['集計', '区分別', '角ダクト サイズ別', '明細'];
-    nameOrder.forEach(function (kj) {
-      var its = S.proj.items.filter(function (it) { return (it.kouji || '') === kj; });
-      var rk = projRows.concat([['工事区分', kj || '（なし）'], ['作成', new Date().toLocaleString('ja-JP')], [], head]);
-      sumRows(C.summarize(ds, its), '全部の図面').forEach(function (r) { rk.push(r); });
-      rk.push([]);
-      C.summarizeByDrawing(ds, its).forEach(function (x) { if (x.sum.rect.length + x.sum.round.length + x.sum.flex.length + x.sum.hin.length) sumRows(x.sum, x.drawing.name + '（1/' + x.drawing.scale + '）').forEach(function (r) { rk.push(r); }); });
-      var byK = C.summarizeByKubun(ds, its).filter(function (x) { return x.kubun[1] || x.kubun[2]; });
-      if (byK.length) {
-        rk.push([]); rk.push([kn(1) + '・' + kn(2)].concat(head.slice(1)));
-        C.summarizeByKubun(ds, its).forEach(function (x) {
-          var lb = kn(1) + '：' + (x.kubun[1] || '（なし）') + '　' + kn(2) + '：' + (x.kubun[2] || '（なし）');
-          sumRowsCore(x.sum).forEach(function (r) { rk.push([lb].concat(r)); });
-        });
-      }
-      var sk = XLSX.utils.aoa_to_sheet(rk); sk['!cols'] = fitCols(rk.slice(projRows.length + 3));
-      // シート名：Excel で使えない文字を外し、31文字まで。同じ名前にならないように
-      var sn = (kj || '工事区分なし').replace(/[\\\/?*\[\]:]/g, '_').slice(0, 31), base = sn, i = 2;
-      while (sheetNames.indexOf(sn) >= 0) { var sf = '(' + (i++) + ')'; sn = base.slice(0, 31 - sf.length) + sf; }
-      sheetNames.push(sn);
-      XLSX.utils.book_append_sheet(wb, sk, sn);
-    });
-    XLSX.utils.book_append_sheet(wb, s4, '区分別');
+    sumParts().parts.forEach(function (p) { XLSX.utils.book_append_sheet(wb, partAoa(p), p.title); });
     XLSX.utils.book_append_sheet(wb, s3, '角ダクト サイズ別');
     XLSX.utils.book_append_sheet(wb, s2, '明細');
     var fn = (S.proj.name || '拾い') + '_拾い集計_' + ymd() + '.xlsx';
