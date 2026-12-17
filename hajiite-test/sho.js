@@ -48,9 +48,9 @@
       (n.biko.trim() ? '<div class="note"><b>備考・別途工事</b>' + esc(n.biko.trim()).replace(/\n/g, '<br>') + '</div>' : '') + '</div><div class="hf"></div></div>';
   }
   // 行に出す [単価, 金額]。製作（材料）がある行は製作、取付だけの行（ダンパー取付・器具・機器など）は取付の単価と金額をその行に出す
-  function tk(x) { return x.moji || x.shi ? [null, null] : x.sei ? [x.sei, x.kSei] : x.tori ? [x.tori, x.kTori] : [null, null]; }
+  function tk(x) { return x.moji || x.shi ? [null, null] : x.sei ? [x.sei, x.kSei] : x.mono ? [null, null] : x.tori ? [x.tori, x.kTori] : [null, null]; }   // メーカー品で物が空白：行の単価・金額は空白（取付は同上取付費）
   // 「同上取付費」＝製作のある行と、御社支給の行の取付の合計（見本の機器類工事と同じ）
-  function doujou(s) { return s.rows.reduce(function (a, x) { return a + (x.sei || x.shi ? x.kTori : 0); }, 0); }
+  function doujou(s) { return s.rows.reduce(function (a, x) { return a + (x.sei || x.shi || x.mono ? x.kTori : 0); }, 0); }
   function dai(x) { return x.jido && x.jido.how === 'dai'; }   // 運賃（台数×1台いくら）だけは、経費でも単価を出す
   // 1つの工事の内訳の行（見本と同じ並び：工事の種類ごとに 品名…→同上取付費→小計。経費は1行ずつ）
   function gyoList(g) {
@@ -154,4 +154,4 @@
   window.HAJIITE_SHO = { dasu: dasu, pages: function () { return PG; }, naka: naka, print: function (on) { style.textContent = on ? '@page{size:A4 portrait;margin:0}' : ''; document.body.classList.toggle('hj-print', !!on); } };
 })();
 
-;(window.HJ_HAN = window.HJ_HAN || {})['sho.js'] = '20261217-18t12171548';
+;(window.HJ_HAN = window.HJ_HAN || {})['sho.js'] = '20261217-19t12171601';
