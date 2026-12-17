@@ -808,4 +808,4 @@
   window.NTSM_READY.then(function () { if (!G.M) load(); });
 })();
 
-;(window.HJ_HAN = window.HJ_HAN || {})['gamen.js'] = '20261217-16';
+;(window.HJ_HAN = window.HJ_HAN || {})['gamen.js'] = '20261217-17';
