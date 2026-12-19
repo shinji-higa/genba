@@ -256,11 +256,14 @@
 
     /* 一括操作バー：「+・・・を追加」ボタンと同じ高さ（40px）に統一 */
     .bulk-action-bar {
-      height: 40px;
+      min-height: 40px; /* 入りきらないとき（スペイン語のスマホなど）は2段に折り返す（2026-12-19） */
       box-sizing: border-box;
-      padding: 0 10px;
+      padding: 5px 10px;
       display: flex;
-      justify-content: space-between;
+      flex-wrap: wrap;
+      row-gap: 6px;
+      column-gap: 5px;
+      justify-content: flex-end; /* 件数は左、ボタンは右（xAll の margin-left:auto） */
       align-items: center;
       background: #111111;
       color: #ffffff;
@@ -273,6 +276,7 @@
       box-sizing: border-box;
       padding: 0 8px;
       white-space: nowrap; /* 横文字維持 */
+      width: auto; flex: 0 0 auto; /* 折り返しても横に並べる（2026-12-19） */
       display: inline-flex;
       align-items: center;
       justify-content: center;
@@ -744,8 +748,8 @@
       .lbl-short { display: inline; }
       .folder-tool-row { gap: 4px; }
       .folder-tool-row .btn { flex: 1 1 auto; padding: 5px 4px; font-size: 0.7rem; }
-      .bulk-action-bar { padding: 0 6px; }
-      .bulk-action-bar button { padding: 0 6px; }
+      .bulk-action-bar { padding: 5px 6px; }
+      .bulk-action-bar button { padding: 0 5px; }
       .nav-tab-item { font-size: 0.8rem; }
     }
 

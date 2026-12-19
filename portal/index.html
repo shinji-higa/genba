@@ -327,7 +327,7 @@ auth.languageCode = 'ja';   // パスワード再設定のメールと画面を�
 // 端末の控え（電波なしでも見られる）は1つのタブだけが持つ。2つ目からのタブは、開いている間だけの控えでサーバーと直接やりとりする。
 // 前は全部のタブで控えを分け合っていて、サーバーとやりとりするタブが裏にあると、ほかのタブに最新が届くまで約28秒待っていた（2026-11-05 確認）
 const db = initializeFirestore(app, { localCache: persistentLocalCache({ tabManager: persistentSingleTabManager() }) });
-const APP_VER = 'Ver.20261214-02';
+const APP_VER = 'Ver.20261219-01';
 /* 更新の内容（2026-11-16 ユーザー指示）。新しい Ver に入れ替わったあと最初に開いたとき、まだ見ていない Ver の分を窓で出す。設定の「更新履歴を見る」でも全部見られる。
    載せるもの（2026-11-16 ユーザー決定）：増えた機能／使う人が気づく不具合の直し（困っていた・報告が来たもの。裏の直しは載せない）／押す場所や使い方が変わる見た目の変更（色や大きさだけの変更は載せない）。
    1項目は短い1〜2文、です・ます、日本語と es（スペイン語）。who：all＝全員、mgr＝現場管理者とマスターだけ（この2つだけ）。
@@ -337,6 +337,11 @@ const APP_VER = 'Ver.20261214-02';
    画像（img）：押す場所が変わったもの・新しいボタンができたものだけ、その所に赤い枠を付けた画面の画像を rel/ に置いて付ける（名前・電話番号は見本にする。ユーザー決定 2026-11-16）。
    本番に入れるときは、いちばん上の ver: 'NEXT' を本当の Ver（APP_VER と同じ）に、date をその日に書きかえる */
 const RELEASES = [
+  { ver: 'Ver.20261219-01', date: '2026/12/19', items: [
+    { who: 'all', k: 'fix', ja: '報告を書いている間は「＋報告を追加する」を押せないようにしました（押すと、書いた内容が消えていたため）。', es: 'Mientras escribe un informe, ya no se puede pulsar «＋ Agregar informe» (al pulsarlo se borraba lo escrito).' },
+    { who: 'all', k: 'new', ja: 'スマホ・タブレットで写真・資料を2件以上選んで「DL」を押すと、まとめて保存できるようにしました（iPhone は「"ファイル"に保存」を選びます）。', es: 'En teléfono y tableta, si elige 2 o más fotos o documentos y pulsa «DL», ahora puede guardarlos todos juntos (en iPhone, elija «Guardar en Archivos»).' },
+    { who: 'all', k: 'fix', ja: 'スペイン語の画面で、写真・資料を選んだときのボタンが切れないようにしました。', es: 'En la pantalla en español, los botones que aparecen al seleccionar fotos o documentos ya no se cortan.' }
+  ] },
   { ver: 'Ver.20261214-02', date: '2026/12/14', items: [
     { who: 'all', k: 'fix', ja: 'スペイン語の画面で、日本語のまま出ていた文を直しました（体調チェックの結果と持病の選択肢、報告の下書き、パスワードのメールのお知らせなど）。', es: 'Se tradujeron textos que en la pantalla en español salían en japonés (resultado del control de salud y lista de enfermedades, borrador del informe, aviso del correo de contraseña, etc.).' }
   ] },
@@ -907,18 +912,42 @@ window.heicFix = heicFix;
    前は新しいタブで開くだけだった。スマホ・タブレットは今までどおり開く（開いた画面から共有・保存する）。ドライブにしかない資料はドライブで開く */
 const saveByFile = () => !!(window.matchMedia && matchMedia('(hover: hover) and (pointer: fine)').matches);
 const EXT_OF = { 'application/pdf': 'pdf', 'image/jpeg': 'jpg', 'image/png': 'png', 'image/gif': 'gif', 'image/webp': 'webp', 'image/heic': 'heic' };
+// 資料・写真の中身と、保存するときの名前を取る（saveFiles と shareFilesAll で使う）
+async function fileGet(i) {
+  // 一度写真として表示したファイルは、端末の控え（sw.js）に中身を読めない形で入っていて、そのまま取ると失敗する（2026-11-30 奈良医大で確認）。
+  // そのときは控えを通らないよう、目印を付けて置き場から取り直す
+  const get = u => fetch(u).then(r => r.ok ? r.blob() : Promise.reject(new Error(r.status)));
+  const b = await get(i.url).catch(() => get(i.url + (i.url.includes('?') ? '&' : '?') + 'dl=' + Date.now()));
+  let name = jpgExt(String(i.name || 'ファイル').replace(/[\\/:*?"<>|]/g, '_'));
+  const ext = EXT_OF[b.type || i.mime] || '';
+  if (ext && !/\.[a-z0-9]{2,5}$/i.test(name)) name += '.' + ext;   // 名前に拡張子が無いと、開けないファイルになるため
+  return { b, name };
+}
+/* スマホ・タブレットで2件以上をまとめて保存する（2026-12-19 不具合報告「全選択してDLしても1ファイルしかDLしない」）。
+   全部を取ってから、端末の共有の画面にまとめて渡す（iPhone なら「"ファイル"に保存」で全部保存できる）。
+   取るのに時間がかかると共有の画面を出せないので、準備ができたら確認の窓のボタンでもう一度押してもらう。共有の画面が無い端末は今までどおり1件ずつ開く */
+async function shareFilesAll(list) {
+  const openAll = l => l.forEach(i => window.open(i.url || 'https://drive.google.com/uc?export=download&id=' + i.driveId, '_blank'));
+  const drive = list.filter(i => !i.url), files = [], ng = [];
+  if (!navigator.canShare) { openAll(list); return; }
+  for (const i of list.filter(i => i.url)) {
+    try { const { b, name } = await fileGet(i); files.push(new File([b], name, { type: b.type || i.mime || 'application/octet-stream' })); }
+    catch (e) { ng.push(i.name || ''); }
+  }
+  if (!files.length || !navigator.canShare({ files })) { openAll(list); return; }
+  const more = (ng.length ? '\n\n' + jaEs('次のファイルは取れませんでした（電波を確かめて、もう一度押してください）：', 'No se pudieron obtener estos archivos (revise la señal y vuelva a intentarlo):') + '\n' + ng.map(n => '・' + n).join('\n') : '') +
+    (drive.length ? '\n\n' + jaEs('ドライブにだけある資料は、ドライブで開きます：', 'Los archivos que solo están en Drive se abren en Drive:') + '\n' + drive.map(i => '・' + (i.name || '')).join('\n') : '');
+  if (!await uiConfirm(jaEs(files.length + '件の準備ができました。次に出る画面で「"ファイル"に保存」などを選ぶと、まとめて保存できます。', files.length + ' archivo(s) listos. En la siguiente pantalla elija «Guardar en Archivos» u otra opción para guardarlos todos juntos.') + more, jaEs('保存へ進む', 'Continuar'))) return;
+  try { await navigator.share({ files }); }
+  catch (e) { if (!e || e.name !== 'AbortError') uiAlert(jaEs('共有の画面を出せませんでした。1件ずつ開いて保存してください。', 'No se pudo abrir la pantalla para compartir. Abra y guarde los archivos uno por uno.')); }
+  if (drive.length) openAll(drive.slice(0, 1));
+}
 async function saveFiles(list) {
   const ng = [];
   for (const i of list) {
     if (!i.url) { if (i.driveId) window.open('https://drive.google.com/uc?export=download&id=' + i.driveId, '_blank'); continue; }
     try {
-      // 一度写真として表示したファイルは、端末の控え（sw.js）に中身を読めない形で入っていて、そのまま取ると失敗する（2026-11-30 奈良医大で確認）。
-      // そのときは控えを通らないよう、目印を付けて置き場から取り直す
-      const get = u => fetch(u).then(r => r.ok ? r.blob() : Promise.reject(new Error(r.status)));
-      const b = await get(i.url).catch(() => get(i.url + (i.url.includes('?') ? '&' : '?') + 'dl=' + Date.now()));
-      let name = jpgExt(String(i.name || 'ファイル').replace(/[\\/:*?"<>|]/g, '_'));
-      const ext = EXT_OF[b.type || i.mime] || '';
-      if (ext && !/\.[a-z0-9]{2,5}$/i.test(name)) name += '.' + ext;   // 名前に拡張子が無いと、開けないファイルになるため
+      const { b, name } = await fileGet(i);
       const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = name;
       document.body.appendChild(a); a.click(); a.remove();
       setTimeout(() => URL.revokeObjectURL(a.href), 60000);
@@ -1767,7 +1796,9 @@ function rForm() {
       '<div id="rANWd" style="display:none; margin-top:6px;"><label for="rANd">新しいフォルダの名前</label><input type="text" id="rANd" value="報告添付"></div></div></div>' +
     '<div style="display: flex; gap: 8px; margin-top: 14px;"><button type="button" id="rSend" class="btn btn-dark" style="flex: 2;">報告を送信する</button><button type="button" id="rDraft" class="btn btn-sub" style="flex: 1;">下書き保存</button><button type="button" id="rCancel2" class="btn btn-sub" style="flex: 1;">キャンセル</button></div><div id="rErr" style="font-size:0.85rem; margin-top:6px; color:var(--error-text);"></div></div>';
   autoGrow(box);
-  const close = () => { box.innerHTML = ''; };
+  // 入力の窓が開いている間は「＋報告を追加する」を押せなくする（押すと窓が閉じて、書いた内容が消えていた。2026-12-15 不具合報告）
+  const add = $('rAdd'); if (add) add.disabled = true;
+  const close = () => { box.innerHTML = ''; if ($('rAdd')) $('rAdd').disabled = false; };
   $('rClose').onclick = close; $('rCancel2').onclick = close;
   // 下書き（この端末だけ。2026-12-02 ユーザー決定）：「下書き保存」で報告属性と文（飾りも）を端末に残す。次にこの現場で「報告を追加する」を開くと入れ直す。送ると消す。写真・資料は残さない
   const dKey = 'portalRDraft:' + me.uid + ':' + X.s.id;
@@ -1935,8 +1966,8 @@ function xShell() {
       '</div><div id="xFBar" class="xf-bar" style="display:none;"><div id="xFMsg" class="xf-msg"></div><div class="xf-btns"><button type="button" id="xFGo" class="btn btn-dark"></button><button type="button" id="xFCancel" class="btn btn-sub">やめる</button></div></div>' +
       '<div id="xTree" class="tree-graph-scroll" style="overflow-x: auto; padding-bottom: 6px;"></div><div class="tree-more" id="xTreeMore" aria-hidden="true">▶</div></div>' +
     '<div id="xBulk" class="bulk-action-bar" style="display: none;"><span id="xCount" style="font-weight: 700; font-size: 0.8rem; white-space: nowrap;">0件選択中</span>' +
-      '<div style="display: flex; gap: 6px; align-items: center;">' +
-        '<button type="button" id="xAll" class="btn btn-sub" style="font-size: 0.78rem; background: #ffffff; color: #111111;">全選択</button>' +
+      '<div style="display: contents;">' +
+        '<button type="button" id="xAll" class="btn btn-sub" style="margin-left: auto; font-size: 0.78rem; background: #ffffff; color: #111111;">全選択</button>' +
         '<button type="button" id="xDl" class="btn btn-dark dl-btn" style="font-size: 0.78rem; background: #1a73e8; border: 1px solid #1a73e8;">⬇ <span class="lbl-long">ダウンロード</span><span class="lbl-short">DL</span></button>' +
         '<button type="button" id="xMv" class="btn btn-dark" style="font-size: 0.78rem; background: #333333; border: 1px solid #777777;">移動</button>' +
         '<button type="button" id="xRm" class="btn btn-dark del-admin" style="font-size: 0.78rem; background: var(--error-text); border: 1px solid var(--error-text);">削除</button>' +
@@ -2010,6 +2041,7 @@ function xShell() {
   $('xDl').onclick = () => {
     const list = xItems().filter(i => X.sel.has(i.id) && (i.url || i.driveId));
     if (saveByFile()) { saveFiles(list); return; }   // パソコン：ファイルとして保存（2026-11-30）
+    if (list.length > 1) { shareFilesAll(list); return; }   // スマホで2件以上：共有の画面にまとめて渡す（iPhone は2件目からのタブを止めるため。2026-12-19 不具合報告）
     list.forEach(i => window.open(i.url || 'https://drive.google.com/uc?export=download&id=' + i.driveId, '_blank'));
   };
   $('xMv').onclick = () => xMove([...X.sel]);
