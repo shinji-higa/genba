@@ -358,8 +358,11 @@
   }
   // 板厚の表の行の、見積書に出す文字：前の表の文字のまま（「(\IK)」には引くときに仕様＝低圧・排煙・厨房排気が入る。2026-12-16 ユーザー「見積は低圧などの仕様を記入します」）
   function itaYobina(yobina, s, x) {
-    var f = s === '直管' ? ['丸ダクト単価', '材工別'] : ['丸部材単価', '低圧_丸部材'], z = x.slice(); z[1] = '低圧';
+    // ＲＹ管（2026-12-19 ユーザー「B」＝フカガワのRY管の段）：表は 元×取出 で引くが、見積書には 元×先×取出 の3つを出す（前の R管＋Y管 と同じ書き方）
+    var ry = s !== '直管' && N(x[0]) === N('ＲＹ管');
+    var f = s === '直管' ? ['丸ダクト単価', '材工別'] : ['丸部材単価', '低圧_丸部材'], z = x.slice(); z[1] = '低圧'; if (ry) z[0] = 'Ｙ管';
     var y = yobina && yobina(f[0], f[1], z);
+    if (ry) return [y && /[YＹ]管/.test(y[0]) ? String(y[0]).replace(/[YＹ]管/, 'RY管') : '\\ZS RY管(\\IK)', '\\S1φ×\\S2φ×\\S3φ', '', ''];   // 品名は Ｙ管 の書き方（亜鉛 Y管(低圧)）に合わせる
     return (y || ['\\ZS \\KJ(\\IK)', x[C2.s2] !== '' || x[C2.s3] !== '' ? '\\S1φ×' + (x[C2.s2] !== '' ? '\\S2' : '\\S3') + 'φ' : '\\S1φ', '', '']).map(String);
   }
   var C2 = T.COL;
@@ -412,4 +415,4 @@
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.HajiiteHyo = api;
 })(typeof window !== 'undefined' ? window : this);
 
-;(window.HJ_HAN = window.HJ_HAN || {})['hyo.js'] = '20261217-24t12171657';
+;(window.HJ_HAN = window.HJ_HAN || {})['hyo.js'] = '20261219-01t12191242';
