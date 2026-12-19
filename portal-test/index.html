@@ -247,6 +247,7 @@
   .hl-work ul { margin: 4px 0 0; padding: 0 0 0 1.2em; font-size: 0.9rem; line-height: 1.6; }
   .hl-work small { color: #444; font-size: 0.78rem; }
   .hl-work-note { margin-top: 3px; font-size: 0.8rem; color: #333; line-height: 1.5; }
+  html[lang="es"] [style*="break-all"] { word-break: normal !important; overflow-wrap: anywhere; }   /* スペイン語は単語の途中で改行しない（2026-12-14） */
 </style>
 </head>
 <body>
@@ -300,7 +301,7 @@
   </div>
 </div>
 
-<script src="i18n.js?v=23"></script>
+<script src="i18n.js?v=24"></script>
 <script>i18nStart();</script>
 <script type="module">
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
@@ -327,7 +328,7 @@ auth.languageCode = 'ja';   // パスワード再設定のメールと画面を�
 // 端末の控え（電波なしでも見られる）は1つのタブだけが持つ。2つ目からのタブは、開いている間だけの控えでサーバーと直接やりとりする。
 // 前は全部のタブで控えを分け合っていて、サーバーとやりとりするタブが裏にあると、ほかのタブに最新が届くまで約28秒待っていた（2026-11-05 確認）
 const db = initializeFirestore(app, { localCache: persistentLocalCache({ tabManager: persistentSingleTabManager() }) });
-const APP_VER = 'Ver.20261211-08（試し 12/11 15:29）';
+const APP_VER = 'Ver.20261214-02（試し 12/19 10:16）';
 /* 更新の内容（2026-11-16 ユーザー指示）。新しい Ver に入れ替わったあと最初に開いたとき、まだ見ていない Ver の分を窓で出す。設定の「更新履歴を見る」でも全部見られる。
    載せるもの（2026-11-16 ユーザー決定）：増えた機能／使う人が気づく不具合の直し（困っていた・報告が来たもの。裏の直しは載せない）／押す場所や使い方が変わる見た目の変更（色や大きさだけの変更は載せない）。
    1項目は短い1〜2文、です・ます、日本語と es（スペイン語）。who：all＝全員、mgr＝現場管理者とマスターだけ（この2つだけ）。
@@ -337,6 +338,13 @@ const APP_VER = 'Ver.20261211-08（試し 12/11 15:29）';
    画像（img）：押す場所が変わったもの・新しいボタンができたものだけ、その所に赤い枠を付けた画面の画像を rel/ に置いて付ける（名前・電話番号は見本にする。ユーザー決定 2026-11-16）。
    本番に入れるときは、いちばん上の ver: 'NEXT' を本当の Ver（APP_VER と同じ）に、date をその日に書きかえる */
 const RELEASES = [
+  { ver: 'Ver.20261214-02', date: '2026/12/14', items: [
+    { who: 'all', k: 'fix', ja: 'スペイン語の画面で、日本語のまま出ていた文を直しました（体調チェックの結果と持病の選択肢、報告の下書き、パスワードのメールのお知らせなど）。', es: 'Se tradujeron textos que en la pantalla en español salían en japonés (resultado del control de salud y lista de enfermedades, borrador del informe, aviso del correo de contraseña, etc.).' }
+  ] },
+  { ver: 'Ver.20261214-01', date: '2026/12/14', items: [
+    { who: 'daily', k: 'new', ja: 'ポータルを開いたときに「**日報のお願い**」が出るようになりました。その日のうちに書かなかった日報と、まだ書いていない日（平日）をお知らせします。「閉じる」を押すと、見たことが記録されます。', es: 'Al abrir el portal ahora aparece el «**Aviso del registro diario**». Le avisa de los registros que no escribió el mismo día y de los días laborables sin registro. Al pulsar «Cerrar» queda registrado que lo vio.' },
+    { who: 'daily', k: 'change', ja: '日報は**その日のうちに**書いてください。夜間作業の日は、退勤した日のうちに書けば大丈夫です。休んだ日は「欠勤」か「有給」を選んでください。', es: 'Escriba el registro diario **el mismo día**. En trabajo nocturno, basta con escribirlo el día de salida. Si no trabajó, elija «Ausencia» o «Vacaciones pagadas».' }
+  ] },
   { ver: 'Ver.20261211-07', date: '2026/12/11', items: [
     { who: 'all', k: 'new', ja: '「**練習用現場**」ができました（現場一覧の薄緑のカード）。通知はだれにも届かず、毎朝4時ごろ最初の状態に戻ります。写真・報告・注文書などを自由に試してください。', es: 'Se creó la «**obra de práctica**» (la tarjeta verde claro en la lista de obras). No se envían avisos a nadie y cada mañana hacia las 4 vuelve a su estado inicial. Pruebe libremente fotos, informes, pedidos, etc.' }
   ] },
@@ -900,18 +908,42 @@ window.heicFix = heicFix;
    前は新しいタブで開くだけだった。スマホ・タブレットは今までどおり開く（開いた画面から共有・保存する）。ドライブにしかない資料はドライブで開く */
 const saveByFile = () => !!(window.matchMedia && matchMedia('(hover: hover) and (pointer: fine)').matches);
 const EXT_OF = { 'application/pdf': 'pdf', 'image/jpeg': 'jpg', 'image/png': 'png', 'image/gif': 'gif', 'image/webp': 'webp', 'image/heic': 'heic' };
+// 資料・写真の中身と、保存するときの名前を取る（saveFiles と shareFilesAll で使う）
+async function fileGet(i) {
+  // 一度写真として表示したファイルは、端末の控え（sw.js）に中身を読めない形で入っていて、そのまま取ると失敗する（2026-11-30 奈良医大で確認）。
+  // そのときは控えを通らないよう、目印を付けて置き場から取り直す
+  const get = u => fetch(u).then(r => r.ok ? r.blob() : Promise.reject(new Error(r.status)));
+  const b = await get(i.url).catch(() => get(i.url + (i.url.includes('?') ? '&' : '?') + 'dl=' + Date.now()));
+  let name = jpgExt(String(i.name || 'ファイル').replace(/[\\/:*?"<>|]/g, '_'));
+  const ext = EXT_OF[b.type || i.mime] || '';
+  if (ext && !/\.[a-z0-9]{2,5}$/i.test(name)) name += '.' + ext;   // 名前に拡張子が無いと、開けないファイルになるため
+  return { b, name };
+}
+/* スマホ・タブレットで2件以上をまとめて保存する（2026-12-19 不具合報告「全選択してDLしても1ファイルしかDLしない」）。
+   全部を取ってから、端末の共有の画面にまとめて渡す（iPhone なら「"ファイル"に保存」で全部保存できる）。
+   取るのに時間がかかると共有の画面を出せないので、準備ができたら確認の窓のボタンでもう一度押してもらう。共有の画面が無い端末は今までどおり1件ずつ開く */
+async function shareFilesAll(list) {
+  const openAll = l => l.forEach(i => window.open(i.url || 'https://drive.google.com/uc?export=download&id=' + i.driveId, '_blank'));
+  const drive = list.filter(i => !i.url), files = [], ng = [];
+  if (!navigator.canShare) { openAll(list); return; }
+  for (const i of list.filter(i => i.url)) {
+    try { const { b, name } = await fileGet(i); files.push(new File([b], name, { type: b.type || i.mime || 'application/octet-stream' })); }
+    catch (e) { ng.push(i.name || ''); }
+  }
+  if (!files.length || !navigator.canShare({ files })) { openAll(list); return; }
+  const more = (ng.length ? '\n\n' + jaEs('次のファイルは取れませんでした（電波を確かめて、もう一度押してください）：', 'No se pudieron obtener estos archivos (revise la señal y vuelva a intentarlo):') + '\n' + ng.map(n => '・' + n).join('\n') : '') +
+    (drive.length ? '\n\n' + jaEs('ドライブにだけある資料は、ドライブで開きます：', 'Los archivos que solo están en Drive se abren en Drive:') + '\n' + drive.map(i => '・' + (i.name || '')).join('\n') : '');
+  if (!await uiConfirm(jaEs(files.length + '件の準備ができました。次に出る画面で「"ファイル"に保存」などを選ぶと、まとめて保存できます。', files.length + ' archivo(s) listos. En la siguiente pantalla elija «Guardar en Archivos» u otra opción para guardarlos todos juntos.') + more, jaEs('保存へ進む', 'Continuar'))) return;
+  try { await navigator.share({ files }); }
+  catch (e) { if (!e || e.name !== 'AbortError') uiAlert(jaEs('共有の画面を出せませんでした。1件ずつ開いて保存してください。', 'No se pudo abrir la pantalla para compartir. Abra y guarde los archivos uno por uno.')); }
+  if (drive.length) openAll(drive.slice(0, 1));
+}
 async function saveFiles(list) {
   const ng = [];
   for (const i of list) {
     if (!i.url) { if (i.driveId) window.open('https://drive.google.com/uc?export=download&id=' + i.driveId, '_blank'); continue; }
     try {
-      // 一度写真として表示したファイルは、端末の控え（sw.js）に中身を読めない形で入っていて、そのまま取ると失敗する（2026-11-30 奈良医大で確認）。
-      // そのときは控えを通らないよう、目印を付けて置き場から取り直す
-      const get = u => fetch(u).then(r => r.ok ? r.blob() : Promise.reject(new Error(r.status)));
-      const b = await get(i.url).catch(() => get(i.url + (i.url.includes('?') ? '&' : '?') + 'dl=' + Date.now()));
-      let name = jpgExt(String(i.name || 'ファイル').replace(/[\\/:*?"<>|]/g, '_'));
-      const ext = EXT_OF[b.type || i.mime] || '';
-      if (ext && !/\.[a-z0-9]{2,5}$/i.test(name)) name += '.' + ext;   // 名前に拡張子が無いと、開けないファイルになるため
+      const { b, name } = await fileGet(i);
       const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = name;
       document.body.appendChild(a); a.click(); a.remove();
       setTimeout(() => URL.revokeObjectURL(a.href), 60000);
@@ -1760,7 +1792,9 @@ function rForm() {
       '<div id="rANWd" style="display:none; margin-top:6px;"><label for="rANd">新しいフォルダの名前</label><input type="text" id="rANd" value="報告添付"></div></div></div>' +
     '<div style="display: flex; gap: 8px; margin-top: 14px;"><button type="button" id="rSend" class="btn btn-dark" style="flex: 2;">報告を送信する</button><button type="button" id="rDraft" class="btn btn-sub" style="flex: 1;">下書き保存</button><button type="button" id="rCancel2" class="btn btn-sub" style="flex: 1;">キャンセル</button></div><div id="rErr" style="font-size:0.85rem; margin-top:6px; color:var(--error-text);"></div></div>';
   autoGrow(box);
-  const close = () => { box.innerHTML = ''; };
+  // 入力の窓が開いている間は「＋報告を追加する」を押せなくする（押すと窓が閉じて、書いた内容が消えていた。2026-12-15 不具合報告）
+  const add = $('rAdd'); if (add) add.disabled = true;
+  const close = () => { box.innerHTML = ''; if ($('rAdd')) $('rAdd').disabled = false; };
   $('rClose').onclick = close; $('rCancel2').onclick = close;
   // 下書き（この端末だけ。2026-12-02 ユーザー決定）：「下書き保存」で報告属性と文（飾りも）を端末に残す。次にこの現場で「報告を追加する」を開くと入れ直す。送ると消す。写真・資料は残さない
   const dKey = 'portalRDraft:' + me.uid + ':' + X.s.id;
@@ -2003,6 +2037,7 @@ function xShell() {
   $('xDl').onclick = () => {
     const list = xItems().filter(i => X.sel.has(i.id) && (i.url || i.driveId));
     if (saveByFile()) { saveFiles(list); return; }   // パソコン：ファイルとして保存（2026-11-30）
+    if (list.length > 1) { shareFilesAll(list); return; }   // スマホで2件以上：共有の画面にまとめて渡す（iPhone は2件目からのタブを止めるため。2026-12-19 不具合報告）
     list.forEach(i => window.open(i.url || 'https://drive.google.com/uc?export=download&id=' + i.driveId, '_blank'));
   };
   $('xMv').onclick = () => xMove([...X.sel]);
@@ -3827,7 +3862,7 @@ function dSave() {
    ・知らせるのは本人だけ。users の canDaily が付いている人（マスターでも印が無ければ出さない）。開いたときに窓で出す（更新のお知らせなど、ほかの窓が閉じてから）
    ・「閉じる」で了承。daily/{本人}/notes に残し、毎晩の写し（gas dailySync）が本人の給与DBの「日報の注意」シートへ書く。ポータルの分は、日報と同じく前の締め期間より古くなったら消す
    ・遅れは1回了承したら出さない（late_日付）。書き忘れは書くまで1日1回出す（miss_日付_了承した日） */
-const DNAG_FROM = '2026/12/01';   // ★本番に入れる日に変える（試し用URLで試すために前の日にしてある）
+const DNAG_FROM = '2026/12/14';   // 本番に入れた日（この日の日報から数える）
 let dNagBusy = false;
 const dCross = e => e.start !== '' && e.end !== '' && e.start != null && e.end != null && +e.end <= +e.start;   // 退勤が次の日
 const dDeadline = e => { const p = String(e.date).split('/').map(Number); return new Date(p[0], p[1] - 1, p[2] + (dCross(e) ? 2 : 1)).getTime(); };
@@ -4939,7 +4974,7 @@ const REL_KINDS = [['new', '増えたこと', 'Novedades'], ['change', '変わ�
 // 設定の更新履歴は直近1年分（日付の無いのは次の版）
 const relRecent = r => { if (!r.date) return true; const p = r.date.split('/').map(Number), d = new Date(p[0], p[1] - 1, p[2]); return Date.now() - d.getTime() <= 366 * 86400000; };
 const relMgr = () => !!me && (me.isMaster || realSites().some(s => (s.managers || []).includes(me.uid)));   // 練習用現場の現場管理者は数えない（2026-12-11）
-const relItems = (r, all) => r.items.filter(i => all || (i.who === 'health' ? !!me && (hTarget(me) || relMgr()) : (i.who !== 'mgr' || relMgr())));
+const relItems = (r, all) => r.items.filter(i => all || (i.who === 'health' ? !!me && (hTarget(me) || relMgr()) : i.who === 'daily' ? !!me && (me.dailyOwn || me.isMaster) : (i.who !== 'mgr' || relMgr())));
 function relShow(list, title) {
   const es = portalLang() === 'es', master = me && me.isMaster;
   const back = document.createElement('div');
@@ -4948,7 +4983,7 @@ function relShow(list, title) {
     '<div style="padding:14px 16px 8px;font-weight:800;font-size:1.05rem;border-bottom:1px solid #ccc;">' + esc(title) + '</div>' +
     '<div data-i18n-skip style="overflow-y:auto;padding:4px 16px 8px;-webkit-overflow-scrolling:touch;">' + list.map(r => '<div style="margin-top:12px;"><div style="font-weight:800;font-size:0.95rem;">' + esc(r.ver === 'NEXT' ? (es ? 'Próxima versión (aún no publicada)' : '次の版（本番前）') : r.ver) + (r.date ? '<span style="font-weight:600;color:#555;font-size:0.85rem;">　' + esc(r.date) + '</span>' : '') + '</div>' +
       REL_KINDS.map(([k, ja, esL]) => { const l = relItems(r, master).filter(i => (i.k || 'new') === k); return l.length ? '<div style="margin-top:8px;font-weight:800;font-size:0.85rem;border-left:4px solid #111;padding-left:6px;">' + (es ? esL : ja) + '</div>' +
-        '<ul style="margin:4px 0 0;padding-left:1.3em;font-size:0.9rem;line-height:1.6;">' + l.map(i => '<li style="margin-bottom:3px;">' + esc(es ? i.es : i.ja).replace(/\*\*(.+?)\*\*/g, '<b class="rel-em">$1</b>') + (master && (i.who === 'mgr' || i.who === 'health') ? '<span style="font-size:0.75rem;font-weight:700;border:1px solid #555;border-radius:3px;padding:0 4px;margin-left:4px;white-space:nowrap;">' + (i.who === 'health' ? (es ? 'control de salud y administradores' : '体調チェックの人・現場管理者向け') : (es ? 'administradores' : '現場管理者向け')) + '</span>' : '') + (i.img ? '<img src="' + esc(i.img) + '" alt="" data-relimg style="display:block;width:100%;height:auto;margin:6px 0 4px;border:1px solid #999;border-radius:4px;cursor:zoom-in;">' : '') + '</li>').join('') + '</ul>' : ''; }).join('') + '</div>').join('') + '</div>' +
+        '<ul style="margin:4px 0 0;padding-left:1.3em;font-size:0.9rem;line-height:1.6;">' + l.map(i => '<li style="margin-bottom:3px;">' + esc(es ? i.es : i.ja).replace(/\*\*(.+?)\*\*/g, '<b class="rel-em">$1</b>') + (master && (i.who === 'mgr' || i.who === 'health' || i.who === 'daily') ? '<span style="font-size:0.75rem;font-weight:700;border:1px solid #555;border-radius:3px;padding:0 4px;margin-left:4px;white-space:nowrap;">' + (i.who === 'health' ? (es ? 'control de salud y administradores' : '体調チェックの人・現場管理者向け') : i.who === 'daily' ? (es ? 'quienes escriben el registro diario' : '日報を書く人向け') : (es ? 'administradores' : '現場管理者向け')) + '</span>' : '') + (i.img ? '<img src="' + esc(i.img) + '" alt="" data-relimg style="display:block;width:100%;height:auto;margin:6px 0 4px;border:1px solid #999;border-radius:4px;cursor:zoom-in;">' : '') + '</li>').join('') + '</ul>' : ''; }).join('') + '</div>').join('') + '</div>' +
     '<div style="padding:10px 16px 14px;border-top:1px solid #ccc;display:flex;justify-content:flex-end;"><button type="button" class="btn btn-dark" style="width:auto;padding:8px 28px;">閉じる</button></div></div>';
   document.body.appendChild(back);
   const close = () => back.remove();
@@ -5231,7 +5266,7 @@ document.getElementById('ptestNotify').onclick = async function () {
 };
 </script>
 <div style="position:fixed;top:0;left:0;right:0;height:3px;background:#c00;z-index:99999;pointer-events:none;"></div>
-<div id="ptestLabel" style="position:fixed;top:calc(env(safe-area-inset-top) + 6px);left:50%;transform:translateX(-50%);z-index:99999;pointer-events:none;background:#c00;color:#fff;font-weight:800;font-size:12px;padding:2px 10px;border-radius:10px;white-space:nowrap;transition:opacity .5s;">試し用（本番ではありません）12/11 15:29</div>
+<div id="ptestLabel" style="position:fixed;top:calc(env(safe-area-inset-top) + 6px);left:50%;transform:translateX(-50%);z-index:99999;pointer-events:none;background:#c00;color:#fff;font-weight:800;font-size:12px;padding:2px 10px;border-radius:10px;white-space:nowrap;transition:opacity .5s;">試し用（本番ではありません）12/19 10:16</div>
 <script>setTimeout(function () { var l = document.getElementById('ptestLabel'); if (l) { l.style.opacity = '0'; setTimeout(function () { l.remove(); }, 600); } }, 4000);</script>
 </body>
 </html>
