@@ -206,12 +206,12 @@
 <main id="m"></main>
 <div id="busy"></div>
 
-<script src="calc.js?v=Ver.請求20261220-06"></script>
+<script src="calc.js?v=Ver.請求20261220-07"></script>
 <script type="module">
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
 import { getFirestore, collection, doc, getDoc, getDocs, setDoc, deleteDoc, writeBatch, runTransaction, onSnapshot, deleteField, query, where } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
-const APP_VER = 'Ver.請求20261220-06';   // 版の名前は「Ver.請求YYYYMMDD-NN」（ユーザー指示 2026-11-06）
+const APP_VER = 'Ver.請求20261220-07';   // 版の名前は「Ver.請求YYYYMMDD-NN」（ユーザー指示 2026-11-06）
 const API = 'https://script.google.com/macros/s/AKfycbzpJgqJOqQz5180PQF2S3kVN7TWg0c1dnyUUUNuCZtzy5_pmKEhAkw5w3gqSj31EEA1/exec';   // Apps Script「請求管理」（ポータル・給与とは別）
 /* ログインは給与アプリと同じ（ユーザー指示 2026-11-05）：ポータルの Firebase、メールとパスワード。入れるのはマスターと「請求管理」の権限（users.canInvoice）がある人 */
 const app = initializeApp({ apiKey: 'AIzaSyDVR4p4DO4s9h70uPlXUVlhNcMP9-YkQ5Q', authDomain: 'genba-portal-9077b.firebaseapp.com', projectId: 'genba-portal-9077b' });
@@ -1403,7 +1403,8 @@ function rcpPages(r, mail) {
     h += A(122, 84, 76, '', companyBlock(!copy, r));
     return h + '</div>';
   };
-  if (mail) return [pgWrap(half(false), false)];
+  // メール用は A5 横の1枚（2026-12-20 ユーザー「メールはA5横で、印刷はA4縦切り取り線付き」）。紙の上半分（本紙）がそのまま1ページ
+  if (mail) return ['<div class="pg" style="position:relative;width:210mm;height:148.5mm;background:#fff;overflow:hidden;color:#1d1d1d;' + SERIF + '">' + half(false) + '</div>'];
   return [pgWrap(half(false) + '<div style="border-top:.3mm dashed #8a958e;margin:0 8mm;height:0;position:relative;"><span style="position:absolute;left:50%;top:-2.2mm;transform:translateX(-50%);background:#fff;padding:0 3mm;font-size:8pt;color:#8a958e;">切り取り線</span></div>' + half(true), false)];
 }
 /* 直した記録（保存した日時・人・操作と、そのときの中身の紙） */
@@ -1535,13 +1536,14 @@ async function pdfOf(pages, name, opt) {
   try {
     // 取引先に渡す請求書の PDF は書き換え禁止にする（ユーザー指示 2026-11-06。パスワードは設定でオーナーが入れる。開くのにパスワードはいらない）
     const pw = opt && opt.lock ? String((ST.secret || {}).pdfPw || '') : '';
-    const pdf = new window.jspdf.jsPDF(Object.assign({ unit: 'mm', format: 'a4', orientation: 'portrait', compress: true }, pw ? { encryption: { userPassword: '', ownerPassword: pw, userPermissions: ['print', 'copy'] } } : {}));
+    const a5 = !!(opt && opt.a5), PW = 210, PH = a5 ? 148.5 : 297;   // a5：A5 横（領収書・相殺伝票のメール用）
+    const pdf = new window.jspdf.jsPDF(Object.assign({ unit: 'mm', format: a5 ? 'a5' : 'a4', orientation: a5 ? 'landscape' : 'portrait', compress: true }, pw ? { encryption: { userPassword: '', ownerPassword: pw, userPermissions: ['print', 'copy'] } } : {}));
     for (let i = 0; i < pages.length; i++) {
       box.innerHTML = pages[i];
       await Promise.all([...box.querySelectorAll('img')].map(im => im.complete ? 0 : new Promise(r => { im.onload = im.onerror = r; })));
       const cv = await window.html2canvas(box.firstElementChild, { scale: 2, backgroundColor: '#fff', logging: false });
-      if (i) pdf.addPage('a4', 'portrait');
-      pdf.addImage(cv.toDataURL('image/jpeg', 0.85), 'JPEG', 0, 0, 210, 297);
+      if (i) pdf.addPage(a5 ? 'a5' : 'a4', a5 ? 'landscape' : 'portrait');
+      pdf.addImage(cv.toDataURL('image/jpeg', 0.85), 'JPEG', 0, 0, PW, PH);
       busy('PDFを作っています…（' + (i + 1) + ' / ' + pages.length + 'ページ）');
     }
     if (prev) { busy(''); pdfView(pdf.output('blob'), name); }
@@ -1799,7 +1801,7 @@ function drawRcpEdit() {
   headBar(M.querySelector('.card'), $('rSave'));
   if ($('rSave')) $('rSave').onclick = save;
   if ($('rPrint')) $('rPrint').onclick = async () => { if (await ready()) await printPages(rcpPages(ST.rcpOpen)); };
-  if ($('rPdf')) $('rPdf').onclick = async () => { if (!(await ready())) return; const x = ST.rcpOpen; try { await pdfOf(rcpPages(x, ST.cfg.rcpPdfMail !== false), fname(x)); } catch (e) { alert(e.message); } };
+  if ($('rPdf')) $('rPdf').onclick = async () => { if (!(await ready())) return; const x = ST.rcpOpen; const mail = ST.cfg.rcpPdfMail !== false; try { await pdfOf(rcpPages(x, mail), fname(x), mail ? { a5: true } : undefined); } catch (e) { alert(e.message); } };
   $('rSee').onclick = () => showPaper(rcpPages(gone ? r : val()), { title: K.name });
   $('rHist').onclick = () => showHist(r, K.name);
   if ($('rCancel')) $('rCancel').onclick = async () => { if (!(await okBox(K.name + ' ' + r.no + ' を取消にしますか？\n（取消にすると中身は直せなくなります）', '取消にする'))) return; const o = Object.assign({}, r, { state: '取消' }); try { await saveRcp(o); ST.dirty = false; ST.rcpOpen = plain(o); drawRcpEdit(); } catch (e) { alert(e.message); } };
@@ -2009,7 +2011,7 @@ function drawCfg() {
     S('自社の締め（決算）', '<select id="oc">' + Array.from({ length: 12 }, (_, k) => k + 1).map(m => '<option value="' + m + '"' + (fyEnd() === m ? ' selected' : '') + '>' + m + '月末で締める（' + (m % 12 + 1) + '/1〜' + m + '月末）</option>').join('') + '</select>', '1年の締め。請求書・入金・領収書の一覧と提出データで「年度ごと」を選べます（2026-11-06 ユーザー：3/1〜2月末）。') +
     S('支払いの決まりの初め', '<span class="row" style="gap:4px;flex-wrap:nowrap;"><select id="dc">' + CLOSES.map(o => '<option value="' + o[0] + '"' + (String(Math.min(31, g.defTerms.close)) === o[0] ? ' selected' : '') + '>' + o[1] + '</option>').join('') + '</select><select id="dm">' + PMS.map(o => '<option value="' + o[0] + '"' + (String(g.defTerms.months) === o[0] ? ' selected' : '') + '>' + o[1] + '</option>').join('') + '</select><select id="dd">' + PDAYS.map(o => '<option value="' + o[0] + '"' + (String(Math.min(31, g.defTerms.day)) === o[0] ? ' selected' : '') + '>' + o[1] + '</option>').join('') + '</select></span>', '新しい得意先の初めの値。') +
     S('領収書の但し書き', I('rp', g.rcpPurpose), '新しい領収書の初めの値。') +
-    S('領収書・相殺伝票のPDF', '<select id="rpm"><option value="1"' + (g.rcpPdfMail !== false ? ' selected' : '') + '>メールで送る形（本紙だけ・切り取り線なし）</option><option value="0"' + (g.rcpPdfMail === false ? ' selected' : '') + '>紙と同じ形（下半分に控え・切り取り線）</option></select>', '「PDFで保存」の形です。印刷はいつも紙の形（控え・切り取り線つき）です。') +
+    S('領収書・相殺伝票のPDF', '<select id="rpm"><option value="1"' + (g.rcpPdfMail !== false ? ' selected' : '') + '>メールで送る形（A5横・本紙だけ・切り取り線なし）</option><option value="0"' + (g.rcpPdfMail === false ? ' selected' : '') + '>紙と同じ形（下半分に控え・切り取り線）</option></select>', '「PDFで保存」の形です。印刷はいつも紙の形（A4縦に本紙と控え・切り取り線つき）です。') +
     S('相殺伝票の番号', '<span class="row" style="gap:4px;flex-wrap:nowrap;">' + I('on_p', g.offNo.prefix) + I('on_d', g.offNo.digits, 1) + I('on_n', g.offNo.next, 1) + '</span>', '次は「' + esc(g.offNo.prefix + String(g.offNo.next).padStart(g.offNo.digits, '0')) + '」。') +
     S('相殺伝票の内容', I('op', g.offPurpose), '新しい相殺伝票の「内容」の初めの値。') +
     '</div><div class="card"><h2>付箋の色の決まり</h2><div class="note">色ごとに、何に使うかを書いておけます。付箋を貼る画面の色の選び方と、請求書の一覧の上に出ます。空の色は出しません。</div>' +
