@@ -155,7 +155,10 @@
       l.forEach(function (o) { if (o.status === 'ok' && o.q) { var kk = qkey(Object.assign({ use: opt.use }, o.q)); if (!kotei[kk]) kotei[kk] = kompakt(hk.find(Object.assign({ use: opt.use }, o.q))); } });
       // 手拾い入力で選んだ型番（2026-12-20 ユーザー「手拾い入力で型番と掛率まで入れる形で」）。規格に型番を入れてから まとめるので、型番がちがう物は別の行になる
       var tt = src[k] && src[k].te; if (tt && tt.kiki && KIKI_SEC.indexOf(sec) >= 0) { x.teKi = { kiki: tt.kiki, kgr: tt.kgr, kur: tt.kur }; x.spec = kikaku(tt.kiki); }
+      // 機番と付帯品（2026-12-20 ユーザー「住友の明細を参考に。図面の機番と型式名と機能を表示し、その下に付帯品」。手拾い入力の機器だけ）
+      if (tt && KIKI_SEC.indexOf(sec) >= 0 && String(tt.kiban || '').trim()) { x.kiban = String(tt.kiban).trim(); x.name = x.kiban + ' ' + x.name; x.nara = [x.kiban, 0, 0]; }
       x.chokkan = !!(g && g.kind === 'round'); ire(x);
+      if (tt && KIKI_SEC.indexOf(sec) >= 0 && tt.fuzoku && tt.fuzoku.length) tt.fuzoku.forEach(function (f, i) { var y = fzGyo(tt, f, i, sec, a.qty, x); if (y) ire(y); });
     });
     free.forEach(function (t) {
       var f = t.free; ire({ kubun: t.kubun, sec: SEC.indexOf(f.sec) >= 0 ? f.sec : 'ダクト附帯工事', name: f.name, spec: f.spec || '', unit: f.unit || '式', raw: num(f.qty) || 0, g: null, free: t, q: null, status: num(f.sei) == null && num(f.tori) == null && !f.moji ? 'nashi' : 'ok', why: '金額が入っていません', need: {}, note: [], from: [], sei: num(f.sei), tori: sei || hanbaiOf(M, t.kubun) ? null : num(f.tori), hb: hanbaiOf(M, t.kubun), moji: f.moji || '', uchi: [{ te: t, qty: num(f.qty) || 0, unit: f.unit || '式', spec: '', kosu: 0 }] });
@@ -166,7 +169,7 @@
       // 機器の定価から選んだ型番（M.te[id].kiki）。原価＝仕入れの金額（kg）か 定価×掛率（kgr、1円に丸める）。売値の掛率（kur）は 定価×掛率 を10円に切り上げ。売値の金額は今までの te.sei
       if (kT && kT.kiki && kikiOk(x)) {
         var kt0 = num(kT.kiki.te), kg = num(kT.kg) != null ? num(kT.kg) : kt0 != null && num(kT.kgr) > 0 ? Math.round(kt0 * num(kT.kgr) + 1e-6) : null;
-        x.kiki = kT.kiki; x.spec = kikaku(kT.kiki); x.kiGen = kg; x.kiUri = kt0 != null && num(kT.kur) > 0 ? Math.ceil(kt0 * num(kT.kur) / 10 - 1e-6) * 10 : null;
+        x.kiki = kT.kiki; x.spec = kikaku(kT.kiki); if (!x.fz) x.kino = moji(kT.kiki.sei || ''); x.kiGen = kg; x.kiUri = kt0 != null && num(kT.kur) > 0 ? Math.ceil(kt0 * num(kT.kur) / 10 - 1e-6) * 10 : null;   // kino＝機能（定価表の性能。2026-12-20 ユーザー「定価表の性能だけ」）
         if (kg != null) { x.cl = (x.cl || [[x.raw, null, null]]).map(function (c) { return [c[0], kg, c[2]]; }); if (gm2) { x.gSei = kg; x.iruS = true; x.hS = 10; } }   // 物の端数は10円（機器類取付の100円は取付の決まり）
       }
       // 拾いで「支給品」にした物も御社支給（2026-12-17 ユーザー「拾い・見積どちらで選んでも御社支給にして」）。見積でほかの文字を選んだらそちら
@@ -186,6 +189,7 @@
         x.teS = num(t.sei) != null; x.teT = num(t.tori) != null && !sei && !x.hb; x.teRs = !x.teS && num(t.rs) > 0; x.teRt = !x.teT && num(t.rt) > 0; if (kk && (x.teRs || x.teRt)) x.naoshi = true;
       }
       if (x.kiki) { x.naoshi = true; if (x.kiUri != null && !(t && num(t.sei) != null)) { x.sei = x.kiUri; x.status = 'ok'; x.teS = true; x.teRs = false; } }
+      if (x.fz && !x.kiki && x.fzSei != null && !(t && num(t.sei) != null)) { x.sei = x.fzSei; x.status = 'ok'; x.teS = true; x.teRs = false; }   // 手で打った付帯品の単価
       if (kk && !x.moji) {   // 要るのに出せない所があれば止める：原価が空・掛率が空
         var ns = !x.shi && x.iruS && x.sei == null, nt = x.iruT && x.tori == null, gn = [ns && x.gSei == null ? '製作（材料）' : '', nt && x.gTori == null ? '取付' : ''].filter(Boolean), kn2 = [ns && x.gSei != null ? '物' : '', nt && x.gTori != null ? '取付' : ''].filter(Boolean);
         x.naiS = ns; x.naiT = nt;
@@ -281,7 +285,22 @@
   }
   function secJun(J) { var l = (J.sec || []).filter(function (s) { return s !== '経費' && SEC.indexOf(s) >= 0; }); return l.concat(SEC.filter(function (s) { return l.indexOf(s) < 0; })); }
   function rowJun(l, o) { if (!o || !o.length) return; var m = l.map(function (x, i) { var j = o.indexOf(x.id); return { x: x, k: j < 0 ? 1e6 + i : j }; }); m.sort(function (a, b) { return a.k - b.k; }); m.forEach(function (y, i) { l[i] = y.x; }); }
+  // 付帯品の行（販売品。取付は無い。2026-12-20 ユーザー「販売品なので無しです。最終NETで機器は支給が多いので、見積段階では完全に分けたい」）
+  // 数＝機器1台あたり × 台数。定価表から選んだ物は 機器と同じ掛率（仕入れ・売値）、手で打った物は 単価（売値）と 仕入れ
+  function fzGyo(t, f, i, sec, dai, ki) {
+    var nm = moji(f.kiki ? f.kiki.nm || f.kiki.kt : f.name), n = num(f.n); if (!nm || !(n > 0)) return null;
+    var kb = ki.kiban || '', q = r2(n * (dai || 0)), sei = num(f.sei), gen = num(f.gen);
+    var y = { kubun: t.kubun, sec: sec, name: (kb ? kb + ' ' : '') + nm, spec: f.kiki ? kikaku(f.kiki) : moji(f.spec), unit: f.unit || '個', raw: q, g: null, free: null, q: null, status: 'ok', why: '', need: {}, slot: {}, note: [], from: [], sei: null, tori: null,
+      mono: true, iruS: true, iruT: false, cl: [[q, gen, null]], uchi: [{ te: t, fz: true, qty: q, unit: f.unit || '個', spec: '付帯品', kosu: 0 }], ref: [], fz: true, fzSei: sei, nara: [kb || ki.name, 1, i], hb: ki.hb };
+    if (f.kiki) y.teKi = { kiki: f.kiki, kgr: f.kgr != null ? f.kgr : t.kgr, kur: f.kur != null ? f.kur : t.kur };
+    else if (gen != null) { y.gSei = gen; y.hS = 10; }
+    return y;
+  }
   function narabi(a, b) {
+    if (a.nara || b.nara) {   // 機番の付いた機器と付帯品：機番の順、機器の下に付帯品
+      var ka = a.nara ? a.nara[0] : a.name, kc = b.nara ? b.nara[0] : b.name, c = String(ka).localeCompare(String(kc), 'ja', { numeric: true });
+      if (c) return c; var o = function (x) { return x.nara ? x.nara[1] * 1000 + x.nara[2] : -1; }; if (o(a) !== o(b)) return o(a) - o(b);
+    }
     function w(x) { return x.seal ? 2 : x.free ? 1 : x.jido && x.jido.how === 'tsugi' ? 0.5 : 0; }   // 同上継手類は拾った物の後ろ
     if (w(a) !== w(b)) return w(a) - w(b);
     if (a.free) return 0;
@@ -294,4 +313,4 @@
   if (node) module.exports = api; else root.HajiiteMitsu = api;
 })(typeof window !== 'undefined' ? window : this);
 
-;(window.HJ_HAN = window.HJ_HAN || {})['mitsu.js'] = '20261220-10';
+;(window.HJ_HAN = window.HJ_HAN || {})['mitsu.js'] = '20261220-11';
