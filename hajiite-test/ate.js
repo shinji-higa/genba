@@ -399,7 +399,7 @@
     if (sho ? !(ov.m2 > 0) : !(s[0] > 0 && s[1] > 0 && s[2] > 0)) need[sho ? '1個の面積' : 'サイズ（W×H×L）'] = []; else if (km && !(s[3] > 0)) need['丸の太さ φ'] = [];
     var atsu = ''; if (km && this.opt.han > 6 && !ov.inn) { var ta = kakumaruAtsu(ov.ik, ov.kh, s); if (ta) { ov = Object.assign({}, ov, { inn: ta }); atsu = '板厚は長辺 ' + Math.max(s[0], s[1]) + ' から ' + ta + 't（施工要領書の表）'; } }
     if (!ov.ik) need['板厚基準'] = ['低圧', '高圧'];
-    if (!ov.zs) need['材質'] = km ? ['亜鉛引鉄板', 'ガルバリウム', 'SUS'] : ['亜鉛引鉄板', 'ガルバリウム', 'SUS', '1.6t鋼板'];
+    if (!ov.zs) need['材質'] = km ? ['亜鉛引鉄板', 'ガルバリウム', 'SUS', '塩ビ被覆鉄板'] : ['亜鉛引鉄板', 'ガルバリウム', 'SUS', '1.6t鋼板'];
     if (!box && !ov.kh) need['工法'] = ['共板', 'FG', '亜鉛FG', 'SUSFG'];
     if (!ov.inn) need['板厚'] = [0.5, 0.6, 0.8, 1, 1.2, 1.6];
     if (ov.uchi == null && !km) need['内貼'] = [0, 25, 50];
@@ -440,4 +440,4 @@
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.HajiiteAte = api;
 })(typeof window !== 'undefined' ? window : this);
 
-;(window.HJ_HAN = window.HJ_HAN || {})['ate.js'] = '20261220-05t12201252';
+;(window.HJ_HAN = window.HJ_HAN || {})['ate.js'] = '20261220-06t12201317';
