@@ -57,6 +57,10 @@
     }).filter(Boolean);
   }
   var TSUGI_R = 1.2;   // 同上継手類の率の初め（らくらくの見積でいちばん多かった率）
+  // 機器の定価から型番で選べる段（2026-12-19 ユーザー「制気口・ダンパーの行でも型番で選べる」。kiki.js）
+  var KIKI_SEC = ['機器類工事', '制気口工事', 'ダンパー工事'];
+  function kikaku(k) { return [k.mk, k.kt || k.nm, k.kt ? '' : k.sz].filter(Boolean).join(' '); }   // 見積書の規格：メーカーと型番（型番の無い制気口は 名前と大きさ）
+  function kikiOk(x) { return !x.free && !x.jido && KIKI_SEC.indexOf(x.sec) >= 0; }
   var SHI = '御社支給';   // 工事だけ：物の金額の所に「御社支給」と出し、取付費は残す（2026-12-12 ユーザー決定）。製作用と経費では効かない（印は残り、工事用に戻すと出る）
   function shin(key) { return { app: 'hajiite-mitsu', ver: 1, han: A.HAN, key: key || 'm' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8), opt: { use: 'koji', flex: 'アルミ二重フレキ', tanka: 'hyo' }, wari: {}, kake: { mono: {}, tori: {} }, keihi: { on: true, r: null, un: null, kin: {}, dai: {} }, kyaku: null, jikko: { r: null, tan: null, te: {}, kin: {} }, over: {}, all: {}, te: {}, tasu: [], kotei: {}, sho: {}, jun: {}, at: 0 }; }
   function r2(v) { return Math.round(v * 100 + 1e-9) / 100; }
@@ -154,6 +158,12 @@
     // 手で直した単価・金額の代わりの文字（御社支給など）
     order.forEach(function (x) {
       var t = M.te[x.id], w = wariOf(M, x.sec), mo = (x.free ? x.moji : t && t.moji) || '';
+      // 機器の定価から選んだ型番（M.te[id].kiki）。原価＝仕入れの金額（kg）か 定価×掛率（kgr、1円に丸める）。売値の掛率（kur）は 定価×掛率 を10円に切り上げ。売値の金額は今までの te.sei
+      if (t && t.kiki && kikiOk(x)) {
+        var kt0 = num(t.kiki.te), kg = num(t.kg) != null ? num(t.kg) : kt0 != null && num(t.kgr) > 0 ? Math.round(kt0 * num(t.kgr) + 1e-6) : null;
+        x.kiki = t.kiki; x.spec = kikaku(t.kiki); x.kiGen = kg; x.kiUri = kt0 != null && num(t.kur) > 0 ? Math.ceil(kt0 * num(t.kur) / 10 - 1e-6) * 10 : null;
+        if (kg != null) { x.cl = (x.cl || [[x.raw, null, null]]).map(function (c) { return [c[0], kg, c[2]]; }); if (gm2) { x.gSei = kg; x.iruS = true; x.hS = 10; } }   // 物の端数は10円（機器類取付の100円は取付の決まり）
+      }
       // 拾いで「支給品」にした物も御社支給（2026-12-17 ユーザー「拾い・見積どちらで選んでも御社支給にして」）。見積でほかの文字を選んだらそちら
       x.shi = (mo === SHI || !!x.shiH && !mo) && !sei && x.sec !== '経費'; if (mo === SHI) mo = ''; x.moji = mo;
       x.refOk = !x.free && !!(x.ref && x.ref.length) && x.ref.every(function (r) { return !!r[1]; });   // 見積で御社支給を選ぶと、拾いの支給品にも付けられる行
@@ -168,7 +178,8 @@
       x.moto = { sei: kk ? m0.sei : x.sei, tori: kk ? (m0.tori && w !== 1 ? Math.round(m0.tori * w + 1e-6) : m0.tori) : x.tori, status: x.status, qty: x.qty };
       if (t && !x.free && num(t.qty) > 0) { x.qty = r2(num(t.qty)); x.naoshi = x.teQ = true; }
       if (t) { if (num(t.sei) != null) x.sei = num(t.sei); if (num(t.tori) != null && !sei) { x.tori = num(t.tori); x.wari = null; } if (num(t.sei) != null || num(t.tori) != null || mo) { x.status = 'ok'; x.naoshi = true; }
-        x.teS = num(t.sei) != null; x.teT = num(t.tori) != null && !sei; x.teRs = !x.teS && num(t.rs) > 0; x.teRt = !x.teT && num(t.rt) > 0; if (kk && (x.teRs || x.teRt)) x.naoshi = true; }
+        x.teS = num(t.sei) != null; x.teT = num(t.tori) != null && !sei; x.teRs = !x.teS && num(t.rs) > 0; x.teRt = !x.teT && num(t.rt) > 0; if (kk && (x.teRs || x.teRt)) x.naoshi = true;
+        if (x.kiki) { x.naoshi = true; if (x.kiUri != null && num(t.sei) == null) { x.sei = x.kiUri; x.status = 'ok'; x.teS = true; x.teRs = false; } } }
       if (kk && !x.moji) {   // 要るのに出せない所があれば止める：原価が空・掛率が空
         var ns = !x.shi && x.iruS && x.sei == null, nt = x.iruT && x.tori == null, gn = [ns && x.gSei == null ? '製作（材料）' : '', nt && x.gTori == null ? '取付' : ''].filter(Boolean), kn2 = [ns && x.gSei != null ? '物' : '', nt && x.gTori != null ? '取付' : ''].filter(Boolean);
         x.naiS = ns; x.naiT = nt;
@@ -268,8 +279,8 @@
   }
   function kompakt(f) { return { found: true, how: f.how, file: f.file, sheet: f.sheet, line: f.line, name: f.name, mitsumori: f.mitsumori, genka: f.genka, teika: f.teika, unit: f.unit, hyoji: f.hyoji, zero: f.zero, memo: f.memo || '' }; }
 
-  var api = { TSUGI_R: TSUGI_R, SHI: SHI, UNCHIN: UNCHIN, ritsuOf: ritsuOf, shin: shin, tsukuru: tsukuru, onaji: onaji, yobi: yobi, moji: moji, num: num, ceil: ceil, SEC: SEC, KEIHI: KEIHI, qkey: qkey, wariOf: wariOf, kakeOf: kakeOf, matome: matome, secJun: secJun };
+  var api = { KIKI_SEC: KIKI_SEC, kikaku: kikaku, kikiOk: kikiOk, TSUGI_R: TSUGI_R, SHI: SHI, UNCHIN: UNCHIN, ritsuOf: ritsuOf, shin: shin, tsukuru: tsukuru, onaji: onaji, yobi: yobi, moji: moji, num: num, ceil: ceil, SEC: SEC, KEIHI: KEIHI, qkey: qkey, wariOf: wariOf, kakeOf: kakeOf, matome: matome, secJun: secJun };
   if (node) module.exports = api; else root.HajiiteMitsu = api;
 })(typeof window !== 'undefined' ? window : this);
 
-;(window.HJ_HAN = window.HJ_HAN || {})['mitsu.js'] = '20261219-01t12191242';
+;(window.HJ_HAN = window.HJ_HAN || {})['mitsu.js'] = '20261220-01t12201112';
