@@ -36,8 +36,11 @@
   }
   function up4(v) { return Math.ceil(v / 10000 - 1e-7) * 10000; }
   // 1つの工事の経費の行。saisho＝最初の工事か（運賃の台数は、最初の工事だけ入れてもらう。ほかの工事は 0 から）
+  // 段（工事区分・区分・系統）ごとの「販売のみ」（2026-12-20 ユーザー「段ごとに販売のみにできるようにして」）：取付を全部なくし、取付だけの行は出さず、経費は自動で出さない。
+  // メーカーごとに配送費などが定価に入ったり入らなかったりするので、経費は要るときに手で足す（ユーザー）。製作用の見積では元から取付が無いので関係ない
+  function hanbaiOf(M, kubun) { return M.opt.use !== 'sei' && !!(M.hanbai || {})[JSON.stringify(kubun)]; }
   function keihiRan(M, g, saisho) {
-    var K = M.keihi, koji = g.rows.filter(function (x) { return x.sec !== '経費'; }); if (!K || !K.on || !koji.length) return [];
+    var K = M.keihi, koji = g.rows.filter(function (x) { return x.sec !== '経費'; }); if (!K || !K.on || !koji.length || hanbaiOf(M, g.kubun)) return [];   // 販売のみの段は経費を自動で出さない（要るときは手で足す）
     var d = ritsuOf(K), te = {}, base = 0, tori = 0; g.rows.forEach(function (x) { if (x.sec === '経費') te[x.name] = 1; }); koji.forEach(function (x) { base += x.kin; tori += x.kTori; });
     function gyo(n, jun, jido, kin, unit, qty, tan) {
       var k = (K.kin || {})[g.key + '|' + n], t = jido.how === 'dai' ? null : num(k); jido.moto = kin; if (t != null) kin = t;
@@ -62,7 +65,7 @@
   function kikaku(k) { return [k.mk, k.kt || k.nm, k.kt ? '' : k.sz].filter(Boolean).join(' '); }   // 見積書の規格：メーカーと型番（型番の無い制気口は 名前と大きさ）
   function kikiOk(x) { return !x.free && !x.jido && KIKI_SEC.indexOf(x.sec) >= 0; }
   var SHI = '御社支給';   // 工事だけ：物の金額の所に「御社支給」と出し、取付費は残す（2026-12-12 ユーザー決定）。製作用と経費では効かない（印は残り、工事用に戻すと出る）
-  function shin(key) { return { app: 'hajiite-mitsu', ver: 1, han: A.HAN, key: key || 'm' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8), opt: { use: 'koji', flex: 'アルミ二重フレキ', tanka: 'hyo', tsugi: 'ritsu' }, wari: {}, kake: { mono: {}, tori: {} }, keihi: { on: true, r: null, un: null, kin: {}, dai: {} }, kyaku: null, jikko: { r: null, tan: null, te: {}, kin: {} }, over: {}, all: {}, te: {}, tasu: [], kotei: {}, sho: {}, jun: {}, at: 0 }; }
+  function shin(key) { return { app: 'hajiite-mitsu', ver: 1, han: A.HAN, key: key || 'm' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8), opt: { use: 'koji', flex: 'アルミ二重フレキ', tanka: 'hyo', tsugi: 'ritsu' }, wari: {}, kake: { mono: {}, tori: {} }, keihi: { on: true, r: null, un: null, kin: {}, dai: {} }, kyaku: null, jikko: { r: null, tan: null, te: {}, kin: {} }, over: {}, all: {}, te: {}, tasu: [], kotei: {}, sho: {}, jun: {}, hanbai: {}, at: 0 }; }
   function r2(v) { return Math.round(v * 100 + 1e-9) / 100; }
   function ceil(v, unit) { return KIRIAGE[unit] ? Math.ceil(Number(v) - 1e-9) : r2(v); }
   function num(v) { if (v === '' || v == null) return null; var n = Number(String(v).normalize('NFKC').replace(/,/g, '')); return isFinite(n) ? n : null; }
@@ -129,7 +132,7 @@
       x.id = id; rows[id] = x; order.push(x);
     }
     jun.forEach(function (k) {
-      var l = by[k], a = l[0], g = gm[k] || null, t = l.find(function (o) { return o.sub === '取付'; }), bad = l.filter(function (o) { return o.status !== 'ok'; });
+      var l = by[k], a = l[0], g = gm[k] || null, hb = hanbaiOf(M, a.kubun), t = l.find(function (o) { return o.sub === '取付'; }), bad = l.filter(function (o) { return o.status !== 'ok' && !(hb && o !== a && o.sub === '取付'); });
       var q = a.q || (g && g.q), sec = q && TSEC[q.table] || (g ? (g.table && TSEC[g.table] ? TSEC[g.table] : g.kind === 'rect' ? '角ダクト工事' : g.kind === 'round' ? 'スパイラルダクト工事' : g.kind === 'flex' ? 'フレキ工事' : TAB[g.tab] || 'ダクト附帯工事') : '角ダクト工事');
       var h = a.hyoji || [], yb = g ? yobi(g) : [a.name, ''], nm = moji(h[0]), sp = moji(h[1]);
       if (!nm) { nm = yb[0]; sp = yb[1]; }
@@ -138,10 +141,10 @@
         namae: a.namae || null, shiH: !!(g && g.tk && String(g.tk).split('・').indexOf('支給') >= 0), ref: g && g.ref ? g.ref.slice() : [], uchi: [{ te: src[k] && src[k].te || null, qty: a.qty, unit: a.unit, spec: g ? (g.kind === 'rect' ? yb[0] + ' ' + yb[1] : yb.join(' ')) : '', kosu: a.kosu || 0 }] };
       l.forEach(function (o) { Object.assign(x.need, o.need || {}); Object.assign(x.slot, o.slot || {}); x.note = x.note.concat(o.note || []); });
       var pa = a.mitsumori || {}, pt = t ? t.mitsumori || {} : pa;
-      x.men = a.men || null; x.sei = pa.seisaku || null; x.tori = sei || a.noTori ? null : pt.toritsuke || null;
+      x.men = a.men || null; x.sei = pa.seisaku || null; x.tori = sei || hb || a.noTori ? null : pt.toritsuke || null; x.hb = hb;
       if (x.status !== 'ok') { x.sei = a.status === 'ok' ? x.sei : null; x.tori = (t || a).status === 'ok' ? x.tori : null; }
       x.mono = !!a.mono;   // 版5：メーカー品。物の単価が空白でも決まり、取付は見積書の「同上取付費」に入る
-      var cg = a.genka || {}, ct = (t || a).genka || {}; x.iruS = !!a.iruS; x.iruT = !!(t || a).iruT; x.cl = [[a.qty, cg.seisaku > 0 ? cg.seisaku : null, !sei && !a.noTori && ct.toritsuke > 0 ? ct.toritsuke : null]];
+      var cg = a.genka || {}, ct = (t || a).genka || {}; x.iruS = !!a.iruS; x.iruT = !hb && !!(t || a).iruT; x.cl = [[a.qty, cg.seisaku > 0 ? cg.seisaku : null, !sei && !hb && !a.noTori && ct.toritsuke > 0 ? ct.toritsuke : null]];
       x.maruT = !!(q && q.table === '丸ダクト' && norm(q.kj) !== norm('直管')); x.maruC = !!(q && q.table === '丸ダクト' && norm(q.kj) === norm('直管'));   // 丸ダクトの継手・直管（同上継手類で使う）   // 実行予算の原価（見積の出し方に関係なく控える）
       if (gm2) {   // 原価と、どちらが要るか。単価は行をまとめたあとで出す（下）。ima＝今の単価表での金額（掛率の目安に使う）
         var ot = t || a, gs1 = a.status === 'ok' && a.genka && a.genka.seisaku > 0 ? a.genka.seisaku : null, gt1 = ot.status === 'ok' && ot.genka && ot.genka.toritsuke > 0 ? ot.genka.toritsuke : null;
@@ -155,7 +158,7 @@
       x.chokkan = !!(g && g.kind === 'round'); ire(x);
     });
     free.forEach(function (t) {
-      var f = t.free; ire({ kubun: t.kubun, sec: SEC.indexOf(f.sec) >= 0 ? f.sec : 'ダクト附帯工事', name: f.name, spec: f.spec || '', unit: f.unit || '式', raw: num(f.qty) || 0, g: null, free: t, q: null, status: num(f.sei) == null && num(f.tori) == null && !f.moji ? 'nashi' : 'ok', why: '金額が入っていません', need: {}, note: [], from: [], sei: num(f.sei), tori: sei ? null : num(f.tori), moji: f.moji || '', uchi: [{ te: t, qty: num(f.qty) || 0, unit: f.unit || '式', spec: '', kosu: 0 }] });
+      var f = t.free; ire({ kubun: t.kubun, sec: SEC.indexOf(f.sec) >= 0 ? f.sec : 'ダクト附帯工事', name: f.name, spec: f.spec || '', unit: f.unit || '式', raw: num(f.qty) || 0, g: null, free: t, q: null, status: num(f.sei) == null && num(f.tori) == null && !f.moji ? 'nashi' : 'ok', why: '金額が入っていません', need: {}, note: [], from: [], sei: num(f.sei), tori: sei || hanbaiOf(M, t.kubun) ? null : num(f.tori), hb: hanbaiOf(M, t.kubun), moji: f.moji || '', uchi: [{ te: t, qty: num(f.qty) || 0, unit: f.unit || '式', spec: '', kosu: 0 }] });
     });
     // 手で直した単価・金額の代わりの文字（御社支給など）
     order.forEach(function (x) {
@@ -167,7 +170,7 @@
         if (kg != null) { x.cl = (x.cl || [[x.raw, null, null]]).map(function (c) { return [c[0], kg, c[2]]; }); if (gm2) { x.gSei = kg; x.iruS = true; x.hS = 10; } }   // 物の端数は10円（機器類取付の100円は取付の決まり）
       }
       // 拾いで「支給品」にした物も御社支給（2026-12-17 ユーザー「拾い・見積どちらで選んでも御社支給にして」）。見積でほかの文字を選んだらそちら
-      x.shi = (mo === SHI || !!x.shiH && !mo) && !sei && x.sec !== '経費'; if (mo === SHI) mo = ''; x.moji = mo;
+      x.shi = (mo === SHI || !!x.shiH && !mo) && !sei && !x.hb && x.sec !== '経費'; if (mo === SHI) mo = ''; x.moji = mo;
       x.refOk = !x.free && !!(x.ref && x.ref.length) && x.ref.every(function (r) { return !!r[1]; });   // 見積で御社支給を選ぶと、拾いの支給品にも付けられる行
       var kk = gm2 && !x.free && (x.status === 'ok' || x.shi && x.gTori != null);
       x.qty = ceil(x.raw, x.unit); if (x.cl) { x.cS = heikin(x, 1); x.cT = heikin(x, 2); }
@@ -179,8 +182,8 @@
       if (w !== 1 && x.tori && !x.free) { x.wari = { bai: w, moto: x.tori }; x.tori = Math.round(x.tori * w + 1e-6); }
       x.moto = { sei: kk ? m0.sei : x.sei, tori: kk ? (m0.tori && w !== 1 ? Math.round(m0.tori * w + 1e-6) : m0.tori) : x.tori, status: x.status, qty: x.qty };
       if (t && !x.free && num(t.qty) > 0) { x.qty = r2(num(t.qty)); x.naoshi = x.teQ = true; }
-      if (t) { if (num(t.sei) != null) x.sei = num(t.sei); if (num(t.tori) != null && !sei) { x.tori = num(t.tori); x.wari = null; } if (num(t.sei) != null || num(t.tori) != null || mo) { x.status = 'ok'; x.naoshi = true; }
-        x.teS = num(t.sei) != null; x.teT = num(t.tori) != null && !sei; x.teRs = !x.teS && num(t.rs) > 0; x.teRt = !x.teT && num(t.rt) > 0; if (kk && (x.teRs || x.teRt)) x.naoshi = true;
+      if (t) { if (num(t.sei) != null) x.sei = num(t.sei); if (num(t.tori) != null && !sei && !x.hb) { x.tori = num(t.tori); x.wari = null; } if (num(t.sei) != null || num(t.tori) != null && !x.hb || mo) { x.status = 'ok'; x.naoshi = true; }
+        x.teS = num(t.sei) != null; x.teT = num(t.tori) != null && !sei && !x.hb; x.teRs = !x.teS && num(t.rs) > 0; x.teRt = !x.teT && num(t.rt) > 0; if (kk && (x.teRs || x.teRt)) x.naoshi = true;
       }
       if (x.kiki) { x.naoshi = true; if (x.kiUri != null && !(t && num(t.sei) != null)) { x.sei = x.kiUri; x.status = 'ok'; x.teS = true; x.teRs = false; } }
       if (kk && !x.moji) {   // 要るのに出せない所があれば止める：原価が空・掛率が空
@@ -197,6 +200,8 @@
     });
     // 同上継手類（工事用で「直管×率」を選んだとき。2026-12-17 ユーザー「継手を直管の資材金額×率で同上継手類」。取付費は入れない）
     // 継手の行は出さず、工事区分・区分・系統ごとに 直管の製作の金額 × 率 を10円単位で切り上げた1式を、スパイラルダクト工事に足す（らくらくと同じ）。原価も直管の原価 × 率
+    // 販売のみの段：取付だけの行（附帯工事・撤去など、物の無い行）は出さない（2026-12-20 ユーザー）
+    var nuki = {}; order = order.filter(function (x) { if (x.hb && x.sec !== '経費' && !x.moji && x.sei == null && (x.free || !x.iruS && !x.mono)) { nuki[JSON.stringify(x.kubun)] = x.kubun; return false; } return true; });
     if (!sei && opt.tsugi === 'ritsu') {
       var tr = num(opt.tsugiR) > 0 ? num(opt.tsugiR) : TSUGI_R, tb = {}, tl = [];
       order = order.filter(function (x) { return !x.maruT; });
@@ -209,7 +214,9 @@
     }
     // 工事区分・区分・系統ごとに分ける
     var G = {}, gl = [], kl = koujiList || [];
-    order.forEach(function (x) { var k = JSON.stringify(x.kubun); if (!G[k]) { G[k] = { key: k, kubun: x.kubun, name: x.kubun[0] || '（工事区分なし）', sub: [x.kubun[1], x.kubun[2]].filter(Boolean).join('　'), rows: [] }; gl.push(G[k]); } G[k].rows.push(x); });
+    function dan(kb) { var k = JSON.stringify(kb); if (!G[k]) { G[k] = { key: k, kubun: kb, name: kb[0] || '（工事区分なし）', sub: [kb[1], kb[2]].filter(Boolean).join('　'), rows: [], hb: hanbaiOf(M, kb) }; gl.push(G[k]); } return G[k]; }
+    order.forEach(function (x) { dan(x.kubun).rows.push(x); });
+    Object.keys(nuki).forEach(function (k) { dan(nuki[k]); });   // 取付だけの行しか無い販売のみの段も、段は残す（販売のみを外せるように）
     function kn(n) { var i = kl.indexOf(n); return n ? (i < 0 ? 998 : i) : 999; }
     var J = M.jun || {}, jk = J.kb || [], ji = function (k) { var i = jk.indexOf(k); return i < 0 ? 1e6 : i; };   // 手で並べた区分の順（工事区分の中で。2026-12-17 ユーザー「見積ごとに手で並べ替え」）
     gl.sort(function (a, b) { return kn(a.kubun[0]) - kn(b.kubun[0]) || a.kubun[0].localeCompare(b.kubun[0], 'ja') || ji(a.key) - ji(b.key) || a.sub.localeCompare(b.sub, 'ja', { numeric: true }); });
@@ -229,6 +236,7 @@
       }).filter(function (s) { return s.rows.length; });
       R.kei += gr.kei; R.nokori += gr.nokori;
     });
+    R.kara = gl.filter(function (g) { return !g.secs.length; }); R.groups = gl.filter(function (g) { return g.secs.length; });   // 行の無い段（販売のみで取付だけの行が消えた段）は、見積の画面にだけ出す（見積書・実行予算には出さない）
     return R;
   }
   // 1行にまとめた物の原価。単価が同じでも原価のちがう物が入ることがある（そのときは数量で割った平均）。1つでも空なら空
@@ -282,8 +290,8 @@
   }
   function kompakt(f) { return { found: true, how: f.how, file: f.file, sheet: f.sheet, line: f.line, name: f.name, mitsumori: f.mitsumori, genka: f.genka, teika: f.teika, unit: f.unit, hyoji: f.hyoji, zero: f.zero, memo: f.memo || '' }; }
 
-  var api = { KIKI_SEC: KIKI_SEC, kikaku: kikaku, kikiOk: kikiOk, TSUGI_R: TSUGI_R, SHI: SHI, UNCHIN: UNCHIN, ritsuOf: ritsuOf, shin: shin, tsukuru: tsukuru, onaji: onaji, yobi: yobi, moji: moji, num: num, ceil: ceil, SEC: SEC, KEIHI: KEIHI, qkey: qkey, wariOf: wariOf, kakeOf: kakeOf, matome: matome, secJun: secJun };
+  var api = { hanbaiOf: hanbaiOf, KIKI_SEC: KIKI_SEC, kikaku: kikaku, kikiOk: kikiOk, TSUGI_R: TSUGI_R, SHI: SHI, UNCHIN: UNCHIN, ritsuOf: ritsuOf, shin: shin, tsukuru: tsukuru, onaji: onaji, yobi: yobi, moji: moji, num: num, ceil: ceil, SEC: SEC, KEIHI: KEIHI, qkey: qkey, wariOf: wariOf, kakeOf: kakeOf, matome: matome, secJun: secJun };
   if (node) module.exports = api; else root.HajiiteMitsu = api;
 })(typeof window !== 'undefined' ? window : this);
 
-;(window.HJ_HAN = window.HJ_HAN || {})['mitsu.js'] = '20261220-09';
+;(window.HJ_HAN = window.HJ_HAN || {})['mitsu.js'] = '20261220-10';
