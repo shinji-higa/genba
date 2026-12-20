@@ -206,12 +206,12 @@
 <main id="m"></main>
 <div id="busy"></div>
 
-<script src="calc.js?v=Ver.請求20261220-07"></script>
+<script src="calc.js?v=Ver.請求20261220-08"></script>
 <script type="module">
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
 import { getFirestore, collection, doc, getDoc, getDocs, setDoc, deleteDoc, writeBatch, runTransaction, onSnapshot, deleteField, query, where } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
-const APP_VER = 'Ver.請求20261220-07';   // 版の名前は「Ver.請求YYYYMMDD-NN」（ユーザー指示 2026-11-06）
+const APP_VER = 'Ver.請求20261220-08';   // 版の名前は「Ver.請求YYYYMMDD-NN」（ユーザー指示 2026-11-06）
 const API = 'https://script.google.com/macros/s/AKfycbzpJgqJOqQz5180PQF2S3kVN7TWg0c1dnyUUUNuCZtzy5_pmKEhAkw5w3gqSj31EEA1/exec';   // Apps Script「請求管理」（ポータル・給与とは別）
 /* ログインは給与アプリと同じ（ユーザー指示 2026-11-05）：ポータルの Firebase、メールとパスワード。入れるのはマスターと「請求管理」の権限（users.canInvoice）がある人 */
 const app = initializeApp({ apiKey: 'AIzaSyDVR4p4DO4s9h70uPlXUVlhNcMP9-YkQ5Q', authDomain: 'genba-portal-9077b.firebaseapp.com', projectId: 'genba-portal-9077b' });
@@ -1007,8 +1007,8 @@ function drawInvEdit() {
     (inv.lines || []).map(lineRow).join('') + '</tbody></table></div><datalist id="units">' + ['式', '一式', 'm', '㎡', '台', '箇所', '本', '個', '枚', '人工', '時間', '日', 'kg', 'セット'].map(u => '<option value="' + u + '">').join('') + '</datalist>' +
     (ro ? '' : '<div class="row" style="margin-top:8px;"><button class="b sm" id="addL">＋ 行を足す</button><button class="b sm" id="addT">＋ 文字だけの行</button></div>') +
     '<div class="row" style="margin-top:12px;align-items:flex-start;"><div style="flex:1;min-width:260px;"><label class="f">備考（請求書の下に出ます）</label><textarea id="nt"' + (ro ? ' disabled' : '') + '>' + esc(inv.note || '') + '</textarea></div><div class="tot" id="tot">' + totHtml(c) + '</div></div></div>' +
-    (inv.isNew ? '' : '<div class="card"><div class="row"><h2 style="margin:0;">入金</h2>' + stTag(st) + '<span class="note">入金済み ' + yen(paid) + ' 円' + (gone ? '（取消なので、残りはありません）' : ' ／ 残り ' + yen(Math.max(0, c.total - paid)) + ' 円') + '</span><span class="sp"></span>' + (gone ? '' : '<button class="b dark" id="addP">入金を入れる</button>') + '</div>' +
-      (pays.length ? '<table class="t" style="margin-top:8px;"><thead><tr><th>入金日</th><th class="n">入金額</th><th class="n">振込手数料</th><th>方法</th><th>メモ</th><th>入れた人</th><th></th></tr></thead><tbody>' + pays.map((p, k) => '<tr><td>' + (p.date ? dShort(p.date) : '不明') + '</td><td class="n">' + yen(p.amount) + '</td><td class="n">' + yen(p.fee) + '</td><td>' + esc(p.how) + '</td><td>' + esc(p.memo) + '</td><td class="note">' + esc(p.by) + ' ' + esc(String(p.at || '').slice(0, 16)) + '</td><td>' + (gone ? '' : '<button class="b sm danger" data-pr="' + k + '">消す</button>') + '</td></tr>').join('') + '</tbody></table>' : '<div class="note" style="margin-top:6px;">まだ入金はありません。</div>') + '</div>') +
+    (inv.isNew ? '' : '<div class="card"><div class="row"><h2 style="margin:0;">入金</h2>' + stTag(st) + '<span class="note">入金済み ' + yen(paid) + ' 円' + (offPays(inv).length ? '（うち相殺 ' + yen(offPays(inv).reduce((s, p) => s + (Number(p.amount) || 0), 0)) + ' 円）' : '') + (gone ? '（取消なので、残りはありません）' : ' ／ 残り ' + yen(Math.max(0, c.total - paid)) + ' 円') + '</span>' + (!gone && paid > c.total && offPays(inv).length ? '<span class="tag ng" style="font-size:1rem;">こちらが払う額 ' + yen(paid - c.total) + ' 円</span>' : '') + '<span class="sp"></span>' + (gone ? '' : '<button class="b dark" id="addP">入金を入れる</button>') + '</div>' +
+      (pays.length ? '<table class="t" style="margin-top:8px;"><thead><tr><th>入金日</th><th class="n">入金額</th><th class="n">振込手数料</th><th>方法</th><th>メモ</th><th>入れた人</th><th></th></tr></thead><tbody>' + pays.map((p, k) => '<tr><td>' + (p.date ? dShort(p.date) : '不明') + '</td><td class="n">' + yen(p.amount) + '</td><td class="n">' + yen(p.fee) + '</td><td>' + esc(p.how) + '</td><td>' + (p.offId ? '<a href="#" data-off="' + esc(p.offId) + '">相殺伝票 ' + esc(p.offNo || '') + '</a>' : esc(p.memo)) + '</td><td class="note">' + esc(p.by) + ' ' + esc(String(p.at || '').slice(0, 16)) + '</td><td>' + (gone ? '' : p.offId ? '<span class="note">相殺伝票で直す</span>' : '<button class="b sm danger" data-pr="' + k + '">消す</button>') + '</td></tr>').join('') + '</tbody></table>' : '<div class="note" style="margin-top:6px;">まだ入金はありません。</div>') + '</div>') +
     '<div class="card"><div class="row"><span class="note">' + (inv.createdAt ? '作成 ' + esc(inv.createdAt) + ' ' + esc(inv.createdBy || '') : '') + (inv.updatedAt ? '　最後に保存 ' + esc(inv.updatedAt) + ' ' + esc(inv.updatedBy || '') : '') + (inv.sentAt ? '　送った日 ' + esc(inv.sentAt === '不明' ? '不明' : dShort(inv.sentAt)) : '') + '</span><span class="sp"></span>' +
     (inv.isNew ? '' : (gone ? '' : '<button class="b" id="sent">送った日を入れる</button>') + '<button class="b" id="dup">複製</button><button class="b" id="hist">直した記録</button>' + (gone ? '' : '<button class="b" id="mkR">領収書を作る</button><button class="b" id="mkO"' + (OFF_ON ? '' : ' disabled title="相殺伝票は今は使いません" style="opacity:.4;cursor:not-allowed;"') + '>相殺伝票を作る</button>') + (inv.state === '取消' ? '<button class="b" id="unc">取消をやめる</button>' : '<button class="b danger" id="cnl">取消にする</button>')) + '</div></div>';
 
@@ -1149,6 +1149,7 @@ function drawInvEdit() {
   });
   if (!inv.isNew) {
     if ($('addP')) $('addP').onclick = () => addPayment(inv);
+    M.querySelectorAll('[data-off]').forEach(a => a.onclick = ev => { ev.preventDefault(); const o = ST.rcps.find(x => x.id === a.dataset.off); if (!o) return alert('この相殺伝票は画面の写しにありません。'); if (ST.dirty) return alert('先に保存してください。'); ST.edit = null; ST.tab = 'off'; ST.rcpOpen = plain(o); draw(); });
     M.querySelectorAll('[data-pr]').forEach(b => b.onclick = async () => {
       const p = inv.payments[+b.dataset.pr];
       if (!(await okBox((p.date ? dShort(p.date) : '日付不明') + ' の入金 ' + yen(p.amount) + ' 円を消しますか？', '消す'))) return;
@@ -1717,7 +1718,33 @@ async function newReceipt(inv) {
   try { await saveRcp(r); ST.tab = 'rcp'; ST.rcpOpen = plain(r); draw(); if (r.stamp == null) alert('1,000万円を超える領収書の収入印紙は、国税庁 No.7141 の表で確かめてください。'); } catch (e) { alert('保存できませんでした：' + e.message); }
 }
 
-/* 相殺伝票を作る（ユーザー指示 2026-11-06：相殺の記録だけ。入金には入れない） */
+/* 相殺伝票を請求書の入金に入れる（2026-12-20 ユーザー指示：相殺伝票をつないで残りを出す）。
+   つないだ請求書の入金に、方法「相殺」・offId（相殺伝票の id）の行を1つだけ置く。金額・日付・請求書を直したら合わせ、取消や請求書を外したら消す。
+   相殺の方が請求額より大きいときは、請求書の画面に「こちらが払う額」を出す。入金の行は請求書の画面からは消せない（相殺伝票で直す） */
+const offPays = inv => (inv.payments || []).filter(p => p.offId);
+/* 相殺伝票の画面に出す、つないだ請求書の差し引き */
+function offSum(r) {
+  const inv = allInvs().find(i => (r.invId && i.id === r.invId) || i.no === r.invNo); if (!inv) return '<div class="note">この請求書は画面の写しにありません。</div>';
+  const c = calcOf(inv), paid = SK.paid(inv), off = offPays(inv).reduce((s, p) => s + (Number(p.amount) || 0), 0);
+  return '<div style="margin-top:4px;line-height:1.7;">請求額 ' + yen(c.total) + ' 円<br>相殺 ' + yen(off) + ' 円' + (paid - off ? '・ほかの入金 ' + yen(paid - off) + ' 円' : '') + '<br>' +
+    (paid > c.total ? '<span class="tag ng">こちらが払う額 ' + yen(paid - c.total) + ' 円</span>' : '<b>残り（入る額） ' + yen(c.total - paid) + ' 円</b>') + '</div>';
+}
+const allInvs = () => [...ST.invs, ...Object.values(ST.yearData).flat()];
+async function syncOffPay(r, prevInvId) {
+  const ids = [...new Set([prevInvId, r.invId].filter(Boolean))], miss = [];
+  for (const id of ids) {
+    const i0 = allInvs().find(x => x.id === id); if (!i0) { if (id === r.invId) miss.push(r.invNo || id); continue; }
+    const inv = plain(i0); await freshen(C.inv, inv, null, '請求書');
+    const old = (inv.payments || []).find(p => p.offId === r.id), want = id === r.invId && r.state !== '取消' && (Number(r.amount) || 0) > 0;
+    const p = want ? { date: r.date, amount: Number(r.amount) || 0, fee: 0, how: '相殺', memo: '相殺伝票 ' + r.no, offId: r.id, offNo: r.no, at: nowStr(), by: ST.me.name } : null;
+    if (!want && !old) continue;
+    if (want && old && old.date === p.date && Number(old.amount) === p.amount && old.offNo === p.offNo) continue;
+    inv.payments = (inv.payments || []).filter(x => x.offId !== r.id).concat(p ? [p] : []);
+    await saveInv(inv, p ? '相殺 ' + yen(p.amount) + '円（' + r.no + '）' : '相殺を外した（' + r.no + '）');
+  }
+  if (miss.length) alert('請求書 ' + miss.join('・') + ' が画面の写しに無いので、入金には入れられませんでした（古い請求書は、請求書の一覧で期間を選んで開いてから、この相殺伝票をもう一度保存してください）。');
+}
+/* 相殺伝票を作る（ユーザー指示 2026-11-06：相殺の記録。2026-12-20 から、請求書につなぐと入金に「相殺」で入る） */
 async function newOffset(inv) {
   const res = await formBox('相殺伝票を作る', [
     { k: 'cust', label: '相手先（登録した得意先）', type: 'cust', who: '相手先', value: inv ? inv.custId : '', to: 'toName', honor: 'honor' },
@@ -1734,7 +1761,9 @@ async function newOffset(inv) {
   if (!res.toName || !amount) return alert('相手先と金額を入れてください。');
   const iv = inv || ST.invs.find(i => i.no === String(res.invNo || '').trim());
   const r = { id: newId('t'), kind: 'offset', no: '', date: res.date, toName: res.toName, honor: res.honor, amount, purpose: String(res.purpose || '').replace(/\s*\n\s*/g, ' '), invId: iv ? iv.id : '', invNo: String(res.invNo || '').trim(), state: '発行済み' };
-  try { await saveRcp(r); ST.tab = 'off'; ST.rcpOpen = plain(r); draw(); } catch (e) { alert('保存できませんでした：' + e.message); }
+  try { await saveRcp(r); } catch (e) { return alert('保存できませんでした：' + e.message); }
+  try { await syncOffPay(r, ''); } catch (e) { alert('相殺伝票は保存しましたが、請求書の入金に入れられませんでした：' + e.message + '\n相殺伝票を開いて、もう一度「保存」を押してください。'); }
+  ST.tab = 'off'; ST.rcpOpen = plain(r); draw();
 }
 
 /* ===== 領収書の画面（ユーザー指示 2026-11-06：請求書のように開いて直せる。紙を見る・印刷・PDF・取消はこの画面で） ===== */
@@ -1774,7 +1803,7 @@ function drawRcpEdit() {
     (off ? '' : '<div><label class="f">請求書</label>' + (r.invNo ? '<a href="#" id="rInv"><b>' + esc(r.invNo) + '</b></a>' : '<span class="note">なし</span>') + '</div>' +
       '<div><label class="f">収入印紙</label><span id="rDuty">' + (duty == null ? '<span class="tag ng">要確認</span>' : duty ? yen(duty) + ' 円' : '不要') + '</span><div class="note">税抜 ' + yen(rcpDutyBase(r)) + ' 円で決めます（消費税額等を分けて書くため）</div></div>' +
       '<div><label class="f">税率ごとの内訳</label><span id="rGrp">' + (r.groups || []).map(g => esc(SK.groupLabel(g)) + '対象 ' + yen(g.incl) + ' 円（うち消費税額等 ' + yen(g.tax) + ' 円）').join('<br>') + '</span>' + (gone ? '' : '<div class="note">金額を変えると、保存のときに出し直します。</div>') + '</div>') +
-    (off && r.invNo ? '<div><label class="f">請求書</label><a href="#" id="rInv"><b>' + esc(r.invNo) + '</b></a></div>' : '') +
+    (off && r.invNo ? '<div><label class="f">請求書</label><a href="#" id="rInv"><b>' + esc(r.invNo) + '</b></a>' + offSum(r) + '</div>' : '') +
     '<div><label class="f">作った人</label>' + esc(r.createdBy || '') + ' <span class="note">' + esc(r.createdAt || '') + '</span></div></div></div>';
   const val = () => { const o = Object.assign({}, r); M.querySelectorAll('[data-r]').forEach(e => { o[e.dataset.r] = e.value; }); o.amount = num(o.amount) || 0; o.toName = String(o.toName || '').trim(); if (off) o.invNo = String(o.invNo || '').trim(); return o; };
   M.querySelectorAll('[data-r]').forEach(e => e.addEventListener('input', () => { ST.dirty = true; }));
@@ -1794,7 +1823,7 @@ function drawRcpEdit() {
       if (v !== before || o.date !== r.date || mode !== (r.amtMode || 'in')) { const am = rcpAmounts(v, mode, o.date, o.invId); o.amount = am.amount; o.groups = am.groups; } else o.amount = Number(r.amount);
       o.stamp = rcpDuty(o);
     }
-    try { await saveRcp(o); ST.dirty = false; ST.rcpOpen = plain(o); drawRcpEdit(); if (!off && o.stamp == null) alert('1,000万円を超える領収書の収入印紙は、国税庁 No.7141 の表で確かめてください。'); return true; } catch (e) { alert('保存できませんでした：' + e.message); return false; }
+    try { await saveRcp(o); ST.dirty = false; if (off) { try { await syncOffPay(o, r.invId || ''); } catch (e) { alert('相殺伝票は保存しましたが、請求書の入金を合わせられませんでした：' + e.message + '\nもう一度「保存」を押してください。'); } } ST.rcpOpen = plain(o); drawRcpEdit(); if (!off && o.stamp == null) alert('1,000万円を超える領収書の収入印紙は、国税庁 No.7141 の表で確かめてください。'); return true; } catch (e) { alert('保存できませんでした：' + e.message); return false; }
   }
   const ready = async () => !ST.dirty || await save();   // 直していたら保存してから
   const fname = x => K.name + '_' + x.no + '_' + x.toName + '.pdf';
@@ -1804,7 +1833,7 @@ function drawRcpEdit() {
   if ($('rPdf')) $('rPdf').onclick = async () => { if (!(await ready())) return; const x = ST.rcpOpen; const mail = ST.cfg.rcpPdfMail !== false; try { await pdfOf(rcpPages(x, mail), fname(x), mail ? { a5: true } : undefined); } catch (e) { alert(e.message); } };
   $('rSee').onclick = () => showPaper(rcpPages(gone ? r : val()), { title: K.name });
   $('rHist').onclick = () => showHist(r, K.name);
-  if ($('rCancel')) $('rCancel').onclick = async () => { if (!(await okBox(K.name + ' ' + r.no + ' を取消にしますか？\n（取消にすると中身は直せなくなります）', '取消にする'))) return; const o = Object.assign({}, r, { state: '取消' }); try { await saveRcp(o); ST.dirty = false; ST.rcpOpen = plain(o); drawRcpEdit(); } catch (e) { alert(e.message); } };
+  if ($('rCancel')) $('rCancel').onclick = async () => { if (!(await okBox(K.name + ' ' + r.no + ' を取消にしますか？\n（取消にすると中身は直せなくなります）', '取消にする'))) return; const o = Object.assign({}, r, { state: '取消' }); try { await saveRcp(o); ST.dirty = false; if (off) await syncOffPay(o, r.invId || ''); ST.rcpOpen = plain(o); drawRcpEdit(); } catch (e) { alert(e.message); } };
   if ($('stkR')) $('stkR').onclick = async () => { const v = await stkEdit(r); if (v === undefined) return; const o = Object.assign({}, r, { sticky: v }); try { await saveRcp(o); r.sticky = v; const d = ST.dirty; drawRcpEdit(); ST.dirty = d; } catch (e) { alert('付箋を保存できませんでした：' + e.message); } };
 }
 
