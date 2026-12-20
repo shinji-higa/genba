@@ -165,4 +165,4 @@
   window.HAJIITE_SHO = { dasu: dasu, pages: function () { return PG; }, naka: naka, print: function (on) { style.textContent = on ? '@page{size:A4 portrait;margin:0}' : ''; document.body.classList.toggle('hj-print', !!on); } };
 })();
 
-;(window.HJ_HAN = window.HJ_HAN || {})['sho.js'] = '20261220-11t12201620';
+;(window.HJ_HAN = window.HJ_HAN || {})['sho.js'] = '20261220-12t12201652';
