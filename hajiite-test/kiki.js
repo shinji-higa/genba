@@ -31,7 +31,7 @@
     return { l: hit.slice(0, max || 40), n: n };
   }
   // 見積の中に控える形（あとで機器の定価の表が変わっても、出した見積は変わらない）
-  function kotei(o) { var t = { mk: o.mk, kt: o.kt, nm: o.nm, sz: o.sz, cat: o.cat, te: o.te }; if (o.itsu) t.itsu = o.itsu; return t; }
+  function kotei(o) { var t = { mk: o.mk, kt: o.kt, nm: o.nm, sz: o.sz, cat: o.cat, te: o.te }; if (o.itsu) t.itsu = o.itsu; if (o.sei) t.sei = o.sei; return t; }   // sei＝性能（見積書の機能の行。2026-12-20 ユーザー「定価表の性能だけ」）
   // 定価×掛率の掛率。0.45・45%・45％・45 を受ける。返り：数・null（空）・NaN（まちがい）
   function ritsu(v) {
     var s = String(v == null ? '' : v).normalize('NFKC').replace(/,/g, '').trim(); if (!s) return null;
@@ -42,4 +42,4 @@
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.HajiiteKiki = api;
 })(typeof window !== 'undefined' ? window : this);
 
-;(window.HJ_HAN = window.HJ_HAN || {})['kiki.js'] = '20261220-10t12201545';
+;(window.HJ_HAN = window.HJ_HAN || {})['kiki.js'] = '20261220-11t12201620';

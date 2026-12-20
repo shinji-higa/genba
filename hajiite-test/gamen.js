@@ -381,7 +381,7 @@
     else if (f) c = (x.shi ? shiG : '<td class="r cg">—</td><td class="r cr">手入力</td><td class="r">' + yen(x.sei) + '</td>') + '<td class="r cg"></td><td class="cr"></td><td class="r">' + yen(x.tori) + '</td><td class="r">' + (x.status === 'ok' ? yen(x.kin) : '—') + '</td>';
     else if (!x.kyaku) c = (x.shi ? shiG : e5 + '<td class="r">' + iG('sei', x.sei == null ? '' : yen(x.sei), x.teS, !x.naoshi) + '</td>') + e5 + '<td class="r">' + (sei ? '' : iG('tori', x.tori == null ? '' : yen(x.tori), x.teT, x.shi ? x.naiT : !x.naoshi)) + '</td><td class="r">' + (x.status === 'ok' ? yen(x.kin) : '—') + '</td>';   // 表に無い物
     else c = (x.shi ? shiG : bu(x.iruS, x.gSei, 'rs', x.rS, x.teS, x.teRs, 'sei', x.sei, x.naiS)) + bu(x.iruT || x.shi, x.gTori, 'rt', x.rT, x.teT, x.teRt, 'tori', x.tori, x.naiT) + '<td class="r">' + (x.status === 'ok' ? yen(x.kin) : '—') + '</td>';
-    return '<tr class="i ' + x.status + (op ? ' op' : '') + '" data-id="' + esc(x.id) + '"' + (G.nara && idoOk(x) ? ' draggable="true"' : '') + '><td>' + (G.nara && idoOk(x) ? ya('row') : joutai(x)) + '</td><td class="nm">' + esc(x.name) + (x.note.length ? ' <span class="nt" title="' + esc(x.note.join('\n')) + '">※</span>' : '') + '</td><td>' + esc(x.spec || x.hint || '') + '</td><td class="r"' + kuri(x) + '>' + (f ? kazu(x.qty) : iG('qty', kazu(x.qty), x.teQ)) + '</td><td>' + esc(x.unit) + '</td>' + c + '</tr>' +
+    return '<tr class="i ' + x.status + (op ? ' op' : '') + '" data-id="' + esc(x.id) + '"' + (G.nara && idoOk(x) ? ' draggable="true"' : '') + '><td>' + (G.nara && idoOk(x) ? ya('row') : joutai(x)) + '</td><td class="nm">' + esc(x.name) + (x.note.length ? ' <span class="nt" title="' + esc(x.note.join('\n')) + '">※</span>' : '') + '</td><td>' + esc(x.spec || x.hint || '') + (x.kino ? '<div class="hjKino">' + esc(x.kino) + '</div>' : '') + '</td><td class="r"' + kuri(x) + '>' + (f ? kazu(x.qty) : iG('qty', kazu(x.qty), x.teQ)) + '</td><td>' + esc(x.unit) + '</td>' + c + '</tr>' +
       (op ? '<tr class="d ' + x.status + '"><td></td><td colspan="7">' + kuwashiku(x) + '</td><td class="cg"></td><td class="cg"></td><td class="cr"></td><td class="cr"></td></tr>' : '');
   }
   function joutai(x) {
@@ -397,7 +397,7 @@
     else if (x.status === 'erabu') c = '<td colspan="2" class="kan">' + (op ? '' : '<span class="pick">▼ ' + esc(Object.keys(x.need).join('・')) + '</span>') + '</td><td class="ck"></td><td class="r">—</td>';
     else if (x.status === 'nashi' && !x.free) c = '<td class="r">' + (x.shi ? Mi.SHI : ire(x, 'sei')) + '</td><td class="r">' + (G.M.opt.use === 'sei' ? '' : ire(x, 'tori')) + '</td><td class="r ck">—</td><td class="r">—</td>';
     else c = '<td class="r">' + (x.shi ? Mi.SHI : yen(x.sei)) + '</td><td class="r"' + (x.wari ? ' title="' + yen(x.wari.moto) + ' × ' + x.wari.bai + '倍"' : '') + '>' + yen(x.tori) + '</td><td class="r ck">' + (x.status === 'ok' ? yen((x.sei || 0) + (x.tori || 0)) : '') + '</td><td class="r">' + (x.status === 'ok' ? yen(x.kin) : '—') + '</td>';
-    return '<tr class="i ' + x.status + (op ? ' op' : '') + '" data-id="' + esc(x.id) + '"' + (G.nara && idoOk(x) ? ' draggable="true"' : '') + '><td>' + (G.nara && idoOk(x) ? ya('row') : joutai(x)) + '</td><td class="nm">' + esc(x.name) + (x.note.length ? ' <span class="nt" title="' + esc(x.note.join('\n')) + '">※</span>' : '') + '</td><td>' + esc(x.spec || x.hint || '') + '</td><td class="r"' + r + '>' + kazu(x.qty) + '</td><td>' + esc(x.unit) + '</td>' + c + '</tr>' +
+    return '<tr class="i ' + x.status + (op ? ' op' : '') + '" data-id="' + esc(x.id) + '"' + (G.nara && idoOk(x) ? ' draggable="true"' : '') + '><td>' + (G.nara && idoOk(x) ? ya('row') : joutai(x)) + '</td><td class="nm">' + esc(x.name) + (x.note.length ? ' <span class="nt" title="' + esc(x.note.join('\n')) + '">※</span>' : '') + '</td><td>' + esc(x.spec || x.hint || '') + (x.kino ? '<div class="hjKino">' + esc(x.kino) + '</div>' : '') + '</td><td class="r"' + r + '>' + kazu(x.qty) + '</td><td>' + esc(x.unit) + '</td>' + c + '</tr>' +
       (op ? '<tr class="d ' + x.status + '"><td></td><td colspan="7">' + kuwashiku(x) + '</td><td class="ck"></td></tr>' : '');
   }
   function ire(x, k) { return '<input class="hjIn" data-te="' + k + '" inputmode="decimal" placeholder="入れる" value="' + esc(x[k] == null ? '' : x[k]) + '">'; }
@@ -425,7 +425,7 @@
     if (x.shiH && x.shi && !t.moji) h += '<p>拾いの「支給品」と同じです。' + (x.refOk ? '「（なし）」にすると、拾いの「支給品」も外れます' : 'やめるときは拾いの「支給品」を外してください') + '</p>';   // 2026-12-17 ユーザー「拾い・見積どちらで選んでも御社支給にして」
     if (x.teQ) h += '<p>数量を手で直しています（拾いからの数は ' + kazu(x.moto.qty) + esc(x.unit) + '）</p>';
     var gl = !x.kyaku ? '' : [x.gSei != null ? '物の原価 ' + yen(x.gSei) : '', x.gTori != null ? '取付の原価 ' + yen(x.gTori) : ''].filter(Boolean).join('・');
-    h += '<ul>' + (gl ? '<li>' + gl + (x.hyo.sei || x.hyo.tori ? '（今の単価表の単価は' + (x.hyo.sei ? ' 製作 ' + yen(x.hyo.sei) : '') + (x.hyo.tori ? ' 取付 ' + yen(x.hyo.tori) : '') + '）' : '') + '</li>' : '') + (x.kyaku && x.men ? '<li>1台の面積＝' + kazu(x.men.m2) + '㎡</li>' : '') + (x.men && !x.kyaku ? '<li>1台の単価＝' + kazu(x.men.m2) + '㎡ × 製作 ' + yen(x.men.sei || 0) + (G.M.opt.use === 'sei' ? '' : '・取付 ' + yen(x.men.tori || 0)) + '（10円に丸める）</li>' : '') + (x.wari ? '<li>取付の単価＝' + yen(x.wari.moto) + ' × 割増 ' + x.wari.bai + '倍</li>' : '') + x.uchi.map(function (u) { return '<li>' + (u.te ? '手で入力　' + esc(u.te.memo || u.spec) : x.seal ? 'シール付のダクトの面積' : '拾い　' + esc(u.spec)) + '　' + kazu(u.qty) + esc(u.unit) + (u.kosu ? '（' + u.kosu + '個）' : '') + (u.te && nyuOf(u.te) ? ' <button type="button" data-a="teNaosu" data-i="' + u.te.id + '">手拾い入力で直す</button>' : '') + (u.te ? ' <button type="button" class="dng" data-a="kesu" data-i="' + u.te.id + '">消す</button>' : '') + '</li>'; }).join('') + x.note.map(function (n) { return '<li>※ ' + esc(n) + '</li>'; }).join('') + '</ul>';
+    h += '<ul>' + (gl ? '<li>' + gl + (x.hyo.sei || x.hyo.tori ? '（今の単価表の単価は' + (x.hyo.sei ? ' 製作 ' + yen(x.hyo.sei) : '') + (x.hyo.tori ? ' 取付 ' + yen(x.hyo.tori) : '') + '）' : '') + '</li>' : '') + (x.kyaku && x.men ? '<li>1台の面積＝' + kazu(x.men.m2) + '㎡</li>' : '') + (x.men && !x.kyaku ? '<li>1台の単価＝' + kazu(x.men.m2) + '㎡ × 製作 ' + yen(x.men.sei || 0) + (G.M.opt.use === 'sei' ? '' : '・取付 ' + yen(x.men.tori || 0)) + '（10円に丸める）</li>' : '') + (x.wari ? '<li>取付の単価＝' + yen(x.wari.moto) + ' × 割増 ' + x.wari.bai + '倍</li>' : '') + x.uchi.map(function (u) { return '<li>' + (u.fz ? '付帯品（手拾い入力の機器 ' + esc(u.te.kiban || u.te.memo || '') + ' の中）' : u.te ? '手で入力　' + esc(u.te.memo || u.spec) : x.seal ? 'シール付のダクトの面積' : '拾い　' + esc(u.spec)) + '　' + kazu(u.qty) + esc(u.unit) + (u.kosu ? '（' + u.kosu + '個）' : '') + (u.te && nyuOf(u.te) ? ' <button type="button" data-a="teNaosu" data-i="' + u.te.id + '">手拾い入力で直す</button>' : '') + (u.te && !u.fz ? ' <button type="button" class="dng" data-a="kesu" data-i="' + u.te.id + '">消す</button>' : '') + '</li>'; }).join('') + x.note.map(function (n) { return '<li>※ ' + esc(n) + '</li>'; }).join('') + '</ul>';
     return h;
   }
   // ---------------- 機器の定価から型番で選ぶ（2026-12-19 ユーザー「見積で型番を打って選ぶ」「両方打つ」。kiki.js） ----------------
@@ -729,7 +729,7 @@
     jun.forEach(function (k) {
       var kb = JSON.parse(k); h += '<tr class="gg"><td colspan="8">' + esc([kb[0] || '（工事区分なし）', kb[1], kb[2]].filter(Boolean).join('　')) + '</td></tr>';
       by[k].forEach(function (t) {
-        n++; var y = rows.find(function (r) { return r.uchi.some(function (u) { return u.te && u.te.id === t.id; }); }), f = t.free, q = f ? f.qty : t.g && t.g.qty, dake = y && y.uchi.every(function (u) { return u.te; });
+        n++; var y = rows.find(function (r) { return r.uchi.some(function (u) { return u.te && !u.fz && u.te.id === t.id; }); }), f = t.free, q = f ? f.qty : t.g && t.g.qty, dake = y && y.uchi.every(function (u) { return u.te; });
         h += '<tr class="i' + (G.teNew === t.id || G.teEdit === t.id ? ' new' : '') + '" data-t="' + t.id + '"><td>' + esc(y ? y.sec : f ? f.sec : '') + '</td><td class="nm">' + esc(y ? y.name : f ? f.name : '') + '</td><td>' + esc(t.kiki ? Mi.kikaku(t.kiki) + (t.memo ? '　' + t.memo : '') : t.memo || (y && y.spec) || (f && f.spec) || '') + '</td><td class="r">' + kazu(q) + '</td><td>' + esc(y ? y.unit : f ? f.unit : '') + '</td><td>' + (y ? joutai(y) : '') + '</td>' +
           '<td class="r">' + (!y ? '' : y.moji ? esc(y.moji) : y.status !== 'ok' ? '—' : dake ? yen(y.kin) : '<span class="hint">拾いと同じ行に合算</span>') + '</td>' +
           '<td class="bt"><button type="button" data-a="teNaosu" data-i="' + t.id + '"' + (nyuOf(t) ? '' : ' disabled title="' + (t.oya || (t.g && t.g.kind === 'jikan') ? 'ダンパーの「直す」で一緒に直ります' : '前の版で足した物なので、ここでは直せません。「見積で見る」で直すか、消して足し直してください') + '"') + '>直す</button><button type="button" data-a="miru"' + (y ? ' data-id="' + esc(y.id) + '"' : ' disabled') + '>見積で見る</button><button type="button" class="dng" data-a="kesu" data-i="' + t.id + '">消す</button></td></tr>';
@@ -746,9 +746,9 @@
     var tr = $('hjTbl').querySelector('tr[data-id="' + CSS.escape(x.id) + '"]'); if (tr) tr.scrollIntoView({ block: 'center' });
   });
   te.addEventListener('keydown', function (e) { if (e.isComposing || e.keyCode === 229) return; var t = e.target;
-    if (t.hasAttribute && t.hasAttribute('data-tq') && /^(ArrowDown|ArrowUp|Enter)$/.test(e.key)) {   // 型番の候補：矢印で動かし、Enter で選ぶ（候補が無いときの Enter は足す）
+    if (t.hasAttribute && (t.hasAttribute('data-tq') || t.hasAttribute('data-fq')) && /^(ArrowDown|ArrowUp|Enter)$/.test(e.key)) {   // 型番の候補：矢印で動かし、Enter で選ぶ（候補が無いときの Enter は足す）
       var l = t.closest('.hjKi').querySelectorAll('tr[data-a="kikiPick"]'), d = E[G.kd], i = d.kqSel || 0;
-      if (l.length) { e.preventDefault(); if (e.key === 'Enter') { var o = (G.kikiHit || [])[i]; if (o) teKiErabu(o); return; } i = Math.max(0, Math.min(l.length - 1, i + (e.key === 'ArrowDown' ? 1 : -1))); d.kqSel = i; l.forEach(function (r, j) { r.classList.toggle('on', j === i); }); l[i].scrollIntoView({ block: 'nearest' }); return; }
+      if (l.length) { e.preventDefault(); if (e.key === 'Enter') { var o = (G.kikiHit || [])[i]; if (o) { if (t.hasAttribute('data-fq')) fzErabu(o); else teKiErabu(o); } return; } i = Math.max(0, Math.min(l.length - 1, i + (e.key === 'ArrowDown' ? 1 : -1))); d.kqSel = i; l.forEach(function (r, j) { r.classList.toggle('on', j === i); }); l[i].scrollIntoView({ block: 'nearest' }); return; }
     }
     if (e.key !== 'Enter') return; if (t.closest('#hjEnt') && t.tagName !== 'BUTTON') { e.preventDefault(); tasu(); } });
 
@@ -817,7 +817,7 @@
       if (C.jikanOk(d.kj.replace(/_丸$/, ''))) { if (d.jkL == null) d.jkL = '450'; h += RS('実管 1.6t', 'jk', [['500', 'L500で付ける'], ['n', '長さを入れて付ける'], ['0', '付けない']], true) + (d.jk === 'n' ? RI('実管の長さ', 'jkL', 64) : ''); }
     }
     if (G.kd === 'kigu') h = RS('種類', 'kj', pr(a.kjs('器具類')), true) + ranH('器具類', d.kj) + RI('台数', 'n', 56, hd);
-    if (G.kd === 'kiki') h = RS('種類', 'kj', pr(a.kjs('機器類取付')), true) + ranH('機器類取付', d.kj) + RI('台数', 'n', 56, hd);
+    if (G.kd === 'kiki') h = RI('機番', 'kiban', 110, { text: 1, ph: '例 FSE-1-10' }) + RS('種類', 'kj', pr(a.kjs('機器類取付')), true) + ranH('機器類取付', d.kj) + RI('台数', 'n', 56, hd);
     if (G.kd === 'hyo') {
       h = RS('単価表', 'table', Object.keys(T.TABLES).filter(function (t) { return !/^(丸ダクト|フレキ類|ダンパー類|器具類|機器類取付|フード類)$/.test(t); }).map(function (t) { return [t, /^(ボックス|チャンバー|角丸)$/.test(t) ? t + '（㎡で入れる）' : t]; }), true);
       h += RS('品名', 'kj', pr(a.kjs(d.table)), true); h += ranH(d.table, d.kj); h += RI('数量' + (d.unit ? '（' + d.unit + '）' : ''), 'n', 66, hd);
@@ -827,8 +827,8 @@
     $('hjEnt').innerHTML = '<div class="kd">' + KD.map(function (k) { return '<button type="button" data-kd="' + k[0] + '"' + (G.kd === k[0] ? ' class="on"' : '') + '>' + k[1] + '</button>'; }).join('') + '<span class="hjSp"></span>' +
       // 工事区分・区分・系統は選ぶだけ（2026-12-17 ユーザー「区分に1階と2階足してるんだけど、2階は出ないけど？」：前の打つ欄は、入っている字に合う候補しか出なかった。何の欄かも名前で出す）
       ['工事区分', '区分', '系統'].map(function (n, i) { var l = dl[i].slice(); if (KB[i] && l.indexOf(KB[i]) < 0) l.unshift(KB[i]); return '<label class="hjKbL">' + n + '<select data-kb="' + i + '"><option value="">（なし）</option>' + l.map(function (v) { return '<option value="' + esc(v) + '"' + (v === KB[i] ? ' selected' : '') + '>' + esc(v) + '</option>'; }).join('') + (UI.addName ? '<option value="\u0001add">＋ ' + n + 'を足す…</option>' : '') + '</select></label>'; }).join('') +
-      '</div>' + (G.teEdit ? '<div class="hjTeEd"><b>手で足した物を直しています。変えてから「直す」を押すと、元の物と入れ替わります</b> <button type="button" data-a="teEdOff">やめる</button></div>' : '') + '<div class="fl">' + h + '<button type="button" class="go" data-kd="tasu">' + (G.teEdit ? '直す' : '足す') + '（Enter）</button><div class="pv" id="hjPv"></div></div>' + (teKiOk() ? teKiRan() : '');
-    pv(); var tq = $('hjEnt').querySelector('[data-tq]'); if (tq && tq.value) kikiKoho(tq);
+      '</div>' + (G.teEdit ? '<div class="hjTeEd"><b>手で足した物を直しています。変えてから「直す」を押すと、元の物と入れ替わります</b> <button type="button" data-a="teEdOff">やめる</button></div>' : '') + '<div class="fl">' + h + '<button type="button" class="go" data-kd="tasu">' + (G.teEdit ? '直す' : '足す') + '（Enter）</button><div class="pv" id="hjPv"></div></div>' + (teKiOk() ? teKiRan() : '') + (G.kd === 'kiki' ? fzRan() : '');
+    pv(); var tq = $('hjEnt').querySelector('[data-tq]'); if (tq && tq.value) kikiKoho(tq); var fq = $('hjEnt').querySelector('[data-fq]'); if (fq && fq.value) kikiKoho(fq);
   }
   // 手拾い入力の型番と掛率（2026-12-20 ユーザー「機器なんかほとんど手拾い」→「手拾い入力で型番と掛率まで入れる形で」。機器・制気口・ダンパー）
   function teKiOk() { return G.kd === 'kiki' || G.kd === 'kigu' || G.kd === 'damper'; }
@@ -839,6 +839,17 @@
     h += '<div class="rw">' + [['kgr', '仕入れ 定価×'], ['kur', '売値 定価×']].map(function (p) { return '<label>' + p[1] + '<input data-tk="' + p[0] + '" inputmode="decimal" style="width:76px" value="' + esc(d[p[0]] == null ? '' : d[p[0]]) + '"></label>'; }).join('') + '<span class="hjKiN">0.45 でも 45% でも。空けておいて見積で入れてもよい</span></div>';
     return h + '<div class="hjKiS"><input data-tq="1" placeholder="' + (k ? '別の型番を探す' : '型番・名前で探す（例 BFS-15、C-2 20）') + '" autocomplete="off" value="' + esc(d.kq || '') + '"><span class="hjKiM"></span></div><div class="hjKiL"></div></div>';
   }
+  // 付帯品（機器だけ。2026-12-20 ユーザー「機器選んでその中で付帯品型式検索して自動入力するか、手入力」「販売品なので（取付は）無し」）。数は機器1台あたり
+  function fzRan() {
+    var d = E.kiki, l = d.fz || [], h = '<div class="hjKi hjFzS"><b>付帯品</b> <span class="hjKiN">販売品（取付なし）。数は機器1台あたり。型番から選んだ物は、上の仕入れ・売値の掛率で出します</span>';
+    if (l.length) h += '<table class="hjFzT"><tbody>' + l.map(function (f, i) {
+      var c = function (k, w, t) { return '<input data-fz="' + i + '" data-fk="' + k + '" style="width:' + w + 'px" value="' + esc(f[k] == null ? '' : f[k]) + '"' + (t ? '' : ' inputmode="decimal"') + '>'; };
+      return '<tr><td>' + (f.kiki ? '<b>' + esc([f.kiki.mk, f.kiki.kt, f.kiki.nm, f.kiki.sz].filter(Boolean).join('　')) + '</b>　定価 ' + (typeof f.kiki.te === 'number' ? yen(f.kiki.te) + '円' : esc(f.kiki.te || '金額なし')) : '<label>名前' + c('name', 170, 1) + '</label><label>規格' + c('spec', 110, 1) + '</label>') + '</td>' +
+        '<td><label>数' + c('n', 50) + '</label><label>単位' + c('unit', 44, 1) + '</label>' + (f.kiki ? '' : '<label>単価（売値）' + c('sei', 90) + '</label><label>仕入れ' + c('gen', 90) + '</label>') + '</td><td><button type="button" class="dng" data-a="fzKesu" data-i="' + i + '">消す</button></td></tr>';
+    }).join('') + '</tbody></table>';
+    return h + '<div class="hjKiS"><input data-fq="1" placeholder="付帯品の型番・名前で探す（例 防振、スイッチ）" autocomplete="off" value="' + esc(d.fq || '') + '"><span class="hjKiM"></span> <button type="button" data-a="fzTe">手で足す</button></div><div class="hjKiL"></div></div>';
+  }
+  function fzErabu(o) { var d = E.kiki; d.fz = (d.fz || []).concat([{ kiki: Ki.kotei(o), n: '1', unit: '個' }]); d.fq = ''; ent(); var l = $('hjEnt').querySelectorAll('[data-fk="n"]'); if (l.length) { l[l.length - 1].focus(); l[l.length - 1].select(); } }
   function teKiErabu(o) { var d = E[G.kd]; d.kiki = Ki.kotei(o); d.kq = ''; ent(); var i = $('hjEnt').querySelector('[data-tk="kgr"]'); if (i && !d.kgr) i.focus(); else saisho(); }
   function menH(kj) { return A.hoodM2(kj, [1, 1, 1]) > 0; }   // 面積で単価を出すフード
   function saisho() { var i = $('hjEnt').querySelector('[data-hd]'); if (i) { i.focus(); i.select(); } }
@@ -879,7 +890,13 @@
     }
     if (teKiOk() && !x.err) { var d2 = E[G.kd], rr = function (k) { var v = Ki.ritsu(d2[k]); return v > 0 ? v : null; };
       if (['kgr', 'kur'].some(function (k) { return isNaN(Ki.ritsu(d2[k])); })) { x.err = '掛率は 0.45 か 45% のように入れてください'; return x; }
-      if (d2.kiki) { x.kiki = d2.kiki; x.kgr = rr('kgr'); x.kur = rr('kur'); } }
+      if (d2.kiki) { x.kiki = d2.kiki; } if (d2.kiki || (G.kd === 'kiki' && (d2.fz || []).some(function (f) { return f.kiki; }))) { x.kgr = rr('kgr'); x.kur = rr('kur'); } }
+    if (G.kd === 'kiki' && !x.err) {   // 機番・付帯品
+      var dk = E.kiki; if (String(dk.kiban || '').trim()) x.kiban = String(dk.kiban).trim();
+      var fl = (dk.fz || []).filter(function (f) { return f.kiki || String(f.name || '').trim(); });
+      for (var fi = 0; fi < fl.length; fi++) { if (!(num(fl[fi].n) > 0)) { x.err = '付帯品の数を入れてください'; return x; } if (!fl[fi].kiki && [fl[fi].sei, fl[fi].gen].some(function (v) { return String(v == null ? '' : v).trim() !== '' && num(v) == null; })) { x.err = '付帯品の単価は数字で入れてください'; return x; } }
+      if (fl.length) x.fuzoku = fl.map(function (f) { return f.kiki ? { kiki: f.kiki, n: num(f.n), unit: String(f.unit || '個').trim() || '個' } : { name: String(f.name).trim(), spec: String(f.spec || '').trim(), n: num(f.n), unit: String(f.unit || '個').trim() || '個', sei: num(f.sei), gen: num(f.gen) }; });
+    }
     return x;
   }
   function tameshi(x) {   // 足す前に単価を見せる
@@ -888,7 +905,7 @@
   }
   // ---------------- 手で足した物を直す（2026-12-20 ユーザー「直すボタンを付けて」） ----------------
   // 足した物 → 打ち込み欄。足したときの欄の控え（t.nyu）を戻す。控えの無い前の物は、一式と単価表から選ぶ物（機器・フード・丸の継手・フレキなど）だけ戻せる
-  function nyuCopy(d) { var o = JSON.parse(JSON.stringify(d)); delete o.kq; delete o.kqSel; return o; }
+  function nyuCopy(d) { var o = JSON.parse(JSON.stringify(d)); delete o.kq; delete o.kqSel; delete o.fq; return o; }
   function nyuOf(t) {
     if (t.nyu && E[t.nyu.kd]) return { kd: t.nyu.kd, d: nyuCopy(t.nyu.d) };
     var f = t.free, g = t.g, s = function (v) { return v == null ? '' : String(v); };
@@ -897,7 +914,7 @@
     var q = g.q, kd = { '丸ダクト': 'round', 'フレキ類': 'flex', '機器類取付': 'kiki', 'フード類': 'hood' }[q.table] || 'hyo'; if (/^(器具類|ダンパー類)$/.test(q.table)) return null;
     var d = kd === 'flex' ? { kj: q.kj, D: s((q.s || [])[0]), L: s(g.qty) } : { table: q.table, kj: q.kj, ik: s(q.ik), zs: s(q.zs), kh: s(q.kh), inn: s(q.inn), n: s(g.qty) };
     if (kd !== 'flex') (q.s || []).forEach(function (v, i) { d['s' + i] = s(v); });
-    if (t.kiki) d.kiki = t.kiki; d.kgr = s(t.kgr); d.kur = s(t.kur); return { kd: kd, d: d };
+    if (t.kiki) d.kiki = t.kiki; d.kgr = s(t.kgr); d.kur = s(t.kur); if (t.kiban) d.kiban = t.kiban; if (t.fuzoku) d.fz = t.fuzoku.map(function (f) { var o = Object.assign({}, f); ['n', 'sei', 'gen'].forEach(function (k) { if (k in o) o[k] = s(o[k]); }); return o; }); return { kd: kd, d: d };
   }
   function katachiOf(t) { var g = Object.assign({}, t.free || t.g); delete g.qty; return [t.kubun, g]; }   // 数のほかが同じか
   function teNaosu(id) {
@@ -910,7 +927,7 @@
     var m = G.teMae; G.teEdit = G.teMae = null; if (m) { Object.keys(m.E).forEach(function (k) { E[k] = m.E[k]; }); G.kd = m.kd; KB = m.kb; }
     if (!shizuka) { ent(); teByoga(); }
   }
-  function teKi(t, x) { if (x.kiki) { t.kiki = x.kiki; if (x.kgr) t.kgr = x.kgr; if (x.kur) t.kur = x.kur; } return t; }   // 型番は足す物に持たせる（見積の行より先に決まる）
+  function teKi(t, x) { if (x.kiki) t.kiki = x.kiki; if (x.kgr) t.kgr = x.kgr; if (x.kur) t.kur = x.kur; if (x.kiban) t.kiban = x.kiban; if (x.fuzoku) t.fuzoku = x.fuzoku; return t; }   // 型番・機番・付帯品は足す物に持たせる（見積の行より先に決まる）
   function pv() {
     var p = $('hjPv'); if (!p) return; var x = yomiE(); if (x.err) { p.innerHTML = '<span class="hint">' + esc(x.err) + '</span>'; return; }
     var r = tameshi(x), t = x.g && x.g.kind === 'rect' ? (x.g.thick == null ? '板厚が表の外' : x.g.thick + 't') + '　' + kazu(x.g.qty) + '㎡　' : r.men ? '1台 ' + kazu(r.men.m2) + '㎡　' : '';
@@ -931,17 +948,21 @@
       if (x.jikan) { var j = { id: M.tasu.reduce(function (m, o) { return Math.max(m, o.id); }, 0) + 1, oya: id, kubun: x.kubun, memo: x.jikan.size, g: x.jikan }; M.tasu.splice(M.tasu.indexOf(t) + 1, 0, j); }   // FD の実管は、別の行で一緒に足す
     }, true);
     if (G.sel !== '') G.sel = JSON.stringify(x.kubun); G.filter = 'all'; G.open = null; G.teNew = id; if (ed) { UI.toast('直しました（Ctrl+Z で戻せます）'); edOwari(true); ent(); } dasu();
-    var d = E[G.kd]; if (ed) { var tr0 = $('hjTeList').querySelector('tr[data-t="' + id + '"]'); if (tr0) tr0.scrollIntoView({ block: 'nearest' }); return; } (G.kd === 'free' ? ['name', 'spec', 'sei', 'tori'] : ['W', 'H', 'L', 'D', 'n', 't', 'kq']).forEach(function (k) { d[k] = ''; }); delete d.kiki; ent(); saisho();
+    var d = E[G.kd]; if (ed) { var tr0 = $('hjTeList').querySelector('tr[data-t="' + id + '"]'); if (tr0) tr0.scrollIntoView({ block: 'nearest' }); return; } (G.kd === 'free' ? ['name', 'spec', 'sei', 'tori'] : ['W', 'H', 'L', 'D', 'n', 't', 'kq', 'kiban', 'fq']).forEach(function (k) { d[k] = ''; }); delete d.kiki; delete d.fz; ent(); saisho();
     var tr = $('hjTeList').querySelector('tr[data-t="' + id + '"]'); if (tr) tr.scrollIntoView({ block: 'nearest' });   // 足した行は、下の一覧で色が付く
   }
   $('hjEnt').addEventListener('click', function (e) {
     var a = e.target.closest('[data-a]'); if (a && a.getAttribute('data-a') === 'teKiOff') { delete E[G.kd].kiki; ent(); return; }
     if (a && a.getAttribute('data-a') === 'teEdOff') { edOwari(); saisho(); return; }
-    if (a && a.getAttribute('data-a') === 'kikiPick') { var o = (G.kikiHit || [])[Number(a.getAttribute('data-i'))]; if (o) teKiErabu(o); return; }
+    if (a && a.getAttribute('data-a') === 'kikiPick') { var o = (G.kikiHit || [])[Number(a.getAttribute('data-i'))]; if (o) { if (a.closest('.hjFzS')) fzErabu(o); else teKiErabu(o); } return; }
+    if (a && a.getAttribute('data-a') === 'fzTe') { E.kiki.fz = (E.kiki.fz || []).concat([{ name: '', spec: '', n: '1', unit: '個', sei: '', gen: '' }]); ent(); var nl = $('hjEnt').querySelectorAll('[data-fk="name"]'); if (nl.length) nl[nl.length - 1].focus(); return; }
+    if (a && a.getAttribute('data-a') === 'fzKesu') { E.kiki.fz.splice(Number(a.getAttribute('data-i')), 1); ent(); return; }
     var b = e.target.closest('[data-kd]'); if (!b) return; var k = b.getAttribute('data-kd'); if (k === 'tasu') return tasu(); if (G.teEdit) edOwari(true); G.kd = k; ent(); saisho(); });   // 直している途中でほかの種類を押したら、直すのをやめる
   $('hjEnt').addEventListener('input', function (e) {
     var t = e.target, k = t.getAttribute('data-e'), b = t.getAttribute('data-kb');
     if (t.hasAttribute('data-tq')) { E[G.kd].kq = t.value; E[G.kd].kqSel = 0; kikiKoho(t); return; }
+    if (t.hasAttribute('data-fq')) { E.kiki.fq = t.value; E.kiki.kqSel = 0; kikiKoho(t); return; }
+    if (t.hasAttribute('data-fz')) { E.kiki.fz[Number(t.getAttribute('data-fz'))][t.getAttribute('data-fk')] = t.value; pv(); return; }
     if (t.hasAttribute('data-tk')) { E[G.kd][t.getAttribute('data-tk')] = t.value; pv(); return; }
     if (b != null) {
       if (t.value === '\u0001add') {   // 「＋ ○○を足す…」：拾いと同じ窓で一覧に足して、その名前を選ぶ（2026-12-17 ユーザー「手拾いの方でも工事区分・区分・系統を追加できるようにして」）
@@ -961,4 +982,4 @@
   window.NTSM_READY.then(function () { if (!G.M) load(); });
 })();
 
-;(window.HJ_HAN = window.HJ_HAN || {})['gamen.js'] = '20261220-10t12201545';
+;(window.HJ_HAN = window.HJ_HAN || {})['gamen.js'] = '20261220-11t12201620';
