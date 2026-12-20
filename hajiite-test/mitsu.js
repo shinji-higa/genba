@@ -150,6 +150,8 @@
         x.hyo = { sei: x.sei, tori: x.tori }; x.ima = { sei: (x.sei || 0) * a.qty, tori: (x.tori || 0) * a.qty }; x.sei = x.tori = null;
       }
       l.forEach(function (o) { if (o.status === 'ok' && o.q) { var kk = qkey(Object.assign({ use: opt.use }, o.q)); if (!kotei[kk]) kotei[kk] = kompakt(hk.find(Object.assign({ use: opt.use }, o.q))); } });
+      // 手拾い入力で選んだ型番（2026-12-20 ユーザー「手拾い入力で型番と掛率まで入れる形で」）。規格に型番を入れてから まとめるので、型番がちがう物は別の行になる
+      var tt = src[k] && src[k].te; if (tt && tt.kiki && KIKI_SEC.indexOf(sec) >= 0) { x.teKi = { kiki: tt.kiki, kgr: tt.kgr, kur: tt.kur }; x.spec = kikaku(tt.kiki); }
       x.chokkan = !!(g && g.kind === 'round'); ire(x);
     });
     free.forEach(function (t) {
@@ -157,11 +159,11 @@
     });
     // 手で直した単価・金額の代わりの文字（御社支給など）
     order.forEach(function (x) {
-      var t = M.te[x.id], w = wariOf(M, x.sec), mo = (x.free ? x.moji : t && t.moji) || '';
+      var t = M.te[x.id], w = wariOf(M, x.sec), mo = (x.free ? x.moji : t && t.moji) || '', kT = x.teKi ? Object.assign({}, x.teKi, t || {}) : t;   // kT＝手拾い入力の型番・掛率に、見積で直した所を重ねた物
       // 機器の定価から選んだ型番（M.te[id].kiki）。原価＝仕入れの金額（kg）か 定価×掛率（kgr、1円に丸める）。売値の掛率（kur）は 定価×掛率 を10円に切り上げ。売値の金額は今までの te.sei
-      if (t && t.kiki && kikiOk(x)) {
-        var kt0 = num(t.kiki.te), kg = num(t.kg) != null ? num(t.kg) : kt0 != null && num(t.kgr) > 0 ? Math.round(kt0 * num(t.kgr) + 1e-6) : null;
-        x.kiki = t.kiki; x.spec = kikaku(t.kiki); x.kiGen = kg; x.kiUri = kt0 != null && num(t.kur) > 0 ? Math.ceil(kt0 * num(t.kur) / 10 - 1e-6) * 10 : null;
+      if (kT && kT.kiki && kikiOk(x)) {
+        var kt0 = num(kT.kiki.te), kg = num(kT.kg) != null ? num(kT.kg) : kt0 != null && num(kT.kgr) > 0 ? Math.round(kt0 * num(kT.kgr) + 1e-6) : null;
+        x.kiki = kT.kiki; x.spec = kikaku(kT.kiki); x.kiGen = kg; x.kiUri = kt0 != null && num(kT.kur) > 0 ? Math.ceil(kt0 * num(kT.kur) / 10 - 1e-6) * 10 : null;
         if (kg != null) { x.cl = (x.cl || [[x.raw, null, null]]).map(function (c) { return [c[0], kg, c[2]]; }); if (gm2) { x.gSei = kg; x.iruS = true; x.hS = 10; } }   // 物の端数は10円（機器類取付の100円は取付の決まり）
       }
       // 拾いで「支給品」にした物も御社支給（2026-12-17 ユーザー「拾い・見積どちらで選んでも御社支給にして」）。見積でほかの文字を選んだらそちら
@@ -179,7 +181,8 @@
       if (t && !x.free && num(t.qty) > 0) { x.qty = r2(num(t.qty)); x.naoshi = x.teQ = true; }
       if (t) { if (num(t.sei) != null) x.sei = num(t.sei); if (num(t.tori) != null && !sei) { x.tori = num(t.tori); x.wari = null; } if (num(t.sei) != null || num(t.tori) != null || mo) { x.status = 'ok'; x.naoshi = true; }
         x.teS = num(t.sei) != null; x.teT = num(t.tori) != null && !sei; x.teRs = !x.teS && num(t.rs) > 0; x.teRt = !x.teT && num(t.rt) > 0; if (kk && (x.teRs || x.teRt)) x.naoshi = true;
-        if (x.kiki) { x.naoshi = true; if (x.kiUri != null && num(t.sei) == null) { x.sei = x.kiUri; x.status = 'ok'; x.teS = true; x.teRs = false; } } }
+      }
+      if (x.kiki) { x.naoshi = true; if (x.kiUri != null && !(t && num(t.sei) != null)) { x.sei = x.kiUri; x.status = 'ok'; x.teS = true; x.teRs = false; } }
       if (kk && !x.moji) {   // 要るのに出せない所があれば止める：原価が空・掛率が空
         var ns = !x.shi && x.iruS && x.sei == null, nt = x.iruT && x.tori == null, gn = [ns && x.gSei == null ? '製作（材料）' : '', nt && x.gTori == null ? '取付' : ''].filter(Boolean), kn2 = [ns && x.gSei != null ? '物' : '', nt && x.gTori != null ? '取付' : ''].filter(Boolean);
         x.naiS = ns; x.naiT = nt;
@@ -283,4 +286,4 @@
   if (node) module.exports = api; else root.HajiiteMitsu = api;
 })(typeof window !== 'undefined' ? window : this);
 
-;(window.HJ_HAN = window.HJ_HAN || {})['mitsu.js'] = '20261220-02t12201115';
+;(window.HJ_HAN = window.HJ_HAN || {})['mitsu.js'] = '20261220-03t12201148';
