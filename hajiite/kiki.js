@@ -42,4 +42,4 @@
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.HajiiteKiki = api;
 })(typeof window !== 'undefined' ? window : this);
 
-;(window.HJ_HAN = window.HJ_HAN || {})['kiki.js'] = '20261220-06';
+;(window.HJ_HAN = window.HJ_HAN || {})['kiki.js'] = '20261220-07';

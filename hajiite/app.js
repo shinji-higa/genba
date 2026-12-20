@@ -1848,11 +1848,12 @@
     var rows = function (key, label) {
       var list = selLists()[key];
       return '<h3 style="margin:10px 0 4px">' + label + '</h3>' + (list.length ? list.map(function (n, i) {
-        var used = S.proj.items.filter(function (it) { return (key === 'system' ? it.system : it.kb) === n; }).length;
+        var used = S.proj.items.filter(function (it) { return (key === 'system' ? it.system : it.kb) === n; }).length + (window.HAJIITE ? window.HAJIITE.kubunKazu(key === 'system' ? 2 : 1, n) : 0);
         return '<p style="margin:4px 0"><input class="selEd" data-k="' + key + '" data-i="' + i + '" type="text" value="' + esc(n) + '" style="width:70%"> <span class="hint">' + (used ? used + '件で使用' : '未使用') + '</span></p>';
       }).join('') : '<p class="hint">まだありません（左のメニューの「＋ ' + label + 'を足す…」で足せます）</p>');
     };
     modal('<p><b>区分・系統の名前を直す</b>（この物件だけ）</p><p class="hint">名前を直すと、その名前の拾いも全部直ります。空にすると消え、その拾いは「（なし）」になります。工事区分は「登録」の「工事区分」で直します。</p>' + rows('kubun', '区分') + rows('system', '系統'), function () {
+      if (window.HAJIITE && window.HAJIITE.kubunMada()) return false;
       snap();
       ['system', 'kubun'].forEach(function (key) {
         var list = selLists()[key], field = key === 'system' ? 'system' : 'kb', next = [];
@@ -1860,6 +1861,7 @@
           var old = list[Number(el.getAttribute('data-i'))], nw = el.value.trim();
           if (nw !== old) {
             S.proj.items.forEach(function (it) { if ((it[field] || '') === old) it[field] = nw; });
+            if (window.HAJIITE) window.HAJIITE.kubunKae([[key === 'system' ? 2 : 1, old, nw]]);
             if (S.proj.sel[key] === old) S.proj.sel[key] = nw;
           }
           if (nw && next.indexOf(nw) < 0) next.push(nw);
@@ -2397,7 +2399,7 @@
       h += '<p class="hint">この物件の<b>工事区分</b>（例：空調ダクト設備工事）。拾うときは左のメニューで選びます。名前を直すと、その工事区分の拾いも全部直ります。よく使う並びは「★ ひな形に保存」すると、新しい物件がそれで始まります。</p>';
       h += '<table class="hinT"><tr><th>工事区分</th><th></th></tr>';
       MW.kouji.forEach(function (x, ki) {
-        var n = S.proj.items.filter(function (it) { return it.kouji && it.kouji === x.orig; }).length;
+        var n = S.proj.items.filter(function (it) { return it.kouji && it.kouji === x.orig; }).length + (window.HAJIITE ? window.HAJIITE.kubunKazu(0, x.orig) : 0);
         h += '<tr><td><input class="kN" data-ki="' + ki + '" type="text" value="' + esc(x.name) + '" style="width:340px"></td><td><button data-act="upKouji" data-ki="' + ki + '"' + (ki ? '' : ' disabled') + '>↑</button><button data-act="downKouji" data-ki="' + ki + '"' + (ki < MW.kouji.length - 1 ? '' : ' disabled') + '>↓</button>' +
           (n ? '<span class="used">' + n + '件使用（消せません）</span>' : '<button data-act="delKouji" data-ki="' + ki + '">消す</button>') + '</td></tr>';
       });
@@ -2490,6 +2492,7 @@
     });
     MW.hin.forEach(function (h, i) { var e = C.checkHin(h); if (e) errs.push('品目 ' + (i + 1) + '番目「' + (h.name || '名前なし') + '」：' + e); });
     if (errs.length) { toast(errs[0] + (errs.length > 1 ? '（ほか ' + (errs.length - 1) + '件）' : ''), true); return false; }
+    if (window.HAJIITE && window.HAJIITE.kubunMada()) return false;
     var kn2 = MW.kouji.map(function (x) { return (x.name || '').trim(); });
     if (kn2.some(function (n) { return !n; })) { toast('工事区分の名前が空の行があります。入れるか「消す」を押してください', true); return false; }
     if (kn2.some(function (n, i) { return kn2.indexOf(n) !== i; })) { toast('同じ名前の工事区分が2つあります', true); return false; }
@@ -2498,10 +2501,12 @@
     MW.kouji.forEach(function (x, i) {
       if (x.orig && x.orig !== kn2[i]) {
         S.proj.items.forEach(function (it) { if (it.kouji === x.orig) it.kouji = kn2[i]; });
+        if (window.HAJIITE) window.HAJIITE.kubunKae([[0, x.orig, kn2[i]]]);
         if (S.proj.sel && S.proj.sel.kouji === x.orig) S.proj.sel.kouji = kn2[i];
       }
     });
     S.proj.items.forEach(function (it) { if (it.kouji && kn2.indexOf(it.kouji) < 0) kn2.push(it.kouji); });
+    if (window.HAJIITE) window.HAJIITE.kubunNamae(0).forEach(function (n) { if (kn2.indexOf(n) < 0) kn2.push(n); });   // 手拾い入力で使っている工事区分も残す（前から消えていた名前も戻る）
     var MW2 = JSON.parse(JSON.stringify(MW)); MW2.kouji = kn2;
     S.proj.master = MW2; S.master = S.proj.master;
     S.proj.items.forEach(function (it) { if (it.kind === 'hin') { var hm = hinById(it.hinId); if (hm) it.cat = C.hinCat(hm); } });   // カテゴリを替えたら拾いも付いていく
@@ -2787,4 +2792,4 @@
   var ready = window.NTSM_READY = init();
 })();
 
-;(window.HJ_HAN = window.HJ_HAN || {})['app.js'] = '20261220-06';
+;(window.HJ_HAN = window.HJ_HAN || {})['app.js'] = '20261220-07';
