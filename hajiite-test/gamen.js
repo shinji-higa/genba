@@ -130,6 +130,16 @@
     if (hiroi && S.undo) { S.undo.push(JSON.stringify({ items: S.proj.items, drawings: S.proj.drawings })); if (S.undo.length > 100) S.undo.shift(); S.redo = []; }
     fn(G.M); G.naosu++; G.M.at = Date.now(); shimau(); if (!quiet) dasu(); if (UI.mada) UI.mada();
   }
+  /* 工事区分・区分・系統の名前を直す・消すとき、手拾い入力の物も拾いと同じにする（2026-12-20 ユーザー「手拾い入力も拾いと同じ扱いにそろえて」）。
+     i＝0 工事区分・1 区分・2 系統。kubunKazu：その名前を使っている手拾い入力の数（「○件使用」に足す＝使っている工事区分は消せない）。
+     kubunKae([[i, 前の名前, 新しい名前]])：手拾い入力の名前も直す。空にすると（なし）。kubunNamae(i)：手拾い入力で使っている名前。kubunMada：前の見積を読んでいる間は直させない（mada が知らせる） */
+  function kubunKazu(i, n) { return G.M && n ? (G.M.tasu || []).filter(function (t) { return (t.kubun || [])[i] === n; }).length : 0; }
+  function kubunKae(l) {
+    var a = (l || []).filter(function (x) { return x[1] && x[1] !== x[2] && kubunKazu(x[0], x[1]); }); if (!a.length) return;
+    naosu(function (M) { a.forEach(function (x) { M.tasu.forEach(function (t) { if (t.kubun && t.kubun[x[0]] === x[1]) t.kubun[x[0]] = x[2]; }); }); });
+  }
+  function kubunNamae(i) { var o = []; ((G.M && G.M.tasu) || []).forEach(function (t) { var v = (t.kubun || [])[i]; if (v && o.indexOf(v) < 0) o.push(v); }); return o; }
+  function kubunMada() { return !!G.M && mada(); }
   /* 欄を直したあとの描き直しは、次に押した物が決まってからにする。すぐ描き直すと、押した次の欄やボタンが消えて、1回目が効かないため。
      ato(直すこと)：マウス・指で押している間は、離したとき（クリックの直前）まで待つ。一覧（select）を開いたときは、選び終わるまで待つ */
   var mati = [], osu = false;
@@ -898,9 +908,9 @@
 
   var kt = 0; function kawatta() { clearTimeout(kt); kt = setTimeout(dasu, 60); }   // 拾い・物件情報が変わったとき（app.js から）
   window.NTSM_MADA = function () { return !!(G.M && G.M.at > 0 && G.M.at !== G.M.hozonAt); };   // 見積に保存していない所があるか（上の帯の印）
-  window.HAJIITE = { kengen: kengen, kawatta: kawatta, load: load, save: save, G: G, keisan: keisan, naosu: naosu, ato: ato, srv: srv, yomu: yomu, modosu: modosu, susumu: susumu, ima: ima, tab: tab, yen: yen, kazu: kazu };
+  window.HAJIITE = { kengen: kengen, kawatta: kawatta, load: load, save: save, G: G, keisan: keisan, naosu: naosu, ato: ato, srv: srv, yomu: yomu, modosu: modosu, susumu: susumu, ima: ima, tab: tab, yen: yen, kazu: kazu, kubunKazu: kubunKazu, kubunKae: kubunKae, kubunNamae: kubunNamae, kubunMada: kubunMada };
   tab('hiroi');
   window.NTSM_READY.then(function () { if (!G.M) load(); });
 })();
 
-;(window.HJ_HAN = window.HJ_HAN || {})['gamen.js'] = '20261220-06t12201317';
+;(window.HJ_HAN = window.HJ_HAN || {})['gamen.js'] = '20261220-07t12201416';
