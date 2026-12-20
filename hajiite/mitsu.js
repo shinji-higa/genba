@@ -62,7 +62,7 @@
   function kikaku(k) { return [k.mk, k.kt || k.nm, k.kt ? '' : k.sz].filter(Boolean).join(' '); }   // 見積書の規格：メーカーと型番（型番の無い制気口は 名前と大きさ）
   function kikiOk(x) { return !x.free && !x.jido && KIKI_SEC.indexOf(x.sec) >= 0; }
   var SHI = '御社支給';   // 工事だけ：物の金額の所に「御社支給」と出し、取付費は残す（2026-12-12 ユーザー決定）。製作用と経費では効かない（印は残り、工事用に戻すと出る）
-  function shin(key) { return { app: 'hajiite-mitsu', ver: 1, han: A.HAN, key: key || 'm' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8), opt: { use: 'koji', flex: 'アルミ二重フレキ', tanka: 'hyo' }, wari: {}, kake: { mono: {}, tori: {} }, keihi: { on: true, r: null, un: null, kin: {}, dai: {} }, kyaku: null, jikko: { r: null, tan: null, te: {}, kin: {} }, over: {}, all: {}, te: {}, tasu: [], kotei: {}, sho: {}, jun: {}, at: 0 }; }
+  function shin(key) { return { app: 'hajiite-mitsu', ver: 1, han: A.HAN, key: key || 'm' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8), opt: { use: 'koji', flex: 'アルミ二重フレキ', tanka: 'hyo', tsugi: 'ritsu' }, wari: {}, kake: { mono: {}, tori: {} }, keihi: { on: true, r: null, un: null, kin: {}, dai: {} }, kyaku: null, jikko: { r: null, tan: null, te: {}, kin: {} }, over: {}, all: {}, te: {}, tasu: [], kotei: {}, sho: {}, jun: {}, at: 0 }; }
   function r2(v) { return Math.round(v * 100 + 1e-9) / 100; }
   function ceil(v, unit) { return KIRIAGE[unit] ? Math.ceil(Number(v) - 1e-9) : r2(v); }
   function num(v) { if (v === '' || v == null) return null; var n = Number(String(v).normalize('NFKC').replace(/,/g, '')); return isFinite(n) ? n : null; }
@@ -286,4 +286,4 @@
   if (node) module.exports = api; else root.HajiiteMitsu = api;
 })(typeof window !== 'undefined' ? window : this);
 
-;(window.HJ_HAN = window.HJ_HAN || {})['mitsu.js'] = '20261220-07';
+;(window.HJ_HAN = window.HJ_HAN || {})['mitsu.js'] = '20261220-08';
