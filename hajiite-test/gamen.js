@@ -77,7 +77,8 @@
     var m = Mi.shin(key); Object.keys(m).forEach(function (k) { if (o[k] != null) m[k] = o[k]; });
     m.han = o.han || (o.at > 0 ? 1 : A.HAN);   // 当て方の版が無い前の見積は、金額が変わらないように前の当て方のまま（「単価を読み直す」で今の当て方になる）
     m.keihi = o.keihi || null;   // 経費の自動ができる前の見積は、金額が変わらないように自動にしない
-    m.opt = Object.assign(Mi.shin(key).opt, o.opt || {}); delete m.opt.maru; delete m.opt.ritsu; m.key = key; if (o.hozonAt) m.hozonAt = o.hozonAt; return m;   // 継手の「一式％」は 2026-12-12 にやめた
+    m.opt = Object.assign(Mi.shin(key).opt, o.opt || {}); delete m.opt.maru; delete m.opt.ritsu; if (o.at > 0 && !(o.opt && 'tsugi' in o.opt)) m.opt.tsugi = '';   // 継手の初めは「直管×率」（2026-12-20 ユーザー「デフォは直管×率にして」）。前からの見積は金額が変わらないように「個数で」のまま
+    m.key = key; if (o.hozonAt) m.hozonAt = o.hozonAt; return m;   // 継手の「一式％」は 2026-12-12 にやめた
   }
   function kara(M) { return !M || !(M.at > 0); }   // まだ何も入れていない見積
   // 物件が開いたとき（app.js から）。この端末の控えとドライブの、新しい方を使う
@@ -908,9 +909,9 @@
 
   var kt = 0; function kawatta() { clearTimeout(kt); kt = setTimeout(dasu, 60); }   // 拾い・物件情報が変わったとき（app.js から）
   window.NTSM_MADA = function () { return !!(G.M && G.M.at > 0 && G.M.at !== G.M.hozonAt); };   // 見積に保存していない所があるか（上の帯の印）
-  window.HAJIITE = { kengen: kengen, kawatta: kawatta, load: load, save: save, G: G, keisan: keisan, naosu: naosu, ato: ato, srv: srv, yomu: yomu, modosu: modosu, susumu: susumu, ima: ima, tab: tab, yen: yen, kazu: kazu, kubunKazu: kubunKazu, kubunKae: kubunKae, kubunNamae: kubunNamae, kubunMada: kubunMada };
+  window.HAJIITE = { kengen: kengen, kawatta: kawatta, load: load, save: save, G: G, keisan: keisan, naosu: naosu, ato: ato, srv: srv, yomu: yomu, modosu: modosu, susumu: susumu, ima: ima, tab: tab, yen: yen, kazu: kazu, kubunKazu: kubunKazu, kubunKae: kubunKae, kubunNamae: kubunNamae, kubunMada: kubunMada, katachi: katachi };
   tab('hiroi');
   window.NTSM_READY.then(function () { if (!G.M) load(); });
 })();
 
-;(window.HJ_HAN = window.HJ_HAN || {})['gamen.js'] = '20261220-07t12201416';
+;(window.HJ_HAN = window.HJ_HAN || {})['gamen.js'] = '20261220-08t12201435';
