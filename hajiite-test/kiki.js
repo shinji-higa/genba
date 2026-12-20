@@ -17,7 +17,7 @@
     var s = x.s || [], mk = x.mk || [];
     return (x.r || []).map(function (r, i) {
       var o = { i: i, mk: mk[r[0]] || '', cat: s[r[1]] || '', kb: s[r[2]] || '', nm: s[r[3]] || '', kt: s[r[4]] || '', sz: s[r[5]] || '', sei: s[r[6]] || '', te: r[7], itsu: s[r[8]] || '', bi: s[r[9]] || '' };
-      if (typeof o.te !== 'number') o.te = String(o.te == null ? '' : o.te).trim();
+      if (typeof o.te !== 'number') o.te = String(o.te == null ? '' : o.te).trim(); else if (!(o.te > 0)) o.te = '';   // 定価 0＝金額なし（空研に489行）。0円で決まった行にしない
       o.k = kagi([o.kt, o.nm, o.sz, o.mk, o.cat].join(' ')); o.kk = kagi(o.kt || o.nm);
       return o;
     });
@@ -42,4 +42,4 @@
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.HajiiteKiki = api;
 })(typeof window !== 'undefined' ? window : this);
 
-;(window.HJ_HAN = window.HJ_HAN || {})['kiki.js'] = '20261220-01t12201112';
+;(window.HJ_HAN = window.HJ_HAN || {})['kiki.js'] = '20261220-02t12201115';
