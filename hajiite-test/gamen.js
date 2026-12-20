@@ -149,7 +149,7 @@
   // 前の版の見積を今の当て方にすると変わること（版ごと）
   function kawari(h) {
     return [h < 2 ? 'FDの実管・キャンバスのm・撤去の㎡・SUS2重フードの面積などが自動で入ります' : '', h < 3 ? '丸ダクトの原価がフカガワの仕切値になります' : '', h < 4 ? '丸ダクトは、仕様（低圧・排煙・厨房排気）と太さで板厚を決めて、板厚の表で引き直します。丸の高圧は無くなったので、高圧の丸ダクトは仕様を選んでください' : '',
-      h < 6 ? '丸ダクトの継手に取付費を入れなくなります（継手は物の単価だけ）' : '', h < 5 ? 'メーカー品（機器・制気口・ベントキャップなど）は、物の単価が空白でも決まります。取付は見積書の「同上取付費」に入ります（物の値段は見積で入れる・支給品なら「御社支給」）' : ''].filter(Boolean);
+      h < 6 ? '丸ダクトの継手に取付費を入れなくなります（継手は物の単価だけ）' : '', h < 7 ? '角丸は、角の長辺から板厚を決めて、その板厚の1台の値段になります（面積は使いません）' : '', h < 5 ? 'メーカー品（機器・制気口・ベントキャップなど）は、物の単価が空白でも決まります。取付は見積書の「同上取付費」に入ります（物の値段は見積で入れる・支給品なら「御社支給」）' : ''].filter(Boolean);
   }
   function modosu() {
     if (!G.undo.length) return UI.toast('これ以上は戻せません');
@@ -760,7 +760,8 @@
     var r = ate().ran(table, kj), d = E[G.kd], h = '';
     var siyo = table === '丸ダクト';   // 丸：選ぶのは仕様（低圧・排煙・厨房排気）。板厚は仕様と太さで決まる（2026-12-16 ユーザー。前の版の見積に足す行も同じ）
     if (siyo) h += RS('仕様', 'ik', pr(T.MARU_SIYO));
-    [['板厚基準', 'ik'], ['材質', 'zs'], ['工法', 'kh'], ['板厚', 'inn']].forEach(function (p) { if (siyo && (p[1] === 'inn' || p[1] === 'ik')) { if (p[1] === 'inn') d.inn = ''; return; } if (r[p[0]].length > 1) h += RS(p[0], p[1], pr(narabe(table, kj, siyo ? Object.assign({}, d, { ik: '' }) : d)[p[0]], function (v) { return hyoji(p[0], v); }), p[1] !== 'inn'); else d[p[1]] = r[p[0]][0] || ''; });   // 板厚の表には仕様の列が無いので、仕様で絞らない
+    var kmJi = G.kd === 'hako' && kj === '角丸' && (G.M.han || 1) > 6;   // 版7：角丸の板厚は長辺から自動（手で選ぶこともできる）
+    [['板厚基準', 'ik'], ['材質', 'zs'], ['工法', 'kh'], ['板厚', 'inn']].forEach(function (p) { if (siyo && (p[1] === 'inn' || p[1] === 'ik')) { if (p[1] === 'inn') d.inn = ''; return; } if (r[p[0]].length > 1) h += RS(p[0], p[1], (p[1] === 'inn' && kmJi ? [['', '自動（長辺から）']] : []).concat(pr(narabe(table, kj, siyo ? Object.assign({}, d, { ik: '' }) : d)[p[0]], function (v) { return hyoji(p[0], v); })), p[1] !== 'inn'); else d[p[1]] = r[p[0]][0] || ''; });   // 板厚の表には仕様の列が無いので、仕様で絞らない
     if (r.haba) h += RI('W', 's0', 64) + RI('H', 's1', 64);
     else r.s.forEach(function (v, i) {
       if (v.length < 2) { d['s' + i] = ''; return; }
@@ -780,7 +781,7 @@
     }
     if (G.kd === 'flex') h = RS('種類', 'kj', pr(a.kjs('フレキ類'))) + RI('径 φ', 'D', 70, hd) + RI('長さ m', 'L', 66);
     if (G.kd === 'hako') {   // 寸法×台数。1台の単価は 面積×㎡単価
-      h = RS('形', 'kj', pr(['６面ボックス', '５面ボックス', 'チャンバー', '角丸']), true); d.table = /ボックス/.test(d.kj) ? 'ボックス' : d.kj; if (d.kj === '角丸') d.uchi = '0';
+      h = RS('形', 'kj', pr(['６面ボックス', '５面ボックス', 'チャンバー', '角丸']), true); d.table = /ボックス/.test(d.kj) ? 'ボックス' : d.kj; if (d.kj === '角丸') { d.uchi = '0'; if (d.kmMae !== '角丸') d.inn = ''; } d.kmMae = d.kj;
       if (d.kj !== '角丸') h += RS('内貼', 'uchi', [['0', 'なし']].concat(['25', '50'].filter(function (u) { return G.tk.rows(d.table, G.M.opt.use, d.kj + u + 't').length; }).map(function (u) { return [u, u + 't']; })), true);
       h += ranH(d.table, d.kj + (Number(d.uchi) ? d.uchi + 't' : '')) + RI('W', 'W', 64, hd) + RI('H', 'H', 64) + RI('L', 'L', 64) + (d.kj === '角丸' ? RI('丸 φ', 'D', 64) : '') + RI('台数', 'n', 56);
     }
@@ -902,4 +903,4 @@
   window.NTSM_READY.then(function () { if (!G.M) load(); });
 })();
 
-;(window.HJ_HAN = window.HJ_HAN || {})['gamen.js'] = '20261220-03t12201148';
+;(window.HJ_HAN = window.HJ_HAN || {})['gamen.js'] = '20261220-04t12201230';

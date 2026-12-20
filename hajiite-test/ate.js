@@ -42,10 +42,12 @@
        板厚は仕様と太さで決める（tanka.js の maruAtsu。直管は拾いの板厚、継手は拾いで板厚を選んだ物はその板厚）。見積書の品名は仕様（亜鉛 直管(低圧)）。
        原価（製作）＝表の仕切値（無ければ前の原価表）
        3 までの見積は、問いの形を変えない（控えの鍵が同じ）。控えに無い行は、板厚基準と太さで板厚を決めて引く（q.kyu） */
-  var HAN = 6;   // 版6（2026-12-17）：丸ダクトの継手に取付費は入れない（製作・工事・同上継手類のどれも。ユーザー「どれも取付費は入れません」）。工事用は継手を「個数」か「同上継手類＝直管の製作金額×率」で出す（opt.tsugi）
+  var HAN = 7;   // 版7（2026-12-20）：角丸は角の長辺から板厚を決め（施工要領書の表）、1台の値段＝その板厚の単価（面積は使わない。ユーザー「サイズから板厚算出して板厚＝値段」）
+  // 版6（2026-12-17）：丸ダクトの継手に取付費は入れない（製作・工事・同上継手類のどれも。ユーザー「どれも取付費は入れません」）。工事用は継手を「個数」か「同上継手類＝直管の製作金額×率」で出す（opt.tsugi）
   // 版5：   // 版5（2026-12-17）：工事用（材工別）のメーカー品（機器・制気口・ベントキャップなど＝単価表の「機器の取付」「器具類」）は、物の単価が空白でも決まった扱い。取付は表の単価で出し、見積書では「同上取付費」に入る。物の値段（定価・仕切値）は見積で都度入れる（ユーザー 2026-12-17「取付費は表示しその商品の単価は空白か御社支給で大丈夫」）
   // 前の決まりと今の決まりで、金額が変わるかもしれない拾い・打ち込みがあるか（前の見積に知らせを出すため）
   function kawaru(C, items, tasu, han) {
+    if (han < 7 && kakumaruAru(items, tasu)) return true;
     if (han < 6 && tsugiAru(items, tasu)) return true;
     if (han < 5 && monoAru(items, tasu)) return true;
     if (han >= 4) return false;
@@ -58,6 +60,10 @@
   // メーカー品（機器・器具）があるか（版5で、物の単価が空白でも決まる・取付が同上取付費に入る物）
   function monoAru(items, tasu) {
     return items.some(function (it) { return it.kind === 'hin' && (it.cat === 'kiki' || it.cat === 'kigu' || /換気扇|ファン|有圧扇|ロスナイ/.test(String(it.name || ''))); }) || (tasu || []).some(function (t) { var j = JSON.stringify(t.g || {}); return j.indexOf('機器類取付') >= 0 || j.indexOf('器具類') >= 0; });
+  }
+  // 角丸があるか（版7で板厚と値段の決め方が変わる物）
+  function kakumaruAru(items, tasu) {
+    return items.some(function (it) { return it.kind === 'hin' && norm(it.name) === norm('角丸'); }) || (tasu || []).some(function (t) { return t.g && t.g.kind === 'sunpo' && norm(t.g.kj) === norm('角丸'); });
   }
   // 丸ダクトの継手があるか（版6で取付費が無くなる物）
   function tsugiAru(items, tasu) {
@@ -256,7 +262,8 @@
     if (g.ik) {
       var tt = g.tsugiAtsu != null ? g.tsugiAtsu : g.thick, mj = g.tsugiAtsu != null;   // mj：版4の丸の継手
       if (mj && ov.ik && !ov.inn) tt = T.maruAtsu(g.name, ov.ik, Math.max.apply(null, [0].concat(sizes(g.size))));   // 仕様を選び直した継手は、その仕様の板厚
-      var moto = { ik: mj ? T.maruSiyo(g.ik) : g.ik, zs: zaishitsu(g.material, tt), inn: tt, uchi: g.uchi || 0 }; if (g.koho) moto.kh = g.koho; Object.keys(ov).forEach(function (k) { if (ov[k] != null && ov[k] !== '') moto[k] = ov[k]; }); ov = moto;
+      var km7 = this.opt.han > 6 && norm(g.name) === norm('角丸');   // 版7：角丸の板厚は拾いの板厚でなく、長辺から決める（hako）
+      var moto = { ik: mj ? T.maruSiyo(g.ik) : g.ik, zs: zaishitsu(g.material, tt), inn: km7 ? null : tt, uchi: g.uchi || 0 }; if (g.koho) moto.kh = g.koho; Object.keys(ov).forEach(function (k) { if (ov[k] != null && ov[k] !== '') moto[k] = ov[k]; }); ov = moto;
     }
     var n = norm(g.name), name = (g.name + ' ' + g.size).trim(), z = sizes(g.size), maru = g.sizeType === 'D' || /Φ/.test(norm(g.size)), koji = this.opt.use !== 'sei', self = this, out = [];
     var s = ov.s || (g.sizeType === 'WH' ? [g.W, g.H] : g.sizeType === 'D' ? [g.D] : z);
@@ -357,6 +364,13 @@
   // ボックス・チャンバー：面積（㎡）×単価。６面＝全部の面、５面＝W×H の1面を引く（過去の見積の面積と同じ出し方）
   function hakoM2(kj, s) { var w = s[0], h = s[1], l = s[2], a = 2 * (w * h + w * l + h * l); return (a - (/^5面/.test(norm(kj)) ? w * h : 0)) / 1e6; }
   // 角丸：（角のまわり＋丸のまわり）÷2×長さ。らくらくの過去の拾い47行と同じ
+  // 版7：角丸の板厚。角の長辺で、施工要領書の表（なぞって君Webと同じ）。共板＝No.9・アングル低圧＝No.4・アングル高圧＝No.7。共通は低圧の表。表の外（共板の1500超・共板の高圧）は手で選ぶ
+  var KM_ATSU = { kyo: [[450, 0.5], [750, 0.6], [1500, 0.8]], ang: [[450, 0.5], [750, 0.6], [1500, 0.8], [2200, 1], [Infinity, 1.2]], angHi: [[450, 0.8], [1200, 1], [Infinity, 1.2]] };
+  function kakumaruAtsu(ik, kh, s) {
+    var L = Math.max(Number(s[0]) || 0, Number(s[1]) || 0), a = /FG|ＦＧ|アングル/i.test(String(kh || '')), hi = /高圧/.test(String(ik || ''));
+    if (!(L > 0) || !kh || hi && !a) return null;
+    var r = (a ? (hi ? KM_ATSU.angHi : KM_ATSU.ang) : KM_ATSU.kyo).filter(function (x) { return L <= x[0]; })[0]; return r ? r[1] : null;
+  }
   function kakumaruM2(s) { return (2 * (s[0] + s[1]) + Math.PI * s[3]) / 2 * s[2] / 1e6; }
   // フード：天井の面＋まわりの4面（高さは100mm足す）。過去の見積書の面積と同じ出し方。面積で出さないフードは 0
   // SUS2重フードは、まわりの4面を2回数える（らくらくの過去の拾い38行・見積の金額と同じ。mae＝2026-12-14 より前の見積は1回のまま）
@@ -383,6 +397,7 @@
     var n = norm(kj), box = /ボックス/.test(n), sho = /^消音/.test(n), km = n === '角丸', need = {}, k = box ? (/^[56]面/.test(n) ? kj : '') : kj;
     if (!k) need['形状'] = ['６面ボックス', '５面ボックス'];
     if (sho ? !(ov.m2 > 0) : !(s[0] > 0 && s[1] > 0 && s[2] > 0)) need[sho ? '1個の面積' : 'サイズ（W×H×L）'] = []; else if (km && !(s[3] > 0)) need['丸の太さ φ'] = [];
+    var atsu = ''; if (km && this.opt.han > 6 && !ov.inn) { var ta = kakumaruAtsu(ov.ik, ov.kh, s); if (ta) { ov = Object.assign({}, ov, { inn: ta }); atsu = '板厚は長辺 ' + Math.max(s[0], s[1]) + ' から ' + ta + 't（施工要領書の表）'; } }
     if (!ov.ik) need['板厚基準'] = ['低圧', '高圧'];
     if (!ov.zs) need['材質'] = km ? ['亜鉛引鉄板', 'SUS'] : ['亜鉛引鉄板', 'ガルバリウム', 'SUS', '1.6t鋼板'];
     if (!box && !ov.kh) need['工法'] = ['共板', 'FG', '亜鉛FG', 'SUSFG'];
@@ -390,7 +405,8 @@
     if (ov.uchi == null && !km) need['内貼'] = [0, 25, 50];
     if (Object.keys(need).length) return erabu(g, '', name, need);
     var memo = ''; if (g.ik && !box && ov.kh === 'FG') { var c = this.fg(sho ? '消音エルボ' : km ? '角丸' : 'チャンバー', { kj: k, ik: ov.ik, zs: ov.zs, inn: ov.inn, uchi: ov.uchi || 0 }); if (c.length === 1 && c[0] !== 'FG') { ov = Object.assign({}, ov, { kh: c[0] }); memo = 'アングルの単価は「' + c[0] + '」の行だけにあるので、それを当てました'; } }
-    var m2 = r2(ov.m2 > 0 ? ov.m2 : km ? kakumaruM2(s) : hakoM2(k, s)); if (!sho && m2 < 1) m2 = 1;
+    if (atsu) memo = memo ? atsu + '。' + memo : atsu;
+    var m2 = km && this.opt.han > 6 ? 1 : r2(ov.m2 > 0 ? ov.m2 : km ? kakumaruM2(s) : hakoM2(k, s)); if (!sho && m2 < 1) m2 = 1;
     var o = ichidai(this.hiku(g, '', { table: box ? 'ボックス' : sho ? '消音エルボ' : km ? '角丸' : 'チャンバー', kj: k, ik: ov.ik, zs: ov.zs, kh: ov.kh || '', inn: ov.inn, uchi: km ? 0 : ov.uchi || 0, s: s }, 'both', name), g, m2, s, memo);
     if (km && o.hyoji) o.hyoji = ['角丸 ' + String(o.hyoji[0]).replace('_', ' '), s.slice(0, 3).join('×') + '×' + s[3] + 'φ'];   // 段が角ダクト工事なので、品名に「角丸」を付ける
     return o;
@@ -420,8 +436,8 @@
     return out;
   };
 
-  var api = { HAN: HAN, kawaru: kawaru, Ate: Ate, matomeru: matomeru, kingaku: kingaku, yomu: yomu, zaishitsu: zaishitsu, hakoM2: hakoM2, kakumaruM2: kakumaruM2, ranName: ranName, hoodM2: hoodM2 };
+  var api = { HAN: HAN, kawaru: kawaru, Ate: Ate, matomeru: matomeru, kingaku: kingaku, yomu: yomu, zaishitsu: zaishitsu, hakoM2: hakoM2, kakumaruM2: kakumaruM2, kakumaruAtsu: kakumaruAtsu, ranName: ranName, hoodM2: hoodM2 };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.HajiiteAte = api;
 })(typeof window !== 'undefined' ? window : this);
 
-;(window.HJ_HAN = window.HJ_HAN || {})['ate.js'] = '20261220-03t12201148';
+;(window.HJ_HAN = window.HJ_HAN || {})['ate.js'] = '20261220-04t12201230';
