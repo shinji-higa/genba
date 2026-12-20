@@ -206,12 +206,12 @@
 <main id="m"></main>
 <div id="busy"></div>
 
-<script src="calc.js?v=Ver.請求20261220-01"></script>
+<script src="calc.js?v=Ver.請求20261220-02"></script>
 <script type="module">
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
 import { getFirestore, collection, doc, getDoc, getDocs, setDoc, deleteDoc, writeBatch, runTransaction, onSnapshot, deleteField, query, where } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
-const APP_VER = 'Ver.請求20261220-01';   // 版の名前は「Ver.請求YYYYMMDD-NN」（ユーザー指示 2026-11-06）
+const APP_VER = 'Ver.請求20261220-02';   // 版の名前は「Ver.請求YYYYMMDD-NN」（ユーザー指示 2026-11-06）
 const API = 'https://script.google.com/macros/s/AKfycbzpJgqJOqQz5180PQF2S3kVN7TWg0c1dnyUUUNuCZtzy5_pmKEhAkw5w3gqSj31EEA1/exec';   // Apps Script「請求管理」（ポータル・給与とは別）
 /* ログインは給与アプリと同じ（ユーザー指示 2026-11-05）：ポータルの Firebase、メールとパスワード。入れるのはマスターと「請求管理」の権限（users.canInvoice）がある人 */
 const app = initializeApp({ apiKey: 'AIzaSyDVR4p4DO4s9h70uPlXUVlhNcMP9-YkQ5Q', authDomain: 'genba-portal-9077b.firebaseapp.com', projectId: 'genba-portal-9077b' });
@@ -642,7 +642,7 @@ function apvBadge() {
   e.innerHTML = '<span class="tag org" style="font-size:.95rem;">承認待ち ' + n + ' 件</span>　';
   e.onclick = async ev => { ev.preventDefault(); if (ST.dirty && !(await okBox('保存していない変更があります。捨てて移りますか？', '捨てて移る'))) return; ST.dirty = false; const P = lt('invPer', ''); P.per = 'range'; P.from = KIRIKAE; P.to = '2099-12-31'; ST.filt = 'mine'; ST.q = ''; ST.tab = 'inv'; draw(); };
 }
-const OFF_ON = true;   // 相殺伝票を使うか（2026-11-06 止めた → 2026-12-20 ユーザー「グレーアウト外して」で使う）
+const OFF_ON = false;   // 相殺伝票を使うか（2026-11-06 止めた → 12-20 外した → 12-20 ユーザー「一旦グレーアウト」で止めた。要るときに true）
 const TABS = [['inv', '請求書'], ['pay', '入金'], ['rcp', '領収書'], ['cov', '送り状'], ['off', '相殺伝票'], ['cust', '得意先'], ['sub', '提出データ'], ['cfg', '設定']];
 function draw() {
   ST.payBatch = false;
