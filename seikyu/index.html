@@ -206,12 +206,12 @@
 <main id="m"></main>
 <div id="busy"></div>
 
-<script src="calc.js?v=Ver.請求20261220-03"></script>
+<script src="calc.js?v=Ver.請求20261220-04"></script>
 <script type="module">
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
 import { getFirestore, collection, doc, getDoc, getDocs, setDoc, deleteDoc, writeBatch, runTransaction, onSnapshot, deleteField, query, where } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
-const APP_VER = 'Ver.請求20261220-03';   // 版の名前は「Ver.請求YYYYMMDD-NN」（ユーザー指示 2026-11-06）
+const APP_VER = 'Ver.請求20261220-04';   // 版の名前は「Ver.請求YYYYMMDD-NN」（ユーザー指示 2026-11-06）
 const API = 'https://script.google.com/macros/s/AKfycbzpJgqJOqQz5180PQF2S3kVN7TWg0c1dnyUUUNuCZtzy5_pmKEhAkw5w3gqSj31EEA1/exec';   // Apps Script「請求管理」（ポータル・給与とは別）
 /* ログインは給与アプリと同じ（ユーザー指示 2026-11-05）：ポータルの Firebase、メールとパスワード。入れるのはマスターと「請求管理」の権限（users.canInvoice）がある人 */
 const app = initializeApp({ apiKey: 'AIzaSyDVR4p4DO4s9h70uPlXUVlhNcMP9-YkQ5Q', authDomain: 'genba-portal-9077b.firebaseapp.com', projectId: 'genba-portal-9077b' });
@@ -260,10 +260,11 @@ function formBox(title, fields, okLabel) {
     w.innerHTML = '<div class="card"><h2>' + esc(title) + '</h2>' + fields.map(f => '<div style="margin-bottom:8px;"><label class="f">' + esc(f.label) + '</label>' +
       (f.type === 'select' ? '<select data-k="' + f.k + '" style="width:100%;">' + f.opts.map(o => '<option' + (o === f.value ? ' selected' : '') + '>' + esc(o) + '</option>').join('') + '</select>'
         : f.type === 'area' ? '<textarea data-k="' + f.k + '" class="grow">' + esc(f.value || '') + '</textarea>'
-          : '<input data-k="' + f.k + '" type="' + (f.type || 'text') + '" value="' + esc(f.value == null ? '' : f.value) + '" style="width:100%;' + (f.num ? 'text-align:right;' : '') + '">') + (f.note ? '<div class="note">' + esc(f.note) + '</div>' : '') + '</div>').join('') +
+          : '<input data-k="' + f.k + '" type="' + (f.type || 'text') + '" value="' + esc(f.value == null ? '' : f.value) + '" style="width:100%;' + (f.num ? 'text-align:right;' : '') + '">') + (f.cust ? '<div data-cl="' + f.k + '"></div>' : '') + (f.note ? '<div class="note">' + esc(f.note) + '</div>' : '') + '</div>').join('') +
       '<div class="row" style="margin-top:12px;"><span class="sp"></span><button class="b" data-x="n">やめる</button><button class="b dark" data-x="y">' + esc(okLabel || 'OK') + '</button></div></div>';
     document.body.appendChild(w);
     const end = v => { w.remove(); done(v); };
+    fields.filter(f => f.cust).forEach(f => { const i = w.querySelector('[data-k="' + f.k + '"]'); i.setAttribute('autocomplete', 'off'); wireToName(i, w.querySelector('[data-cl="' + f.k + '"]'), w.querySelector('[data-k="' + f.cust + '"]')); });
     w.querySelector('[data-x="n"]').onclick = () => end(null);
     w.querySelector('[data-x="y"]').onclick = () => { const o = {}; w.querySelectorAll('[data-k]').forEach(e => { o[e.dataset.k] = e.value; }); end(o); };
     if (/保存/.test(okLabel || '')) saveBar(w.querySelector('.card'), [[w.querySelector('[data-x="n"]'), 'やめる'], [w.querySelector('[data-x="y"]'), okLabel, 1]]);   // やめるも同じ大きさで左横に（ユーザー指示 2026-11-07）   // 新しい領収書など
@@ -496,7 +497,8 @@ function ltBar(key, rows, sorts, dateLabel) {
   return '<div class="row lt" style="margin-top:8px;">' +
     '<label class="ltl">並べ方 <select data-lt="sort">' + sorts.map(k => '<option value="' + k + '"' + (s.sort === k ? ' selected' : '') + '>' + SORTS[k] + '</option>').join('') + '</select></label>' +
     '<label class="ltl">' + esc(dateLabel) + 'の月 <select data-lt="mon"><option value="">すべての月</option>' + mons.map(m => '<option value="' + m + '"' + (s.mon === m ? ' selected' : '') + '>' + m.slice(0, 4) + '年' + Number(m.slice(5)) + '月</option>').join('') + '</select></label>' +
-    '<label class="ltl">会社名 <select data-lt="name" style="max-width:260px;"><option value="">すべての会社</option>' + names.map(n => '<option' + (s.name === n ? ' selected' : '') + '>' + esc(n) + '</option>').join('') + '</select></label></div>';
+    '<label class="ltl">会社名 <select data-lt="name" style="max-width:260px;"><option value="">すべての会社</option>' + names.map(n => '<option' + (s.name === n ? ' selected' : '') + '>' + esc(n) + '</option>').join('') + '</select></label>' +
+    (names.length ? '<label class="ltl"><input data-ltq="1" placeholder="会社名をさがす" autocomplete="off" style="width:150px;"></label>' : '') + '</div><div data-ltl="1" style="max-width:420px;"></div>';
 }
 function ltApply(key, rows) {
   const s = lt(key);
@@ -510,7 +512,12 @@ function ltApply(key, rows) {
 const coKey = n => String(n || '').replace(/[\s　]/g, '').replace(/^(株式会社|有限会社|合同会社|合資会社|（株）|\(株\)|（有）|\(有\))/, '').replace(/(株式会社|有限会社|（株）|\(株\))$/, '');
 /* 並べるときはフリガナ（得意先の台帳）があればそれで、無ければ会社名で */
 const nameKey = r => { const c = r.custId ? custOf(r.custId) : null; return (c && c.kana ? c.kana.replace(/[\s　]/g, '').replace(/^(カブシキガイシャ|カブシキカイシャ|ユウゲンガイシャ|ゴウドウガイシャ|\(カ\)|（カ）)/, '') : '') || coKey(r.name); };
-function ltWire(key, redraw) { M.querySelectorAll('[data-lt]').forEach(e => e.onchange = () => { lt(key)[e.dataset.lt] = e.value; redraw(); }); }
+function ltWire(key, redraw) {
+  M.querySelectorAll('[data-lt]').forEach(e => e.onchange = () => { lt(key)[e.dataset.lt] = e.value; redraw(); });
+  /* 会社名をさがす（請求書の得意先と同じさがし方。2026-12-20） */
+  const q = M.querySelector('[data-ltq]'), sel = M.querySelector('[data-lt="name"]');
+  if (q && sel) { const names = [...sel.options].map(o => o.value).filter(Boolean); wireFind(q, M.querySelector('[data-ltl]'), n => { lt(key).name = n; sel.value = n; q.value = ''; redraw(); }, s => { const k = SK.findKey(s); return k ? names.filter(n => { const c = ST.custs.find(x => x.name === n) || {}; return SK.findKey([n, c.code, c.kana, c.dept, c.person].join(' ')).includes(k); }) : null; }, n => n, '社'); }
+}
 /* 販売らくだの決まった文「備考：すべて消費税率10%」は出さない（ユーザー指示 2026-11-06：必要ない） */
 const cleanNote = s => String(s || '').split('\n').filter(l => l.trim() !== '備考：すべて消費税率10%').join('\n');
 const tidyInv = i => { if (i && i.note) i.note = cleanNote(i.note); return i; };
@@ -536,6 +543,26 @@ const dtFree = inv => SK.dateFree(inv, (savedInv(inv) || inv).date, approved(inv
 const taxIncl = inv => !!inv && (inv.taxMode === 'in' || (inv.lines || []).some(l => l.inTax));   // 税込で入っている請求書（過去の特例）
 const stateOf = inv => preSw(inv) ? '切替前' : SK.payState(inv.state === '取消' ? { ...inv, status: '取消' } : inv, today(), calcOf(inv).total);
 const custOf = id => ST.custs.find(c => c.id === id);
+/* 得意先をさがす（請求書の画面と同じさがし方。2026-12-20 ユーザー指示：領収書・相殺伝票・送り状・一覧の会社名でも同じに）。
+   コード・会社名・フリガナ・部署・担当者に、打った文字が入っている得意先を10社まで下に並べ、押すと選ぶ。1社にしぼれたら Enter で選ぶ。ひらがな・カタカナ、全角・半角、大文字・小文字は同じに見る */
+const custHits = q => { const k = SK.findKey(q); return k ? ST.custs.filter(x => x.active !== false && !x.deleted && SK.findKey([x.code, x.name, x.kana, x.dept, x.person].join(' ')).includes(k)) : null; };
+const custLabel = x => x.code + '　' + x.name + (x.dept ? '　' + x.dept : '') + (x.person ? '　' + x.person : '');
+function hitButtons(box, L, label, unit, onPick) {
+  if (!L) { box.innerHTML = ''; return; }
+  box.innerHTML = L.length ? L.slice(0, 10).map((x, i) => '<button type="button" class="b sm" data-i="' + i + '" style="display:block;width:100%;text-align:left;margin-top:4px;white-space:normal;">' + esc(label(x)) + '</button>').join('') + (L.length > 10 ? '<div class="note" style="margin-top:4px;">ほかに ' + (L.length - 10) + ' ' + unit + 'あります。もう少し打ってください。</div>' : '') : '<div class="note" style="margin-top:4px;">見つかりません。</div>';
+  box.querySelectorAll('button').forEach(b => b.onclick = () => { box.innerHTML = ''; onPick(L[+b.dataset.i]); });
+}
+/* input：打つ欄、box：候補を出す所、onPick(得意先)。find を渡すと得意先以外（名前の一覧など）もさがせる */
+function wireFind(input, box, onPick, find, label, unit) {
+  find = find || custHits; label = label || custLabel; unit = unit || '社';
+  input.addEventListener('input', () => hitButtons(box, find(input.value), label, unit, onPick));
+  input.addEventListener('keydown', ev => { if (ev.key !== 'Enter' || ev.isComposing) return; ev.preventDefault(); const L = find(input.value); if (L && L.length === 1) { box.innerHTML = ''; onPick(L[0]); } });
+}
+/* 宛名の欄：打つと得意先が出て、押すと会社名と敬称が入る。出ない相手はそのまま打って入れられる */
+function wireToName(input, box, honorSel, after) {
+  wireFind(input, box, x => { input.value = x.name || ''; if (honorSel && x.honor && [...honorSel.options].some(o => o.value === x.honor)) honorSel.value = x.honor; if (after) after(x); });
+}
+const TO_NOTE = '得意先の名前・フリガナ・コードを打つと下に出ます。押すと入ります。得意先にない相手は、そのまま打てば入ります。';
 /* 発行元（自社の名前・住所・振込先・登録番号）は書類ごとに保存したときの物を残す。設定を変えても前の書類は変わらない（ユーザー指示 2026-11-05：古い請求書が自動で今の会社名にならないように）。
    販売らくだから写した請求書は、販売らくだが1枚ごとに持っていた当時の自社情報（比嘉板工の時期・前の住所・前の振込先など） */
 const curFrom = () => { const co = ST.cfg.company; return { name: co.name, person: '', zip: co.zip, addr: co.addr, tel: co.tel, fax: co.fax, regNo: co.regNo || '', bank: ST.cfg.bank || '' }; };
@@ -1004,13 +1031,7 @@ function drawInvEdit() {
     /* 得意先をさがす（ユーザー指示 2026-12-06：得意先が多すぎて選べない）。打った文字が入っている得意先だけを下に並べ、押すと選ばれる。ひらがな・カタカナ、全角・半角、大文字・小文字は同じに見る */
     const cuq = $('cuq'), cul = $('cul');
     const pick = id => { $('cu').value = id; cuq.value = ''; cul.innerHTML = ''; $('cu').onchange(); };
-    const hits = () => { const k = SK.findKey(cuq.value); return k ? ST.custs.filter(x => x.active !== false && !x.deleted && SK.findKey([x.code, x.name, x.kana, x.dept, x.person].join(' ')).includes(k)) : null; };
-    cuq.oninput = () => {
-      const L = hits(); if (!L) { cul.innerHTML = ''; return; }
-      cul.innerHTML = L.length ? L.slice(0, 10).map(x => '<button type="button" class="b sm" data-c="' + esc(x.id) + '" style="display:block;width:100%;text-align:left;margin-top:4px;white-space:normal;">' + esc(x.code + '　' + x.name + (x.dept ? '　' + x.dept : '') + (x.person ? '　' + x.person : '')) + '</button>').join('') + (L.length > 10 ? '<div class="note" style="margin-top:4px;">ほかに ' + (L.length - 10) + ' 社あります。もう少し打ってください。</div>' : '') : '<div class="note" style="margin-top:4px;">見つかりません。</div>';
-      cul.querySelectorAll('button').forEach(b => b.onclick = () => pick(b.dataset.c));
-    };
-    cuq.onkeydown = ev => { if (ev.key !== 'Enter' || ev.isComposing) return; ev.preventDefault(); const L = hits(); if (L && L.length === 1) pick(L[0].id); };   // 1社にしぼれていたら Enter で選ぶ
+    wireFind(cuq, cul, x => pick(x.id));
     $('dt').onchange = () => { readForm(); const x = custOf(inv.custId); if (x) inv.due = SK.dueOf(inv.date, x.terms || ST.cfg.defTerms); putHead(); };
     $('dueA').onclick = () => { readForm(); const x = custOf(inv.custId); inv.due = SK.dueOf(inv.date, (x && x.terms) || ST.cfg.defTerms); drawInvEdit(); ST.dirty = true; };
     $('tm').onchange = re;
@@ -1412,7 +1433,7 @@ async function coverEdit(c) {
     const A = (k, label, note, h) => '<div style="grid-column:1/-1;"><label class="f">' + label + '</label><textarea data-k="' + k + '" class="paperw"' + (k === 'items' ? ' wrap="off"' : '') + ' style="display:block;width:' + (k === 'items' ? '41.2em' : '44.8em') + ';max-width:calc(100% - 22px);min-height:' + h + 'px;">' + esc(v[k]) + '</textarea><div class="note" data-n="' + k + '">' + note + '</div></div>';
     w.innerHTML = '<div class="card" style="max-width:760px;"><h2>' + (v.id ? '送り状（' + esc(dShort(v.date)) + ' ' + esc(v.l5 || v.l6) + '）' : '新しい送り状') + '</h2><div class="note">送り状だけを印刷します。宛名は窓付き封筒の窓に出る所です。</div>' +
       '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px 14px;margin-top:10px;">' +
-      '<div style="grid-column:1/-1;"><label class="f">送り先（登録した得意先）</label><select data-x="cust" style="width:100%;"><option value="">（選ぶ）</option>' + custs.map(x => '<option value="' + esc(x.id) + '"' + (x.id === v.custId ? ' selected' : '') + '>' + esc(x.code + '　' + x.name + (x.dept ? '　' + x.dept : '') + (x.person ? '　' + x.person : '')) + '</option>').join('') + '</select><div class="note">選ぶと、下の宛名に得意先の住所・名前が入ります（入ったあとで直せます）。</div></div>' +
+      '<div style="grid-column:1/-1;"><label class="f">送り先（登録した得意先）</label><input data-x="cuq" placeholder="さがす（会社名・フリガナ・担当者・コード）" autocomplete="off" style="width:100%;"><div data-x="cul" style="margin-bottom:4px;"></div><select data-x="cust" style="width:100%;"><option value="">（選ぶ）</option>' + custs.map(x => '<option value="' + esc(x.id) + '"' + (x.id === v.custId ? ' selected' : '') + '>' + esc(x.code + '　' + x.name + (x.dept ? '　' + x.dept : '') + (x.person ? '　' + x.person : '')) + '</option>').join('') + '</select><div class="note">選ぶと、下の宛名に得意先の住所・名前が入ります（入ったあとで直せます）。</div></div>' +
       '<div><label class="f">日付（送る日）</label><input data-k="date" type="date" value="' + esc(v.date) + '" style="width:100%;"></div>' +
       '<div><label class="f">送り主（請求管理に入れる人）</label><select data-k="personSel" style="width:100%;">' + P.map(n => '<option' + (n === v.person ? ' selected' : '') + '>' + esc(n) + '</option>').join('') + '</select></div>' +
       '<div style="grid-column:1/-1;margin-top:6px;"><b>宛名（封筒の窓に出る所）</b></div>' +
@@ -1424,6 +1445,7 @@ async function coverEdit(c) {
     document.body.appendChild(w);
     const val = () => { const o = Object.assign({}, v); w.querySelectorAll('[data-k]').forEach(e => { o[e.dataset.k] = e.value; }); o.person = o.personSel; delete o.personSel; const cu = custs.find(x => x.id === w.querySelector('[data-x="cust"]').value); o.custId = cu ? cu.id : ''; o.custCode = cu ? cu.code : ''; return o; };
     const show = () => { const x = val(), m = coverCheck(x) || (!x.l5 && !x.l6 ? '送り先を選ぶか、宛名を入れてください。' : ''); w.querySelector('#cvMsg').textContent = m; return m; };
+    wireFind(w.querySelector('[data-x="cuq"]'), w.querySelector('[data-x="cul"]'), x => { const s = w.querySelector('[data-x="cust"]'); if (![...s.options].some(o => o.value === x.id)) return; s.value = x.id; w.querySelector('[data-x="cuq"]').value = ''; s.dispatchEvent(new Event('change')); });
     w.querySelector('[data-x="cust"]').onchange = e => { const cu = custs.find(x => x.id === e.target.value); if (!cu) return; const a = fromCust(cu); Object.keys(a).forEach(k => { const el = w.querySelector('[data-k="' + k + '"]'); if (el) el.value = a[k]; }); show(); };
     w.querySelectorAll('input,textarea').forEach(e => e.addEventListener('input', show));
     const end = r => { w.remove(); done(r); };
@@ -1652,7 +1674,7 @@ async function newReceipt(inv) {
   const c = inv ? calcOf(inv) : null, paid = inv ? SK.paid(inv) : 0;
   const amt = inv ? (paid > 0 ? (inv.payments || []).reduce((s, p) => s + (Number(p.amount) || 0), 0) : c.total) : '';
   const res = await formBox('領収書を作る', [
-    { k: 'toName', label: '宛名', value: inv ? (inv.to || {}).name : '' },
+    { k: 'toName', label: '宛名', value: inv ? (inv.to || {}).name : '', cust: 'honor', note: TO_NOTE },
     { k: 'honor', label: '敬称', type: 'select', opts: ['様', '御中', '殿'], value: '様' },
     { k: 'date', label: '発行日', type: 'date', value: inv ? (SK.lastPayDate(inv) || today()) : today() },
     { k: 'mode', label: '金額の入れ方', type: 'select', opts: RCP_MODES.map(x => x[1]), value: RCP_MODES[0][1] },
@@ -1672,7 +1694,7 @@ async function newReceipt(inv) {
 /* 相殺伝票を作る（ユーザー指示 2026-11-06：相殺の記録だけ。入金には入れない） */
 async function newOffset(inv) {
   const res = await formBox('相殺伝票を作る', [
-    { k: 'toName', label: '相手先', value: inv ? (inv.to || {}).name : '' },
+    { k: 'toName', label: '相手先', value: inv ? (inv.to || {}).name : '', cust: 'honor', note: TO_NOTE },
     { k: 'honor', label: '敬称', type: 'select', opts: ['様', '御中', '殿'], value: '御中' },
     { k: 'date', label: '相殺日', type: 'date', value: today() },
     { k: 'amount', label: '相殺する金額（円）', value: '', num: 1, note: inv ? '請求額 ' + yen(calcOf(inv).total) + ' 円、入金済み ' + yen(SK.paid(inv)) + ' 円' : '' },
@@ -1716,7 +1738,7 @@ function drawRcpEdit() {
     (gone ? '<div class="note" style="margin-top:6px;">取消にした' + K.name + 'です。中身は直せません。</div>' : '') + (off ? '<div class="note" style="margin-top:6px;">相殺伝票は紙を作るだけで、請求書の入金には入りません。</div>' : '') + '</div>' +
     stkPanel(r, 'stkR') +
     '<div class="card"><div class="grid3" style="align-items:start;">' +
-    F('toName', K.who, I('toName', r.toName)) + F('honor', '敬称', S('honor', r.honor || '様', ['様', '御中', '殿'])) + F('date', K.date, '<input data-r="date" type="date" value="' + esc(r.date) + '"' + (gone ? ' disabled' : '') + ' style="width:100%;">') +
+    F('toName', K.who, I('toName', r.toName, ' autocomplete="off"') + (gone ? '' : '<div id="rToL"></div><div class="note">' + TO_NOTE + '</div>')) + F('honor', '敬称', S('honor', r.honor || '様', ['様', '御中', '殿'])) + F('date', K.date, '<input data-r="date" type="date" value="' + esc(r.date) + '"' + (gone ? ' disabled' : '') + ' style="width:100%;">') +
     (off ? '' : F('amtMode', '金額の入れ方', S('amtMode', (RCP_MODES.find(x => x[0] === (r.amtMode || 'in')) || RCP_MODES[0])[1], RCP_MODES.map(x => x[1])))) +
     F('amount', off ? '相殺する金額（円）' : (r.amtMode === 'ex' ? '金額（税抜・円）' : '金額（税込・円）'), I('amount', yen(!off && r.amtMode === 'ex' ? rcpBase(r) : r.amount), ' inputmode="numeric" style="text-align:right;"')) + F('purpose', K.what, '<textarea data-r="purpose" class="grow"' + (gone ? ' disabled' : '') + '>' + esc(r.purpose || '') + '</textarea>') +
     (off ? F('invNo', '請求書の番号', I('invNo', r.invNo || '')) : F('how', '受け取り方', S('how', r.how || '振込', ['振込', '現金', '小切手', 'その他']))) +
@@ -1728,6 +1750,7 @@ function drawRcpEdit() {
     '<div><label class="f">作った人</label>' + esc(r.createdBy || '') + ' <span class="note">' + esc(r.createdAt || '') + '</span></div></div></div>';
   const val = () => { const o = Object.assign({}, r); M.querySelectorAll('[data-r]').forEach(e => { o[e.dataset.r] = e.value; }); o.amount = num(o.amount) || 0; o.toName = String(o.toName || '').trim(); if (off) o.invNo = String(o.invNo || '').trim(); return o; };
   M.querySelectorAll('[data-r]').forEach(e => e.addEventListener('input', () => { ST.dirty = true; }));
+  if (!gone) wireToName(M.querySelector('[data-r="toName"]'), $('rToL'), M.querySelector('[data-r="honor"]'), () => { ST.dirty = true; });
   const am = M.querySelector('[data-r="amtMode"]'); if (am) am.addEventListener('change', () => { const lb = M.querySelector('[data-r="amount"]').closest('div').querySelector('label'); lb.textContent = am.value === '税抜で入れる' ? '金額（税抜・円）' : '金額（税込・円）'; ST.dirty = true; });
   const back = async () => { if (ST.dirty && !(await okBox('保存していない変更があります。捨てて一覧へ戻りますか？', '捨てて戻る'))) return; ST.dirty = false; ST.rcpOpen = null; drawSlips(off ? 'off' : 'rcp'); };
   $('rBack').onclick = back;
