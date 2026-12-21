@@ -107,6 +107,12 @@ html[data-theme=dark] .hjT tr.d.ok td, html[data-theme=dark] .hjT tr.op.ok td { 
   html:has(body.hj-print) { height: auto; overflow: visible; } body.hj-print { overflow: visible; } body.hj-print #hjPages .pw { width: auto; height: auto; overflow: visible; box-shadow: none; break-after: page; } body.hj-print #hjPages .pg { transform: none; } body.hj-print #hjPages .pw:last-child { break-after: auto; }
 }
 
+/* 上の帯が1段に収まらないとき（gamen.js が body に hj2dan を付ける）：切り替えを2段目に下ろし、下の画面は帯の高さ（--hjTopH）を引いた高さ（2026-12-21 ユーザー「2段にして直して」） */
+body.hj2dan #top { flex-wrap: wrap; height: auto; row-gap: 5px; padding-top: 5px; padding-bottom: 5px; overflow: visible; }
+body.hj2dan #topMid { order: 9; flex: 1 0 100%; display: flex; justify-content: center; align-items: center; gap: 10px; }
+body.hj2dan main { height: calc(100% - var(--hjTopH, 96px)); }
+body.hj2dan #hjMitsu, body.hj2dan #hjSho, body.hj2dan #hjJik, body.hj2dan #hjTe { height: calc(100% - var(--hjTopH, 96px)); }
+
 /* 横がせまいとき（iPad・小さいパソコン・スマホ） */
 @media screen and (max-width: 1450px) { #top .pname input { width: 130px !important; } #top { gap: 8px; } #hjNav button { padding: 5px 11px; } }
 @media screen and (max-width: 1250px) { .hjT .ck { display: none; } .hjT .c2 { width: 150px; } .hjT .c5 { width: 88px; } .hjT .c8 { width: 108px; } .hjSide { width: 220px; } #hjForm { width: 270px; } }

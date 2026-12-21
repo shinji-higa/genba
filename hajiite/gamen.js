@@ -198,6 +198,19 @@
   var nav = document.createElement('div'); nav.id = 'hjNav';
   nav.innerHTML = [['hiroi', '拾い'], ['te', '手拾い入力'], ['mitsu', '見積'], ['sho', '見積書'], ['jik', '実行予算']].map(function (x) { return '<button type="button" data-t="' + x[0] + '">' + x[1] + '</button>'; }).join('');
   $('topMid').appendChild(nav); nav.onclick = function (e) { var b = e.target.closest('[data-t]'); if (b) tab(b.getAttribute('data-t')); };
+  // 上の帯が1段に収まらないとき（iPad など）は2段にして、切り替えを2段目に下ろす。下の画面の高さは帯の高さに合わせる（2026-12-21 ユーザー「2段にして直して」）
+  (function () {
+    var top = $('top'), mid = $('topMid'), mi = function (e) { return e.offsetParent !== null; };
+    function haba(el) { var s = getComputedStyle(el), g = parseFloat(s.columnGap) || 0, l = Array.prototype.filter.call(el.children, mi); return l.reduce(function (a, c) { return a + c.offsetWidth; }, 0) + g * Math.max(0, l.length - 1); }
+    function nidan() {
+      var s = getComputedStyle(top), l = Array.prototype.filter.call(top.children, mi), need = l.reduce(function (a, c) { return a + (c === mid ? haba(mid) : c.offsetWidth); }, 0) + (parseFloat(s.columnGap) || 0) * Math.max(0, l.length - 1) + (parseFloat(s.paddingLeft) || 0) + (parseFloat(s.paddingRight) || 0);
+      document.body.classList.toggle('hj2dan', need > top.clientWidth + 1);
+      document.documentElement.style.setProperty('--hjTopH', top.offsetHeight + 'px');
+    }
+    var waku = false, yobu = function () { if (waku) return; waku = true; requestAnimationFrame(function () { waku = false; nidan(); }); };   // 中身の幅が変わったとき（次に描くとき）
+    if (window.ResizeObserver) { var ro = new ResizeObserver(yobu); ro.observe(top); Array.prototype.forEach.call(top.children, function (c) { ro.observe(c); }); Array.prototype.forEach.call(mid.children, function (c) { ro.observe(c); }); }
+    window.addEventListener('resize', nidan); nidan();   // 画面の大きさが変わったときは、すぐ決める（遅らせると、その間ボタンの位置がずれる）
+  })();
   var mainH = document.querySelector('main'), box = document.createElement('section'); box.id = 'hjMitsu'; box.hidden = true; mainH.after(box);
   var sho = document.createElement('section'); sho.id = 'hjSho'; sho.hidden = true; box.after(sho);
   var jik = document.createElement('section'); jik.id = 'hjJik'; jik.hidden = true; sho.after(jik);
@@ -1000,4 +1013,4 @@
   window.NTSM_READY.then(function () { if (!G.M) load(); });
 })();
 
-;(window.HJ_HAN = window.HJ_HAN || {})['gamen.js'] = '20261221-04';
+;(window.HJ_HAN = window.HJ_HAN || {})['gamen.js'] = '20261221-06';

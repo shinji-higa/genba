@@ -107,6 +107,12 @@ html[data-theme=dark] .hjT tr.d.ok td, html[data-theme=dark] .hjT tr.op.ok td { 
   html:has(body.hj-print) { height: auto; overflow: visible; } body.hj-print { overflow: visible; } body.hj-print #hjPages .pw { width: auto; height: auto; overflow: visible; box-shadow: none; break-after: page; } body.hj-print #hjPages .pg { transform: none; } body.hj-print #hjPages .pw:last-child { break-after: auto; }
 }
 
+/* 上の帯が1段に収まらないとき（gamen.js が body に hj2dan を付ける）：切り替えを2段目に下ろし、下の画面は帯の高さ（--hjTopH）を引いた高さ（2026-12-21 ユーザー「2段にして直して」） */
+body.hj2dan #top { flex-wrap: wrap; height: auto; row-gap: 5px; padding-top: 5px; padding-bottom: 5px; overflow: visible; }
+body.hj2dan #topMid { order: 9; flex: 1 0 100%; display: flex; justify-content: center; align-items: center; gap: 10px; }
+body.hj2dan main { height: calc(100% - var(--hjTopH, 96px)); }
+body.hj2dan #hjMitsu, body.hj2dan #hjSho, body.hj2dan #hjJik, body.hj2dan #hjTe { height: calc(100% - var(--hjTopH, 96px)); }
+
 /* 横がせまいとき（iPad・小さいパソコン・スマホ） */
 @media screen and (max-width: 1450px) { #top .pname input { width: 130px !important; } #top { gap: 8px; } #hjNav button { padding: 5px 11px; } }
 @media screen and (max-width: 1250px) { .hjT .ck { display: none; } .hjT .c2 { width: 150px; } .hjT .c5 { width: 88px; } .hjT .c8 { width: 108px; } .hjSide { width: 220px; } #hjForm { width: 270px; } }
@@ -123,6 +129,7 @@ html[data-theme=dark] .hjT tr.d.ok td, html[data-theme=dark] .hjT tr.op.ok td { 
   .hjT tr.i { display: grid; grid-template-columns: 1fr auto 34px 96px; border-bottom: 1px solid var(--hjLine); } .hjT tr.i td { border: 0; padding: 4px 6px; font-size: 13.5px; }
   .hjT tr.i td:nth-child(2) { grid-area: 1 / 1 / 2 / 4; padding-left: 10px; font-weight: 600; } .hjT tr.i td:last-child { grid-area: 1 / 4; } .hjT tr.i td:nth-child(3) { grid-area: 2 / 1; padding-left: 10px; } .hjT tr.i td:nth-child(4) { grid-area: 2 / 2; } .hjT tr.i td:nth-child(5) { grid-area: 2 / 3; } .hjT tr.i td:nth-child(1) { grid-area: 2 / 4; text-align: right; }
   .hjT tr.i td:nth-child(n+6):not(:last-child) { display: none; }
+  .hjTeT tr.i td:first-child { white-space: normal; overflow-wrap: anywhere; text-align: right; font-size: 12px; line-height: 1.25; }   /* 手で足した物の段（工事の種類）：長い名前は切らずに折り返す（2026-12-21） */
   .hjT tr.g, .hjT tr.gg { display: flex; } .hjT tr.g td { display: flex; align-items: center; } .hjT tr.g td:first-child, .hjT tr.gg td:first-child { flex: 1; } .hjT tr.g td { white-space: nowrap; } .hjT .kjB { margin-left: 10px; } .hjT tr.d, .hjT tr.d td:nth-child(2) { display: block; } .hjT tr.d td:first-child, .hjT tr.d td:last-child { display: none; }
 }
 
@@ -207,7 +214,7 @@ html[data-theme=dark] .hjT .nt { color: #93c5fd; }
 #hjTe h3 { margin: 20px 0 6px; font-size: 16px; }
 #hjTeMsg div { margin: 6px 0; font-weight: 600; }
 .hjTeT td.bt { white-space: nowrap; text-align: right; } .hjTeT td.bt button { margin-left: 6px; padding: 4px 10px; font-size: 13px; }
-.hjTeT tr.new td { background: #fef3c7; } /* sk＝手で足した物を選ぶチェック（ck は見積の表で狭いと隠す列なので別の名前） */ .hjTeT td.sk, .hjTeT th.sk { width: 44px; text-align: center; cursor: pointer; padding: 2px 4px; } .hjTeT .sk input { width: 20px; height: 20px; cursor: pointer; margin: 0; vertical-align: middle; } .hjTeT tr.sel td { background: #fee2e2; } .hjTeSel { display: flex; align-items: center; gap: 10px; margin: 4px 0 6px; } .hjTeSel button { padding: 6px 14px; font-size: 14px; } .hjTeSel .hint { font-size: 13px; color: #374151; } .hjTeT tr.i.ed { cursor: pointer; } .hjTeT tr.i:not(.ed) { cursor: default; } #hjTe .hjTeH { font-size: 13px; font-weight: 600; color: #374151; margin-left: 8px; }
+.hjTeT tr.new td { background: #fef3c7; } .hjTeT tr.i td:first-child { white-space: normal; overflow-wrap: anywhere; }   /* 段（工事の種類）の長い名前は、隣にはみ出さずに折り返す（2026-12-21） */ /* sk＝手で足した物を選ぶチェック（ck は見積の表で狭いと隠す列なので別の名前） */ .hjTeT td.sk, .hjTeT th.sk { width: 44px; text-align: center; cursor: pointer; padding: 2px 4px; } .hjTeT .sk input { width: 20px; height: 20px; cursor: pointer; margin: 0; vertical-align: middle; } .hjTeT tr.sel td { background: #fee2e2; } .hjTeSel { display: flex; align-items: center; gap: 10px; margin: 4px 0 6px; } .hjTeSel button { padding: 6px 14px; font-size: 14px; } .hjTeSel .hint { font-size: 13px; color: #374151; } .hjTeT tr.i.ed { cursor: pointer; } .hjTeT tr.i:not(.ed) { cursor: default; } #hjTe .hjTeH { font-size: 13px; font-weight: 600; color: #374151; margin-left: 8px; }
 /* ②③ 並べ替え（つかんで動かす・▲▼） */
 .hjYa { display: inline-flex; align-items: center; gap: 3px; margin-right: 6px; vertical-align: middle; }
 .hjYa i { font-style: normal; color: var(--ink2, #334155); cursor: grab; padding: 0 3px; font-size: 15px; }
