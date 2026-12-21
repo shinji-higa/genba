@@ -748,16 +748,22 @@
     G.M.tasu.forEach(function (t) { var k = JSON.stringify(t.kubun || ['', '', '']); (by[k] = by[k] || []).push(t); });
     var jun = (R ? R.groups.map(function (g) { return g.key; }) : []).concat(Object.keys(by)).filter(function (k, i, a) { return by[k] && a.indexOf(k) === i; });
     jun.forEach(function (k) {
-      var kb = JSON.parse(k); h += '<tr class="gg"><td colspan="8">' + esc([kb[0] || '（工事区分なし）', kb[1], kb[2]].filter(Boolean).join('　')) + '</td></tr>';
+      var kb = JSON.parse(k); h += '<tr class="gg"><td colspan="9">' + esc([kb[0] || '（工事区分なし）', kb[1], kb[2]].filter(Boolean).join('　')) + '</td></tr>';
       by[k].forEach(function (t) {
         n++; var y = rows.find(function (r) { return r.uchi.some(function (u) { return u.te && !u.fz && u.te.id === t.id; }); }), f = t.free, q = f ? f.qty : t.g && t.g.qty, dake = y && y.uchi.every(function (u) { return u.te; });
-        var ok = !!nyuOf(t); h += '<tr class="i' + (ok ? ' ed' : '') + (G.teSel[t.id] ? ' sel' : '') + (G.teNew === t.id || G.teEdit === t.id ? ' new' : '') + '" data-t="' + t.id + '" title="' + esc(ok ? '押すと、上の欄で直せます' : naosenai(t)) + '"><td>' + esc(y ? y.sec : f ? f.sec : '') + '</td><td class="nm">' + esc(y ? y.name : f ? f.name : '') + '</td><td>' + esc(t.kiki ? Mi.kikaku(t.kiki) + (t.memo ? '　' + t.memo : '') : t.memo || (y && y.spec) || (f && f.spec) || '') + '</td><td class="r">' + kazu(q) + '</td><td>' + esc(y ? y.unit : f ? f.unit : '') + '</td><td>' + (y ? joutai(y) : '') + '</td>' +
-          '<td class="r">' + (!y ? '' : y.moji ? esc(y.moji) : y.status !== 'ok' ? '—' : dake ? yen(y.kin) : '<span class="hint">拾いと同じ行に合算</span>') + '</td>' +
+        var fl = rows.filter(function (r) { return r.fz && r.uchi.some(function (u) { return u.te && u.fz && u.te.id === t.id; }); });   // この機器の付帯品（親機の下にまとめて出す。2026-12-21 ユーザー「手拾いの段は付帯品も表示する、表示方法は親機とグループ化」）
+        var ok = !!nyuOf(t), mk = (ok ? ' ed' : '') + (G.teSel[t.id] ? ' sel' : '') + (G.teNew === t.id || G.teEdit === t.id ? ' new' : ''), ti = ' data-t="' + t.id + '" title="' + esc(ok ? '押すと、上の欄で直せます' : naosenai(t)) + '"';
+        h += '<tr class="i' + mk + (fl.length ? ' oya' : '') + '"' + ti + '><td>' + esc(y ? y.sec : f ? f.sec : '') + '</td><td class="nm">' + esc(y ? y.name : f ? f.name : '') + '</td><td>' + esc(t.kiki ? Mi.kikaku(t.kiki) + (t.memo ? '　' + t.memo : '') : t.memo || (y && y.spec) || (f && f.spec) || '') + '</td><td class="r">' + kazu(q) + '</td><td>' + esc(y ? y.unit : f ? f.unit : '') + '</td>' +
+          '<td class="r">' + teTan(y, 'sei') + '</td><td class="r">' + teTan(y, 'tori') + '</td><td class="r">' + teKin(y, dake) + '</td>' +
           '<td class="sk" title="選んで、上の「選んだ物を消す」で消せます"><input type="checkbox" data-tsel="' + t.id + '"' + (G.teSel[t.id] ? ' checked' : '') + '></td></tr>';   // 「見積で見る」「消す」はやめて、選んで消す（2026-12-21 ユーザー「消すのも編集画面に移動。見積で見るも削除。各項目選択して削除できるように」）
+        fl.forEach(function (r, i) { h += '<tr class="fzr' + mk + (i === fl.length - 1 ? ' owari' : '') + '"' + ti + '><td></td><td class="nm"><span class="fzT">付帯品</span>' + esc(r.name) + '</td><td>' + esc(r.spec) + '</td><td class="r">' + kazu(r.qty) + '</td><td>' + esc(r.unit) + '</td><td class="r">' + teTan(r, 'sei') + '</td><td class="r"></td><td class="r">' + teKin(r, true) + '</td><td class="sk0"></td></tr>'; });
       });
     });
-    return { n: n, h: n ? '<div class="hjTeSel"><button type="button" class="dng" data-a="teSelKesu"' + (ns ? '' : ' disabled') + '>選んだ物を消す' + (ns ? '（' + ns + '）' : '') + '</button>' + (ns ? '' : '<span class="hint">右のチェックで選ぶと消せます</span>') + '</div><table class="hjT hjTeT"><thead><tr><th>段</th><th>品名</th><th>規格</th><th class="r">数量</th><th>単位</th><th>状態</th><th class="r">金額</th><th class="sk" title="全部選ぶ・全部外す"><input type="checkbox" data-tselall' + (ns && ns === n ? ' checked' : '') + '></th></tr></thead><tbody>' + h + '</tbody></table>' : '<p class="hjKara">まだ手で足した物はありません。上で打ち込んで「足す」を押してください。</p>' };
+    // 「状態」の列はやめて、製作・取付の単価を出す。決まっていない行（選ぶ・単価なし）は金額の所に出す（2026-12-21 ユーザー「状態はいらないかな、あった方がよさそうな項目表示しておいて」）
+    return { n: n, h: n ? '<div class="hjTeSel"><button type="button" class="dng" data-a="teSelKesu"' + (ns ? '' : ' disabled') + '>選んだ物を消す' + (ns ? '（' + ns + '）' : '') + '</button>' + (ns ? '' : '<span class="hint">右のチェックで選ぶと消せます</span>') + '</div><table class="hjT hjTeT"><thead><tr><th class="w1">段</th><th>品名</th><th>規格</th><th class="r wq">数量</th><th class="wu">単位</th><th class="r wt">製作 単価</th><th class="r wt">取付 単価</th><th class="r wk">金額</th><th class="sk" title="全部選ぶ・全部外す"><input type="checkbox" data-tselall' + (ns && ns === n ? ' checked' : '') + '></th></tr></thead><tbody>' + h + '</tbody></table>' : '<p class="hjKara">まだ手で足した物はありません。上で打ち込んで「足す」を押してください。</p>' };
   }
+  function teTan(y, k) { return !y || y.moji || y.status !== 'ok' || y[k] == null ? '' : yen(y[k]); }
+  function teKin(y, dake) { return !y ? '' : y.moji ? esc(y.moji) : y.status !== 'ok' ? joutai(y) : (dake ? yen(y.kin) : '<span class="hint">拾いと同じ行に合算</span>') + (y.shi ? ' <span class="te">支給</span>' : ''); }
   te.addEventListener('click', function (e) {
     var ck = e.target.closest('#hjTeList td.sk, #hjTeList th.sk');
     if (ck) {   // チェック（枠のどこを押しても）
@@ -767,7 +773,7 @@
     }
     var a = e.target.closest('#hjTeList [data-a]');
     if (a && a.getAttribute('data-a') === 'teSelKesu') { teKesu(Object.keys(G.teSel).map(Number)); return; }
-    if (!a) { var tr = e.target.closest('#hjTeList tr.i[data-t]'); if (tr) teNaosu(Number(tr.getAttribute('data-t'))); return; }   // 足した物の行を押すと上の欄で直す（「直す」ボタンはやめた。2026-12-21 ユーザー「足した物クリックしたら編集できるようにして。直すボタンは削除」）
+    if (!a) { var tr = e.target.closest('#hjTeList tr.i[data-t], #hjTeList tr.fzr[data-t]'); if (tr) teNaosu(Number(tr.getAttribute('data-t'))); return; }   // 足した物の行を押すと上の欄で直す（「直す」ボタンはやめた。2026-12-21 ユーザー「足した物クリックしたら編集できるようにして。直すボタンは削除」）
   });
   function teKesu(ids) {   // 手で足した物を消す（ダンパーといっしょに足した物も）。Ctrl+Z で戻せる
     if (!ids.length) return; var m = {}; ids.forEach(function (i) { m[i] = 1; });
@@ -1013,4 +1019,4 @@
   window.NTSM_READY.then(function () { if (!G.M) load(); });
 })();
 
-;(window.HJ_HAN = window.HJ_HAN || {})['gamen.js'] = '20261221-06';
+;(window.HJ_HAN = window.HJ_HAN || {})['gamen.js'] = '20261221-07';
