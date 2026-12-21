@@ -398,6 +398,10 @@ Object.assign(I18N_ES, {
   '印刷': 'Imprimir', 'ページ一覧': 'Páginas', '↻ このページ': '↻ Esta página', '↻ 全ページ': '↻ Todas', '↻ 回転': '↻ Girar',
   '印刷の準備ができませんでした。': 'No se pudo preparar la impresión.', 'そのページはまだ読み込み中です。少し待ってから押してください。': 'Esa página aún se está cargando. Espere un momento.',
   '更新のお知らせ': 'Novedades', '更新履歴': 'Historial de actualizaciones', '更新履歴を見る': 'Ver historial de actualizaciones',
+  '気温': 'Temperatura', '湿度': 'Humedad', '地点': 'Lugar', '気温と湿度': 'Temperatura y humedad', '最高気温': 'Temp. máxima', '最低気温': 'Temp. mínima',
+  '左の目盛りは気温（℃）、右の目盛りは湿度（%）です。': 'La escala izquierda es la temperatura (℃) y la derecha, la humedad (%).',
+  '白い点は当日の値です。最高気温は予報で、次の日の朝に実際の値に入れ替わります。': 'Los puntos blancos son del día actual. La máxima es un pronóstico y a la mañana siguiente se cambia por el valor real.',
+  '出典：気象庁（自宅の近くの観測所）': 'Fuente: Agencia Meteorológica de Japón (estación cercana a su casa)',
   '📖 使い方の説明書': '📖 Manual de uso', '社員用の説明書を開く': 'Abrir el manual para empleados', '協力業者用の説明書を開く': 'Abrir el manual para empresas colaboradoras', '分からないときは、ここから説明書を開いてください。言葉で探すこともできます。': 'Si tiene dudas, abra el manual desde aquí. También puede buscar por palabras.',
   'ファイル': 'Archivo', 'ページ': 'Página', '✕ 閉じる': '✕ Cerrar',
   '返信': 'Responder', 'コメント（報告・写真・資料）': 'Comentarios (informes, fotos, documentos)', '鳴らさない時間': 'Horario sin sonido', '鳴らさない時間帯を使う': 'Usar horario sin sonido',
@@ -478,6 +482,10 @@ I18N_ES_RE.unshift(
   [/^時間外 ([\d.]+)時間$/, 'Horas extra $1 h'],
   [/^早退 ([\d.]+)時間$/, 'Faltan $1 h'],
   [/^まだ入力していない項目があります：(.+)$/, function(m, l) { return 'Faltan datos: ' + l.split('、').map(function(p) { var h = i18nLookup(p); return h == null ? p : h; }).join(', '); }],
+  // 気温・湿度（2026-12-21）。地点の名前は日本語のまま «» で囲む
+  [/^(?:最高|最低) -?[\d.]+℃.*$/, function(m) { return m.replace(/最高 /g, 'Máx. ').replace(/最低 /g, 'Mín. ').replace(/（予報）/g, ' (pronóstico)').replace(/（(\d{1,2}:\d{2})まで）/g, ' (hasta las $1)'); }],
+  [/^(平均 )?(\d+)%(?:（(\d{1,2}:\d{2})）)?$/, function(m, a, n, h) { return (a ? 'Promedio ' : '') + n + ' %' + (h ? ' (' + h + ')' : ''); }],
+  [/^(.+?)(?:・最高の予報は(.+?))?（出典：気象庁）$/, function(m, a, b) { return '«' + a + '»' + (b ? ' · pronóstico de máx.: «' + b + '»' : '') + ' (fuente: Agencia Meteorológica de Japón)'; }],
   [/^(\d{1,2}:\d{2}) 測定 · 血圧 (\d+\/\d+)(?: · 脈拍 (\d+))?$/, function(m, a, b, c) { return a + ' · Presión ' + b + (c ? ' · Pulso ' + c : ''); }],
   [/^記録 (\d+)日分　最新：(\d+\/\d+)(?: · 脈拍 (\d+))?$/, function(m, a, b, c) { return a + ' días registrados · Último: ' + b + (c ? ' · Pulso ' + c : ''); }]
 );
