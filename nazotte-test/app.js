@@ -23,7 +23,8 @@
 
   // なぞり線の色（黒・白・真っ黒に近い色は入れない）
   var COLORS = ['#e6194b', '#1f8f2e', '#2f55d4', '#f07800', '#8b1fb4', '#0096b4', '#d4189f', '#8a5a14', '#2b7a74', '#6b6b00', '#5a3fc0', '#c01580'];
-  var MATERIALS = ['亜鉛鉄板', '亜鉛鉄板(シール付)', 'ガルバリウム鋼板', 'ステンレス鋼板', '普通鋼板'];
+  // 材質。「亜鉛鉄板(シール付)」と「普通鋼板」はやめた（2026-12-21 ユーザー「シールの項目はあったよね？あったら両方いらない」「普通という鋼板はないです、亜鉛鋼板の事でしょ」）。前の拾いは開いたとき亜鉛鉄板にする（fixProj）
+  var MATERIALS = ['亜鉛鉄板', 'ガルバリウム鋼板', 'ステンレス鋼板'], MAT_OLD = { '亜鉛鉄板(シール付)': 1, '普通鋼板': 1 };
   var THICKS = [0.5, 0.6, 0.8, 1.0, 1.2, 1.5, 1.6];
   var KIND_NAME = { rect: '角ダクト', round: '丸ダクト', flex: 'フレキ', hin: '品目' };   // 2026-12-11 スパイラル→丸ダクト（名前だけ）
   var UNITS = ['個', '台', '本', '枚', '組', '式', 'ヶ所', 'm', '㎡', 'kg'];
@@ -95,7 +96,7 @@
   // 前の版のデータを今の形にそろえる
   // 2026-12-11（Web版 ver3）：分け方を PLANEST と同じ「工事区分・区分・系統」に。前の区分1〜3（図面の区分＋拾いの区分）は「本館／1F」のようにつないで区分1つにする
   function fixProj(p) {
-    p.items.forEach(function (it) { C.migrateItem(it); });
+    p.items.forEach(function (it) { C.migrateItem(it); if (MAT_OLD[it.material]) it.material = '亜鉛鉄板'; });
     // この現場（物件）の登録。無ければ「ひな形」からコピーして持たせる
     p.master = p.master ? cleanMaster(p.master) : cloneMaster(TEMPLATE || cleanMaster(null));
     C.keepUsed(p.master.hin, p.items);   // やめた品目（制気口ボックス・SFD）は、拾いで使っている物件だけ残す（2026-12-12）

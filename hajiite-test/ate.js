@@ -8,7 +8,7 @@
  * 決まり（2026-12-12 ユーザー決定）
  *  - スライドオンの角ダクト＝アングル（FG）の単価
  *  - フレキ「保温なし」＝アルミ二重フレキを最初に当て、見積の画面で替えられる
- *  - 「亜鉛鉄板(シール付)」の角ダクト・丸ダクト＝亜鉛鉄板の単価で出し、シール代は「ダクトシール」の別の行にする（区分ごとに面積を合計。丸は 円周×長さ）
+ *  - 「亜鉛鉄板(シール付)」「普通鋼板」は 2026-12-21 に材質からやめた。前に入れた物は亜鉛鉄板の単価（シール代の自動の行は出さない。シールは拾いの「ダクトシール」などの品目で入れる）
  *  - 丸ダクトの継手：取付費は入れない（版6）。工事用は「個数（1個いくら）」か「同上継手類＝直管の製作金額×率」（mitsu.js）。製作用は個数
  *  - ボックス・チャンバー・フード＝1台いくらで出す。1台の単価＝面積（小数2位）×㎡単価を10円に丸めた金額。どれも1㎡未満は1㎡にする
  *  - 2026-12-14 ユーザー決定：防火ダンパーの実管・キャンバスは m・撤去と㎡で入れる物は㎡・SUS2重フードは4面を2回（下の「当て方の版」）
@@ -20,10 +20,11 @@
   var norm = T.norm;
 
   // 拾いの材質と板厚 → 単価表の材質。1.6t・1.5t は別の材質名で入っている
-  var ZAI = { '亜鉛鉄板': '亜鉛引鉄板', '亜鉛鉄板(シール付)': '亜鉛引鉄板', 'ガルバリウム鋼板': 'ガルバリウム', 'ステンレス鋼板': 'SUS', '普通鋼板': null };
+  // 「亜鉛鉄板(シール付)」「普通鋼板」は材質からやめた（2026-12-21 ユーザー「シールの項目はあったよね？あったら両方いらない」「普通という鋼板はないです、亜鉛鋼板の事でしょ」）。前に入れた物は亜鉛鉄板。シール代の自動の行も出さない（シールは拾いのダクトシールの品目で入れる）
+  var ZAI = { '亜鉛鉄板': '亜鉛引鉄板', '亜鉛鉄板(シール付)': '亜鉛引鉄板', 'ガルバリウム鋼板': 'ガルバリウム', 'ステンレス鋼板': 'SUS', '普通鋼板': '亜鉛引鉄板' };
   function zaishitsu(m, t) {
     t = Number(t) || 0;
-    if (/普通鋼板/.test(m)) return t === 1.6 ? '1.6t鋼板' : '';
+    if (/亜鉛|普通/.test(m) && t === 1.6) return '1.6t鋼板';   // 単価表の 1.6t は「1.6t鋼板」の行（亜鉛のこと。2026-12-21 ユーザー「普通という鋼板はないです、亜鉛鋼板の事でしょ」）
     if (/ガルバ/.test(m) && t === 1.6) return '1.6tガルバ';
     if (/ステンレス|SUS/i.test(norm(m)) && t === 1.5) return '1.5tSUS';
     return Object.prototype.hasOwnProperty.call(ZAI, m) ? ZAI[m] : m;
@@ -421,14 +422,10 @@
   /* 全部の拾いに単価を当てる。rows は matomeru の結果。
      tsugite：個数で入れた継手 [{ kubun, ik, zs, kj, s:[…], qty }] */
   Ate.prototype.zenbu = function (rows, tsugite) {
-    var self = this, out = [], seal = {};
+    var self = this, out = [];
     rows.forEach(function (g) {
-      if ((g.kind === 'rect' || g.kind === 'round') && /シール付/.test(g.material)) { var sk = JSON.stringify(g.kubun); seal[sk] = seal[sk] || { key: 'ダクトシール' + sk, kubun: g.kubun, qty: 0, unit: '㎡' }; seal[sk].qty = r2(seal[sk].qty + (g.kind === 'round' ? Math.PI * g.D / 1000 * g.qty : g.qty)); }
       var ov = self.opt.over[g.key] || {}, l = self[g.kind] ? self[g.kind](g, ov) : [];
       out = out.concat(l);
-    });
-    Object.keys(seal).forEach(function (k) {   // シール代。種類（厨房・排煙など）は over で替えられる
-      var g = seal[k], kj = (self.opt.over[g.key] || {}).kj || 'ダクトシール'; out.push(self.hiku(g, 'シール', { table: '角ダクト', kj: kj }, 'sei', kj));
     });
     (tsugite || []).forEach(function (x, i) {
       out.push(self.hiku({ key: '継手' + i, kubun: x.kubun, qty: Number(x.qty) || 0, unit: '個' }, '継手', self.opt.han > 3 ? { table: '丸ダクト', kj: x.kj, ik: x.ik, zs: x.zs, inn: x.inn || T.maruAtsu(x.kj, x.ik, (x.s || [])[0]), s: x.s } : { table: '丸ダクト', kj: x.kj, ik: x.ik, zs: x.zs, s: x.s, kyu: 1 }, 'both', x.kj + ' ' + (x.s || []).filter(Boolean).join('×') + 'φ'));
@@ -440,4 +437,4 @@
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.HajiiteAte = api;
 })(typeof window !== 'undefined' ? window : this);
 
-;(window.HJ_HAN = window.HJ_HAN || {})['ate.js'] = '20261221-09t12211612';
+;(window.HJ_HAN = window.HJ_HAN || {})['ate.js'] = '20261221-10t12211644';

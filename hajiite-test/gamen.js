@@ -754,15 +754,16 @@
         var fl = rows.filter(function (r) { return r.fz && r.uchi.some(function (u) { return u.te && u.fz && u.te.id === t.id; }); });   // この機器の付帯品（親機の下にまとめて出す。2026-12-21 ユーザー「手拾いの段は付帯品も表示する、表示方法は親機とグループ化」）
         var ok = !!nyuOf(t), mk = (ok ? ' ed' : '') + (G.teSel[t.id] ? ' sel' : '') + (G.teNew === t.id || G.teEdit === t.id ? ' new' : ''), ti = ' data-t="' + t.id + '" title="' + esc(ok ? '押すと、上の欄で直せます' : naosenai(t)) + '"';
         h += '<tr class="i' + mk + (fl.length ? ' oya' : '') + '"' + ti + '><td>' + esc(y ? y.sec : f ? f.sec : '') + '</td><td class="nm">' + esc(y ? y.name : f ? f.name : '') + '</td><td>' + esc(t.kiki ? Mi.kikaku(t.kiki) + (t.memo ? '　' + t.memo : '') : t.memo || (y && y.spec) || (f && f.spec) || '') + '</td><td class="r">' + kazu(q) + '</td><td>' + esc(y ? y.unit : f ? f.unit : '') + '</td>' +
-          '<td class="r">' + teTan(y, 'sei') + '</td><td class="r">' + teTan(y, 'tori') + '</td><td class="r">' + teKin(y, dake) + '</td>' +
+          '<td class="r">' + teP(t.kgr) + '</td><td class="r">' + teP(t.kur) + '</td><td class="r">' + teKin(y, dake) + '</td>' +
           '<td class="sk" title="選んで、上のボタンで複製・消すができます"><input type="checkbox" data-tsel="' + t.id + '"' + (G.teSel[t.id] ? ' checked' : '') + '></td></tr>';   // 「見積で見る」「消す」はやめて、選んで消す（2026-12-21 ユーザー「消すのも編集画面に移動。見積で見るも削除。各項目選択して削除できるように」）
-        fl.forEach(function (r, i) { h += '<tr class="fzr' + mk + (i === fl.length - 1 ? ' owari' : '') + '"' + ti + '><td></td><td class="nm"><span class="fzT">付帯品</span>' + esc(r.name) + '</td><td>' + esc(r.spec) + '</td><td class="r">' + kazu(r.qty) + '</td><td>' + esc(r.unit) + '</td><td class="r">' + teTan(r, 'sei') + '</td><td class="r"></td><td class="r">' + teKin(r, true) + '</td><td class="sk0"></td></tr>'; });
+        fl.forEach(function (r, i) { h += '<tr class="fzr' + mk + (i === fl.length - 1 ? ' owari' : '') + '"' + ti + '><td></td><td class="nm"><span class="fzT">付帯品</span>' + esc(r.name) + '</td><td>' + esc(r.spec) + '</td><td class="r">' + kazu(r.qty) + '</td><td>' + esc(r.unit) + '</td><td class="r">' + teP(r.teKi && r.teKi.kgr) + '</td><td class="r">' + teP(r.teKi && r.teKi.kur) + '</td><td class="r">' + teKin(r, true) + '</td><td class="sk0"></td></tr>'; });
       });
     });
     // 「状態」の列はやめて、製作・取付の単価を出す。決まっていない行（選ぶ・単価なし）は金額の所に出す（2026-12-21 ユーザー「状態はいらないかな、あった方がよさそうな項目表示しておいて」）
-    return { n: n, h: n ? '<div class="hjTeSel"><button type="button" data-a="teSelFuku"' + (ns ? '' : ' disabled') + '>選んだ物を複製' + (ns ? '（' + ns + '）' : '') + '</button><button type="button" class="dng" data-a="teSelKesu"' + (ns ? '' : ' disabled') + '>選んだ物を消す' + (ns ? '（' + ns + '）' : '') + '</button>' + (ns ? '' : '<span class="hint">右のチェックで選ぶと、複製・消すができます</span>') + '</div><table class="hjT hjTeT"><thead><tr><th class="w1">段</th><th>品名</th><th>規格</th><th class="r wq">数量</th><th class="wu">単位</th><th class="r wt">製作 単価</th><th class="r wt">取付 単価</th><th class="r wk">金額</th><th class="sk" title="全部選ぶ・全部外す"><input type="checkbox" data-tselall' + (ns && ns === n ? ' checked' : '') + '></th></tr></thead><tbody>' + h + '</tbody></table>' : '<p class="hjKara">まだ手で足した物はありません。上で打ち込んで「足す」を押してください。</p>' };
+    return { n: n, h: n ? '<div class="hjTeSel"><button type="button" data-a="teSelFuku"' + (ns ? '' : ' disabled') + '>選んだ物を複製' + (ns ? '（' + ns + '）' : '') + '</button><button type="button" class="dng" data-a="teSelKesu"' + (ns ? '' : ' disabled') + '>選んだ物を消す' + (ns ? '（' + ns + '）' : '') + '</button>' + (ns ? '' : '<span class="hint">右のチェックで選ぶと、複製・消すができます</span>') + '</div><table class="hjT hjTeT"><thead><tr><th class="w1">段</th><th>品名</th><th>規格</th><th class="r wq">数量</th><th class="wu">単位</th><th class="r wt" title="仕入れ 定価×（型番から選んだ物）">掛率</th><th class="r wt" title="売値 定価×（型番から選んだ物）">売値掛率</th><th class="r wk">金額</th><th class="sk" title="全部選ぶ・全部外す"><input type="checkbox" data-tselall' + (ns && ns === n ? ' checked' : '') + '></th></tr></thead><tbody>' + h + '</tbody></table>' : '<p class="hjKara">まだ手で足した物はありません。上で打ち込んで「足す」を押してください。</p>' };
   }
-  function teTan(y, k) { return !y || y.moji || y.status !== 'ok' || y[k] == null ? '' : yen(y[k]); }
+  // 製作・取付の単価は見積で分かるので出さず、手拾いで入れた掛率（仕入れ 定価×）と売値掛率（売値 定価×）を ％ で出す（2026-12-21 ユーザー「製作単価と取付単価は見積でわかるので必要ないです。掛率と売値掛率を表示して、％でね」）
+  function teP(v) { v = Number(v); return v > 0 ? Math.round(v * 1000) / 10 + '%' : ''; }
   function teKin(y, dake) { return !y ? '' : y.moji ? esc(y.moji) : y.status !== 'ok' ? joutai(y) : (dake ? yen(y.kin) : '<span class="hint">拾いと同じ行に合算</span>') + (y.shi ? ' <span class="te">支給</span>' : ''); }
   te.addEventListener('click', function (e) {
     var ck = e.target.closest('#hjTeList td.sk, #hjTeList th.sk');
@@ -807,7 +808,7 @@
 
   // ---------------- 打ち込み欄（案C） ----------------
   var KD = [['rect', '角ダクト'], ['round', 'スパイラル'], ['flex', 'フレキ'], ['hako', 'ボックス・チャンバー'], ['damper', 'ダンパー'], ['hood', 'フード'], ['kigu', '制気口'], ['kiki', '機器'], ['hyo', '単価表から'], ['free', '一式・経費']];
-  var ZAI = ['亜鉛鉄板', '亜鉛鉄板(シール付)', 'ガルバリウム鋼板', 'ステンレス鋼板', '普通鋼板'];
+  var ZAI = ['亜鉛鉄板', 'ガルバリウム鋼板', 'ステンレス鋼板'];   // シール付・普通鋼板はやめた（2026-12-21 ユーザー。拾いと同じ）
   var E = { rect: {}, round: { kj: '直管' }, flex: {}, hako: {}, hood: { table: 'フード類' }, damper: { kata: 'kaku' }, kigu: {}, kiki: { table: '機器類取付' }, hyo: { table: 'キャンバス' }, free: { sec: 'ダクト附帯工事', qty: '1', unit: '式' } }, KB = null;
   function specs(k) { return (S.proj.master && S.proj.master.specs && S.proj.master.specs[k]) || C.SPECS[k]; }
   function sname(n) { return String(n).replace(/（(要領書|消防予).*?）/, ''); }
@@ -891,6 +892,8 @@
     if (k) h += ' <span class="hjKiSel">' + esc([k.mk, k.kt, k.nm, k.sz].filter(Boolean).join('　')) + '　<b>定価 ' + (typeof k.te === 'number' ? yen(k.te) + '円' : esc(k.te || '金額なし')) + '</b>' + (k.itsu ? '（' + esc(k.itsu) + '）' : '') + '</span> <button type="button" data-a="teKiOff">型番を外す</button>';
     else h += ' <span class="hjKiN">選ばなくても足せます</span>';
     h += '<div class="rw">' + [['kgr', '仕入れ 定価×'], ['kur', '売値 定価×']].map(function (p) { return '<label>' + p[1] + '<input data-tk="' + p[0] + '" inputmode="decimal" style="width:76px" value="' + esc(d[p[0]] == null ? '' : d[p[0]]) + '"></label>'; }).join('') + '<span class="hjKiN">0.45 でも 45% でも。空けておいて見積で入れてもよい</span></div>';
+    // 機器は、親機の型番を選んだら親機の探す欄を隠す（付帯品の型番を親機の欄に入れてしまうので。2026-12-21 ユーザー「親機の方に入れて間違ってしまう、何とかする」→「親機を選んだら欄を隠す」）。「型番を変える」で出す
+    if (G.kd === 'kiki' && k && !d.kqOpen) return h + '<div class="hjKiS"><button type="button" data-a="teKiKae">型番を変える</button></div><div class="hjKiL"></div></div>';
     return h + '<div class="hjKiS"><input data-tq="1" placeholder="' + (k ? '別の型番を探す' : '型番・名前で探す（例 BFS-15、C-2 20）') + '" autocomplete="off" value="' + esc(d.kq || '') + '"><span class="hjKiM"></span></div><div class="hjKiL"></div></div>';
   }
   // 付帯品（機器だけ。2026-12-20 ユーザー「機器選んでその中で付帯品型式検索して自動入力するか、手入力」「販売品なので（取付は）無し」）。数は機器1台あたり
@@ -904,7 +907,7 @@
     return h + '<div class="hjKiS"><input data-fq="1" placeholder="' + (d.kiki ? '候補を絞る・候補に無い物を探す（型番・名前）' : '付帯品の型番・名前で探す（例 防振、スイッチ）') + '" autocomplete="off" value="' + esc(d.fq || '') + '"><span class="hjKiM"></span> <button type="button" data-a="fzTe">手で足す</button></div><div class="hjKiL"></div></div>';
   }
   function fzErabu(o) { var d = E.kiki; d.fz = (d.fz || []).concat([{ kiki: Ki.kotei(o), n: '1', unit: '個' }]); d.fq = ''; ent(); var l = $('hjEnt').querySelectorAll('[data-fk="n"]'); if (l.length) { l[l.length - 1].focus(); l[l.length - 1].select(); } }
-  function teKiErabu(o) { var d = E[G.kd]; d.kiki = Ki.kotei(o); d.kq = ''; ent(); var i = $('hjEnt').querySelector('[data-tk="kgr"]'); if (i && !d.kgr) i.focus(); else saisho(); }
+  function teKiErabu(o) { var d = E[G.kd]; d.kiki = Ki.kotei(o); d.kq = ''; delete d.kqOpen; ent(); var i = $('hjEnt').querySelector('[data-tk="kgr"]'); if (i && !d.kgr) i.focus(); else saisho(); }
   function menH(kj) { return A.hoodM2(kj, [1, 1, 1]) > 0; }   // 面積で単価を出すフード
   function saisho() { var i = $('hjEnt').querySelector('[data-hd]'); if (i) { i.focus(); i.select(); } }
   // 打ち込んだ物 → 見積の1行。足りない所があれば err
@@ -960,7 +963,7 @@
   }
   // ---------------- 手で足した物を直す（2026-12-20 ユーザー「直すボタンを付けて」） ----------------
   // 足した物 → 打ち込み欄。足したときの欄の控え（t.nyu）を戻す。控えの無い前の物は、一式と単価表から選ぶ物（機器・フード・丸の継手・フレキなど）だけ戻せる
-  function nyuCopy(d) { var o = JSON.parse(JSON.stringify(d)); delete o.kq; delete o.kqSel; delete o.fq; return o; }
+  function nyuCopy(d) { var o = JSON.parse(JSON.stringify(d)); delete o.kq; delete o.kqSel; delete o.fq; delete o.kqOpen; return o; }
   function nyuOf(t) {
     if (t.nyu && E[t.nyu.kd]) return { kd: t.nyu.kd, d: nyuCopy(t.nyu.d) };
     var f = t.free, g = t.g, s = function (v) { return v == null ? '' : String(v); };
@@ -1004,11 +1007,12 @@
       if (x.jikan) { var j = { id: M.tasu.reduce(function (m, o) { return Math.max(m, o.id); }, 0) + 1, oya: id, kubun: x.kubun, memo: x.jikan.size, g: x.jikan }; M.tasu.splice(M.tasu.indexOf(t) + 1, 0, j); }   // FD の実管は、別の行で一緒に足す
     }, true);
     if (G.sel !== '') G.sel = JSON.stringify(x.kubun); G.filter = 'all'; G.open = null; G.teNew = id; if (ed) { UI.toast('直しました（Ctrl+Z で戻せます）'); edOwari(true); ent(); } dasu();
-    var d = E[G.kd]; if (ed) { var tr0 = $('hjTeList').querySelector('tr[data-t="' + id + '"]'); if (tr0) tr0.scrollIntoView({ block: 'nearest' }); return; } (G.kd === 'free' ? ['name', 'spec', 'sei', 'tori'] : ['W', 'H', 'L', 'D', 'n', 't', 'kq', 'kiban', 'fq']).forEach(function (k) { d[k] = ''; }); delete d.kiki; delete d.fz; ent(); saisho();
+    var d = E[G.kd]; if (ed) { var tr0 = $('hjTeList').querySelector('tr[data-t="' + id + '"]'); if (tr0) tr0.scrollIntoView({ block: 'nearest' }); return; } (G.kd === 'free' ? ['name', 'spec', 'sei', 'tori'] : ['W', 'H', 'L', 'D', 'n', 't', 'kq', 'kiban', 'fq']).forEach(function (k) { d[k] = ''; }); delete d.kiki; delete d.fz; delete d.kqOpen; ent(); saisho();
     var tr = $('hjTeList').querySelector('tr[data-t="' + id + '"]'); if (tr) tr.scrollIntoView({ block: 'nearest' });   // 足した行は、下の一覧で色が付く
   }
   $('hjEnt').addEventListener('click', function (e) {
-    var a = e.target.closest('[data-a]'); if (a && a.getAttribute('data-a') === 'teKiOff') { delete E[G.kd].kiki; ent(); return; }
+    var a = e.target.closest('[data-a]'); if (a && a.getAttribute('data-a') === 'teKiOff') { delete E[G.kd].kiki; delete E[G.kd].kqOpen; ent(); return; }
+    if (a && a.getAttribute('data-a') === 'teKiKae') { E[G.kd].kqOpen = true; ent(); var q = $('hjEnt').querySelector('[data-tq]'); if (q) q.focus(); return; }
     if (a && a.getAttribute('data-a') === 'teEdOff') { edOwari(); saisho(); return; }
     if (a && a.getAttribute('data-a') === 'teEdKesu') { var kid = G.teEdit; edOwari(true); ent(); teKesu([kid]); return; }   // 直している物を消す（直すのも終わる。打ち込み欄に入らないので、そのまま Ctrl+Z で戻せる）
     if (a && a.getAttribute('data-a') === 'kikiPick') { var o = (G.kikiHit || [])[Number(a.getAttribute('data-i'))]; if (o) { if (a.closest('.hjFzS')) fzErabu(o); else teKiErabu(o); } return; }
@@ -1039,4 +1043,4 @@
   window.NTSM_READY.then(function () { if (!G.M) load(); });
 })();
 
-;(window.HJ_HAN = window.HJ_HAN || {})['gamen.js'] = '20261221-09t12211612';
+;(window.HJ_HAN = window.HJ_HAN || {})['gamen.js'] = '20261221-10t12211644';
