@@ -328,7 +328,7 @@ auth.languageCode = 'ja';   // パスワード再設定のメールと画面を�
 // 端末の控え（電波なしでも見られる）は1つのタブだけが持つ。2つ目からのタブは、開いている間だけの控えでサーバーと直接やりとりする。
 // 前は全部のタブで控えを分け合っていて、サーバーとやりとりするタブが裏にあると、ほかのタブに最新が届くまで約28秒待っていた（2026-11-05 確認）
 const db = initializeFirestore(app, { localCache: persistentLocalCache({ tabManager: persistentSingleTabManager() }) });
-const APP_VER = 'Ver.20261214-02（試し 12/19 11:54）';
+const APP_VER = 'Ver.20261219-01（試し 12/21 15:14）';
 /* 更新の内容（2026-11-16 ユーザー指示）。新しい Ver に入れ替わったあと最初に開いたとき、まだ見ていない Ver の分を窓で出す。設定の「更新履歴を見る」でも全部見られる。
    載せるもの（2026-11-16 ユーザー決定）：増えた機能／使う人が気づく不具合の直し（困っていた・報告が来たもの。裏の直しは載せない）／押す場所や使い方が変わる見た目の変更（色や大きさだけの変更は載せない）。
    1項目は短い1〜2文、です・ます、日本語と es（スペイン語）。who：all＝全員、mgr＝現場管理者とマスターだけ（この2つだけ）。
@@ -338,6 +338,11 @@ const APP_VER = 'Ver.20261214-02（試し 12/19 11:54）';
    画像（img）：押す場所が変わったもの・新しいボタンができたものだけ、その所に赤い枠を付けた画面の画像を rel/ に置いて付ける（名前・電話番号は見本にする。ユーザー決定 2026-11-16）。
    本番に入れるときは、いちばん上の ver: 'NEXT' を本当の Ver（APP_VER と同じ）に、date をその日に書きかえる */
 const RELEASES = [
+  { ver: 'Ver.20261219-01', date: '2026/12/19', items: [
+    { who: 'all', k: 'fix', ja: '報告を書いている間は「＋報告を追加する」を押せないようにしました（押すと、書いた内容が消えていたため）。', es: 'Mientras escribe un informe, ya no se puede pulsar «＋ Agregar informe» (al pulsarlo se borraba lo escrito).' },
+    { who: 'all', k: 'new', ja: 'スマホ・タブレットで写真・資料を2件以上選んで「DL」を押すと、まとめて保存できるようにしました（iPhone は「"ファイル"に保存」を選びます）。', es: 'En teléfono y tableta, si elige 2 o más fotos o documentos y pulsa «DL», ahora puede guardarlos todos juntos (en iPhone, elija «Guardar en Archivos»).' },
+    { who: 'all', k: 'fix', ja: 'スペイン語の画面で、写真・資料を選んだときのボタンが切れないようにしました。', es: 'En la pantalla en español, los botones que aparecen al seleccionar fotos o documentos ya no se cortan.' }
+  ] },
   { ver: 'Ver.20261214-02', date: '2026/12/14', items: [
     { who: 'all', k: 'fix', ja: 'スペイン語の画面で、日本語のまま出ていた文を直しました（体調チェックの結果と持病の選択肢、報告の下書き、パスワードのメールのお知らせなど）。', es: 'Se tradujeron textos que en la pantalla en español salían en japonés (resultado del control de salud y lista de enfermedades, borrador del informe, aviso del correo de contraseña, etc.).' }
   ] },
@@ -4763,6 +4768,10 @@ async function setOpen() {
   const tOpts = v => Array.from({ length: 48 }, (_, i) => { const s = Math.floor(i / 2) + ':' + (i % 2 ? '30' : '00'); return '<option value="' + s + '"' + (s === v ? ' selected' : '') + '>' + s + '</option>'; }).join('');
   P.innerHTML =
     '<div class="info-card"><div class="card-header-row"><span style="font-weight: 700;">📱 アプリの版</span></div><div style="font-size: 0.95rem; margin-bottom: 10px;">今の版：<b>' + APP_VER + '</b></div><button type="button" id="verBtn" class="btn btn-dark">最新の版にする</button><div class="set-note">新しい版が出ているときは、押すと入れ替わります。</div><button type="button" id="relBtn" class="btn btn-outline" style="margin-top: 10px;">更新履歴を見る</button></div>' +
+    // Web説明書（2026-12-21 ユーザー指示：版と表示言語の間。EXD社員は社員用、ほかのグループ（協力業者）は協力業者用。言葉は説明書がポータルの表示言語に合わせる）
+    (() => { const staff = (u.group || me.group) === 'エクスケア社員', url = 'https://genba.excureduct.com/setsumei/' + (staff ? 'exd/' : '');
+      return '<div class="info-card"><div class="card-header-row"><span style="font-weight: 700;">📖 使い方の説明書</span></div><a href="' + url + '" target="_blank" rel="noopener" class="btn btn-outline">' + (staff ? '社員用の説明書を開く' : '協力業者用の説明書を開く') + '</a>' +
+        '<div class="set-note">分からないときは、ここから説明書を開いてください。言葉で探すこともできます。</div><div class="set-note" data-i18n-skip style="word-break: break-all;">' + url + '</div></div>'; })() +
     '<div class="info-card"><div class="card-header-row" style="margin-bottom: 0;"><span style="font-weight: 700;">🌐 表示言語</span>' + LANG_SW + '</div></div>' +
     '<div class="info-card"><div class="card-header-row"><span style="font-weight: 700;">🔔 お知らせ通知設定</span></div>' + pushBoxHtml('setPush') +
     '<div class="must-note">⚠️ 体調の知らせ（要確認・作業不可・体調へのコメント）は、下の設定に関係なく必ず届きます。全体をオフにしても、鳴らさない時間でも届きます。</div>' +
@@ -5266,7 +5275,7 @@ document.getElementById('ptestNotify').onclick = async function () {
 };
 </script>
 <div style="position:fixed;top:0;left:0;right:0;height:3px;background:#c00;z-index:99999;pointer-events:none;"></div>
-<div id="ptestLabel" style="position:fixed;top:calc(env(safe-area-inset-top) + 6px);left:50%;transform:translateX(-50%);z-index:99999;pointer-events:none;background:#c00;color:#fff;font-weight:800;font-size:12px;padding:2px 10px;border-radius:10px;white-space:nowrap;transition:opacity .5s;">試し用（本番ではありません）12/19 11:54</div>
+<div id="ptestLabel" style="position:fixed;top:calc(env(safe-area-inset-top) + 6px);left:50%;transform:translateX(-50%);z-index:99999;pointer-events:none;background:#c00;color:#fff;font-weight:800;font-size:12px;padding:2px 10px;border-radius:10px;white-space:nowrap;transition:opacity .5s;">試し用（本番ではありません）12/21 15:14</div>
 <script>setTimeout(function () { var l = document.getElementById('ptestLabel'); if (l) { l.style.opacity = '0'; setTimeout(function () { l.remove(); }, 600); } }, 4000);</script>
 </body>
 </html>
