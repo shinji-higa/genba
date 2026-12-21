@@ -591,7 +591,7 @@
       else if (it && isCount(it)) a = ['クリック 1つ数える', '置いた点をクリック 選ぶ', 'Esc 終わる'];
       else if (it && S.last) a = ['クリック 次の点', '押したまま上下 立上り・立下り', '右クリック 中身を変える', 'Esc 区切る'];
       else if (it) a = ['クリック 引きはじめる', '線・点をクリック 選ぶ', '右クリック 中身を変える', 'Esc 終わる'];
-      else a = ['クリック 左の資材で拾いはじめる', '線・点をクリック 選ぶ', '右クリック 資材を選ぶ'];
+      else a = ['クリック 選んでいる資材で拾いはじめる', '線・点をクリック 選ぶ', '右クリック 資材を選ぶ'];
       if (S.undo.length) a.push('Ctrl+Z 戻す');
       if (S.redo.length) a.push('Ctrl+Y 進む');
       t = (it ? '拾い中：' + itemTitle(it) + '　' : '') + a.join(' ／ ');
@@ -2792,4 +2792,4 @@
   var ready = window.NTSM_READY = init();
 })();
 
-;(window.HJ_HAN = window.HJ_HAN || {})['app.js'] = '20261221-06t12211519';
+;(window.HJ_HAN = window.HJ_HAN || {})['app.js'] = '20261221-07t12211536';
