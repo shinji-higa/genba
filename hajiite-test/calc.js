@@ -633,4 +633,4 @@
   else root.HiroiCalc = api;
 })(typeof window !== 'undefined' ? window : this);
 
-;(window.HJ_HAN = window.HJ_HAN || {})['calc.js'] = '20261220-12t12201652';
+;(window.HJ_HAN = window.HJ_HAN || {})['calc.js'] = '20261221-01t12211349';
