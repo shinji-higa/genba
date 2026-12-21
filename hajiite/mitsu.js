@@ -62,7 +62,7 @@
   var TSUGI_R = 1.2;   // 同上継手類の率の初め（らくらくの見積でいちばん多かった率）
   // 機器の定価から型番で選べる段（2026-12-19 ユーザー「制気口・ダンパーの行でも型番で選べる」。kiki.js）
   var KIKI_SEC = ['機器類工事', '制気口工事', 'ダンパー工事'];
-  function kikaku(k) { return [k.mk, k.kt || k.nm, k.kt ? '' : k.sz].filter(Boolean).join(' '); }   // 見積書の規格：メーカーと型番（型番の無い制気口は 名前と大きさ）
+  function kikaku(k, fz) { return [fz ? '' : k.mk, k.kt || k.nm, k.kt ? '' : k.sz].filter(Boolean).join(' '); }   // 見積書の規格：メーカーと型番（型番の無い制気口は 名前と大きさ）。付帯品はメーカーを出さない（2026-12-21 ユーザー「付帯品にメーカー名は不要」）
   function kikiOk(x) { return !x.free && !x.jido && KIKI_SEC.indexOf(x.sec) >= 0; }
   var SHI = '御社支給';   // 工事だけ：物の金額の所に「御社支給」と出し、取付費は残す（2026-12-12 ユーザー決定）。製作用と経費では効かない（印は残り、工事用に戻すと出る）
   function shin(key) { return { app: 'hajiite-mitsu', ver: 1, han: A.HAN, key: key || 'm' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8), opt: { use: 'koji', flex: 'アルミ二重フレキ', tanka: 'hyo', tsugi: 'ritsu' }, wari: {}, kake: { mono: {}, tori: {} }, keihi: { on: true, r: null, un: null, kin: {}, dai: {} }, kyaku: null, jikko: { r: null, tan: null, te: {}, kin: {} }, over: {}, all: {}, te: {}, tasu: [], kotei: {}, sho: {}, jun: {}, hanbai: {}, at: 0 }; }
@@ -125,7 +125,7 @@
 
     var rows = {}, order = [], kotei = {};
     function ire(x) {   // 同じ品名・規格・単価は1行にまとめる
-      var base = JSON.stringify([x.kubun, x.sec, x.name, x.spec, x.unit].concat(x.shiH ? ['支給'] : [])), id = base, i = 1;   // 拾いで支給品にした物は、ほかの物と1行にしない
+      var base = JSON.stringify([x.kubun, x.sec, x.kName || x.name, x.spec, x.unit].concat(x.shiH ? ['支給'] : [])), id = base, i = 1;   // 拾いで支給品にした物は、ほかの物と1行にしない
       if (x.status !== 'ok') { while (rows[id]) id = base + '#' + (++i); }
       else while (rows[id] && !(rows[id].status === 'ok' && rows[id].sei === x.sei && rows[id].tori === x.tori && rows[id].gSei === x.gSei && rows[id].gTori === x.gTori)) id = base + '#' + (++i);
       if (rows[id]) { rows[id].raw = r2(rows[id].raw + x.raw); if (x.cl) rows[id].cl = rows[id].cl.concat(x.cl); if (x.ima) { rows[id].ima.sei += x.ima.sei; rows[id].ima.tori += x.ima.tori; } rows[id].uchi = rows[id].uchi.concat(x.uchi); rows[id].ref = (rows[id].ref || []).concat(x.ref || []); rows[id].note = rows[id].note.concat(x.note.filter(function (n) { return rows[id].note.indexOf(n) < 0; })); return; }
@@ -156,7 +156,7 @@
       // 手拾い入力で選んだ型番（2026-12-20 ユーザー「手拾い入力で型番と掛率まで入れる形で」）。規格に型番を入れてから まとめるので、型番がちがう物は別の行になる
       var tt = src[k] && src[k].te; if (tt && tt.kiki && KIKI_SEC.indexOf(sec) >= 0) { x.teKi = { kiki: tt.kiki, kgr: tt.kgr, kur: tt.kur }; x.spec = kikaku(tt.kiki); }
       // 機番と付帯品（2026-12-20 ユーザー「住友の明細を参考に。図面の機番と型式名と機能を表示し、その下に付帯品」。手拾い入力の機器だけ）
-      if (tt && KIKI_SEC.indexOf(sec) >= 0 && String(tt.kiban || '').trim()) { x.kiban = String(tt.kiban).trim(); x.name = x.kiban + ' ' + x.name; x.nara = [x.kiban, 0, 0]; }
+      if (tt && KIKI_SEC.indexOf(sec) >= 0 && String(tt.kiban || '').trim()) { x.kiban = String(tt.kiban).trim(); x.kName = x.kiban + ' ' + x.name; x.name = x.kiban + '　' + x.name; x.nara = [x.kiban, 0, 0]; }
       x.chokkan = !!(g && g.kind === 'round'); ire(x);
       if (tt && KIKI_SEC.indexOf(sec) >= 0 && tt.fuzoku && tt.fuzoku.length) tt.fuzoku.forEach(function (f, i) { var y = fzGyo(tt, f, i, sec, a.qty, x); if (y) ire(y); });
     });
@@ -169,7 +169,7 @@
       // 機器の定価から選んだ型番（M.te[id].kiki）。原価＝仕入れの金額（kg）か 定価×掛率（kgr、1円に丸める）。売値の掛率（kur）は 定価×掛率 を10円に切り上げ。売値の金額は今までの te.sei
       if (kT && kT.kiki && kikiOk(x)) {
         var kt0 = num(kT.kiki.te), kg = num(kT.kg) != null ? num(kT.kg) : kt0 != null && num(kT.kgr) > 0 ? Math.round(kt0 * num(kT.kgr) + 1e-6) : null;
-        x.kiki = kT.kiki; x.spec = kikaku(kT.kiki); if (!x.fz) x.kino = moji(kT.kiki.sei || ''); x.kiGen = kg; x.kiUri = kt0 != null && num(kT.kur) > 0 ? Math.ceil(kt0 * num(kT.kur) / 10 - 1e-6) * 10 : null;   // kino＝機能（定価表の性能。2026-12-20 ユーザー「定価表の性能だけ」）
+        x.kiki = kT.kiki; x.spec = kikaku(kT.kiki, x.fz); if (!x.fz) x.kino = moji(kT.kiki.sei || ''); x.kiGen = kg; x.kiUri = kt0 != null && num(kT.kur) > 0 ? Math.ceil(kt0 * num(kT.kur) / 10 - 1e-6) * 10 : null;   // kino＝機能（定価表の性能。2026-12-20 ユーザー「定価表の性能だけ」）
         if (kg != null) { x.cl = (x.cl || [[x.raw, null, null]]).map(function (c) { return [c[0], kg, c[2]]; }); if (gm2) { x.gSei = kg; x.iruS = true; x.hS = 10; } }   // 物の端数は10円（機器類取付の100円は取付の決まり）
       }
       // 拾いで「支給品」にした物も御社支給（2026-12-17 ユーザー「拾い・見積どちらで選んでも御社支給にして」）。見積でほかの文字を選んだらそちら
@@ -285,12 +285,13 @@
   }
   function secJun(J) { var l = (J.sec || []).filter(function (s) { return s !== '経費' && SEC.indexOf(s) >= 0; }); return l.concat(SEC.filter(function (s) { return l.indexOf(s) < 0; })); }
   function rowJun(l, o) { if (!o || !o.length) return; var m = l.map(function (x, i) { var j = o.indexOf(x.id); return { x: x, k: j < 0 ? 1e6 + i : j }; }); m.sort(function (a, b) { return a.k - b.k; }); m.forEach(function (y, i) { l[i] = y.x; }); }
+  // 付帯品の行は品名に機番を付けない（2026-12-21 ユーザー「付帯品に機番もいらないかな」）。本体は機番と名前の間を全角1つあける（「もうちょっと離して」）。kName＝行を見分ける名前（今までと同じ。別の機器の同じ付帯品が1行にまとまらないように）
   // 付帯品の行（販売品。取付は無い。2026-12-20 ユーザー「販売品なので無しです。最終NETで機器は支給が多いので、見積段階では完全に分けたい」）
   // 数＝機器1台あたり × 台数。定価表から選んだ物は 機器と同じ掛率（仕入れ・売値）、手で打った物は 単価（売値）と 仕入れ
   function fzGyo(t, f, i, sec, dai, ki) {
     var nm = moji(f.kiki ? f.kiki.nm || f.kiki.kt : f.name), n = num(f.n); if (!nm || !(n > 0)) return null;
     var kb = ki.kiban || '', q = r2(n * (dai || 0)), sei = num(f.sei), gen = num(f.gen);
-    var y = { kubun: t.kubun, sec: sec, name: (kb ? kb + ' ' : '') + nm, spec: f.kiki ? kikaku(f.kiki) : moji(f.spec), unit: f.unit || '個', raw: q, g: null, free: null, q: null, status: 'ok', why: '', need: {}, slot: {}, note: [], from: [], sei: null, tori: null,
+    var y = { kubun: t.kubun, sec: sec, name: nm, kName: (kb ? kb + ' ' : '') + nm, spec: f.kiki ? kikaku(f.kiki, true) : moji(f.spec), unit: f.unit || '個', raw: q, g: null, free: null, q: null, status: 'ok', why: '', need: {}, slot: {}, note: [], from: [], sei: null, tori: null,
       mono: true, iruS: true, iruT: false, cl: [[q, gen, null]], uchi: [{ te: t, fz: true, qty: q, unit: f.unit || '個', spec: '付帯品', kosu: 0 }], ref: [], fz: true, fzSei: sei, nara: [kb || ki.name, 1, i], hb: ki.hb };
     if (f.kiki) y.teKi = { kiki: f.kiki, kgr: f.kgr != null ? f.kgr : t.kgr, kur: f.kur != null ? f.kur : t.kur };
     else if (gen != null) { y.gSei = gen; y.hS = 10; }
@@ -313,4 +314,4 @@
   if (node) module.exports = api; else root.HajiiteMitsu = api;
 })(typeof window !== 'undefined' ? window : this);
 
-;(window.HJ_HAN = window.HJ_HAN || {})['mitsu.js'] = '20261221-02';
+;(window.HJ_HAN = window.HJ_HAN || {})['mitsu.js'] = '20261221-03';
