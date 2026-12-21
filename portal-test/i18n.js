@@ -399,7 +399,7 @@ Object.assign(I18N_ES, {
   '印刷の準備ができませんでした。': 'No se pudo preparar la impresión.', 'そのページはまだ読み込み中です。少し待ってから押してください。': 'Esa página aún se está cargando. Espere un momento.',
   '更新のお知らせ': 'Novedades', '更新履歴': 'Historial de actualizaciones', '更新履歴を見る': 'Ver historial de actualizaciones',
   '気温': 'Temperatura', '湿度': 'Humedad', '地点': 'Lugar', '気温と湿度': 'Temperatura y humedad', '最高気温': 'Temp. máxima', '最低気温': 'Temp. mínima',
-  '左の目盛りは気温（℃）、右の目盛りは湿度（%）です。': 'La escala izquierda es la temperatura (℃) y la derecha, la humedad (%).',
+  '左の目盛りは血圧・脈拍、右の目盛りは気温（℃）と湿度（%）です。': 'La escala izquierda es presión y pulso; la derecha, temperatura (℃) y humedad (%).',
   '白い点は当日の値です。最高気温は予報で、次の日の朝に実際の値に入れ替わります。': 'Los puntos blancos son del día actual. La máxima es un pronóstico y a la mañana siguiente se cambia por el valor real.',
   '出典：気象庁（自宅の近くの観測所）': 'Fuente: Agencia Meteorológica de Japón (estación cercana a su casa)',
   '📖 使い方の説明書': '📖 Manual de uso', '社員用の説明書を開く': 'Abrir el manual para empleados', '協力業者用の説明書を開く': 'Abrir el manual para empresas colaboradoras', '分からないときは、ここから説明書を開いてください。言葉で探すこともできます。': 'Si tiene dudas, abra el manual desde aquí. También puede buscar por palabras.',
