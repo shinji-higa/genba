@@ -398,6 +398,7 @@ Object.assign(I18N_ES, {
   '印刷': 'Imprimir', 'ページ一覧': 'Páginas', '↻ このページ': '↻ Esta página', '↻ 全ページ': '↻ Todas', '↻ 回転': '↻ Girar',
   '印刷の準備ができませんでした。': 'No se pudo preparar la impresión.', 'そのページはまだ読み込み中です。少し待ってから押してください。': 'Esa página aún se está cargando. Espere un momento.',
   '更新のお知らせ': 'Novedades', '更新履歴': 'Historial de actualizaciones', '更新履歴を見る': 'Ver historial de actualizaciones',
+  '📖 使い方の説明書': '📖 Manual de uso', '社員用の説明書を開く': 'Abrir el manual para empleados', '協力業者用の説明書を開く': 'Abrir el manual para empresas colaboradoras', '分からないときは、ここから説明書を開いてください。言葉で探すこともできます。': 'Si tiene dudas, abra el manual desde aquí. También puede buscar por palabras.',
   'ファイル': 'Archivo', 'ページ': 'Página', '✕ 閉じる': '✕ Cerrar',
   '返信': 'Responder', 'コメント（報告・写真・資料）': 'Comentarios (informes, fotos, documentos)', '鳴らさない時間': 'Horario sin sonido', '鳴らさない時間帯を使う': 'Usar horario sin sonido',
   '選んだ曜日の、この時間は鳴らしません。夜をまたぐとき（20:00〜7:00 など）は、始まりの曜日で決まります。': 'En los días elegidos no sonará en este horario. Si cruza la medianoche (20:00–7:00, etc.), cuenta el día de inicio.',
