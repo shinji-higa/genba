@@ -68,4 +68,4 @@
   if (node) module.exports = api; else root.HajiiteYosan = api;
 })(typeof window !== 'undefined' ? window : this);
 
-;(window.HJ_HAN = window.HJ_HAN || {})['yosan.js'] = '20261221-04t12211452';
+;(window.HJ_HAN = window.HJ_HAN || {})['yosan.js'] = '20261221-05t12211500';
