@@ -2790,8 +2790,8 @@
   })();
 
   window.__hiroi = S; // 確認用
-  window.NTSM_UI = { modal: modal, toast: toast, mada: madaDasu, addName: addSelName, esc: esc, changed: changed, renderSelBar: renderSelBar, saveBlob: saveBlob };   // ログイン（login.js）から使う
+  window.NTSM_UI = { modal: modal, toast: toast, mada: madaDasu, addName: addSelName, esc: esc, changed: changed, renderSelBar: renderSelBar, saveBlob: saveBlob, renderForm: renderForm };   // ログイン（login.js）から使う
   var ready = window.NTSM_READY = init();
 })();
 
-;(window.HJ_HAN = window.HJ_HAN || {})['app.js'] = '20261221-10t12211644';
+;(window.HJ_HAN = window.HJ_HAN || {})['app.js'] = '20261221-11t12211656';
