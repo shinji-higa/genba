@@ -273,10 +273,13 @@
     var h = '', last = null, o = '<option value="">全部の工事</option>'; if (!R) { $('hjTree').innerHTML = ''; G.sentaku = ''; return; }
     if (danL(R).length > 1) h += '<button type="button" data-k="" class="' + (G.sel === '' ? 'on' : '') + '"><span>全部の工事</span><b>' + yen(R.kei) + '</b></button>';
     danL(R).forEach(function (g) {
-      if (g.name !== last) { var kk = 0; danL(R).forEach(function (d) { if (d.name === g.name) kk += d.kei; }); h += '<div class="hjK"><span>' + esc(g.name) + '</span><b>' + yen(kk) + '</b></div>'; last = g.name; }   // 工事（工事区分）ごとの小計（2026-12-22 ユーザー「見積の左の窓で工事ごとに小計出して」）
+      // 工事区分ごとに枠でくくり、いちばん下に小計（2026-12-22 ユーザー「見積の左の窓で工事ごとに小計出して」→「工事区分小計は工事区分の一番下に作って、工事区分ごとにわかりやすくして」）
+      if (g.name !== last) { if (last !== null) h += shoK(last); h += '<div class="hjKb"><div class="hjK">' + esc(g.name) + '</div>'; last = g.name; }
       h += '<button type="button" data-k="' + esc(g.key) + '" class="s' + (G.sel === g.key ? ' on' : '') + '"' + (G.nara ? ' draggable="true"' : '') + '><span>' + (G.nara ? ya('kb') : '') + esc(g.sub || '（区分なし）') + (g.hb ? ' <i class="hbM">販売のみ</i>' : '') + (g.nokori ? ' <em>残り' + g.nokori + '</em>' : '') + '</span><b>' + yen(g.kei) + '</b></button>';
       o += '<option value="' + esc(g.key) + '"' + (G.sel === g.key ? ' selected' : '') + '>' + esc(g.name + '　' + g.sub) + '</option>';
     });
+    if (last !== null) h += shoK(last);
+    function shoK(n) { var kk = 0; danL(R).forEach(function (d) { if (d.name === n) kk += d.kei; }); return '<div class="hjKs"><span>小計</span><b>' + yen(kk) + '</b></div></div>'; }
     $('hjTree').innerHTML = h || '<p class="hint">まだ何もありません。「拾い」で図面をなぞるか、上の「手拾い入力」で打ち込んでください。</p>'; G.sentaku = o;
   }
   function mieru(R) { return G.sel === '' ? danL(R) : danL(R).filter(function (g) { return g.key === G.sel; }); }
@@ -1180,4 +1183,4 @@
   window.NTSM_READY.then(function () { if (!G.M) load(); });
 })();
 
-;(window.HJ_HAN = window.HJ_HAN || {})['gamen.js'] = '20261222-04';
+;(window.HJ_HAN = window.HJ_HAN || {})['gamen.js'] = '20261222-05';
