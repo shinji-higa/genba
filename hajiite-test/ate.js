@@ -377,17 +377,17 @@
   // SUS2重フードは、まわりの4面を2回数える（らくらくの過去の拾い38行・見積の金額と同じ。mae＝2026-12-14 より前の見積は1回のまま）
   function hoodM2(kj, s, mae) { return /^(亜鉛|ボンデ|SUS|SUS2重)フード$/.test(norm(kj)) ? (s[0] * s[1] + 2 * (s[0] + s[1]) * (s[2] + 100) * (!mae && /2重/.test(norm(kj)) ? 2 : 1)) / 1e6 : 0; }
   // ㎡の単価 → 1台の単価（10円に丸める）
-  function ichidai(o, g, m2, s, memo) {
+  function ichidai(o, g, m2, s, memo, jitsu) {   // jitsu＝1㎡に満たなくても切り上げない本当の面積（㎡ｍ数に使う）
     if (memo) o.note.push(memo);
     var f = function (v) { return v == null ? v : Math.round(v * m2 / 10 + 1e-9) * 10; }, p = o.mitsumori, k = o.genka, h = o.hyoji;
     o.unit = g.unit || '台'; o.qty = g.qty; if (!p) return o;
-    o.men = { m2: m2, sei: p.seisaku, tori: p.toritsuke, gSei: k && k.seisaku, gTori: k && k.toritsuke }; o.mitsumori = { seisaku: f(p.seisaku), toritsuke: f(p.toritsuke), fukugo: f(p.seisaku) + f(p.toritsuke) };
+    o.men = { m2: m2, jitsu: jitsu != null ? jitsu : m2, sei: p.seisaku, tori: p.toritsuke, gSei: k && k.seisaku, gTori: k && k.toritsuke }; o.mitsumori = { seisaku: f(p.seisaku), toritsuke: f(p.toritsuke), fukugo: f(p.seisaku) + f(p.toritsuke) };
     if (k) o.genka = { seisaku: f(k.seisaku), toritsuke: f(k.toritsuke), fukugo: f(k.seisaku) + f(k.toritsuke) };
     if (h) o.hyoji = [h[2] || h[0], s.filter(function (v) { return v > 0; }).join('×') || m2 + '㎡/台']; return o;
   }
   Ate.prototype.hood = function (g, ov, kj, s, name) {
     if (!(s[0] > 0 && s[1] > 0 && s[2] > 0)) return erabu(g, '', name, { 'サイズ（W×D×H）': [] });
-    return ichidai(this.hiku(g, '', { table: 'フード類', kj: kj, s: s }, 'both', name), g, Math.max(1, r2(hoodM2(kj, s, this.opt.han < 2 && !g.men2 && norm(g.name) !== norm(kj)))), s);
+    var hm = r2(hoodM2(kj, s, this.opt.han < 2 && !g.men2 && norm(g.name) !== norm(kj))); return ichidai(this.hiku(g, '', { table: 'フード類', kj: kj, s: s }, 'both', name), g, Math.max(1, hm), s, '', hm);
   };
   // 打ち込み欄から 寸法×台数 で入れた物。g＝{ table, kj, ik, zs, kh, inn, uchi, s:[3つの寸法], qty }
   Ate.prototype.sunpo = function (g, ov) {
@@ -407,8 +407,8 @@
     if (Object.keys(need).length) return erabu(g, '', name, need);
     var memo = ''; if (g.ik && !box && ov.kh === 'FG') { var c = this.fg(sho ? '消音エルボ' : km ? '角丸' : 'チャンバー', { kj: k, ik: ov.ik, zs: ov.zs, inn: ov.inn, uchi: ov.uchi || 0 }); if (c.length === 1 && c[0] !== 'FG') { ov = Object.assign({}, ov, { kh: c[0] }); memo = 'アングルの単価は「' + c[0] + '」の行だけにあるので、それを当てました'; } }
     if (atsu) memo = memo ? atsu + '。' + memo : atsu;
-    var m2 = km && this.opt.han > 6 ? 1 : r2(ov.m2 > 0 ? ov.m2 : km ? kakumaruM2(s) : hakoM2(k, s)); if (!sho && m2 < 1) m2 = 1;
-    var o = ichidai(this.hiku(g, '', { table: box ? 'ボックス' : sho ? '消音エルボ' : km ? '角丸' : 'チャンバー', kj: k, ik: ov.ik, zs: ov.zs, kh: ov.kh || '', inn: ov.inn, uchi: km ? 0 : ov.uchi || 0, s: s }, 'both', name), g, m2, s, memo);
+    var jm = r2(ov.m2 > 0 ? ov.m2 : km ? kakumaruM2(s) : hakoM2(k, s)), m2 = km && this.opt.han > 6 ? 1 : jm; if (!sho && m2 < 1) m2 = 1;
+    var o = ichidai(this.hiku(g, '', { table: box ? 'ボックス' : sho ? '消音エルボ' : km ? '角丸' : 'チャンバー', kj: k, ik: ov.ik, zs: ov.zs, kh: ov.kh || '', inn: ov.inn, uchi: km ? 0 : ov.uchi || 0, s: s }, 'both', name), g, m2, s, memo, jm);
     if (km && o.hyoji) o.hyoji = ['角丸 ' + String(o.hyoji[0]).replace('_', ' '), s.slice(0, 3).join('×') + '×' + s[3] + 'φ'];   // 段が角ダクト工事なので、品名に「角丸」を付ける
     return o;
   };
@@ -437,4 +437,4 @@
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.HajiiteAte = api;
 })(typeof window !== 'undefined' ? window : this);
 
-;(window.HJ_HAN = window.HJ_HAN || {})['ate.js'] = '20261222-02t12221432';
+;(window.HJ_HAN = window.HJ_HAN || {})['ate.js'] = '20261222-03t12221511';

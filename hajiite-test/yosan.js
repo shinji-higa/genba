@@ -21,12 +21,8 @@
   }
   function up4(v) { return Math.ceil(v / 10000 - 1e-7) * 10000 || 0; }   // 0円が「-0」にならないように
   function maru(v) { return Math.round(v + 1e-6); }
-  // 面積（㎡）：らくらくの「㎡ｍ数」と同じ物だけ。角ダクトの㎡、丸の直管・フレキは 長さ×まわり（小数2けたに切り上げ）、箱・フードは 1台の面積×台数
-  function menseki(x) {
-    if (x.seal || x.free || x.status !== 'ok') return 0; if (x.men) return x.men.m2 * x.qty;
-    if (x.unit === '㎡') return /^(角ダクト|ボックス・チャンバー|実管ダクト)工事$/.test(x.sec) ? x.qty : 0;
-    var d = /^(スパイラルダクト|フレキ)工事$/.test(x.sec) && x.unit === 'm' ? num(x.g && x.g.D || x.q && x.q.s && x.q.s[0]) : 0; return d > 0 ? Math.ceil(Math.PI * d / 10 - 1e-9) / 100 * x.qty : 0;
-  }
+  // 面積（㎡）：らくらくの「㎡ｍ数」と同じ物だけ（mitsu.js の menseki。附帯工事の自動と同じ数え方）。決まっていない行は入れない
+  function menseki(x) { return x.status !== 'ok' ? 0 : Mi.menseki(x); }
   function tsukuru(R, M) {
     var K = M.jikko || {}, rt = ritsuOf(K), te = K.te || {}, kin = K.kin || {}, sei = M.opt.use === 'sei';
     var J = { groups: [], kin: 0, gen: 0, nai: 0, naiKin: 0, mi: 0, m2: 0, neb: kz((M.sho || {}).nebiki) || 0 };
@@ -68,4 +64,4 @@
   if (node) module.exports = api; else root.HajiiteYosan = api;
 })(typeof window !== 'undefined' ? window : this);
 
-;(window.HJ_HAN = window.HJ_HAN || {})['yosan.js'] = '20261222-02t12221432';
+;(window.HJ_HAN = window.HJ_HAN || {})['yosan.js'] = '20261222-03t12221511';

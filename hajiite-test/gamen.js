@@ -77,6 +77,7 @@
     var m = Mi.shin(key); Object.keys(m).forEach(function (k) { if (o[k] != null) m[k] = o[k]; });
     m.han = o.han || (o.at > 0 ? 1 : A.HAN);   // 当て方の版が無い前の見積は、金額が変わらないように前の当て方のまま（「単価を読み直す」で今の当て方になる）
     m.keihi = o.keihi || null;   // 経費の自動ができる前の見積は、金額が変わらないように自動にしない
+    if (o.at > 0 && o.futai == null) m.futai = null;   // 附帯工事の自動（2026-12-22）ができる前の見積も同じ。表の下のチェックで出せる
     m.opt = Object.assign(Mi.shin(key).opt, o.opt || {}); delete m.opt.maru; delete m.opt.ritsu; if (o.at > 0 && !(o.opt && 'tsugi' in o.opt)) m.opt.tsugi = '';   // 継手の初めは「直管×率」（2026-12-20 ユーザー「デフォは直管×率にして」）。前からの見積は金額が変わらないように「個数で」のまま
     m.key = key; if (o.hozonAt) m.hozonAt = o.hozonAt; return m;   // 継手の「一式％」は 2026-12-12 にやめた
   }
@@ -338,7 +339,7 @@
       });
       if (!g.secs.length) h += gh;   // 行の無い段（販売のみで取付だけの行が消えた段）も、販売のみを外せるように見出しを出す
     });
-    return h + '</tbody></table>' + jidoBtn(R) + (n ? '' : '<p class="hjKara">' + (R.groups.length ? '当てはまる行はありません' : '拾いも、手で足した行も、まだありません') + '</p>');
+    return h + '</tbody></table>' + futaiRan(R) + jidoBtn(R) + (n ? '' : '<p class="hjKara">' + (R.groups.length ? '当てはまる行はありません' : '拾いも、手で足した行も、まだありません') + '</p>');
   }
   // 段（工事区分・区分・系統）ごとの「販売のみ」（2026-12-20 ユーザー「段ごとに販売のみにできるようにして」。mitsu.js の hanbaiOf）。製作用の見積は元から取付が無いので出さない
   function hbRan(g) { return G.M.opt.use === 'sei' ? '' : '<label class="hjHb"><input type="checkbox" data-a="hanbai" data-hb="' + esc(g.key) + '"' + (g.hb ? ' checked' : '') + '> 販売のみ（取付・経費なし）</label>'; }
@@ -346,6 +347,13 @@
   // 段の見出し。経費の自動が出ている最初の所に、率のボタンを付ける
   function midashi(s, kb) {
     return (G.nara && s.name !== '経費' ? ya('sec') : '') + esc(s.name) + (kb && s.name === '経費' && s.rows.some(function (x) { return x.jido; }) ? '<span class="kjB"><button type="button" data-a="khajime" title="今この見積に入っている率を、次からの新しい見積の初めの率にします">この率を次からの初めの値にする</button><button type="button" data-a="kyame">自動をやめる</button></span>' : '');
+  }
+  // 附帯工事の自動（2026-12-22 ユーザー「工事ごとに自動で出して、振止とホールインアンカーにチェック」。mitsu.js の FUTAI）。工事用の見積だけ
+  function futaiRan(R) {
+    if (G.M.opt.use === 'sei' || !mieru(R).some(function (g) { return g.rows.some(function (x) { return x.sec !== '経費'; }); })) return '';
+    var f = G.M.futai || {};
+    return '<div class="hjFu"><b>附帯工事を自動で出す</b><span>数量＝工事（段）ごとのダクトの㎡ｍ数を切り上げ。チェックした物が、どの工事にも出ます</span><div>' +
+      Mi.FUTAI.map(function (u) { return '<label><input type="checkbox" data-a="futai" data-fu="' + esc(u.id) + '"' + (f[u.id] ? ' checked' : '') + '> ' + esc(u.id) + '</label>'; }).join('') + '</div></div>';
   }
   // 経費の自動をしていない見積に出すボタン
   function jidoBtn(R) { var k = G.M.keihi; return (!k || !k.on) && mieru(R).some(function (g) { return g.rows.some(function (x) { return x.sec !== '経費'; }); }) ? '<p class="kjA"><button type="button" data-a="kjido">経費を自動で出す</button></p>' : ''; }
@@ -379,7 +387,7 @@
       });
       if (!g.secs.length) h += gh;
     });
-    return h + '</tbody></table>' + jidoBtn(R) + (n ? '' : '<p class="hjKara">' + (R.groups.length ? '当てはまる行はありません' : '拾いも、手で足した行も、まだありません') + '</p>');
+    return h + '</tbody></table>' + futaiRan(R) + jidoBtn(R) + (n ? '' : '<p class="hjKara">' + (R.groups.length ? '当てはまる行はありません' : '拾いも、手で足した行も、まだありません') + '</p>');
   }
   // 表の中の入れる欄。te＝手で直した所（黄色）、nai＝入れないと金額が出ない所（赤い線）
   function iG(k, v, te, nai) { return '<input class="hjI2' + (te ? ' te2' : '') + (nai ? ' nai' : '') + '" data-te="' + k + '" inputmode="decimal"' + (nai ? ' placeholder="入れる"' : '') + ' value="' + esc(v == null ? '' : v) + '">'; }
@@ -402,7 +410,7 @@
   function joutai(x) {
     if (x.status === 'erabu') return '<span class="er">● 選ぶ</span>';
     if (x.status === 'nashi') return '<span class="na">× ' + (x.nai === 'genka' ? '原価なし' : x.nai === 'kake' ? '掛率なし' : x.nai === 'tori' ? '取付の単価なし' : '単価なし') + '</span>';
-    var te = x.uchi.filter(function (u) { return u.te; }).length, t = x.seal ? '自動' : !te ? '拾い' : te < x.uchi.length ? '拾い＋手' : '手で入力';
+    var te = x.uchi.filter(function (u) { return u.te; }).length, t = x.seal || x.futai ? '自動' : !te ? '拾い' : te < x.uchi.length ? '拾い＋手' : '手で入力';
     return '<span class="ok">' + t + '</span>' + (x.shi ? ' <span class="te">支給</span>' : x.naoshi ? ' <span class="te">直し</span>' : '');
   }
   function gyo(x) {
@@ -630,6 +638,8 @@
         case 'teTab': tab('te'); return;
         case 'sho': tab('sho'); return;
         case 'zen': G.zen = a.checked; return;
+        case 'futai': var fid = a.getAttribute('data-fu'), fon = a.checked; naosu(function (M) { M.futai = Object.assign({}, M.futai); if (fon) M.futai[fid] = 1; else delete M.futai[fid]; });
+          UI.toast(fon ? '「' + fid + '」を自動で出します（「↩ 戻す」で戻せます）' : '「' + fid + '」の自動をやめました'); return;
         case 'hanbai': var hk = a.getAttribute('data-hb'), on = a.checked; naosu(function (M) { M.hanbai = Object.assign({}, M.hanbai); if (on) M.hanbai[hk] = true; else delete M.hanbai[hk]; });
           UI.toast(on ? 'この段を販売のみにしました。取付と経費は出ません（「↩ 戻す」で戻せます）' : '販売のみを外しました'); return;
         case 'okur': var i = a.previousElementSibling; kotae(x, i.getAttribute('data-n'), null, i.value); return;
@@ -696,7 +706,7 @@
      消す：手拾いの物は手拾いから、拾いの物は拾いの部材（線）ごと消す。拾いの物があるときは窓で確かめる（「まとめた線を全部消す（窓で確かめる）」）。Ctrl+Z で拾いも見積も戻る。
      複製：手拾いの物は手拾いの複製、拾いの物は同じ物を手拾いに足す。自動の行（経費・同上継手類・付帯品・実管・拾いの付属品だけの行）は選べない（ユーザー「選べないようにする」） */
   function mMoto(x) {   // 行の元。te＝手拾いの番号、it＝拾いの部材の番号、g＝拾いのまとまり（複製に使う）、nk＝消せずに残る分（付属品など）
-    if (!x || x.jido || x.fz || x.seal) return null; var te = [], it = [], g = [], nk = 0;
+    if (!x || x.jido || x.fz || x.seal || x.futai) return null; var te = [], it = [], g = [], nk = 0;
     x.uchi.forEach(function (u) { if (u.fz || (u.te && u.te.oya)) nk++; else if (u.te) { if (te.indexOf(u.te.id) < 0) te.push(u.te.id); } else if (u.g) g.push(u.g); });
     (x.ref || []).forEach(function (r) { if (r[1] === 'it') { if (it.indexOf(String(r[0])) < 0) it.push(String(r[0])); } else nk++; });
     return te.length || it.length ? { te: te, it: it, g: g, nk: nk } : null;
@@ -1166,4 +1176,4 @@
   window.NTSM_READY.then(function () { if (!G.M) load(); });
 })();
 
-;(window.HJ_HAN = window.HJ_HAN || {})['gamen.js'] = '20261222-02t12221432';
+;(window.HJ_HAN = window.HJ_HAN || {})['gamen.js'] = '20261222-03t12221511';
