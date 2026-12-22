@@ -291,21 +291,25 @@
     if (G.filter !== 'all' && !n[G.filter]) G.filter = 'all';
     var kj = G.tk ? ate().kjs('フレキ類') : [M.opt.flex];
     var sg = function (a, l, v) { return '<span class="hjSeg">' + l.map(function (x) { return '<button type="button" data-a="' + a + '" data-v="' + x[0] + '"' + (String(v) === x[0] ? ' class="on"' : '') + '>' + x[1] + '</button>'; }).join('') + '</span>'; };
-    $('hjBar').innerHTML = '<select id="hjPick">' + (G.sentaku || '') + '</select>' +
-      sg('filter', [['all', '全部 ' + n.all], ['erabu', '<i class="er">●</i> 選ぶ ' + n.erabu], ['nashi', '<i class="na">×</i> ' + (gm() ? '金額なし ' : '単価なし ') + n.nashi]], G.filter) + '<span class="hjSp"></span>' +
-      '<label>フレキ保温なし <select data-o="flex">' + kj.filter(function (k) { return k !== '保温フレキ'; }).map(function (k) { return '<option value="' + esc(k) + '"' + (T.norm(k) === T.norm(M.opt.flex) ? ' selected' : '') + '>' + esc(Mi.moji(k)) + '</option>'; }).join('') + '</select></label>' +
-      (M.opt.use === 'sei' ? '' : '<label title="単価表の取付の単価に、まとめて掛けます。段ごとに変えるときは、表の段の見出しの「割増」に入れてください。手で直した取付の単価と、一式・経費には掛けません">取付の割増 <input data-w="" inputmode="decimal" style="width:56px" placeholder="1" value="' + esc(wa('')) + '"> 倍</label>') +
-      '<label class="hjZou" title="拾った長さ・㎡に掛けて、段（工事区分・区分・系統）ごとに切り上げます。角ダクトは㎡、丸ダクト（スパイラル）とフレキは m。段ごとに変えるときは、表の段の見出しの「数の割増」に入れてください。見積で手で直した数・一式には掛けません"><span>数の割増</span>' + Mi.ZOU.map(function (z) { return '<span class="zp">' + z.na + '<input data-z="' + z.id + '" data-zk="" inputmode="decimal" placeholder="1" value="' + esc(zo('', z.id)) + '"></span>'; }).join('') + '<span>倍</span></label>' +
-      (M.opt.use === 'sei' ? '' : '<label title="丸ダクトの継手の出し方。直管×率＝継手の行は出さず「同上継手類」1式（直管の製作の金額×率）。どちらも継手に取付費は入れません">継手 <select data-o="tsugi"><option value=""' + (M.opt.tsugi === 'ritsu' ? '' : ' selected') + '>個数で</option><option value="ritsu"' + (M.opt.tsugi === 'ritsu' ? ' selected' : '') + '>直管×率（同上継手類）</option></select>' + (M.opt.tsugi === 'ritsu' ? ' × <input data-o="tsugiR" inputmode="decimal" style="width:52px" value="' + esc(num(M.opt.tsugiR) > 0 ? M.opt.tsugiR : Mi.TSUGI_R) + '">' : '') + '</label>') +
-      sg('tanka', [['hyo', '今の単価表'], ['genka', '原価×掛率']], M.opt.tanka) + (gm() ? '<button type="button" data-a="kake" class="' + (G.kakeOn ? 'hjOn' : '') + '">' + (G.kakeOn ? '掛率を閉じる' : '掛率') + '</button>' : '') +
-      sg('use', [['koji', '工事用'], ['sei', '製作用']], M.opt.use) +
-      '<button type="button" data-a="modosu" title="ひとつ戻す（Ctrl+Z）"' + (G.undo.length ? '' : ' disabled') + '>↩ 戻す</button>' +
-      '<button type="button" data-a="susumu" title="ひとつ進む（Ctrl+Y）"' + (G.redo.length ? '' : ' disabled') + '>進む ↪</button>' +
-      '<button type="button" data-a="yominaosu" title="単価表を読み直して、今の単価で計算し直します">単価を読み直す</button>' +
+    // 上の3行（2026-12-22 ユーザー「ごちゃごちゃしててわかりにくい」「製作に切り替えたときに１行目に移動してわかりにくい」）
+    // 1行目＝工事用｜製作用・単価の出し方、右に 戻す・進む。2行目（枠）＝計算の決まり。3行目＝表のしぼり込み、右に表の操作。製作用で使わない欄は消さずに薄くする（場所が動かないように）
+    var sei = M.opt.use === 'sei', KIM = kimRan(M, kj, sei ? ' class="off" title="製作用では使いません"' : '', sei ? ' disabled' : '');
+    $('hjBar').innerHTML = '<select id="hjPick">' + (G.sentaku || '') + '</select><div class="hjBr r1"><span class="hjBg">' +
+      sg('use', [['koji', '工事用'], ['sei', '製作用']], M.opt.use) + sg('tanka', [['hyo', '今の単価表'], ['genka', '原価×掛率']], M.opt.tanka) + (gm() ? '<button type="button" data-a="kake" class="' + (G.kakeOn ? 'hjOn' : '') + '">' + (G.kakeOn ? '掛率を閉じる' : '掛率') + '</button>' : '') + '</span>' +
+      '<span class="hjBg op"><button type="button" data-a="modosu" title="ひとつ戻す（Ctrl+Z）"' + (G.undo.length ? '' : ' disabled') + '>↩ 戻す</button>' +
+      '<button type="button" data-a="susumu" title="ひとつ進む（Ctrl+Y）"' + (G.redo.length ? '' : ' disabled') + '>進む ↪</button></span></div>' +
+      '<div class="hjBr r2"><span class="hjBg kim">' + KIM + '</span></div>' +
+      '<div class="hjBr r3"><span class="hjBg">' + sg('filter', [['all', '全部 ' + n.all], ['erabu', '<i class="er">●</i> 選ぶ ' + n.erabu], ['nashi', '<i class="na">×</i> ' + (gm() ? '金額なし ' : '単価なし ') + n.nashi]], G.filter) + '</span>' +
+      '<span class="hjBg op"><button type="button" data-a="yominaosu" title="単価表を読み直して、今の単価で計算し直します">単価を読み直す</button>' +
       '<button type="button" data-a="nara" class="' + (G.nara ? 'hjOn' : '') + '" title="区分・段・品目の並びを、この見積だけ手で変えます">' + (G.nara ? '並べ替えを終わる' : '↕ 並べ替え') + '</button>' +
-      mBtn() +
-      '<button type="button" data-a="teTab" class="go">＋ 手拾い入力で足す</button>' +
+      '<i class="sep"></i>' + mBtn() + '<i class="sep"></i><button type="button" data-a="teTab" class="go">＋ 手拾い入力で足す</button></span></div>' +
       (M.han < A.HAN && A.kawaru(C, S.proj.items, M.tasu, M.han) ? '<div class="hjMae">この見積は、前の単価の当て方で保存した物です（金額は変えていません）。「単価を読み直す」を押すと、' + kawari(M.han).join('。') + '。</div>' : '');
+  }
+  function kimRan(M, kj, off, dis) {   // 2行目：計算の決まり
+    return '<label>フレキ保温なし <select data-o="flex">' + kj.filter(function (k) { return k !== '保温フレキ'; }).map(function (k) { return '<option value="' + esc(k) + '"' + (T.norm(k) === T.norm(M.opt.flex) ? ' selected' : '') + '>' + esc(Mi.moji(k)) + '</option>'; }).join('') + '</select></label>' +
+      '<label' + (off || ' title="丸ダクトの継手の出し方。直管×率＝継手の行は出さず「同上継手類」1式（直管の製作の金額×率）。どちらも継手に取付費は入れません"') + '>継手 <select data-o="tsugi"' + dis + '><option value=""' + (M.opt.tsugi === 'ritsu' ? '' : ' selected') + '>個数で</option><option value="ritsu"' + (M.opt.tsugi === 'ritsu' ? ' selected' : '') + '>直管×率（同上継手類）</option></select>' + (M.opt.tsugi === 'ritsu' ? ' × <input data-o="tsugiR" inputmode="decimal" style="width:52px"' + dis + ' value="' + esc(num(M.opt.tsugiR) > 0 ? M.opt.tsugiR : Mi.TSUGI_R) + '">' : '') + '</label>' +
+      '<label' + (off || ' title="単価表の取付の単価に、まとめて掛けます。段ごとに変えるときは、表の段の見出しの「割増」に入れてください。手で直した取付の単価と、一式・経費には掛けません"') + '>取付の割増 <input data-w="" inputmode="decimal" style="width:56px" placeholder="1"' + dis + ' value="' + esc(wa('')) + '"> 倍</label>' +
+      '<label class="hjZou" title="拾った長さ・㎡に掛けて、段（工事区分・区分・系統）ごとに切り上げます。角ダクトは㎡、丸ダクト（スパイラル）とフレキは m。段ごとに変えるときは、表の段の見出しの「数の割増」に入れてください。見積で手で直した数・一式には掛けません"><span>数の割増</span>' + Mi.ZOU.map(function (z) { return '<span class="zp">' + z.na + '<input data-z="' + z.id + '" data-zk="" inputmode="decimal" placeholder="1" value="' + esc(zo('', z.id)) + '"></span>'; }).join('') + '<span>倍</span></label>';
   }
   function gm() { return !!G.M && G.M.opt.tanka === 'genka'; }   // 原価×掛率で出している見積か
   // 掛率の欄：全体と種類（段）ごとに、物と取付。目安＝この見積を今の単価表で出したときの 見積÷原価
@@ -900,6 +904,7 @@
 
   // ---------------- 打ち込み欄（案C） ----------------
   var KD = [['rect', '角ダクト'], ['round', 'スパイラル'], ['flex', 'フレキ'], ['hako', 'ボックス・チャンバー'], ['damper', 'ダンパー'], ['hood', 'フード'], ['kigu', '制気口'], ['kiki', '機器'], ['dother', 'ダクトのその他'], ['haikan', '配管'], ['hoon', '保温'], ['other', 'その他'], ['hyo', '単価表から'], ['free', '一式・経費']];
+  var KDG = [['rect', 'round', 'flex', 'hako', 'damper', 'hood', 'kigu', 'dother'], ['kiki', 'haikan', 'hoon', 'other'], ['hyo', 'free']];   // 手拾いの種類のボタンのまとまり：ダクト／機器・配管・保温・その他／単価表・一式
   var ZAI = ['亜鉛鉄板', 'ガルバリウム鋼板', 'ステンレス鋼板'];   // シール付・普通鋼板はやめた（2026-12-21 ユーザー。拾いと同じ）
   var E = { rect: {}, round: { kj: '直管' }, flex: {}, hako: {}, hood: { table: 'フード類' }, damper: { kata: 'kaku' }, kigu: {}, kiki: { table: '機器類取付' }, dother: {}, haikan: {}, hoon: {}, other: {}, hyo: { table: 'キャンバス' }, free: { sec: 'ダクト附帯工事', qty: '1', unit: '式' } }, KB = null;
   function specs(k) { return (S.proj.master && S.proj.master.specs && S.proj.master.specs[k]) || C.SPECS[k]; }
@@ -1016,10 +1021,10 @@
     if (G.kd === 'free') h = RS('入れる段', 'sec', Mi.SEC.map(function (s) { return [s, s]; }), true) + RI('品名', 'name', 210, { text: 1, hd: 1, dl: d.sec === '経費' ? 'hjKeihi' : '' }) + RI('規格', 'spec', 110, { text: 1 }) + RI('数量', 'qty', 56) + RI('単位', 'unit', 50, { text: 1 }) + RI('製作（材料）単価', 'sei', 100) + RI('取付 単価', 'tori', 100) + '<datalist id="hjKeihi">' + Mi.KEIHI.map(function (k) { return '<option value="' + k + '">'; }).join('') + '</datalist>';
     }
     var dl = [S.proj.master.kouji || [], S.proj.kubunList || [], S.proj.keitouList || []];
-    $('hjEnt').innerHTML = '<div class="kd">' + KD.map(function (k) { return '<button type="button" data-kd="' + k[0] + '"' + (G.kd === k[0] ? ' class="on"' : '') + '>' + k[1] + '</button>'; }).join('') + '<span class="hjSp"></span><span class="hjKbW">' +
+    $('hjEnt').innerHTML = '<div class="hjKbR">' +   // 1行目に 工事区分・区分・系統、2行目に種類のボタンを3つのまとまりで（2026-12-22 ユーザー「ごちゃごちゃしててわかりにくい」）
       // 工事区分・区分・系統は選ぶだけ（2026-12-17 ユーザー「区分に1階と2階足してるんだけど、2階は出ないけど？」：前の打つ欄は、入っている字に合う候補しか出なかった。何の欄かも名前で出す）
       ['工事区分', '区分', '系統'].map(function (n, i) { var l = dl[i].slice(); if (KB[i] && l.indexOf(KB[i]) < 0) l.unshift(KB[i]); return '<label class="hjKbL">' + n + '<select data-kb="' + i + '"><option value="">（なし）</option>' + l.map(function (v) { return '<option value="' + esc(v) + '"' + (v === KB[i] ? ' selected' : '') + '>' + esc(v) + '</option>'; }).join('') + (UI.addName ? '<option value="\u0001add">＋ ' + n + 'を足す…</option>' : '') + '</select></label>'; }).join('') +
-      '</span></div>' + (G.teEdit ? '<div class="hjTeEd"><b>手で足した物を直しています。変えてから「直す」を押すと、元の物と入れ替わります</b> <button type="button" data-a="teEdOff">やめる</button><button type="button" class="dng" data-a="teEdKesu">この物を消す</button></div>' : '') + '<div class="fl">' + h + '<button type="button" class="go" data-kd="tasu">' + (G.teEdit ? '直す' : '足す') + '（Enter）</button><div class="pv" id="hjPv"></div></div>' + (teKiOk() ? teKiRan() : '') + (G.kd === 'kiki' ? fzRan() : '');
+      '</div><div class="kd">' + KDG.map(function (gr) { return '<span class="kdG">' + gr.map(function (id) { var k = KD.find(function (x) { return x[0] === id; }); return '<button type="button" data-kd="' + k[0] + '"' + (G.kd === k[0] ? ' class="on"' : '') + '>' + k[1] + '</button>'; }).join('') + '</span>'; }).join('<i class="sep"></i>') + '</div>' + (G.teEdit ? '<div class="hjTeEd"><b>手で足した物を直しています。変えてから「直す」を押すと、元の物と入れ替わります</b> <button type="button" data-a="teEdOff">やめる</button><button type="button" class="dng" data-a="teEdKesu">この物を消す</button></div>' : '') + '<div class="fl">' + h + '<button type="button" class="go" data-kd="tasu">' + (G.teEdit ? '直す' : '足す') + '（Enter）</button><div class="pv" id="hjPv"></div></div>' + (teKiOk() ? teKiRan() : '') + (G.kd === 'kiki' ? fzRan() : '');
     pv(); var tq = $('hjEnt').querySelector('[data-tq]'); if (tq && tq.value) kikiKoho(tq); var fq = $('hjEnt').querySelector('[data-fq]'); if (fq && (fq.value || E.kiki.kiki)) kikiKoho(fq);   // 機器の型番を選んであれば、付属品の候補を先に出す
   }
   // 手拾い入力の型番と掛率（2026-12-20 ユーザー「機器なんかほとんど手拾い」→「手拾い入力で型番と掛率まで入れる形で」。機器・制気口・ダンパー）
@@ -1195,4 +1200,4 @@
   window.NTSM_READY.then(function () { if (!G.M) load(); });
 })();
 
-;(window.HJ_HAN = window.HJ_HAN || {})['gamen.js'] = '20261222-07t12221653';
+;(window.HJ_HAN = window.HJ_HAN || {})['gamen.js'] = '20261222-08t12221715';
