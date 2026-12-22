@@ -59,13 +59,25 @@
       return gyo(n, i, j, v);
     }).filter(Boolean);
   }
+  /* 附帯工事の自動（2026-12-22 ユーザー「工事ごとに自動で出して、振止とホールインアンカーにチェック」「他にもあったでしょ」）
+     らくらくと同じ：段（工事区分・区分・系統）ごとに、ダクトの㎡ｍ数を切り上げた数量で、単価表「附帯工事」の㎡の行を出す（田中小学校の見積書で 29.33→30㎡、283.66→284㎡）
+     M.futai＝{ 下の id: 1 }（チェックした物）。無い＝前からの見積は自動にしない。工事用だけ（製作用・販売のみの段は出さない）。同じ物を拾い・手拾いで入れてある段は、そちらを使う */
+  var FUTAI = [{ id: '振止金物', kj: '振止金物' }, { id: 'ホールインアンカー', kj: 'アンカー打設費ホールインアンカー' }, { id: 'ボルトアンカー', kj: 'アンカー打設費ボルトアンカー' }, { id: '耐震金物', kj: '耐震金物' },
+    { id: '防振吊', kj: '防振吊' }, { id: '高所作業 5m', kj: '高所作業', sz: '5m' }, { id: '高所作業 7m', kj: '高所作業', sz: '7m' }, { id: 'インサート・箱入れ工事', kj: 'インサート・箱入れ工事' }];
+  var FUTAI_HAJIME = { '振止金物': 1, 'ホールインアンカー': 1 };
+  // ㎡ｍ数（らくらくと同じ物だけ）：角ダクト・ボックス・チャンバー・実管の㎡、丸の直管・フレキは 長さ×まわり（小数2けたに切り上げ）、箱・フードは 1台の面積（1㎡に満たなくてもそのまま）×台数
+  function menseki(x) {
+    if (x.seal || x.free || x.sec === '経費') return 0; if (x.men) return (x.men.jitsu != null ? x.men.jitsu : x.men.m2) * x.qty;
+    if (x.unit === '㎡') return /^(角ダクト|ボックス・チャンバー|実管ダクト)工事$/.test(x.sec) ? x.qty : 0;
+    var d = /^(スパイラルダクト|フレキ)工事$/.test(x.sec) && x.unit === 'm' ? num(x.g && x.g.D || x.q && x.q.s && x.q.s[0]) : 0; return d > 0 ? Math.ceil(Math.PI * d / 10 - 1e-9) / 100 * x.qty : 0;
+  }
   var TSUGI_R = 1.2;   // 同上継手類の率の初め（らくらくの見積でいちばん多かった率）
   // 機器の定価から型番で選べる段（2026-12-19 ユーザー「制気口・ダンパーの行でも型番で選べる」。kiki.js）
   var KIKI_SEC = ['機器類工事', '制気口工事', 'ダンパー工事'];
   function kikaku(k, fz) { return [fz ? '' : k.mk, k.kt || k.nm, k.kt ? '' : k.sz].filter(Boolean).join(' '); }   // 見積書の規格：メーカーと型番（型番の無い制気口は 名前と大きさ）。付帯品はメーカーを出さない（2026-12-21 ユーザー「付帯品にメーカー名は不要」）
   function kikiOk(x) { return !x.free && !x.jido && KIKI_SEC.indexOf(x.sec) >= 0; }
   var SHI = '御社支給';   // 工事だけ：物の金額の所に「御社支給」と出し、取付費は残す（2026-12-12 ユーザー決定）。製作用と経費では効かない（印は残り、工事用に戻すと出る）
-  function shin(key) { return { app: 'hajiite-mitsu', ver: 1, han: A.HAN, key: key || 'm' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8), opt: { use: 'koji', flex: 'アルミ二重フレキ', tanka: 'hyo', tsugi: 'ritsu' }, wari: {}, kake: { mono: {}, tori: {} }, keihi: { on: true, r: null, un: null, kin: {}, dai: {} }, kyaku: null, jikko: { r: null, tan: null, te: {}, kin: {} }, over: {}, all: {}, te: {}, tasu: [], kotei: {}, sho: {}, jun: {}, hanbai: {}, at: 0 }; }
+  function shin(key) { return { app: 'hajiite-mitsu', ver: 1, han: A.HAN, key: key || 'm' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8), opt: { use: 'koji', flex: 'アルミ二重フレキ', tanka: 'hyo', tsugi: 'ritsu' }, wari: {}, kake: { mono: {}, tori: {} }, keihi: { on: true, r: null, un: null, kin: {}, dai: {} }, futai: Object.assign({}, FUTAI_HAJIME), kyaku: null, jikko: { r: null, tan: null, te: {}, kin: {} }, over: {}, all: {}, te: {}, tasu: [], kotei: {}, sho: {}, jun: {}, hanbai: {}, at: 0 }; }
   function r2(v) { return Math.round(v * 100 + 1e-9) / 100; }
   function ceil(v, unit) { return KIRIAGE[unit] ? Math.ceil(Number(v) - 1e-9) : r2(v); }
   function num(v) { if (v === '' || v == null) return null; var n = Number(String(v).normalize('NFKC').replace(/,/g, '')); return isFinite(n) ? n : null; }
@@ -132,7 +144,7 @@
       if (rows[id]) { rows[id].raw = r2(rows[id].raw + x.raw); if (x.cl) rows[id].cl = rows[id].cl.concat(x.cl); if (x.ima) { rows[id].ima.sei += x.ima.sei; rows[id].ima.tori += x.ima.tori; } rows[id].uchi = rows[id].uchi.concat(x.uchi); rows[id].ref = (rows[id].ref || []).concat(x.ref || []); rows[id].note = rows[id].note.concat(x.note.filter(function (n) { return rows[id].note.indexOf(n) < 0; })); return; }
       x.id = id; rows[id] = x; order.push(x);
     }
-    jun.forEach(function (k) {
+    function ikko(k) {   // 単価を当てた1つの物を、見積の行にする
       var l = by[k], a = l[0], g = gm[k] || null, hb = hanbaiOf(M, a.kubun), t = l.find(function (o) { return o.sub === '取付'; }), bad = l.filter(function (o) { return o.status !== 'ok' && !(hb && o !== a && o.sub === '取付'); });
       var q = a.q || (g && g.q), sec = q && TSEC[q.table] || (g ? (g.table && TSEC[g.table] ? TSEC[g.table] : g.kind === 'rect' ? '角ダクト工事' : g.kind === 'round' ? 'スパイラルダクト工事' : g.kind === 'flex' ? 'フレキ工事' : TAB[g.tab] || 'ダクト附帯工事') : '角ダクト工事');
       var h = a.hyoji || [], yb = g ? yobi(g) : [a.name, ''], nm = moji(h[0]), sp = moji(h[1]);
@@ -160,12 +172,14 @@
       if (tt && KIKI_SEC.indexOf(sec) >= 0 && String(tt.kiban || '').trim()) { x.kiban = String(tt.kiban).trim(); x.kName = x.kiban + ' ' + x.name; x.name = x.kiban + '　' + x.name; x.nara = [x.kiban, 0, 0]; }
       x.chokkan = !!(g && g.kind === 'round'); ire(x);
       if (tt && KIKI_SEC.indexOf(sec) >= 0 && tt.fuzoku && tt.fuzoku.length) tt.fuzoku.forEach(function (f, i) { var y = fzGyo(tt, f, i, sec, a.qty, x); if (y) ire(y); });
-    });
+      if (gm[k] && gm[k].futai) { x.futai = gm[k].futai; x.note.push('自動：この工事の㎡ｍ数 ' + gm[k].futai.m2 + '㎡ を切り上げた数量'); }
+    }
+    jun.forEach(ikko);
     free.forEach(function (t) {
       var f = t.free; ire({ kubun: t.kubun, sec: SEC.indexOf(f.sec) >= 0 ? f.sec : 'ダクト附帯工事', name: f.name, spec: f.spec || '', unit: f.unit || '式', raw: num(f.qty) || 0, g: null, free: t, q: null, status: num(f.sei) == null && num(f.tori) == null && !f.moji ? 'nashi' : 'ok', why: '金額が入っていません', need: {}, note: [], from: [], sei: num(f.sei), tori: sei || hanbaiOf(M, t.kubun) ? null : num(f.tori), hb: hanbaiOf(M, t.kubun), moji: f.moji || '', uchi: [{ te: t, qty: num(f.qty) || 0, unit: f.unit || '式', spec: '', kosu: 0 }] });
     });
     // 手で直した単価・金額の代わりの文字（御社支給など）
-    order.forEach(function (x) {
+    function kime(x) {
       var t = M.te[x.id], w = wariOf(M, x.sec), mo = (x.free ? x.moji : t && t.moji) || '', kT = x.teKi ? Object.assign({}, x.teKi, t || {}) : t;   // kT＝手拾い入力の型番・掛率に、見積で直した所を重ねた物
       // 機器の定価から選んだ型番（M.te[id].kiki）。原価＝仕入れの金額（kg）か 定価×掛率（kgr、1円に丸める）。売値の掛率（kur）は 定価×掛率 を10円に切り上げ。売値の金額は今までの te.sei
       if (kT && kT.kiki && kikiOk(x)) {
@@ -202,7 +216,28 @@
         else if (!x.nai) { x.status = x.moto.status === 'erabu' ? 'erabu' : 'nashi'; x.naiT = true; if (x.status === 'nashi') { x.nai = 'tori'; x.why = '取付の単価が分かりません。取付の単価を入れてください（取付もしないときは 0）'; } }
       } else if (x.free && !mo && x.sei == null && x.tori == null) x.status = 'nashi';
       var ok = x.status === 'ok' && !x.moji; x.kSei = ok ? Math.round((x.sei || 0) * x.qty + 1e-6) : 0; x.kTori = ok ? Math.round((x.tori || 0) * x.qty + 1e-6) : 0; x.kin = x.kSei + x.kTori;
-    });
+    }
+    order.forEach(kime);
+    // 附帯工事の自動（上の FUTAI）。㎡ｍ数は、拾い・手拾いの行の数量が決まってから段ごとに数える
+    var fz = M.futai || {}, fl = sei ? [] : FUTAI.filter(function (f) { return fz[f.id]; });
+    if (fl.length) {
+      var dm = {}, dl = [], aru = {}, n0 = jun.length, o0 = order.length;
+      order.forEach(function (x) {
+        var k = JSON.stringify(x.kubun); if (!dm[k]) { dm[k] = { kubun: x.kubun, m2: 0 }; dl.push(k); } dm[k].m2 += menseki(x);
+        var q1 = x.q || x.namae; if (q1 && q1.table === 'ダクト附帯') aru[k + '|' + norm(q1.kj) + '|' + ((q1.s || [])[3] || '')] = 1;   // 同じ物を拾い・手拾いで入れてある
+      });
+      var fg = [];
+      dl.forEach(function (k) {
+        var d = dm[k], m2 = r2(d.m2); if (!(m2 > 0) || hanbaiOf(M, d.kubun)) return;
+        fl.forEach(function (f) {
+          if (aru[k + '|' + norm(f.kj) + '|' + (f.sz || '')]) return;
+          var g = { key: 'fu:' + JSON.stringify([d.kubun, f.id]), kind: 'hyo', kubun: d.kubun, q: { table: 'ダクト附帯', kj: f.kj, s: ['', '', '', f.sz || ''] }, unit: '㎡', qty: m2, ref: [], futai: { id: f.id, m2: m2 } };
+          gm[g.key] = g; over[g.key] = Object.assign({}, M.over[g.key]); src[g.key] = {}; fg.push(g);
+        });
+      });
+      ate.zenbu(fg).forEach(function (o) { var k = o.key; if (!by[k]) { by[k] = []; jun.push(k); } by[k].push(o); });
+      jun.slice(n0).forEach(ikko); order.slice(o0).forEach(kime);
+    }
     // 同上継手類（工事用で「直管×率」を選んだとき。2026-12-17 ユーザー「継手を直管の資材金額×率で同上継手類」。取付費は入れない）
     // 継手の行は出さず、工事区分・区分・系統ごとに 直管の製作の金額 × 率 を10円単位で切り上げた1式を、スパイラルダクト工事に足す（らくらくと同じ）。原価も直管の原価 × 率
     // 販売のみの段：取付だけの行（附帯工事・撤去など、物の無い行）は出さない（2026-12-20 ユーザー）
@@ -304,6 +339,8 @@
       if (c) return c; var o = function (x) { return x.nara ? x.nara[1] * 1000 + x.nara[2] : -1; }; if (o(a) !== o(b)) return o(a) - o(b);
     }
     function w(x) { return x.seal ? 2 : x.free ? 1 : x.jido && x.jido.how === 'tsugi' ? 0.5 : 0; }   // 同上継手類は拾った物の後ろ
+    if (!!a.futai !== !!b.futai) return a.futai ? -1 : 1;   // 附帯工事の自動は段の頭に、決まった順（らくらくの見積書と同じ）
+    if (a.futai) return FUTAI.findIndex(function (f) { return f.id === a.futai.id; }) - FUTAI.findIndex(function (f) { return f.id === b.futai.id; });
     if (w(a) !== w(b)) return w(a) - w(b);
     if (a.free) return 0;
     if (!!b.chokkan !== !!a.chokkan) return a.chokkan ? -1 : 1;
@@ -311,8 +348,8 @@
   }
   function kompakt(f) { return { found: true, how: f.how, file: f.file, sheet: f.sheet, line: f.line, name: f.name, mitsumori: f.mitsumori, genka: f.genka, teika: f.teika, unit: f.unit, hyoji: f.hyoji, zero: f.zero, memo: f.memo || '' }; }
 
-  var api = { hanbaiOf: hanbaiOf, KIKI_SEC: KIKI_SEC, kikaku: kikaku, kikiOk: kikiOk, TSUGI_R: TSUGI_R, SHI: SHI, UNCHIN: UNCHIN, ritsuOf: ritsuOf, shin: shin, tsukuru: tsukuru, onaji: onaji, yobi: yobi, moji: moji, num: num, ceil: ceil, SEC: SEC, KEIHI: KEIHI, qkey: qkey, wariOf: wariOf, kakeOf: kakeOf, matome: matome, secJun: secJun };
+  var api = { FUTAI: FUTAI, FUTAI_HAJIME: FUTAI_HAJIME, menseki: menseki, hanbaiOf: hanbaiOf, KIKI_SEC: KIKI_SEC, kikaku: kikaku, kikiOk: kikiOk, TSUGI_R: TSUGI_R, SHI: SHI, UNCHIN: UNCHIN, ritsuOf: ritsuOf, shin: shin, tsukuru: tsukuru, onaji: onaji, yobi: yobi, moji: moji, num: num, ceil: ceil, SEC: SEC, KEIHI: KEIHI, qkey: qkey, wariOf: wariOf, kakeOf: kakeOf, matome: matome, secJun: secJun };
   if (node) module.exports = api; else root.HajiiteMitsu = api;
 })(typeof window !== 'undefined' ? window : this);
 
-;(window.HJ_HAN = window.HJ_HAN || {})['mitsu.js'] = '20261222-02';
+;(window.HJ_HAN = window.HJ_HAN || {})['mitsu.js'] = '20261222-03';
