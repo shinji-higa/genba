@@ -23,13 +23,13 @@
   var TSEC = { '角ダクト': '角ダクト工事', '丸ダクト': 'スパイラルダクト工事', 'フレキ類': 'フレキ工事', 'ボックス': 'ボックス・チャンバー工事', 'チャンバー': 'ボックス・チャンバー工事', '消音エルボ': 'ボックス・チャンバー工事', '角丸': '角ダクト工事', 'ダンパー類': 'ダンパー工事', 'ダンパー取付': 'ダンパー工事', '実管ダクト': '実管ダクト工事', 'キャンバス': 'キャンバス継手工事', 'SUS金網': '制気口工事', '器具類': '制気口工事', '器具類取付': '制気口工事', 'フード類': 'フード工事', '点検口類': '点検口工事', '機器類取付': '機器類工事', '金物類': '金物類工事', 'ダクト附帯': 'ダクト附帯工事', '撤去工事': '撤去工事' };
   var TAB = { rect: 'ボックス・チャンバー工事', damper: 'ダンパー工事', kigu: '制気口工事', kiki: '機器類工事' };
   var KIRIAGE = { '㎡': 1, 'm': 1, 'kg': 1 };
-  var KEIHI = ['消耗品雑材料費', '現場調査費', '場内小運搬費', '運搬交通費', '諸経費', '法定福利費'];   // PLANEST の間接費のうち、見本の内訳にある物
+  var KEIHI = ['消耗品雑材料費', '現場調査費', '場内小運搬費', '交通費', '運搬交通費', '諸経費', '法定福利費'];   // PLANEST の間接費のうち、見本の内訳にある物。交通費は 2026-12-22 ユーザー「交通費もアプリの経費に足して」（らくらくの並び。率3%・原価0%・前の見積にも出す）
 
   /* 経費の自動（M.keihi。無い・on:false なら自動で出さない＝2026-12-14 より前の見積はそのまま）。2026-12-14 ユーザー決定
      工事用：工事ごとに、工事の合計×率を1万円単位で切り上げ（らくらくと同じ）。諸経費には、工事の合計を1万円ちょうどにする端数も足す。法定福利費だけは 取付費の合計×率（1円単位）
      製作用：運賃だけ。台数×1台いくら（how:'dai'）か、製作の合計×率（how:'ritsu'）
      r＝率（見積に控える。見積の全部の工事で同じ）、kin＝手で入れた金額（工事のキー＋'|'＋名前）、dai＝工事ごとの台数 */
-  var KRITSU = { '消耗品雑材料費': 3, '現場調査費': 2, '場内小運搬費': 3, '運搬交通費': 5, '諸経費': 10, '法定福利費': 16.5 }, KUN = { how: 'dai', tan: 20000, r: 5 }, UNCHIN = '運賃';
+  var KRITSU = { '消耗品雑材料費': 3, '現場調査費': 2, '場内小運搬費': 3, '交通費': 3, '運搬交通費': 5, '諸経費': 10, '法定福利費': 16.5 }, KUN = { how: 'dai', tan: 20000, r: 5 }, UNCHIN = '運賃';
   function ritsuOf(d) {   // 保存してある初めの率（無ければ上の数）
     var r = {}, u = (d && d.un) || {}; KEIHI.forEach(function (n) { var v = num(d && d.r && d.r[n]); r[n] = v != null && v >= 0 && v <= 100 ? v : KRITSU[n]; });
     return { r: r, un: { how: u.how === 'ritsu' ? 'ritsu' : 'dai', tan: num(u.tan) >= 0 && num(u.tan) != null ? num(u.tan) : KUN.tan, r: num(u.r) >= 0 && num(u.r) != null && num(u.r) <= 100 ? num(u.r) : KUN.r } };
@@ -273,7 +273,7 @@
     var sai = true, kj = M.keihi && M.keihi.on; gl.forEach(function (gr) { var l = keihiRan(M, gr, sai); if (l.length) sai = false; gr.rows = gr.rows.concat(l); });
     gl.forEach(function (gr) {
       gr.kei = 0; gr.nokori = 0; gr.secs = secJun(J).map(function (s) {
-        var l = gr.rows.filter(function (x) { return x.sec === s; }); if (kj && s === '経費') { l.forEach(function (x) { if (!x.jido) { var i = KEIHI.indexOf(x.name); x.jun = i >= 0 ? i : 4.5; } }); l.sort(function (a, b) { return a.jun - b.jun; }); } else { l.sort(narabi); rowJun(l, (J.row || {})[gr.key + '\u0001' + s]); }   // 手で足した経費は、諸経費と法定福利費の間
+        var l = gr.rows.filter(function (x) { return x.sec === s; }); if (kj && s === '経費') { l.forEach(function (x) { if (!x.jido) { var i = KEIHI.indexOf(x.name); x.jun = i >= 0 ? i : 5.5; } }); l.sort(function (a, b) { return a.jun - b.jun; }); } else { l.sort(narabi); rowJun(l, (J.row || {})[gr.key + '\u0001' + s]); }   // 手で足した経費は、諸経費と法定福利費の間
         var o = { name: s, rows: l, sei: 0, tori: 0, kei: 0 }; l.forEach(function (x) { o.sei += x.kSei; o.tori += x.kTori; if (x.status !== 'ok') gr.nokori++; }); o.kei = o.sei + o.tori; gr.kei += o.kei; return o;
       }).filter(function (s) { return s.rows.length; });
       R.kei += gr.kei; R.nokori += gr.nokori;
@@ -354,4 +354,4 @@
   if (node) module.exports = api; else root.HajiiteMitsu = api;
 })(typeof window !== 'undefined' ? window : this);
 
-;(window.HJ_HAN = window.HJ_HAN || {})['mitsu.js'] = '20261222-05t12221600';
+;(window.HJ_HAN = window.HJ_HAN || {})['mitsu.js'] = '20261222-06t12221631';

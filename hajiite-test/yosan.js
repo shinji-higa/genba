@@ -14,7 +14,7 @@
 (function (root) {
   'use strict';
   var node = typeof module !== 'undefined' && module.exports, Mi = node ? require('./mitsu.js') : root.HajiiteMitsu, num = Mi.num;
-  var GRITSU = { '消耗品雑材料費': 0, '現場調査費': 0, '場内小運搬費': 2, '運搬交通費': 3, '諸経費': 0, '法定福利費': 0 }, HOU = '法定福利費', SOTO = '別途見積';
+  var GRITSU = { '消耗品雑材料費': 0, '現場調査費': 0, '場内小運搬費': 2, '交通費': 0, '運搬交通費': 3, '諸経費': 0, '法定福利費': 0 }, HOU = '法定福利費', SOTO = '別途見積';
   function kz(v) { v = num(v); return v != null && v >= 0 ? v : null; }
   function ritsuOf(d) {   // 保存してある初めの率（無ければ上の数）
     var r = {}; Mi.KEIHI.forEach(function (n) { var v = kz(d && d.r && d.r[n]); r[n] = v != null && v <= 100 ? v : GRITSU[n]; }); return { r: r, tan: kz(d && d.tan) };
@@ -64,4 +64,4 @@
   if (node) module.exports = api; else root.HajiiteYosan = api;
 })(typeof window !== 'undefined' ? window : this);
 
-;(window.HJ_HAN = window.HJ_HAN || {})['yosan.js'] = '20261222-05t12221600';
+;(window.HJ_HAN = window.HJ_HAN || {})['yosan.js'] = '20261222-06t12221631';
