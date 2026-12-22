@@ -79,7 +79,7 @@
   function kikaku(k, fz) { return [fz ? '' : k.mk, k.kt || k.nm, k.kt ? '' : k.sz].filter(Boolean).join(' '); }   // 見積書の規格：メーカーと型番（型番の無い制気口は 名前と大きさ）。付帯品はメーカーを出さない（2026-12-21 ユーザー「付帯品にメーカー名は不要」）
   function kikiOk(x) { return !x.free && !x.jido && KIKI_SEC.indexOf(x.sec) >= 0; }
   var SHI = '御社支給';   // 工事だけ：物の金額の所に「御社支給」と出し、取付費は残す（2026-12-12 ユーザー決定）。製作用と経費では効かない（印は残り、工事用に戻すと出る）
-  function shin(key) { return { app: 'hajiite-mitsu', ver: 1, han: A.HAN, key: key || 'm' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8), opt: { use: 'koji', flex: 'アルミ二重フレキ', tanka: 'hyo', tsugi: 'ritsu' }, wari: {}, kake: { mono: {}, tori: {} }, keihi: { on: true, r: null, un: null, kin: {}, dai: {} }, futai: { h: Object.assign({}, FUTAI_HAJIME), d: {} }, kyaku: null, jikko: { r: null, tan: null, te: {}, kin: {} }, over: {}, all: {}, te: {}, tasu: [], kotei: {}, sho: {}, jun: {}, hanbai: {}, at: 0 }; }
+  function shin(key) { return { app: 'hajiite-mitsu', ver: 1, han: A.HAN, key: key || 'm' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8), opt: { use: 'koji', flex: 'アルミ二重フレキ', tanka: 'hyo', tsugi: 'ritsu' }, wari: {}, kake: { mono: {}, tori: {} }, keihi: { on: true, r: null, un: null, kin: {}, dai: {} }, futai: { h: Object.assign({}, FUTAI_HAJIME), d: {} }, zou: {}, kyaku: null, jikko: { r: null, tan: null, te: {}, kin: {} }, over: {}, all: {}, te: {}, tasu: [], kotei: {}, sho: {}, jun: {}, hanbai: {}, at: 0 }; }
   function r2(v) { return Math.round(v * 100 + 1e-9) / 100; }
   function ceil(v, unit) { return KIRIAGE[unit] ? Math.ceil(Number(v) - 1e-9) : r2(v); }
   function num(v) { if (v === '' || v == null) return null; var n = Number(String(v).normalize('NFKC').replace(/,/g, '')); return isFinite(n) ? n : null; }
@@ -193,7 +193,8 @@
       x.shi = (mo === SHI || !!x.shiH && !mo) && !sei && !x.hb && x.sec !== '経費'; if (mo === SHI) mo = ''; x.moji = mo;
       x.refOk = !x.free && !!(x.ref && x.ref.length) && x.ref.every(function (r) { return !!r[1]; });   // 見積で御社支給を選ぶと、拾いの支給品にも付けられる行
       var kk = gm2 && !x.free && (x.status === 'ok' || x.shi && x.gTori != null);
-      x.qty = ceil(x.raw, x.unit); if (x.cl) { x.cS = heikin(x, 1); x.cT = heikin(x, 2); }
+      var zs = zouShu(x), zb = zs ? zouOf(M, JSON.stringify(x.kubun), zs) : 1; x.zou = zb !== 1 ? { bai: zb, raw: x.raw } : null;
+      x.qty = ceil(zb !== 1 ? Math.round(x.raw * zb * 1e6) / 1e6 : x.raw, x.unit); if (x.zou) x.note.push('数の割増 ×' + zb + '（拾い ' + x.raw + x.unit + ' × ' + zb + ' を切り上げ）'); if (x.cl) { x.cS = heikin(x, 1); x.cT = heikin(x, 2); }
       if (kk) {
         x.kyaku = { rs: kakeOf(M, 'mono', x.sec), rt: kakeOf(M, 'tori', x.sec) };   // 客先の掛率。この行だけ変えた掛率（te.rs・te.rt）があればそちら
         var jido = function (rs, rt) { return { sei: x.gSei != null && rs ? kakeru(x.gSei, rs, x.hS, x.men, x.men && x.men.gSei) : null, tori: x.gTori != null && rt ? kakeru(x.gTori, rt, x.hT, x.men, x.men && x.men.gTori) : null }; }, m0 = jido(x.kyaku.rs, x.kyaku.rt);
@@ -287,6 +288,12 @@
     l.forEach(function (c) { q += c[0]; v += c[0] * c[i]; }); x.cMaze = true; return q ? Math.round(v / q) : a;
   }
   // 取付の割増：段の数が入っていればそれ、無ければ全部の数、どちらも無ければ1倍
+  /* 数の割増（2026-12-22 ユーザー「数字の割り増しの欄も作って」「角ダクト・丸ダクト・フレキのみで m と ㎡ の掛率」。らくらくは丸ダクト・フレキの長さ×1.3）
+     M.zou＝{ kaku, maru, flex, d: { 段のキー: { kaku, maru, flex } } }。段に数があればそれ、無ければ上の数、どちらも無ければ1倍（初めは全部1倍）
+     拾い・手拾いの数（raw）に掛けてから、段ごとに切り上げる。製作用にも掛ける。附帯工事の㎡ｍ数も割増したあとの数。一式・打ち込み・シール・見積で数を手で直した行には掛けない */
+  var ZOU = [{ id: 'kaku', na: '角ダクト', sec: '角ダクト工事', unit: '㎡' }, { id: 'maru', na: '丸ダクト', sec: 'スパイラルダクト工事', unit: 'm' }, { id: 'flex', na: 'フレキ', sec: 'フレキ工事', unit: 'm' }];
+  function zouShu(x) { if (x.free || x.seal || x.futai || x.jido) return null; var z = ZOU.find(function (o) { return o.sec === x.sec && o.unit === x.unit; }); return z ? z.id : null; }
+  function zouOf(M, key, id) { var z = M.zou || {}, a = num(((z.d || {})[key] || {})[id]), b = num(z[id]); return a > 0 ? a : b > 0 ? b : 1; }
   function wariOf(M, sec) { var w = M.wari || {}, a = num(w[sec]), b = num(w['']); return a > 0 ? a : b > 0 ? b : 1; }
   // 並び：直管→継手、シールは最後。同じ品名はサイズ順。手で入れた一式・経費は入れた順
   // 手で並べた順（見積ごと。M.jun）：段＝sec の名前の並び（経費はいつも最後）、品目＝区分と段ごとの行の id の並び。並べていない物は、決まりの並びのまま後ろ
@@ -350,8 +357,8 @@
   }
   function kompakt(f) { return { found: true, how: f.how, file: f.file, sheet: f.sheet, line: f.line, name: f.name, mitsumori: f.mitsumori, genka: f.genka, teika: f.teika, unit: f.unit, hyoji: f.hyoji, zero: f.zero, memo: f.memo || '' }; }
 
-  var api = { futaiOf: futaiOf, FUTAI: FUTAI, FUTAI_HAJIME: FUTAI_HAJIME, menseki: menseki, hanbaiOf: hanbaiOf, KIKI_SEC: KIKI_SEC, kikaku: kikaku, kikiOk: kikiOk, TSUGI_R: TSUGI_R, SHI: SHI, UNCHIN: UNCHIN, ritsuOf: ritsuOf, shin: shin, tsukuru: tsukuru, onaji: onaji, yobi: yobi, moji: moji, num: num, ceil: ceil, SEC: SEC, KEIHI: KEIHI, qkey: qkey, wariOf: wariOf, kakeOf: kakeOf, matome: matome, secJun: secJun };
+  var api = { ZOU: ZOU, zouOf: zouOf, zouShu: zouShu, futaiOf: futaiOf, FUTAI: FUTAI, FUTAI_HAJIME: FUTAI_HAJIME, menseki: menseki, hanbaiOf: hanbaiOf, KIKI_SEC: KIKI_SEC, kikaku: kikaku, kikiOk: kikiOk, TSUGI_R: TSUGI_R, SHI: SHI, UNCHIN: UNCHIN, ritsuOf: ritsuOf, shin: shin, tsukuru: tsukuru, onaji: onaji, yobi: yobi, moji: moji, num: num, ceil: ceil, SEC: SEC, KEIHI: KEIHI, qkey: qkey, wariOf: wariOf, kakeOf: kakeOf, matome: matome, secJun: secJun };
   if (node) module.exports = api; else root.HajiiteMitsu = api;
 })(typeof window !== 'undefined' ? window : this);
 
-;(window.HJ_HAN = window.HJ_HAN || {})['mitsu.js'] = '20261222-06t12221631';
+;(window.HJ_HAN = window.HJ_HAN || {})['mitsu.js'] = '20261222-07t12221653';
