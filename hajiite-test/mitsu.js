@@ -112,6 +112,7 @@
      返り：{ groups:[{ kubun, name, sub, secs:[{ name, rows, sei, tori, kei }], kei, nokori }], kei, nokori, kotei } */
   function tsukuru(C, tk, M, ds, items, koujiList) {
     var gs = C ? A.matomeru(C, ds, items, { han: M.han, sei: M.opt.use === 'sei' }) : [], free = [], opt = M.opt, sei = opt.use === 'sei', gm2 = opt.tanka === 'genka', src = {};
+    gs = gs.filter(function (g) { return g.qty > 0; });   // 拾いで線を全部消した部材（数が0）は、見積に出さない（2026-12-22 ユーザー「拾いった部材を消しても見積では０で残ってる」）
     gs.forEach(function (g) { src[g.key] = { hiroi: true }; });
     M.tasu.forEach(function (t) {
       if (t.free) { free.push(t); return; }
@@ -138,7 +139,7 @@
       if (!nm) { nm = yb[0]; sp = yb[1]; }
       else if (!sp && q) sp = (q.s || []).filter(function (v) { return v != null && v !== ''; }).join('×') || (q.inn ? q.inn + 't' : '');   // 規格の文字が無い物は、サイズか板厚を出す（サイズちがいが1行にまとまらないように）
       var x = { kubun: a.kubun, sec: sec, name: nm, spec: sp, unit: a.unit, raw: a.qty, g: g, seal: a.sub === 'シール', q: q || null, q2: t && t.q || null, status: bad.length ? (bad.some(function (o) { return o.status === 'erabu'; }) ? 'erabu' : 'nashi') : 'ok', why: bad.map(function (o) { return o.why; }).filter(Boolean).join('／'), need: {}, slot: {}, note: [], from: l.map(function (o) { return o.from; }).filter(Boolean), sei: null, tori: null,
-        namae: a.namae || null, shiH: !!(g && g.tk && String(g.tk).split('・').indexOf('支給') >= 0), ref: g && g.ref ? g.ref.slice() : [], uchi: [{ te: src[k] && src[k].te || null, qty: a.qty, unit: a.unit, spec: g ? (g.kind === 'rect' ? yb[0] + ' ' + yb[1] : yb.join(' ')) : '', kosu: a.kosu || 0 }] };
+        namae: a.namae || null, shiH: !!(g && g.tk && String(g.tk).split('・').indexOf('支給') >= 0), ref: g && g.ref ? g.ref.slice() : [], uchi: [{ te: src[k] && src[k].te || null, g: src[k] && src[k].hiroi ? g : null, qty: a.qty, unit: a.unit, spec: g ? (g.kind === 'rect' ? yb[0] + ' ' + yb[1] : yb.join(' ')) : '', kosu: a.kosu || 0 }] };
       l.forEach(function (o) { Object.assign(x.need, o.need || {}); Object.assign(x.slot, o.slot || {}); x.note = x.note.concat(o.note || []); });
       var pa = a.mitsumori || {}, pt = t ? t.mitsumori || {} : pa;
       x.men = a.men || null; x.sei = pa.seisaku || null; x.tori = sei || hb || a.noTori ? null : pt.toritsuke || null; x.hb = hb;
@@ -314,4 +315,4 @@
   if (node) module.exports = api; else root.HajiiteMitsu = api;
 })(typeof window !== 'undefined' ? window : this);
 
-;(window.HJ_HAN = window.HJ_HAN || {})['mitsu.js'] = '20261222-01t12221416';
+;(window.HJ_HAN = window.HJ_HAN || {})['mitsu.js'] = '20261222-02t12221432';

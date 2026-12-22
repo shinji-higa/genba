@@ -49,7 +49,7 @@ button.dng { color: var(--danger); border-color: var(--danger); }
 /* 右端の列が画面の端にくっついて見えにくい（2026-12-17 ユーザー「見積タブ内の右端が余白なさ過ぎて見えずらい」）→ 右に余白 */
 .hjT th:last-child, .hjT td:last-child { padding-right: 22px; }
 .hjT { width: 100%; border-collapse: separate; border-spacing: 0; table-layout: fixed; font-size: 14px; }
-.hjT .c0 { width: 104px; } .hjT .c2 { width: 190px; } .hjT .c3 { width: 78px; } .hjT .c4 { width: 48px; } .hjT .c5 { width: 100px; } .hjT .c8 { width: 124px; }
+.hjT .c0 { width: 128px; } .hjT .c2 { width: 190px; } .hjT .c3 { width: 78px; } .hjT .c4 { width: 48px; } .hjT .c5 { width: 100px; } .hjT .c8 { width: 124px; }
 .hjT th { position: sticky; top: 0; z-index: 2; background: var(--hjHead); color: #fff; font-size: 13px; padding: 7px 8px; text-align: left; white-space: nowrap; }
 .hjT td { padding: 6px 8px; border-bottom: 1px solid var(--hjLine); overflow-wrap: anywhere; } .hjT .r { text-align: right; font-variant-numeric: tabular-nums; }
 .hjT tr.i { cursor: pointer; } .hjT tr.i:hover td { background: var(--soft); } .hjT tr.i td.nm { padding-left: 18px; } .hjT tr.i td:first-child { white-space: nowrap; font-size: 13px; }
@@ -250,3 +250,10 @@ html[data-theme=dark] :is(.hjT, #hjEnt) table.hjKiT { background: #111827; } htm
 
 /* 選んだ行は、マウスを乗せても青のまま（少し濃く）。2026-12-22 チェックの列を左にしたので、押したあとも行の上にマウスが残る */
 .hjTeT tr.i.sel:hover td, .hjTeT tr.oya.sel:hover td, .hjTeT tr.fzr.sel:hover td { background: #c7dbfa; }
+
+/* 見積で選んで複製・消す（2026-12-22） */
+.hjT input.mck { width: 17px; height: 17px; margin: 0 6px 0 0; vertical-align: -3px; cursor: pointer; accent-color: #1d4ed8; }
+.hjT span.mck0 { display: inline-block; width: 23px; }
+.hjT tr.i.msel td, .hjT tr.i.msel:hover td { background: #dbeafe; }
+.hjT tr.i.msel:hover td { background: #c7dbfa; }
+@media screen and (max-width: 620px) { .hjT input.mck, .hjT span.mck0, #hjBar [data-a=mFuku], #hjBar [data-a=mKesu] { display: none; } }   /* スマホでは使わない（はじいて君は PC と iPad） */
