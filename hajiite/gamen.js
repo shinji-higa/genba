@@ -137,10 +137,11 @@
      kubunKae([[i, 前の名前, 新しい名前]])：手拾い入力の名前も直す。空にすると（なし）。kubunNamae(i)：手拾い入力で使っている名前。kubunMada：前の見積を読んでいる間は直させない（mada が知らせる） */
   function kubunKazu(i, n) { return G.M && n ? (G.M.tasu || []).filter(function (t) { return (t.kubun || [])[i] === n; }).length : 0; }
   function kubunKae(l) {
-    var hbA = function (x) { return Object.keys((G.M && G.M.hanbai) || {}).some(function (k) { return JSON.parse(k)[x[0]] === x[1]; }); };   // 販売のみの印も名前に付いていく
+    var hbA = function (x) { return Object.keys((G.M && G.M.hanbai) || {}).concat(Object.keys(((G.M && G.M.futai) || {}).d || {})).some(function (k) { return JSON.parse(k)[x[0]] === x[1]; }); };   // 販売のみの印・附帯工事のチェックも名前に付いていく
     var a = (l || []).filter(function (x) { return x[1] && x[1] !== x[2] && (kubunKazu(x[0], x[1]) || hbA(x)); }); if (!a.length) return;
     naosu(function (M) { a.forEach(function (x) { M.tasu.forEach(function (t) { if (t.kubun && t.kubun[x[0]] === x[1]) t.kubun[x[0]] = x[2]; });
-      var hb = {}; Object.keys(M.hanbai || {}).forEach(function (k) { var kb = JSON.parse(k); if (kb[x[0]] === x[1]) kb[x[0]] = x[2]; hb[JSON.stringify(kb)] = true; }); M.hanbai = hb; }); });
+      var hb = {}; Object.keys(M.hanbai || {}).forEach(function (k) { var kb = JSON.parse(k); if (kb[x[0]] === x[1]) kb[x[0]] = x[2]; hb[JSON.stringify(kb)] = true; }); M.hanbai = hb;
+      if (M.futai && M.futai.d) { var fd = {}; Object.keys(M.futai.d).forEach(function (k) { var kb = JSON.parse(k); if (kb[x[0]] === x[1]) kb[x[0]] = x[2]; fd[JSON.stringify(kb)] = M.futai.d[k]; }); M.futai = { h: M.futai.h, d: fd }; } }); });
   }
   function kubunNamae(i) { var o = []; ((G.M && G.M.tasu) || []).forEach(function (t) { var v = (t.kubun || [])[i]; if (v && o.indexOf(v) < 0) o.push(v); }); return o; }
   function kubunMada() { return !!G.M && mada(); }
@@ -272,7 +273,7 @@
     var h = '', last = null, o = '<option value="">全部の工事</option>'; if (!R) { $('hjTree').innerHTML = ''; G.sentaku = ''; return; }
     if (danL(R).length > 1) h += '<button type="button" data-k="" class="' + (G.sel === '' ? 'on' : '') + '"><span>全部の工事</span><b>' + yen(R.kei) + '</b></button>';
     danL(R).forEach(function (g) {
-      if (g.name !== last) { h += '<div class="hjK">' + esc(g.name) + '</div>'; last = g.name; }
+      if (g.name !== last) { var kk = 0; danL(R).forEach(function (d) { if (d.name === g.name) kk += d.kei; }); h += '<div class="hjK"><span>' + esc(g.name) + '</span><b>' + yen(kk) + '</b></div>'; last = g.name; }   // 工事（工事区分）ごとの小計（2026-12-22 ユーザー「見積の左の窓で工事ごとに小計出して」）
       h += '<button type="button" data-k="' + esc(g.key) + '" class="s' + (G.sel === g.key ? ' on' : '') + '"' + (G.nara ? ' draggable="true"' : '') + '><span>' + (G.nara ? ya('kb') : '') + esc(g.sub || '（区分なし）') + (g.hb ? ' <i class="hbM">販売のみ</i>' : '') + (g.nokori ? ' <em>残り' + g.nokori + '</em>' : '') + '</span><b>' + yen(g.kei) + '</b></button>';
       o += '<option value="' + esc(g.key) + '"' + (G.sel === g.key ? ' selected' : '') + '>' + esc(g.name + '　' + g.sub) + '</option>';
     });
@@ -339,21 +340,22 @@
       });
       if (!g.secs.length) h += gh;   // 行の無い段（販売のみで取付だけの行が消えた段）も、販売のみを外せるように見出しを出す
     });
-    return h + '</tbody></table>' + futaiRan(R) + jidoBtn(R) + (n ? '' : '<p class="hjKara">' + (R.groups.length ? '当てはまる行はありません' : '拾いも、手で足した行も、まだありません') + '</p>');
+    return h + '</tbody></table>' + jidoBtn(R) + (n ? '' : '<p class="hjKara">' + (R.groups.length ? '当てはまる行はありません' : '拾いも、手で足した行も、まだありません') + '</p>');
   }
   // 段（工事区分・区分・系統）ごとの「販売のみ」（2026-12-20 ユーザー「段ごとに販売のみにできるようにして」。mitsu.js の hanbaiOf）。製作用の見積は元から取付が無いので出さない
-  function hbRan(g) { return G.M.opt.use === 'sei' ? '' : '<label class="hjHb"><input type="checkbox" data-a="hanbai" data-hb="' + esc(g.key) + '"' + (g.hb ? ' checked' : '') + '> 販売のみ（取付・経費なし）</label>'; }
+  function hbRan(g) { return G.M.opt.use === 'sei' ? '' : '<label class="hjHb"><input type="checkbox" data-a="hanbai" data-hb="' + esc(g.key) + '"' + (g.hb ? ' checked' : '') + '> 販売のみ（取付・経費なし）</label>' + fuRan(g); }
   function hbGyo(g, n) { return G.M.opt.use === 'sei' ? '' : '<tr class="gg"><td colspan="' + n + '">' + hbRan(g) + '</td></tr>'; }
   // 段の見出し。経費の自動が出ている最初の所に、率のボタンを付ける
   function midashi(s, kb) {
     return (G.nara && s.name !== '経費' ? ya('sec') : '') + esc(s.name) + (kb && s.name === '経費' && s.rows.some(function (x) { return x.jido; }) ? '<span class="kjB"><button type="button" data-a="khajime" title="今この見積に入っている率を、次からの新しい見積の初めの率にします">この率を次からの初めの値にする</button><button type="button" data-a="kyame">自動をやめる</button></span>' : '');
   }
-  // 附帯工事の自動（2026-12-22 ユーザー「工事ごとに自動で出して、振止とホールインアンカーにチェック」。mitsu.js の FUTAI）。工事用の見積だけ
-  function futaiRan(R) {
-    if (G.M.opt.use === 'sei' || !mieru(R).some(function (g) { return g.rows.some(function (x) { return x.sec !== '経費'; }); })) return '';
-    var f = G.M.futai || {};
-    return '<div class="hjFu"><b>附帯工事を自動で出す</b><span>数量＝工事（段）ごとのダクトの㎡ｍ数を切り上げ。チェックした物が、どの工事にも出ます</span><div>' +
-      Mi.FUTAI.map(function (u) { return '<label><input type="checkbox" data-a="futai" data-fu="' + esc(u.id) + '"' + (f[u.id] ? ' checked' : '') + '> ' + esc(u.id) + '</label>'; }).join('') + '</div></div>';
+  // 附帯工事の自動（2026-12-22 ユーザー「工事ごとに自動で出して、振止とホールインアンカーにチェック」→「「販売のみ」のところに移動」「同じ段だけど分けてね」「販売のみにした時は表示しないようにして」。mitsu.js の FUTAI・futaiOf）
+  // 段の見出しの「販売のみ」の下に、別の行で段ごとのチェック。工事用だけ。販売のみの段・ダクトの無い段（㎡ｍ数 0）には出さない
+  function fuRan(g) {
+    if (G.M.opt.use === 'sei' || g.hb || !(g.fuM2 > 0)) return '';
+    var f = g.fu || {};
+    return '<div class="hjFu"><b>附帯工事を自動で出す</b><span>この段の㎡ｍ数 ' + kazu(g.fuM2) + '㎡ → ' + Math.ceil(g.fuM2 - 1e-9) + '㎡</span><div>' +
+      Mi.FUTAI.map(function (u) { return '<label><input type="checkbox" data-a="futai" data-fk="' + esc(g.key) + '" data-fu="' + esc(u.id) + '"' + (f[u.id] ? ' checked' : '') + '> ' + esc(u.id) + '</label>'; }).join('') + '</div></div>';
   }
   // 経費の自動をしていない見積に出すボタン
   function jidoBtn(R) { var k = G.M.keihi; return (!k || !k.on) && mieru(R).some(function (g) { return g.rows.some(function (x) { return x.sec !== '経費'; }); }) ? '<p class="kjA"><button type="button" data-a="kjido">経費を自動で出す</button></p>' : ''; }
@@ -387,7 +389,7 @@
       });
       if (!g.secs.length) h += gh;
     });
-    return h + '</tbody></table>' + futaiRan(R) + jidoBtn(R) + (n ? '' : '<p class="hjKara">' + (R.groups.length ? '当てはまる行はありません' : '拾いも、手で足した行も、まだありません') + '</p>');
+    return h + '</tbody></table>' + jidoBtn(R) + (n ? '' : '<p class="hjKara">' + (R.groups.length ? '当てはまる行はありません' : '拾いも、手で足した行も、まだありません') + '</p>');
   }
   // 表の中の入れる欄。te＝手で直した所（黄色）、nai＝入れないと金額が出ない所（赤い線）
   function iG(k, v, te, nai) { return '<input class="hjI2' + (te ? ' te2' : '') + (nai ? ' nai' : '') + '" data-te="' + k + '" inputmode="decimal"' + (nai ? ' placeholder="入れる"' : '') + ' value="' + esc(v == null ? '' : v) + '">'; }
@@ -638,8 +640,10 @@
         case 'teTab': tab('te'); return;
         case 'sho': tab('sho'); return;
         case 'zen': G.zen = a.checked; return;
-        case 'futai': var fid = a.getAttribute('data-fu'), fon = a.checked; naosu(function (M) { M.futai = Object.assign({}, M.futai); if (fon) M.futai[fid] = 1; else delete M.futai[fid]; });
-          UI.toast(fon ? '「' + fid + '」を自動で出します（「↩ 戻す」で戻せます）' : '「' + fid + '」の自動をやめました'); return;
+        case 'futai': var fid = a.getAttribute('data-fu'), fk = a.getAttribute('data-fk'), fon = a.checked; naosu(function (M) {   // その段だけ変える（ほかの段は今のまま）
+            var f = M.futai, d = {}; if (f && (f.d || f.h)) d = Object.assign({}, f.d); else if (f) G.R.groups.forEach(function (g) { d[g.key] = Object.assign({}, f); });   // 前の形（全部の段に同じ）は、段ごとの形に直す
+            d[fk] = Object.assign({}, Mi.futaiOf(M, fk)); if (fon) d[fk][fid] = 1; else delete d[fk][fid]; M.futai = { h: f && (f.d || f.h) ? f.h || {} : {}, d: d }; });
+          UI.toast((fon ? 'この段に「' + fid + '」を自動で出します' : 'この段の「' + fid + '」の自動をやめました') + '（「↩ 戻す」で戻せます）'); return;
         case 'hanbai': var hk = a.getAttribute('data-hb'), on = a.checked; naosu(function (M) { M.hanbai = Object.assign({}, M.hanbai); if (on) M.hanbai[hk] = true; else delete M.hanbai[hk]; });
           UI.toast(on ? 'この段を販売のみにしました。取付と経費は出ません（「↩ 戻す」で戻せます）' : '販売のみを外しました'); return;
         case 'okur': var i = a.previousElementSibling; kotae(x, i.getAttribute('data-n'), null, i.value); return;
@@ -1176,4 +1180,4 @@
   window.NTSM_READY.then(function () { if (!G.M) load(); });
 })();
 
-;(window.HJ_HAN = window.HJ_HAN || {})['gamen.js'] = '20261222-03';
+;(window.HJ_HAN = window.HJ_HAN || {})['gamen.js'] = '20261222-04';
