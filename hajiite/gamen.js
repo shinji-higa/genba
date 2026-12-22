@@ -137,11 +137,12 @@
      kubunKae([[i, 前の名前, 新しい名前]])：手拾い入力の名前も直す。空にすると（なし）。kubunNamae(i)：手拾い入力で使っている名前。kubunMada：前の見積を読んでいる間は直させない（mada が知らせる） */
   function kubunKazu(i, n) { return G.M && n ? (G.M.tasu || []).filter(function (t) { return (t.kubun || [])[i] === n; }).length : 0; }
   function kubunKae(l) {
-    var hbA = function (x) { return Object.keys((G.M && G.M.hanbai) || {}).concat(Object.keys(((G.M && G.M.futai) || {}).d || {})).some(function (k) { return JSON.parse(k)[x[0]] === x[1]; }); };   // 販売のみの印・附帯工事のチェックも名前に付いていく
+    var hbA = function (x) { return Object.keys((G.M && G.M.hanbai) || {}).concat(Object.keys(((G.M && G.M.futai) || {}).d || {})).concat(Object.keys(((G.M && G.M.zou) || {}).d || {})).some(function (k) { return JSON.parse(k)[x[0]] === x[1]; }); };   // 販売のみの印・附帯工事のチェックも名前に付いていく
     var a = (l || []).filter(function (x) { return x[1] && x[1] !== x[2] && (kubunKazu(x[0], x[1]) || hbA(x)); }); if (!a.length) return;
     naosu(function (M) { a.forEach(function (x) { M.tasu.forEach(function (t) { if (t.kubun && t.kubun[x[0]] === x[1]) t.kubun[x[0]] = x[2]; });
       var hb = {}; Object.keys(M.hanbai || {}).forEach(function (k) { var kb = JSON.parse(k); if (kb[x[0]] === x[1]) kb[x[0]] = x[2]; hb[JSON.stringify(kb)] = true; }); M.hanbai = hb;
-      if (M.futai && M.futai.d) { var fd = {}; Object.keys(M.futai.d).forEach(function (k) { var kb = JSON.parse(k); if (kb[x[0]] === x[1]) kb[x[0]] = x[2]; fd[JSON.stringify(kb)] = M.futai.d[k]; }); M.futai = { h: M.futai.h, d: fd }; } }); });
+      if (M.futai && M.futai.d) { var fd = {}; Object.keys(M.futai.d).forEach(function (k) { var kb = JSON.parse(k); if (kb[x[0]] === x[1]) kb[x[0]] = x[2]; fd[JSON.stringify(kb)] = M.futai.d[k]; }); M.futai = { h: M.futai.h, d: fd }; }
+      if (M.zou && M.zou.d) { var zd = {}; Object.keys(M.zou.d).forEach(function (k) { var kb = JSON.parse(k); if (kb[x[0]] === x[1]) kb[x[0]] = x[2]; zd[JSON.stringify(kb)] = M.zou.d[k]; }); M.zou = Object.assign({}, M.zou, { d: zd }); } }); });   // 数の割増の段ごとの数も
   }
   function kubunNamae(i) { var o = []; ((G.M && G.M.tasu) || []).forEach(function (t) { var v = (t.kubun || [])[i]; if (v && o.indexOf(v) < 0) o.push(v); }); return o; }
   function kubunMada() { return !!G.M && mada(); }
@@ -294,6 +295,7 @@
       sg('filter', [['all', '全部 ' + n.all], ['erabu', '<i class="er">●</i> 選ぶ ' + n.erabu], ['nashi', '<i class="na">×</i> ' + (gm() ? '金額なし ' : '単価なし ') + n.nashi]], G.filter) + '<span class="hjSp"></span>' +
       '<label>フレキ保温なし <select data-o="flex">' + kj.filter(function (k) { return k !== '保温フレキ'; }).map(function (k) { return '<option value="' + esc(k) + '"' + (T.norm(k) === T.norm(M.opt.flex) ? ' selected' : '') + '>' + esc(Mi.moji(k)) + '</option>'; }).join('') + '</select></label>' +
       (M.opt.use === 'sei' ? '' : '<label title="単価表の取付の単価に、まとめて掛けます。段ごとに変えるときは、表の段の見出しの「割増」に入れてください。手で直した取付の単価と、一式・経費には掛けません">取付の割増 <input data-w="" inputmode="decimal" style="width:56px" placeholder="1" value="' + esc(wa('')) + '"> 倍</label>') +
+      '<label class="hjZou" title="拾った長さ・㎡に掛けて、段（工事区分・区分・系統）ごとに切り上げます。角ダクトは㎡、丸ダクト（スパイラル）とフレキは m。段ごとに変えるときは、表の段の見出しの「数の割増」に入れてください。見積で手で直した数・一式には掛けません"><span>数の割増</span>' + Mi.ZOU.map(function (z) { return '<span class="zp">' + z.na + '<input data-z="' + z.id + '" data-zk="" inputmode="decimal" placeholder="1" value="' + esc(zo('', z.id)) + '"></span>'; }).join('') + '<span>倍</span></label>' +
       (M.opt.use === 'sei' ? '' : '<label title="丸ダクトの継手の出し方。直管×率＝継手の行は出さず「同上継手類」1式（直管の製作の金額×率）。どちらも継手に取付費は入れません">継手 <select data-o="tsugi"><option value=""' + (M.opt.tsugi === 'ritsu' ? '' : ' selected') + '>個数で</option><option value="ritsu"' + (M.opt.tsugi === 'ritsu' ? ' selected' : '') + '>直管×率（同上継手類）</option></select>' + (M.opt.tsugi === 'ritsu' ? ' × <input data-o="tsugiR" inputmode="decimal" style="width:52px" value="' + esc(num(M.opt.tsugiR) > 0 ? M.opt.tsugiR : Mi.TSUGI_R) + '">' : '') + '</label>') +
       sg('tanka', [['hyo', '今の単価表'], ['genka', '原価×掛率']], M.opt.tanka) + (gm() ? '<button type="button" data-a="kake" class="' + (G.kakeOn ? 'hjOn' : '') + '">' + (G.kakeOn ? '掛率を閉じる' : '掛率') + '</button>' : '') +
       sg('use', [['koji', '工事用'], ['sei', '製作用']], M.opt.use) +
@@ -318,6 +320,12 @@
       '</tbody></table><p>空の種類は「全体」の掛率を使います。<br>目安＝この見積を今の単価表で出したときの、見積÷原価。<br>ここで変えた掛率は、この見積だけに効きます。' + (G.M.kyaku ? '<br>客先：' + esc(G.M.kyaku.name) + '　<button type="button" data-a="irenaosu">客先の掛率を入れ直す</button>' : '<br>上の「客先情報」で客先を選ぶと、その客先の掛率が入ります。') + '</p>';
   }
   function wa(s) { var v = (G.M.wari || {})[s]; return v == null ? '' : v; }
+  // 数の割増（2026-12-22 ユーザー「数字の割り増しの欄も作って」。mitsu.js の ZOU・zouOf）。k＝'' は上の行（見積全体）、段のキーは段ごと
+  function zo(k, id) { var z = G.M.zou || {}, v = k ? ((z.d || {})[k] || {})[id] : z[id]; return v == null ? '' : v; }
+  function zouRan(g, s) {   // 段の見出し（角ダクト・スパイラル・フレキの段だけ）。空なら上の行の数
+    var z = Mi.ZOU.find(function (o) { return o.sec === s.name; }); if (!z || !s.rows.some(function (x) { return Mi.zouShu(x) === z.id; })) return '';
+    var b = zo('', z.id); return '<label class="wr zr" title="この段（' + esc([g.name, g.sub].filter(Boolean).join('　')) + '）の' + z.na + 'の数に掛けます。空なら上の「数の割増」と同じです">数の割増<input data-z="' + z.id + '" data-zk="' + esc(g.key) + '" inputmode="decimal" placeholder="' + esc(b || 1) + '" value="' + esc(zo(g.key, z.id)) + '">倍</label>';
+  }
   // 段の見出しの、取付の割増の欄（取付の単価がある段だけ）
   function wariRan(s) {
     if (G.M.opt.use === 'sei' || !s.rows.some(function (x) { return !x.free && x.tori; })) return '';
@@ -338,7 +346,7 @@
       var gh = many ? '<tr class="gg"><td colspan="7">' + esc([g.name, g.sub].filter(Boolean).join('　')) + hbRan(g) + '</td><td class="ck"></td><td class="r">' + yen(g.kei) + '</td></tr>' : hbGyo(g, 9);
       g.secs.forEach(function (s) {
         var l = s.rows.filter(function (x) { return G.filter === 'all' || x.status === G.filter; }); if (!l.length) return; n += l.length;
-        h += gh + '<tr class="g"' + secAt(s) + '><td colspan="6">' + midashi(s, kb) + '</td><td class="r w">' + wariRan(s) + '</td><td class="ck"></td><td class="r">' + yen(s.kei) + '</td></tr>'; gh = ''; if (s.name === '経費') kb = false;
+        h += gh + '<tr class="g"' + secAt(s) + '><td colspan="6">' + midashi(s, kb) + zouRan(g, s) + '</td><td class="r w">' + wariRan(s) + '</td><td class="ck"></td><td class="r">' + yen(s.kei) + '</td></tr>'; gh = ''; if (s.name === '経費') kb = false;
         l.forEach(function (x) { h += gyo(x); });
       });
       if (!g.secs.length) h += gh;   // 行の無い段（販売のみで取付だけの行が消えた段）も、販売のみを外せるように見出しを出す
@@ -387,7 +395,7 @@
       var gh = many ? '<tr class="gg"><td colspan="5">' + esc([g.name, g.sub].filter(Boolean).join('　')) + hbRan(g) + '</td>' + cg + cr + '<td></td>' + cg + cr + '<td></td><td class="r">' + yen(g.kei) + '</td></tr>' : hbGyo(g, 13);
       g.secs.forEach(function (s) {
         var l = s.rows.filter(function (x) { return G.filter === 'all' || x.status === G.filter; }); if (!l.length) return; n += l.length;
-        h += gh + '<tr class="g"' + secAt(s) + '><td colspan="5">' + midashi(s, kb) + '</td>' + cg + cr + '<td></td>' + cg + cr + '<td class="r w">' + wariRan(s) + '</td><td class="r">' + yen(s.kei) + '</td></tr>'; gh = ''; if (s.name === '経費') kb = false;
+        h += gh + '<tr class="g"' + secAt(s) + '><td colspan="5">' + midashi(s, kb) + zouRan(g, s) + '</td>' + cg + cr + '<td></td>' + cg + cr + '<td class="r w">' + wariRan(s) + '</td><td class="r">' + yen(s.kei) + '</td></tr>'; gh = ''; if (s.name === '経費') kb = false;
         l.forEach(function (x) { h += gyoG(x); });
       });
       if (!g.secs.length) h += gh;
@@ -674,6 +682,10 @@
     }
     if (['data-kr', 'data-ku', 'data-kn'].some(function (a) { return t.hasAttribute(a); })) { if (x) ato(function () { keihiTe(x, t); }); return; }
     if (t.id === 'hjPick') { G.sel = t.value; G.open = null; byoga(); return; }
+    if (t.hasAttribute('data-z')) {   // 数の割増
+      var zb = num(t.value), zi = t.getAttribute('data-z'), zk = t.getAttribute('data-zk'); if (String(t.value).trim() !== '' && !(zb > 0)) UI.toast('割増は 1.3 のように数字で入れてください', true);
+      ato(function () { naosu(function (M) { var Z = JSON.parse(JSON.stringify(M.zou || {})); if (zk) { Z.d = Z.d || {}; Z.d[zk] = Z.d[zk] || {}; if (zb > 0) Z.d[zk][zi] = zb; else delete Z.d[zk][zi]; if (!Object.keys(Z.d[zk]).length) delete Z.d[zk]; } else if (zb > 0) Z[zi] = zb; else delete Z[zi]; M.zou = Z; }); }); return;
+    }
     if (w != null) {
       var b = num(t.value); if (String(t.value).trim() !== '' && !(b > 0)) UI.toast('割増は 1.2 のように数字で入れてください', true);
       ato(function () { naosu(function (M) { M.wari = Object.assign({}, M.wari); if (b > 0) M.wari[w] = b; else delete M.wari[w]; }); }); return;
@@ -1183,4 +1195,4 @@
   window.NTSM_READY.then(function () { if (!G.M) load(); });
 })();
 
-;(window.HJ_HAN = window.HJ_HAN || {})['gamen.js'] = '20261222-06';
+;(window.HJ_HAN = window.HJ_HAN || {})['gamen.js'] = '20261222-07';
