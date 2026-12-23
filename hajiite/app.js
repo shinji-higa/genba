@@ -92,7 +92,7 @@
   };
 
   function keitouDef() { return ['SA', 'RA', 'OA', 'EA', 'KEA', 'SEA']; }   // 系統（流体）の最初の一覧。KEA＝厨房排気・SEA＝排煙（2026-12-16 ユーザー）。始めの S を作る前に使うので function
-  function emptyProj() { return { app: 'nazotte-hiroi', ver: 3, name: '', info: blankInfo(), drawings: [], items: [], seq: 1, keitouList: keitouDef(), keitouSeed: 1, kubunList: [], sel: { kouji: null, system: '', kubun: '' } }; }
+  function emptyProj() { return { app: 'nazotte-hiroi', ver: 3, name: '', info: blankInfo(), drawings: [], items: [], te: [], seq: 1, keitouList: keitouDef(), keitouSeed: 1, kubunList: [], sel: { kouji: null, system: '', kubun: '' } }; }
   // 前の版のデータを今の形にそろえる
   // 2026-12-11（Web版 ver3）：分け方を PLANEST と同じ「工事区分・区分・系統」に。前の区分1〜3（図面の区分＋拾いの区分）は「本館／1F」のようにつないで区分1つにする
   function fixProj(p) {
@@ -107,6 +107,7 @@
       Object.defineProperty(p, '_kAdd', { value: kAdd, enumerable: false, configurable: true });
     }
     if (!Array.isArray(p.kubunList)) p.kubunList = [];
+    if (!Array.isArray(p.te)) p.te = [];   // 手入力（図面なしで打ち込んだ物。te.js。2026-12-23）
     if (!(p.ver >= 3)) {
       var dmap = {}; p.drawings.forEach(function (d) { dmap[d.id] = d; });
       p.items.forEach(function (it) {
@@ -227,25 +228,25 @@
 
   // ---------------- 元に戻す ----------------
   function snap() {
-    S.undo.push(JSON.stringify({ items: S.proj.items, drawings: S.proj.drawings }));
+    S.undo.push(JSON.stringify({ items: S.proj.items, drawings: S.proj.drawings, te: S.proj.te }));
     if (S.undo.length > 100) S.undo.shift();
     S.redo = [];
   }
   function restore(js) {
     var o = JSON.parse(js);
-    S.proj.items = o.items; S.proj.drawings = o.drawings;
+    S.proj.items = o.items; S.proj.drawings = o.drawings; if (o.te) S.proj.te = o.te;
     if (S.curItem && !itemById(S.curItem)) { S.curItem = null; S.tracing = false; S.last = null; }
     S.selSeg = null;
   }
   function undo() {
     if (!S.undo.length) return toast('これ以上は戻せません');
-    S.redo.push(JSON.stringify({ items: S.proj.items, drawings: S.proj.drawings }));
+    S.redo.push(JSON.stringify({ items: S.proj.items, drawings: S.proj.drawings, te: S.proj.te }));
     restore(S.undo.pop()); S.last = null; changed(); draw(); toast('ひとつ戻しました');
   }
   // 戻したあとに、戻す前の形へ進む（2026-12-17 ユーザー「一つ戻ると戻った状態からの進むも追加」。Ctrl+Y・「進む」ボタン）
   function redo() {
     if (!S.redo.length) return toast('これ以上は進めません');
-    S.undo.push(JSON.stringify({ items: S.proj.items, drawings: S.proj.drawings }));
+    S.undo.push(JSON.stringify({ items: S.proj.items, drawings: S.proj.drawings, te: S.proj.te }));
     restore(S.redo.pop()); S.last = null; changed(); draw(); toast('ひとつ進みました');
   }
 
@@ -1602,6 +1603,7 @@
 
   // ---------------- 左右の一覧 ----------------
   function renderLists() {
+    if (window.NT_KAWATTA) window.NT_KAWATTA();   // 手入力・集計の画面も描き直す（te.js）
     var dl = $('drawList'), ms = S.drawSel;
     if (ms) Object.keys(ms).forEach(function (id) { if (!S.proj.drawings.some(function (x) { return x.id === id; })) delete ms[id]; });
     if (S.proj.drawings.length < 2 && ms) ms = S.drawSel = null;
@@ -1851,6 +1853,7 @@
       var list = selLists()[key];
       return '<h3 style="margin:10px 0 4px">' + label + '</h3>' + (list.length ? list.map(function (n, i) {
         var used = S.proj.items.filter(function (it) { return (key === 'system' ? it.system : it.kb) === n; }).length + (window.HAJIITE ? window.HAJIITE.kubunKazu(key === 'system' ? 2 : 1, n) : 0);
+        used += (S.proj.te || []).filter(function (t) { return ((t.kubun || [])[key === 'system' ? 2 : 1] || '') === n; }).length;   // 手入力の物も数える（12-23）
         return '<p style="margin:4px 0"><input class="selEd" data-k="' + key + '" data-i="' + i + '" type="text" value="' + esc(n) + '" style="width:70%"> <span class="hint">' + (used ? used + '件で使用' : '未使用') + '</span></p>';
       }).join('') : '<p class="hint">まだありません（左のメニューの「＋ ' + label + 'を足す…」で足せます）</p>');
     };
@@ -1864,6 +1867,7 @@
           if (nw !== old) {
             S.proj.items.forEach(function (it) { if ((it[field] || '') === old) it[field] = nw; });
             if (window.HAJIITE) window.HAJIITE.kubunKae([[key === 'system' ? 2 : 1, old, nw]]);
+            (S.proj.te || []).forEach(function (t) { var k = t.kubun || (t.kubun = ['', '', '']), j = field === 'system' ? 2 : 1; if ((k[j] || '') === old) k[j] = nw; });   // 手入力の物も直す（12-23）
             if (S.proj.sel[key] === old) S.proj.sel[key] = nw;
           }
           if (nw && next.indexOf(nw) < 0) next.push(nw);
@@ -1927,7 +1931,8 @@
     return S.proj.items.some(function (it) { return dmap[it.drawingId] && C.kubunOf(it, dmap[it.drawingId]).some(Boolean); });
   }
   // 集計の3つ：物件全部の合計・工事区分・区分・系統ごと・図面ごと（上で切り替える。2026-12-17 ユーザー決定）
-  function sumParts() { var P = sumParts0(); return window.HAJIITE && window.HAJIITE.sumMazeru ? window.HAJIITE.sumMazeru(P, kubunBand) : P; }
+  // 集計に手入力（なぞって君）・手拾い入力（はじいて君）の物を足す（shukei.js。2026-12-23）
+  function sumParts() { var P = sumParts0(); return window.NtShukei ? window.NtShukei.mazeru(P, kubunBand) : P; }
   function sumParts0() {
     var ds = S.proj.drawings.filter(function (d) { return d.scale; }), kb = kubunInUse(ds);
     return {
@@ -1954,7 +1959,7 @@
   function projInfoRows() { var pi = S.proj.info || {}; return [['物件番号', pi.no || ''], ['物件名', S.proj.name || ''], ['客先', pi.client || ''], ['作成', new Date().toLocaleString('ja-JP')]]; }
   // PDF：3つを順に（1つずつ新しいページ）。印刷の画面で「PDF に保存」を選ぶ
   $('sumPdf').onclick = function () {
-    if (!(window.HAJIITE && window.HAJIITE.sumAru ? window.HAJIITE.sumAru() : S.proj.items.length)) return toast('集計する物がありません', true);
+    if (!(window.NtShukei ? window.NtShukei.aru() : S.proj.items.length)) return toast('集計する物がありません', true);
     var P = sumParts(), info = projInfoRows();
     var h = '<!DOCTYPE html><html><head><meta charset="utf-8"><title>' + esc((S.proj.name || '拾い') + '_拾い集計_' + ymd()) + '</title><style>' +
       '@page{size:A4;margin:12mm}body{font-family:"Yu Gothic","Meiryo",sans-serif;color:#000;font-size:10.5pt;-webkit-print-color-adjust:exact;print-color-adjust:exact}' +
@@ -2007,7 +2012,7 @@
   $('btnXlsx').onclick = function () {
     if (!window.XLSX) return toast('Excel の部品が読めていません', true);
     var ds = S.proj.drawings.filter(function (d) { return d.scale; });
-    if (!(window.HAJIITE && window.HAJIITE.sumAru ? window.HAJIITE.sumAru() : S.proj.items.length)) return toast('集計する物がありません', true);
+    if (!(window.NtShukei ? window.NtShukei.aru() : S.proj.items.length)) return toast('集計する物がありません', true);
     var dmap = {}; ds.forEach(function (d) { dmap[d.id] = d; });
     // 明細
     var r2 = [['図面', kn(0), kn(1), kn(2), 'カテゴリ', '種類', '名称', 'サイズ', '長辺', '仕様', '材質', '板厚(t)', '長さ(m)', '面積(㎡)', '数量', '単位', '区間数', '立上り・立下り', '付く項目', '付属品']];
@@ -2036,7 +2041,7 @@
     Object.keys(bySize).forEach(function (k) { var r = bySize[k]; r[5] = C.round1(r[5]); r[6] = C.round2(r[6]); r3.push(r); });
     var wb = XLSX.utils.book_new();
     var s2 = XLSX.utils.aoa_to_sheet(r2); s2['!cols'] = fitCols(r2);
-    if (window.HAJIITE && window.HAJIITE.sumMeisai) { r2 = window.HAJIITE.sumMeisai(r2); r3 = window.HAJIITE.sumSize(r3); s2 = XLSX.utils.aoa_to_sheet(r2); s2['!cols'] = fitCols(r2); }
+    if (window.NtShukei) { r2 = window.NtShukei.meisai(r2); r3 = window.NtShukei.size(r3); s2 = XLSX.utils.aoa_to_sheet(r2); s2['!cols'] = fitCols(r2); }   // 手入力の物も「明細」「角ダクト サイズ別」に
     var s3 = XLSX.utils.aoa_to_sheet(r3); s3['!cols'] = fitCols(r3);
     sumParts().parts.forEach(function (p) { XLSX.utils.book_append_sheet(wb, partAoa(p), p.title); });
     XLSX.utils.book_append_sheet(wb, s3, '角ダクト サイズ別');
@@ -2404,6 +2409,7 @@
       h += '<table class="hinT"><tr><th>工事区分</th><th></th></tr>';
       MW.kouji.forEach(function (x, ki) {
         var n = S.proj.items.filter(function (it) { return it.kouji && it.kouji === x.orig; }).length + (window.HAJIITE ? window.HAJIITE.kubunKazu(0, x.orig) : 0);
+        n += (S.proj.te || []).filter(function (t) { return t.kubun && t.kubun[0] && t.kubun[0] === x.orig; }).length;   // 手入力の物も数える（12-23）
         h += '<tr><td><input class="kN" data-ki="' + ki + '" type="text" value="' + esc(x.name) + '" style="width:340px"></td><td><button data-act="upKouji" data-ki="' + ki + '"' + (ki ? '' : ' disabled') + '>↑</button><button data-act="downKouji" data-ki="' + ki + '"' + (ki < MW.kouji.length - 1 ? '' : ' disabled') + '>↓</button>' +
           (n ? '<span class="used">' + n + '件使用（消せません）</span>' : '<button data-act="delKouji" data-ki="' + ki + '">消す</button>') + '</td></tr>';
       });
@@ -2506,11 +2512,13 @@
       if (x.orig && x.orig !== kn2[i]) {
         S.proj.items.forEach(function (it) { if (it.kouji === x.orig) it.kouji = kn2[i]; });
         if (window.HAJIITE) window.HAJIITE.kubunKae([[0, x.orig, kn2[i]]]);
+        (S.proj.te || []).forEach(function (t) { if (t.kubun && t.kubun[0] === x.orig) t.kubun[0] = kn2[i]; });   // 手入力の物も直す（12-23）
         if (S.proj.sel && S.proj.sel.kouji === x.orig) S.proj.sel.kouji = kn2[i];
       }
     });
     S.proj.items.forEach(function (it) { if (it.kouji && kn2.indexOf(it.kouji) < 0) kn2.push(it.kouji); });
     if (window.HAJIITE) window.HAJIITE.kubunNamae(0).forEach(function (n) { if (kn2.indexOf(n) < 0) kn2.push(n); });   // 手拾い入力で使っている工事区分も残す（前から消えていた名前も戻る）
+    (S.proj.te || []).forEach(function (t) { var k = t.kubun && t.kubun[0]; if (k && kn2.indexOf(k) < 0) kn2.push(k); });   // 手入力で使っている工事区分も残す（12-23）
     var MW2 = JSON.parse(JSON.stringify(MW)); MW2.kouji = kn2;
     S.proj.master = MW2; S.master = S.proj.master;
     S.proj.items.forEach(function (it) { if (it.kind === 'hin') { var hm = hinById(it.hinId); if (hm) it.cat = C.hinCat(hm); } });   // カテゴリを替えたら拾いも付いていく
@@ -2792,8 +2800,8 @@
   })();
 
   window.__hiroi = S; // 確認用
-  window.NTSM_UI = { modal: modal, toast: toast, mada: madaDasu, addName: addSelName, esc: esc, changed: changed, renderSelBar: renderSelBar, saveBlob: saveBlob, renderForm: renderForm };   // ログイン（login.js）から使う
+  window.NTSM_UI = { modal: modal, toast: toast, mada: madaDasu, addName: addSelName, esc: esc, changed: changed, renderSelBar: renderSelBar, saveBlob: saveBlob, renderForm: renderForm, snap: snap, undo: undo, redo: redo };   // ログイン（login.js）から使う
   var ready = window.NTSM_READY = init();
 })();
 
-;(window.HJ_HAN = window.HJ_HAN || {})['app.js'] = '20261223-12';
+;(window.HJ_HAN = window.HJ_HAN || {})['app.js'] = '20261223-13';

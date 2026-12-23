@@ -14,7 +14,7 @@ html[data-theme=dark] { --aBg: #0b1220; --aCard: #172033; --aInk: #f1f5f9; --aIn
 /* ---------- 左の帯（ui.js が #uiRail を作り、画面の切り替え・新規・開く・保存・登録・集計・設定を入れる）。窓（z-index 10〜）より下に置く ---------- */
 body { padding-left: var(--aRailW); background: var(--aBg); }
 #uiRail { position: fixed; z-index: 9; left: 0; top: 0; bottom: 0; width: var(--aRailW); display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 10px 0; background: var(--aRail); overflow-x: hidden; overflow-y: auto; scrollbar-width: none; }
-#uiRail .uiLogo { flex: none; width: 44px; height: 44px; margin-bottom: 8px; border-radius: 12px; background: url(hajiite192.png) center / cover; }
+#uiRail .uiLogo { flex: none; width: 44px; height: 44px; margin-bottom: 8px; border-radius: 12px; background: var(--aLogo, url(icon192.png)) center / cover; }
 #uiRail #hjNav, #uiRail .uiG { flex: none; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 0; border-radius: 0; background: none; }
 #uiRail .uiG { width: 66px; margin-top: 6px; padding-top: 8px; border-top: 1px solid rgba(255,255,255,.22); }
 #uiRail .uiSp { flex: 1; min-height: 8px; }
@@ -129,6 +129,7 @@ html[data-theme=dark] .hjT tr.i > td:first-child > span.te { background: #1e3a8a
 #hjEnt .kd .kdG { gap: 6px; align-items: center; }
 #hjEnt .kd .kdG::before { font-size: 12.5px; font-weight: 800; color: var(--aInk2); margin-right: 2px; }
 #hjEnt .kd .kdG:nth-of-type(1)::before { content: 'ダクト'; } #hjEnt .kd .kdG:nth-of-type(2)::before { content: '機器ほか'; } #hjEnt .kd .kdG:nth-of-type(3)::before { content: '単価'; }
+body.ntApp #hjEnt .kd .kdG:nth-of-type(3)::before { content: none; }   /* なぞって君の手入力：3つ目は「品名を打つ」だけ（単価は無い） */
 #hjEnt .kd .sep { background: var(--aLine2); height: 30px; }
 #hjEnt .kd button { display: inline-flex; align-items: center; gap: 6px; height: 40px; padding: 0 13px; border-radius: 10px; border: 1px solid var(--aLine); background: var(--aCard); color: var(--aInk); font-weight: 700; }
 #hjEnt .kd button:hover { background: var(--aSoft); }
@@ -301,6 +302,7 @@ html[data-theme=dark] #right .cats { background: #0b1220; }
 #right #form { margin: 0 0 12px; padding: 12px; border: 1px solid var(--aLine2); border-radius: 12px; background: var(--aCard); box-shadow: none; }
 #right #form .f { margin: 0 0 6px; gap: 8px; }
 #right #form .f > span { width: 52px; font-size: 13px; font-weight: 700; color: var(--aInk2); }
+#right #form .f.fz > span.s { width: auto; font-weight: 400; }   /* 付属品の小さい名札（W・L・H・内貼 など）は字の幅だけ。52px にすると iPad の幅で欄が右にはみ出す（12-23 部材の試験） */
 #right #form .fold { margin: 8px 0 6px; padding: 8px 10px; border: 1px solid var(--aLine2); border-radius: 10px; background: var(--aSoft); color: var(--aInk); font-size: 13px; }
 #right #form .auto { border: 0; border-radius: 10px; background: var(--aAcL); color: var(--aAcD); font-size: 13px; }
 html[data-theme=dark] #right #form .auto, html[data-theme=dark] #right #form .auto b { color: #99f6e4; }
