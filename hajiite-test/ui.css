@@ -8,35 +8,48 @@ html[data-theme=dark] { --aBg: #0b1220; --aCard: #172033; --aInk: #f1f5f9; --aIn
   --aOkB: #14532d; --aOkT: #bbf7d0; --aErB: #4a3a12; --aErT: #fde68a; --aNaB: #4c1d1d; --aNaT: #fecaca; --aAuB: #334155; --aAuT: #e2e8f0; }
 
 /* アイコン：<button> の頭に ::before で字の色の絵を出す（字は変えない＝押す所・試験はそのまま） */
-:is(#hjNav button, #btnNew, #btnOpen, #btnSave, #btnMaster, #btnSum, #btnXlsx, #hjBar [data-a=yominaosu], #hjBar [data-a=mFuku], #hjBar [data-a=mKesu], #hjTot button.go, #hjEnt .kd button[data-kd], #hjEnt .fl .go, #hjTe .hjTeSel [data-a=teSelFuku], #hjTe .hjTeSel [data-a=teSelKesu])::before {
+:is(#btnXlsx, #hjBar [data-a=yominaosu], #hjBar [data-a=mFuku], #hjBar [data-a=mKesu], #hjTot button.go, #hjEnt .kd button[data-kd], #hjEnt .fl .go, #hjTe .hjTeSel [data-a=teSelFuku], #hjTe .hjTeSel [data-a=teSelKesu])::before {
   content: ''; display: inline-block; flex: none; width: 18px; height: 18px; background: currentColor; -webkit-mask: var(--ic) center / contain no-repeat; mask: var(--ic) center / contain no-repeat; }
 
-/* ---------- 左のアイコンの帯（画面の切り替え） ---------- */
+/* ---------- 左の帯（ui.js が #uiRail を作り、画面の切り替え・新規・開く・保存・登録・集計・設定を入れる）。窓（z-index 10〜）より下に置く ---------- */
 body { padding-left: var(--aRailW); background: var(--aBg); }
-#hjNav { position: fixed; z-index: 50; left: 0; top: 0; bottom: 0; width: var(--aRailW); display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 76px 0 12px; border-radius: 0; background: var(--aRail); }
-#hjNav::before { content: ''; position: absolute; top: 12px; left: 50%; width: 46px; height: 46px; margin-left: -23px; border-radius: 12px; background: url(hajiite192.png) center / cover; }
-#hjNav button { width: 74px; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 10px 2px 8px; border-radius: 12px; background: none; color: #e5e7eb; font-size: 12.5px; font-weight: 700; line-height: 1.25; white-space: normal; text-align: center; }
-#hjNav button[data-t]::before { width: 26px; height: 26px; }
-#hjNav button:hover { background: rgba(255,255,255,.12); }
-#hjNav button.on, html[data-theme=dark] #hjNav button.on { background: #fff !important; color: #111827 !important; }
+#uiRail { position: fixed; z-index: 9; left: 0; top: 0; bottom: 0; width: var(--aRailW); display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 10px 0; background: var(--aRail); overflow-x: hidden; overflow-y: auto; scrollbar-width: none; }
+#uiRail .uiLogo { flex: none; width: 44px; height: 44px; margin-bottom: 8px; border-radius: 12px; background: url(hajiite192.png) center / cover; }
+#uiRail #hjNav, #uiRail .uiG { flex: none; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 0; border-radius: 0; background: none; }
+#uiRail .uiG { width: 66px; margin-top: 6px; padding-top: 8px; border-top: 1px solid rgba(255,255,255,.22); }
+#uiRail .uiSp { flex: 1; min-height: 8px; }
+#uiRail .uiS { border-top: 0; padding-top: 0; }
+body.hj-on #uiRail .uiH { display: none; }   /* 登録・集計は拾いの画面だけ（前から） */
+#uiRail button { position: relative; width: 74px; height: auto; display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 7px 2px 6px; border: 0; border-radius: 12px; background: none; color: #e5e7eb; font-size: 12px; font-weight: 700; line-height: 1.2; white-space: normal; text-align: center; box-shadow: none; }
+#uiRail button::before { content: ''; display: block; flex: none; width: 24px; height: 24px; background: currentColor; -webkit-mask: var(--ic) center / contain no-repeat; mask: var(--ic) center / contain no-repeat; }
+#uiRail button:hover { background: rgba(255,255,255,.12); }
+#uiRail #hjNav button.on, html[data-theme=dark] #uiRail #hjNav button.on { background: #fff !important; color: #111827 !important; }
+#uiRail #btnSave { color: #5eead4; }
+body:has(#madaMark:not([hidden])) #uiRail #btnSave::after { content: ''; position: absolute; top: 5px; right: 18px; width: 10px; height: 10px; border-radius: 50%; background: #f59e0b; border: 2px solid var(--aRail); }   /* 保存していない所があるとき */
+body.hj-on #btnMaster, body.hj-on #btnSum, body.hj-on #btnXlsx { display: none; }   /* 見積などでは前から隠している（上の display より後に書く） */
 #hjNav [data-t=hiroi] { --ic: var(--i-pencil-ruler); } #hjNav [data-t=te] { --ic: var(--i-keyboard); } #hjNav [data-t=mitsu] { --ic: var(--i-calculator); } #hjNav [data-t=sho] { --ic: var(--i-file-text); } #hjNav [data-t=jik] { --ic: var(--i-wallet); }
+#btnNew { --ic: var(--i-file-plus); } #btnOpen { --ic: var(--i-folder-open); } #btnSave { --ic: var(--i-save); } #btnMaster { --ic: var(--i-list-checks); } #btnSum { --ic: var(--i-sigma); } #btnXlsx { --ic: var(--i-file-spreadsheet); } #btnMore { --ic: var(--i-settings); }
+/* 設定の中（前の「☰ その他」の中）：帯の横に出す（場所は ui.js） */
+#moreMenu { right: auto; border: 1px solid var(--aLine); border-radius: 14px; box-shadow: 0 12px 32px rgba(0,0,0,.28); }
+#moreMenu button { border-radius: 10px; }
 
-/* ---------- 上の帯 ---------- */
-#top { background: var(--aCard); color: var(--aInk); box-shadow: none; border-bottom: 1px solid var(--aLine2); gap: 10px; }
+/* ---------- 上の帯：物件名の細い1行（押すと物件情報）＋「保存していない所あり」 ---------- */
+#top { height: 46px; padding: 0 14px; gap: 12px; background: var(--aCard); color: var(--aInk); box-shadow: none; border-bottom: 1px solid var(--aLine2); }
 html[data-theme=dark] #top { background: var(--aCard); box-shadow: none; }
+main { height: calc(100% - 46px); }
+#hjMitsu, #hjSho, #hjJik, #hjTe { height: calc(100% - 46px); }
 #top .brand { display: none; }   /* 名前とアイコンは左の帯の上 */
-#top .pcard { background: none; color: var(--aInk); border: 1px solid transparent; height: 46px; padding: 2px 10px; }
+#top .pcard { flex-direction: row; align-items: center; gap: 10px; max-width: min(900px, 80%); min-width: 0; height: 36px; padding: 0 10px; background: none; color: var(--aInk); border: 1px solid transparent; border-radius: 10px; }
+#top .pcard::before { content: ''; flex: none; width: 20px; height: 20px; background: var(--aInk2); -webkit-mask: var(--i-building) center / contain no-repeat; mask: var(--i-building) center / contain no-repeat; }
 #top .pcard:hover { background: var(--aSoft); border-color: var(--aLine2); }
-#top .pcard small, #top .pcard small .pno { color: var(--aInk2); }
-#top .pcard b { font-size: 17px; }
-#top .tb button { display: inline-flex; align-items: center; gap: 6px; height: 38px; padding: 0 14px; border-radius: 10px; background: var(--aCard); color: var(--aInk); border: 1px solid var(--aLine); font-weight: 700; }
-#top .tb button:hover { background: var(--aSoft); }
-body.hj-on #btnMaster, body.hj-on #btnSum, body.hj-on #btnXlsx { display: none; }   /* 見積などでは前から隠している（上の inline-flex より後に書く） */
-#top .tb button.save, #top .tb button.save:hover { background: var(--aAc); color: #fff; border-color: var(--aAc); }
-#top .tb button.save:hover { background: var(--aAcD); }
+#top .pcard small { display: contents; }
+#top .pcard small .pno { order: 1; flex: none; font-size: 13px; color: var(--aInk2); margin: 0; }
+#top .pcard b { order: 2; flex: 0 1 auto; min-width: 0; font-size: 16px; }
+#top .pcard #projCl { order: 3; flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; font-weight: 600; color: var(--aInk2); }
+#top .pcard b::after { content: none; }
+#top .pcard::after { content: ''; order: 4; flex: none; width: 16px; height: 16px; background: var(--aInk2); -webkit-mask: var(--i-chevron-down) center / contain no-repeat; mask: var(--i-chevron-down) center / contain no-repeat; }
 #madaMark { color: #b45309; font-size: 13px; } html[data-theme=dark] #madaMark { color: #fbbf24; }
-#btnNew { --ic: var(--i-file-plus); } #btnOpen { --ic: var(--i-folder-open); } #btnSave { --ic: var(--i-save); } #btnMaster { --ic: var(--i-list-checks); } #btnSum { --ic: var(--i-sigma); } #btnXlsx { --ic: var(--i-file-spreadsheet); }
-#top .tbsep { background: var(--aLine2); }
+#top .tbsep { display: none; }
 
 /* ---------- 見積 ---------- */
 #hjMitsu, #hjTe { background: var(--aBg); color: var(--aInk); }
@@ -130,16 +143,123 @@ html[data-theme=dark] .hjT tr.i > td:first-child > span.te { background: #1e3a8a
 #hjTe #hjTeList .hjT { background: var(--aCard); border: 1px solid var(--aLine2); border-radius: 14px; overflow: hidden; }
 #hjTe #hjTeList .hjT tr:last-child td { border-bottom: 0; }
 
+/* ---------- 見積・手拾い入力：表の右下の「一番上へ」「一番下へ」（ui.js が場所を決める。表が長いときだけ出る） ---------- */
+#uiJump { position: fixed; z-index: 9; display: flex; flex-direction: column; gap: 8px; }
+#uiJump[hidden] { display: none; }
+#uiJump button { width: 44px; height: 44px; padding: 0; display: flex; align-items: center; justify-content: center; border: 0; border-radius: 50%; background: var(--aRail); color: #fff; box-shadow: 0 4px 14px rgba(0,0,0,.3); }
+#uiJump button::before { content: ''; width: 22px; height: 22px; background: currentColor; -webkit-mask: var(--ic) center / contain no-repeat; mask: var(--ic) center / contain no-repeat; }
+#uiJump button:hover { background: var(--aAc); }
+#uiJump [data-j="0"] { --ic: var(--i-arrow-up-to-line); } #uiJump [data-j="1"] { --ic: var(--i-arrow-down-to-line); }
+html[data-theme=dark] #uiJump button { background: #475569; }
+
+/* ---------- 拾い：左＝図面の一覧と「この図面」（名前・縮尺）。右＝拾う資材｜この図面の拾い ---------- */
+main #left, main #right { background: var(--aBg); color: var(--aInk); font-size: 14px; }
+#left { width: 236px; padding: 12px 12px 20px; border-right: 1px solid var(--aLine2); }
+#right { width: 336px; padding: 0 12px 20px; border-left: 1px solid var(--aLine2); }
+#left h2.drawH { margin: 2px 0 10px; padding-left: 0; border-left: 0; font-size: 16px; font-weight: 800; color: var(--aInk); }
+#left h2.drawH::before { content: ''; flex: none; width: 20px; height: 20px; background: currentColor; -webkit-mask: var(--i-layers) center / contain no-repeat; mask: var(--i-layers) center / contain no-repeat; }
+#left #btnAddPdf.addPdf { display: flex; align-items: center; justify-content: center; gap: 6px; height: 42px; margin: 0 0 10px; border: 0; border-radius: 12px; background: var(--aAc); color: #fff; font-size: 15px; font-weight: 800; box-shadow: none; }
+#left #btnAddPdf.addPdf:hover { background: var(--aAcD); }
+#drawList .d { margin: 0 0 8px; padding: 10px 12px; border: 1px solid var(--aLine2); border-radius: 12px; background: var(--aCard); box-shadow: none; }
+#drawList .d:hover { border-color: var(--aLine); }
+#drawList .d.on { padding: 9px 11px; border: 2px solid var(--aAc); background: var(--aAcL); }
+#drawList .d .n { font-size: 14px; color: var(--aInk); }
+#drawList .d .s { font-size: 12.5px; color: var(--aInk2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#drawList .d .x { opacity: 0; padding: 2px 8px; border-radius: 8px; font-size: 12px; }
+#drawList .d:hover .x, #drawList .d.on .x { opacity: 1; }
+/* この図面（名前）と縮尺を1枚の札に */
+#left #drawBox, #left #scaleBox { margin: 0; padding: 10px 12px; border: 1px solid var(--aLine2); background: var(--aCard); box-shadow: none; }
+#left #drawBox { margin-top: 14px; border-bottom: 0; border-radius: 12px 12px 0 0; }
+#left #scaleBox { padding-top: 2px; border-top: 0; border-radius: 0 0 12px 12px; }
+#left #drawBox .row { margin: 0 0 6px; font-size: 12.5px; font-weight: 800; color: var(--aInk2); }
+#left #drawBox label.kv { display: flex; align-items: center; gap: 6px; margin: 0 0 6px; }
+#left #drawBox label.kv span, #left #scaleBox .row { flex: none; font-size: 13px; font-weight: 700; color: var(--aInk2); }
+#left #drawBox label.kv input { flex: 1; min-width: 0; width: auto; }
+#left #scaleBox .row { display: flex; align-items: center; gap: 6px; margin: 0 0 8px; }
+#left #scaleBox .row input { width: 80px; }
+#left #scaleBox .hint { display: none; }   /* 説明は「縮尺を図面から出す」に指を置くと出る */
+#left #scaleBox #btnCalib { height: 34px; border-radius: 10px; font-size: 13px; font-weight: 700; }
+#left input, #left select, #right input:not([type=checkbox]):not([type=radio]), #right select { height: 34px; border: 1px solid var(--aLine); border-radius: 8px; background: var(--aCard); color: var(--aInk); font-size: 14px; }
+/* 右の上：拾う資材｜この図面の拾い（つまむ所はそのまま。右から外して小窓にもできる） */
+#right #rbar { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; gap: 4px; margin: 0 -12px 12px; padding: 6px 12px 0; background: var(--aBg); border-bottom: 1px solid var(--aLine2); }
+#right .rgrip { color: var(--aLine); }
+#right:not(.floating) .rinfo { display: none; }
+#right.floating .uiRTab { display: none; }
+.uiRTab { flex: 1; display: flex; }
+.uiRTab button { flex: 1; height: 42px; padding: 0 4px; border: 0; border-bottom: 3px solid transparent; border-radius: 0; background: none; color: var(--aInk2); font-size: 14px; font-weight: 800; box-shadow: none; }
+.uiRTab button:hover { background: none; color: var(--aInk); }
+.uiRTab button.on { color: var(--aInk); border-bottom-color: var(--aAc); }
+#right.uiT2:not(.floating) > :is(#selBox, #cats, #kinds, #form, #btnStart) { display: none !important; }
+#right:not(.uiT2):not(.floating) > :is(.itH, #itemList) { display: none !important; }
+/* 入れる所（工事区分・区分・系統） */
+#right #selBox { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 8px; margin: 0 0 12px; padding: 10px 12px; border: 1px solid var(--aLine2); border-radius: 12px; background: var(--aCard); box-shadow: none; }
+#right #selBox .row { grid-column: 1 / -1; display: flex; align-items: center; gap: 6px; margin: 0; font-size: 13.5px; font-weight: 800; color: var(--aInk); }
+#right #selBox .row::before { content: ''; flex: none; width: 17px; height: 17px; background: currentColor; -webkit-mask: var(--i-map-pin) center / contain no-repeat; mask: var(--i-map-pin) center / contain no-repeat; }
+#right #selBox #btnSelEdit { width: auto; height: 28px; margin-left: auto; padding: 0 10px; border-radius: 8px; font-size: 12px; font-weight: 700; }
+#right #selBox label.sel { margin: 0; min-width: 0; }
+#right #selBox label.sel:first-of-type { grid-column: 1 / -1; }
+#right #selBox label.sel span { margin: 0 0 2px; font-size: 11.5px; font-weight: 700; color: var(--aInk2); }
+#right #selBox .hint { display: none; }
+/* 資材：大分類（絵つき）→ 種類（丸い札） */
+#right .cats { gap: 2px; margin: 0 0 10px; padding: 3px; border-radius: 12px; background: #dde1e6; }
+html[data-theme=dark] #right .cats { background: #0b1220; }
+#right .cats button { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 7px 1px 6px; border: 0; border-radius: 9px; background: none; color: var(--aInk2); font-size: 12.5px; font-weight: 800; box-shadow: none; }
+#right .cats button::before { content: ''; width: 20px; height: 20px; background: currentColor; -webkit-mask: var(--ic) center / contain no-repeat; mask: var(--ic) center / contain no-repeat; }
+#right .cats button.on { background: var(--aCard); color: var(--aInk); box-shadow: 0 1px 3px rgba(0,0,0,.25); }
+#right .cats [data-g=duct] { --ic: var(--i-square); } #right .cats [data-g=kiki] { --ic: var(--i-fan); } #right .cats [data-g=haikan] { --ic: var(--i-spline); } #right .cats [data-g=hoon] { --ic: var(--i-thermometer); } #right .cats [data-g=other] { --ic: var(--i-ellipsis); }
+#right .kinds { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 12px; }
+#right .kinds[hidden] { display: none; }
+#right .kinds button { height: 34px; padding: 0 13px; border: 1px solid var(--aLine); border-radius: 999px; background: var(--aCard); color: var(--aInk); font-size: 13.5px; font-weight: 700; box-shadow: none; }
+#right .kinds button.on { background: var(--aInk); color: var(--aCard); border-color: var(--aInk); box-shadow: none; }
+/* 中身の欄 */
+#right #form { margin: 0 0 12px; padding: 12px; border: 1px solid var(--aLine2); border-radius: 12px; background: var(--aCard); box-shadow: none; }
+#right #form .f { margin: 0 0 6px; gap: 8px; }
+#right #form .f > span { width: 52px; font-size: 13px; font-weight: 700; color: var(--aInk2); }
+#right #form .fold { margin: 8px 0 6px; padding: 8px 10px; border: 1px solid var(--aLine2); border-radius: 10px; background: var(--aSoft); color: var(--aInk); font-size: 13px; }
+#right #form .auto { border: 0; border-radius: 10px; background: var(--aAcL); color: var(--aAcD); font-size: 13px; }
+html[data-theme=dark] #right #form .auto, html[data-theme=dark] #right #form .auto b { color: #99f6e4; }
+#right #btnStart { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; height: 50px; margin: 0 0 12px; border: 0; border-radius: 12px; background: var(--aAc); color: #fff; font-size: 16px; font-weight: 800; box-shadow: none; --ic: var(--i-pencil-ruler); }
+#right #btnStart::before { content: ''; flex: none; width: 20px; height: 20px; background: currentColor; -webkit-mask: var(--ic) center / contain no-repeat; mask: var(--ic) center / contain no-repeat; }
+#right #btnStart:hover { background: var(--aAcD); filter: none; }
+#right:not(.floating) #btnStart { position: sticky; bottom: 10px; z-index: 2; box-shadow: 0 0 0 10px var(--aBg), 0 6px 16px 10px var(--aBg); }   /* 右の欄が長くても、いつも見える所に止める */
+/* この図面の拾い */
+#right h2.itH { margin: 2px 0 10px; padding-left: 0; border-left: 0; font-size: 14px; color: var(--aInk); }
+#itemList .it { border: 1px solid var(--aLine2); border-radius: 12px; background: var(--aCard); box-shadow: none; }
+#itemList .it.on { border: 2px solid var(--aAc); background: var(--aAcL); }
+#itemList .it .ops { background: var(--aSoft); }
+#itemList .total { border-radius: 12px; }
+/* 図面の上：左右の欄をたたむ ‹ ›・全体 */
+#viewWrap .ptgl { width: 38px; height: 38px; border: 1px solid var(--aLine2); border-radius: 10px; background: var(--aCard); color: var(--aInk); font-size: 22px; box-shadow: 0 2px 8px rgba(0,0,0,.22); }
+#viewWrap .ptgl:hover { background: var(--aSoft); color: var(--aInk); }
+#viewWrap .ptgl-fit { left: 56px; top: 10px; width: auto; height: 38px; gap: 6px; padding: 0 12px; writing-mode: horizontal-tb; letter-spacing: 0; font-size: 13.5px; }
+#viewWrap .ptgl-fit::before { content: ''; width: 16px; height: 16px; background: currentColor; -webkit-mask: var(--i-maximize) center / contain no-repeat; mask: var(--i-maximize) center / contain no-repeat; }
+/* 拾っている間の操作：図面の下に浮かべる */
+#viewWrap .vbtns { position: absolute; z-index: 5; left: 50%; bottom: 14px; transform: translateX(-50%); display: flex; gap: 2px; max-width: calc(100% - 20px); margin: 0; padding: 5px; overflow-x: auto; border-radius: 14px; background: rgba(17,24,39,.94); box-shadow: 0 6px 20px rgba(0,0,0,.35); scrollbar-width: none; }
+#viewWrap:has(#empty:not([hidden])) .vbtns { display: none; }
+#viewWrap .vbtns button { flex: none; display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 54px; padding: 5px 8px 4px; border: 0; border-radius: 10px; background: none; color: #f3f4f6; font-size: 12.5px; font-weight: 700; line-height: 1.15; white-space: nowrap; box-shadow: none; }
+#viewWrap .vbtns button::before { content: ''; width: 20px; height: 20px; background: currentColor; -webkit-mask: var(--ic) center / contain no-repeat; mask: var(--ic) center / contain no-repeat; }
+#viewWrap .vbtns button small { font-size: 10.5px; font-weight: 600; color: #9ca3af; }
+#viewWrap .vbtns button:hover { background: rgba(255,255,255,.14); }
+#viewWrap .vbtns #btnUndo, #viewWrap .vbtns #btnDelSeg { margin-left: 10px; }
+#viewWrap .vbtns #btnDelSeg { color: #fca5a5; }
+#btnUp { --ic: var(--i-arrow-up); } #btnDown { --ic: var(--i-arrow-down); } #btnBreak { --ic: var(--i-scissors); } #btnStop { --ic: var(--i-square-check); } #btnUndo { --ic: var(--i-undo-2); } #btnRedo { --ic: var(--i-redo-2); } #btnDelSeg { --ic: var(--i-trash-2); }
+#status { background: var(--aCard); border-top: 1px solid var(--aLine2); color: var(--aInk); }
+/* なぞり方（設定の「画面・なぞり方の設定」の中） */
+#setPane .optBox { margin: 6px 0 14px; border: 1px solid var(--aLine2); border-radius: 12px; box-shadow: none; }
+@media screen and (max-width: 1280px) { #left { width: 204px; } #right { width: 300px; } }
+@media screen and (max-width: 1080px) { #left { width: 178px; padding: 10px 8px 16px; } #right { width: 278px; padding: 0 8px 16px; } #right #rbar { margin: 0 -8px 10px; padding: 6px 8px 0; } }
+
 /* iPad・小さいパソコン：左の工事の欄を細くして、品名の列を広く。隠れた列（ck）は幅0で残す（消すと、段の見出しの colspan=9 が余りの列を作り、前から表の右に空きが出ていた） */
 @media screen and (max-width: 1250px) { #hjMitsu .hjSide { width: 200px; padding-left: 10px; } .hjT col.ck { display: table-column; width: 0; } .hjT td.ck, .hjT th.ck { display: table-cell; width: 0; max-width: 0; padding: 0 !important; border: 0; overflow: hidden; visibility: hidden; font-size: 0; line-height: 0; } .hjT td.ck > *, .hjT th.ck > * { display: none; } #hjMitsu .hjT .c0 { width: 116px; } }
 
 /* ---------- スマホ（はじいて君は PC と iPad。こわれない程度に）：左の帯を下に横に並べる ---------- */
 @media screen and (max-width: 620px) {
   body { padding-left: 0; padding-bottom: 60px; }
-  #hjNav { top: auto; right: 0; width: auto; height: 60px; flex-direction: row; justify-content: space-around; padding: 4px 4px; }
-  #hjNav::before { display: none; }
-  #hjNav button { width: auto; flex: 1; padding: 4px 2px; font-size: 11px; gap: 2px; } #hjNav button::before { width: 22px; height: 22px; }
-  #top .tb button { padding: 0 9px; } #top .tb button::before { display: none; }
+  #uiRail { top: auto; right: 0; width: auto; height: 60px; flex-direction: row; gap: 0; padding: 4px; overflow-x: auto; overflow-y: hidden; }
+  #uiRail .uiLogo, #uiRail .uiSp { display: none; }
+  #uiRail #hjNav, #uiRail .uiG { flex-direction: row; gap: 0; }
+  #uiRail .uiG { width: auto; margin: 0 0 0 4px; padding: 0 0 0 4px; border-top: 0; border-left: 1px solid rgba(255,255,255,.22); }
+  #uiRail button { flex: none; width: 62px; padding: 4px 2px; gap: 2px; font-size: 11px; } #uiRail button::before { width: 22px; height: 22px; }
   #hjTot { margin: 0; }
   .hjT tr.i > td:first-child > span.ok, .hjT tr.i > td:first-child > span.er, .hjT tr.i > td:first-child > span.na, .hjT tr.i > td:first-child > span.te { white-space: normal; padding: 0 6px; font-size: 11.5px; }   /* 状態の欄は 96px。長い「取付の単価なし」も折り返す */
 }
