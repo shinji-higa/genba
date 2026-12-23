@@ -298,7 +298,9 @@
       '<span class="hjBg op"><button type="button" data-a="modosu" title="ひとつ戻す（Ctrl+Z）"' + (G.undo.length ? '' : ' disabled') + '>↩ 戻す</button>' +
       '<button type="button" data-a="susumu" title="ひとつ進む（Ctrl+Y）"' + (G.redo.length ? '' : ' disabled') + '>進む ↪</button></span></div>' +
       '<div class="hjBr r2"><span class="hjBg kim">' + KIM + '</span></div>' +
-      '<div class="hjBr r3"><span class="hjBg">' + sg('filter', [['all', '全部 ' + n.all], ['erabu', '<i class="er">●</i> 選ぶ ' + n.erabu], ['nashi', '<i class="na">×</i> ' + (gm() ? '金額なし ' : '単価なし ') + n.nashi]], G.filter) + '</span>' +
+      '<div class="hjBr r3"><span class="hjBg">' + sg('filter', [['all', '全部 ' + n.all], ['erabu', '<i class="er">●</i> 選ぶ ' + n.erabu], ['nashi', '<i class="na">×</i> ' + (gm() ? '金額なし ' : '単価なし ') + n.nashi]], G.filter).replace('data-v="erabu"', 'data-v="erabu"' + (n.erabu ? ' data-hi="er"' : '')).replace('data-v="nashi"', 'data-v="nashi"' + (n.nashi ? ' data-hi="na"' : '')) + '</span>' +
+      (n.erabu || n.nashi ? '<b class="hjHitsu">記入が必要です</b>' : '') +   // 選ぶ・単価なしが0でない時は色を付けて注意書き（2026-12-23 ユーザー）
+     
       '<span class="hjBg op"><button type="button" data-a="yominaosu" title="単価表を読み直して、今の単価で計算し直します">単価を読み直す</button>' +
       '<button type="button" data-a="nara" class="' + (G.nara ? 'hjOn' : '') + '" title="区分・段・品目の並びを、この見積だけ手で変えます">' + (G.nara ? '並べ替えを終わる' : '↕ 並べ替え') + '</button>' +
       '<i class="sep"></i>' + mBtn() + '<i class="sep"></i><button type="button" data-a="teTab" class="go">＋ 手拾い入力で足す</button></span></div>' +
@@ -1199,4 +1201,4 @@
   window.NTSM_READY.then(function () { if (!G.M) load(); });
 })();
 
-;(window.HJ_HAN = window.HJ_HAN || {})['gamen.js'] = '20261223-02';
+;(window.HJ_HAN = window.HJ_HAN || {})['gamen.js'] = '20261223-03';
