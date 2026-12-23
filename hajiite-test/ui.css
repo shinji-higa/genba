@@ -19,15 +19,16 @@ body { padding-left: var(--aRailW); background: var(--aBg); }
 #uiRail .uiG { width: 66px; margin-top: 6px; padding-top: 8px; border-top: 1px solid rgba(255,255,255,.22); }
 #uiRail .uiSp { flex: 1; min-height: 8px; }
 #uiRail .uiS { border-top: 0; padding-top: 0; }
-body.hj-on #uiRail .uiH { display: none; }   /* 登録・集計は拾いの画面だけ（前から） */
+body.hj-on:not([data-hj-tab=te]) #uiRail .uiH { display: none; }   /* 登録は拾いと手拾い入力の画面（2026-12-23 ユーザー「拾いの登録を手拾いでも表示しそこでも登録できるように」） */
+#uiRail #btnSum { display: none; }   /* 集計は左の「集計」の画面に移した（2026-12-23） */
 #uiRail button { position: relative; width: 74px; height: auto; display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 7px 2px 6px; border: 0; border-radius: 12px; background: none; color: #e5e7eb; font-size: 12px; font-weight: 700; line-height: 1.2; white-space: normal; text-align: center; box-shadow: none; }
 #uiRail button::before { content: ''; display: block; flex: none; width: 24px; height: 24px; background: currentColor; -webkit-mask: var(--ic) center / contain no-repeat; mask: var(--ic) center / contain no-repeat; }
 #uiRail button:hover { background: rgba(255,255,255,.12); }
 #uiRail #hjNav button.on, html[data-theme=dark] #uiRail #hjNav button.on { background: #fff !important; color: #111827 !important; }
 #uiRail #btnSave { color: #5eead4; }
 body:has(#madaMark:not([hidden])) #uiRail #btnSave::after { content: ''; position: absolute; top: 5px; right: 18px; width: 10px; height: 10px; border-radius: 50%; background: #f59e0b; border: 2px solid var(--aRail); }   /* 保存していない所があるとき */
-body.hj-on #btnMaster, body.hj-on #btnSum, body.hj-on #btnXlsx { display: none; }   /* 見積などでは前から隠している（上の display より後に書く） */
-#hjNav [data-t=hiroi] { --ic: var(--i-pencil-ruler); } #hjNav [data-t=te] { --ic: var(--i-keyboard); } #hjNav [data-t=mitsu] { --ic: var(--i-calculator); } #hjNav [data-t=sho] { --ic: var(--i-file-text); } #hjNav [data-t=jik] { --ic: var(--i-wallet); }
+body.hj-on:not([data-hj-tab=te]) #btnMaster, body.hj-on #btnSum, body.hj-on:not([data-hj-tab=sum]) #btnXlsx { display: none; }   /* 見積などでは前から隠している（上の display より後に書く） */
+#hjNav [data-t=hiroi] { --ic: var(--i-pencil-ruler); } #hjNav [data-t=te] { --ic: var(--i-keyboard); } #hjNav [data-t=sum] { --ic: var(--i-sigma); } #hjNav [data-t=mitsu] { --ic: var(--i-calculator); } #hjNav [data-t=sho] { --ic: var(--i-file-text); } #hjNav [data-t=jik] { --ic: var(--i-wallet); }
 #btnNew { --ic: var(--i-file-plus); } #btnOpen { --ic: var(--i-folder-open); } #btnSave { --ic: var(--i-save); } #btnMaster { --ic: var(--i-list-checks); } #btnSum { --ic: var(--i-sigma); } #btnXlsx { --ic: var(--i-file-spreadsheet); } #btnMore { --ic: var(--i-settings); }
 /* 設定の中（前の「☰ その他」の中）：帯の横に出す（場所は ui.js） */
 #moreMenu { right: auto; border: 1px solid var(--aLine); border-radius: 14px; box-shadow: 0 12px 32px rgba(0,0,0,.28); }
@@ -209,6 +210,31 @@ html[data-theme=dark] #uiSB .uiSbK { background: #64748b; } html[data-theme=dark
   #hjMitsu #hjTbl { padding-right: var(--aSbW); } #hjTe { padding-right: var(--aSbW); }
   #hjJik #hjJTbl { scrollbar-width: none; padding-right: calc(16px + var(--aSbW)); } #hjJik #hjJTbl::-webkit-scrollbar { display: none; }
 }
+/* 集計の画面（なぞって君の集計の窓を、窓にしないで置く。gamen.js） */
+#hjSum { height: calc(100% - 46px); background: var(--aBg); color: var(--aInk); }
+#hjSum:not([hidden]) { display: flex; flex-direction: column; }
+#hjSum #sumPane { flex: 1; min-height: 0; display: flex; }
+#hjSum #sumPane[hidden] { display: none; }
+#hjSum #sumPane .box.wide { flex: 1; width: auto; min-width: 0; max-width: none; max-height: none; margin: 0; padding: 0 22px 40px; border-radius: 0; box-shadow: none; background: var(--aBg); overflow-y: auto; }
+#hjSum .sumHead { top: 0; margin: 0 -22px 12px; padding: 10px 22px; gap: 8px; background: var(--aCard); border-bottom: 1px solid var(--aLine2); }
+#hjSum .sumHead h2 { margin: 0 6px 0 0; font-size: 18px; font-weight: 800; color: var(--aInk); }
+#hjSum #sumClose { display: none; }
+#hjSum .sumTabs { margin-left: 0; border: 1px solid var(--aLine); border-radius: 10px; background: var(--aCard); }
+#hjSum .sumTabs button { padding: 7px 13px; font-size: 14px; color: var(--aInk); background: none; }
+#hjSum .sumTabs button + button { border-left: 1px solid var(--aLine); }
+#hjSum .sumTabs button.on { background: var(--aRail); color: #fff; }
+#hjSum .hjSumW { display: inline-flex; align-items: center; gap: 6px; margin-left: 12px; }
+#hjSum .hjSumL { font-size: 13px; font-weight: 700; color: var(--aInk2); white-space: nowrap; }
+#hjSum #btnXlsx, #hjSum #sumPdf { border-radius: 10px; }
+#hjSum #sumBody { max-width: 1240px; }
+#hjSum #sumBody .sumNote { margin: 4px 0 10px; font-size: 14px; color: var(--aInk2); }
+#hjSum #sumBody h3.kb { margin: 22px 0 6px; padding: 8px 12px; border-radius: 10px; background: var(--aRail); font-size: 15px; }
+#hjSum table.sum { background: var(--aCard); border: 1px solid var(--aLine); font-size: 14px; }
+#hjSum table.sum th { background: #eef0f3; color: var(--aInk); border-color: var(--aLine); }
+#hjSum table.sum td { border-color: var(--aLine2); }
+#hjSum table.sum tr:nth-child(even) td { background: #f7f8fa; }
+#hjSum table.sum tr.tot td { background: #e6f4f1; }
+@media screen and (min-width: 621px) { #hjSum #sumPane .box.wide { scrollbar-width: none; padding-right: calc(22px + var(--aSbW)); } #hjSum #sumPane .box.wide::-webkit-scrollbar { display: none; } #hjSum .sumHead { margin-right: calc(-22px - var(--aSbW)); } }
 @media screen and (min-width: 901px) { #hjSho #hjPages { scrollbar-width: none; padding-right: calc(18px + var(--aSbW)); } #hjSho #hjPages::-webkit-scrollbar { display: none; } }   /* 見積書の紙の並び（iPad 縦より狭いと縦に並ぶので元のまま） */
 @media screen and (min-width: 621px) and (max-width: 900px) { #hjTe .hjTeIn { padding-left: 12px; padding-right: 12px; } }   /* iPad 縦：スクロールバーの幅だけ左右の余白を詰める（一覧の品名が切れないように） */
 

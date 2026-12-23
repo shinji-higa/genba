@@ -76,11 +76,12 @@
     '<button type="button" data-s="bot" title="一番下へ" aria-label="一番下へ">' + SV + 'M5 9.5 9.5 5.5H.5zM5 5 9.5 1H.5z' + SE + '</button>');
   sbar.id = 'uiSB'; sbar.hidden = true; document.body.appendChild(sbar);
   var trk = sbar.querySelector('.uiSbT'), kn = sbar.querySelector('.uiSbK'), cur = null;
-  function waku() {   // 今動かしている表の入れ物（見積＝#hjTbl、手拾い入力＝#hjTe、実行予算＝#hjJTbl、見積書＝#hjPages）
+  function waku() {   // 今動かしている表の入れ物（見積＝#hjTbl、手拾い入力＝#hjTe、集計＝#sumPane .box、実行予算＝#hjJTbl、見積書＝#hjPages）
     if (innerWidth <= 620) return null;
     if ($('hjMitsu') && !$('hjMitsu').hidden) return $('hjTbl');
     if ($('hjJik') && !$('hjJik').hidden) return $('hjJTbl');
     if ($('hjSho') && !$('hjSho').hidden) return innerWidth > 900 ? $('hjPages') : null;   // 見積書の紙の並び
+    if ($('hjSum') && !$('hjSum').hidden) return document.querySelector('#hjSum #sumPane .box');   // 集計
     var t = $('hjTe'); return t && !t.hidden ? t : null;
   }
   function oku() {
