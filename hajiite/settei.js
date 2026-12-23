@@ -20,10 +20,20 @@
   // ---------------- 画面を使わない部品（試験は tests/settei.test.js） ----------------
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   // 初めの配置（前の見積書の会社の欄と同じ所。印の枠は住所の下、御見積金額の上）。z＝重なりの順（大きいほど上）
-  var HAI0 = { logo: { x: 502, y: 172, w: 230, z: 1 }, nm: { x: 502, y: 211, s: 18, z: 2 }, ad: { x: 502, y: 243, s: 12.5, z: 2 }, kaku: { x: 600, y: 196, w: 64, z: 4 }, inban: { x: 574, y: 330, w: 52, z: 3 } };
+  var HAI0 = { logo: { x: 502, y: 172, w: 230, z: 1 }, nm: { x: 502, y: 211, s: 18, z: 2 }, ad: { x: 502, y: 243, s: 12.5, z: 2 }, kaku: { x: 590, y: 186, w: 79, z: 4 }, inban: { x: 502, y: 328, w: 60, z: 3 } };
+  // 印は本当の大きさ（2026-12-23 ユーザー「印鑑がちょっとちっちゃいかな、本当の大きさに近くして」）。紙 794px＝210mm。角印 21mm＝79px（電子印鑑の角印 21.0mm）、印鑑は1つずつ mm、枠の幅 60px＝15.9mm
+  var PX = 794 / 210;
   var NA = { logo: 'ロゴ', nm: '社名', ad: '住所・電話・担当', kaku: '角印', inban: '印の枠' };   // 担当は住所の欄の一番下の行（行を足しても重ならないように）
   var KIND = { logo: 'w', kaku: 'w', inban: 'w', nm: 's', ad: 's' };   // w＝幅で大きさ、s＝字の大きさ
-  function inban0() { return { label: '', name: '', img: '', hajime: false }; }
+  // 印の本当の大きさ：PNG に書かれた細かさ（pHYs。電子印鑑は 300dpi）→ 無ければファイル名の「○mm」
+  function mmYomu(url, name) {
+    try {
+      var b64 = String(url).slice(String(url).indexOf(',') + 1, String(url).indexOf(',') + 4001), b = typeof atob === 'function' ? atob(b64) : Buffer.from(b64, 'base64').toString('binary'), u = function (i) { return ((b.charCodeAt(i) << 24) >>> 0) + (b.charCodeAt(i + 1) << 16) + (b.charCodeAt(i + 2) << 8) + b.charCodeAt(i + 3); };
+      var p = b.indexOf('pHYs'); if (b.slice(1, 4) === 'PNG' && p > 0 && b.charCodeAt(p + 12) === 1) { var w = u(16), ppm = u(p + 4); if (ppm > 1000) { var mm = Math.round(w / ppm * 1000 * 10) / 10; if (mm >= 3 && mm <= 60) return mm; } }
+    } catch (e) { }
+    var m = String(name || '').match(/(\d+(?:\.\d+)?)\s*mm/i); return m && Number(m[1]) >= 3 && Number(m[1]) <= 60 ? Number(m[1]) : null;
+  }
+  function inban0() { return { label: '', name: '', img: '', hajime: false, mm: 12 }; }   // mm＝印の本当の大きさ（初めは個人の印 12mm）
   // まだ設定が無いとき：前の見積書（会社.js）の社名・ロゴ、住所は 5丁目10-16（2026-12-23 ユーザー「請求管理と同じ」）
   function hajime(moto) {
     moto = moto || {};
@@ -32,7 +42,8 @@
   // 足りない所を埋める（前の形・壊れた値でも描けるように）
   function seiri(d) {
     d = Object.assign(hajime(), d || {}); var l = Array.isArray(d.inban) ? d.inban.slice(0, 3) : [];
-    while (l.length < 3) l.push(inban0()); d.inban = l.map(function (b) { return Object.assign(inban0(), b || {}); });
+    while (l.length < 3) l.push(inban0()); d.inban = l.map(function (b) { var o = Object.assign(inban0(), b || {}); if (!(b && b.mm >= 3 && b.mm <= 60)) o.mm = (o.img && mmYomu(o.img)) || 12; return o; });   // 大きさの無い前の保存は、画像に書かれた細かさから
+    if (d.hai && d.hai.inban && d.hai.inban.x === 574 && d.hai.inban.y === 330 && d.hai.inban.w === 52) d.hai = Object.assign({}, d.hai, { inban: null });   // 前の初めの所（印を小さく出していた時）は今の初めの所に
     var h = {}; Object.keys(HAI0).forEach(function (k) { var a = (d.hai || {})[k] || {}, o = Object.assign({}, HAI0[k]); ['x', 'y', 'w', 's', 'z'].forEach(function (p) { if (typeof a[p] === 'number' && isFinite(a[p])) o[p] = a[p]; }); h[k] = o; }); d.hai = h;
     return d;
   }
@@ -55,10 +66,10 @@
     var bl = d.inban.map(function (b, i) { return { b: b, i: i }; }).filter(function (x) { return tsukau(x.b); });
     if (!bl.length && o.edit) bl = [0, 1, 2].map(function (i) { return { b: { label: '印' + (i + 1) }, i: i, kara: true }; });
     if (bl.length) {
-      var w = H.inban.w;
+      var big = Math.max.apply(null, bl.map(function (x) { return x.kara || !x.b.img ? 0 : x.b.mm * PX; })), w = wakuW(d), hh = Math.min(20, Math.round(w * .28)), bh = Math.round(Math.max(w * .9, big + 8));   // 枠は中の印が入る大きさまで広げる
       it('inban', 'display:flex;', bl.map(function (x, n) {
-        var b = x.b, on = !x.kara && osu[x.i], im = on && b.img ? '<img src="' + b.img + '" alt="" style="width:' + Math.round(w * .72) + 'px">' : on ? '<span style="font-size:' + Math.max(7, Math.round(w * .16)) + 'px">' + esc(b.name) + '</span>' : '';
-        return '<div class="kBx' + (x.kara ? ' kara' : '') + '" style="width:' + w + 'px;' + (n ? 'border-left:0;' : '') + '"><div class="kBh" style="font-size:' + Math.max(7, Math.round(w * .19)) + 'px;height:' + Math.round(w * .3) + 'px;line-height:' + Math.round(w * .3) + 'px">' + esc(b.label || '') + '</div><div class="kBs" style="height:' + Math.round(w * .82) + 'px">' + im + '</div></div>';
+        var b = x.b, on = !x.kara && osu[x.i], im = on && b.img ? '<img src="' + b.img + '" alt="" style="width:' + Math.round(b.mm * PX * 10) / 10 + 'px">' : on ? '<span style="font-size:' + Math.max(7, Math.round(w * .16)) + 'px">' + esc(b.name) + '</span>' : '';
+        return '<div class="kBx' + (x.kara ? ' kara' : '') + '" style="width:' + w + 'px;' + (n ? 'border-left:0;' : '') + '"><div class="kBh" style="font-size:' + Math.max(8, Math.min(12, Math.round(w * .17))) + 'px;height:' + hh + 'px;line-height:' + hh + 'px">' + esc(b.label || '') + '</div><div class="kBs" style="height:' + bh + 'px">' + im + '</div></div>';
       }).join(''));
     }
     if (d.kaku && (osu.kaku || o.edit)) it('kaku', 'width:' + H.kaku.w + 'px;' + (osu.kaku ? '' : 'opacity:.35;'), '<img src="' + d.kaku + '" alt="">', 'kKaku');
@@ -66,12 +77,14 @@
     return '<div class="kL' + (o.edit ? ' edit' : '') + '">' + l.join('') + '</div>';
   }
   // 見積書ごとの「押す印」の初め：角印は押す、印の枠は設定の「初めから押す」
+  // 印の枠の本当の幅：決めた幅か、中の一番大きい印＋10px の広い方（印が入るように広げる）
+  function wakuW(d) { var big = 0; d.inban.forEach(function (b) { if (tsukau(b) && b.img) big = Math.max(big, b.mm * PX); }); return Math.round(Math.max(d.hai.inban.w, big + 10)); }
   function osuOf(d, sho) {
     d = seiri(d); sho = sho || {}; var o = { kaku: sho.inK == null ? true : !!sho.inK };
     d.inban.forEach(function (b, i) { o[i] = sho['in' + i] == null ? !!b.hajime : !!sho['in' + i]; }); return o;
   }
 
-  var api = { HAI0: HAI0, NA: NA, KIND: KIND, hajime: hajime, seiri: seiri, gyo: gyo, sou: sou, osuOf: osuOf, tsukau: tsukau };
+  var api = { PX: PX, mmYomu: mmYomu, HAI0: HAI0, NA: NA, KIND: KIND, hajime: hajime, seiri: seiri, gyo: gyo, sou: sou, osuOf: osuOf, tsukau: tsukau };
   if (node) { module.exports = api; return; }
   root.HajiiteSettei = api;
 
@@ -105,22 +118,23 @@
   $('stNo').onclick = tojiru;
   $('stSave').onclick = hozon;
 
-  function gz(id, src, nai, nm) {   // 画像の欄（選ぶ・落とす・消す）
-    return '<div class="stG" data-g="' + id + '">' + (src ? '<img src="' + src + '" alt="">' : '<span class="stNai">' + nai + '</span>') + '<span class="stGb"><label class="b">画像を選ぶ<input type="file" accept="image/png,image/jpeg" data-f="' + id + '" hidden></label>' + (src ? '<button type="button" class="b" data-del="' + id + '">消す</button>' : '') + '</span><small>' + nm + '</small></div>';
+  function gz(id, src, nai, nm, mm) {   // 画像の欄（選ぶ・落とす・消す）。mm＝印の本当の大きさの欄
+    return '<div class="stG" data-g="' + id + '">' + (src ? '<img src="' + src + '" alt="">' : '<span class="stNai">' + nai + '</span>') + (mm != null ? '<label class="stMm">大きさ<input data-mm="' + id + '" value="' + mm + '" inputmode="decimal">mm</label>' : '') + '<span class="stGb"><label class="b">画像を選ぶ<input type="file" accept="image/png,image/jpeg" data-f="' + id + '" hidden></label>' + (src ? '<button type="button" class="b" data-del="' + id + '">消す</button>' : '') + '</span><small>' + nm + '</small></div>';
   }
   function form() {
     var e = UI.esc, I = function (k, lb, ph) { return '<label>' + lb + '<input data-w="' + k + '" value="' + e(W[k]) + '"' + (ph ? ' placeholder="' + ph + '"' : '') + '></label>'; };
     $('stF').innerHTML = (ST.hajime ? '<p class="stHj">まだ保存していません。前の見積書の社名・ロゴと、請求管理と同じ住所で始めています。</p>' : '') +
       '<h2>会社の情報</h2>' + I('name', '社名') + '<div class="stRow">' + I('zip', '〒', '661-0961') + I('tel', 'TEL') + I('fax', 'FAX') + '</div>' + I('addr', '住所') +
       '<label>ほかの行（1行ずつ。例：登録番号）<textarea data-w="hoka" rows="2">' + e(W.hoka) + '</textarea></label>' +
-      '<h2>ロゴ・角印</h2><div class="stGs">' + gz('logo', W.logo, 'ロゴなし', 'ロゴ（PNG か JPEG）') + gz('kaku', W.kaku, '角印なし', '角印（背景が透明な PNG）') + '</div>' +
+      '<h2>ロゴ・角印</h2><div class="stGs">' + gz('logo', W.logo, 'ロゴなし', 'ロゴ（PNG か JPEG）') + gz('kaku', W.kaku, '角印なし', '角印（背景が透明な PNG）', mmOf(W.hai.kaku.w)) + '</div>' +
       '<h2>印鑑（3人まで。表紙に枠付きで出ます）</h2><p class="hint">枠の名前を入れた所だけ、枠が出ます。左から 1・2・3 の順。見積書ごとに、左の欄で押す・押さないを選べます。</p>' +
       W.inban.map(function (b, i) {
         return '<div class="stIn"><b>' + (i + 1) + '</b><div class="stInL"><div class="stRow"><label>枠の名前<input data-i="' + i + '" data-p="label" value="' + e(b.label) + '" placeholder="例：担当・確認・承認"></label><label>名前<input data-i="' + i + '" data-p="name" value="' + e(b.name) + '" placeholder="例：比嘉 伸治"></label></div>' +
-          '<label class="ck"><input type="checkbox" data-i="' + i + '" data-p="hajime"' + (b.hajime ? ' checked' : '') + '>新しい見積書で、初めから押す</label></div>' + gz('in' + i, b.img, '印なし', '印（背景が透明な PNG）') + '</div>';
+          '<label class="ck"><input type="checkbox" data-i="' + i + '" data-p="hajime"' + (b.hajime ? ' checked' : '') + '>新しい見積書で、初めから押す</label></div>' + gz('in' + i, b.img, '印なし', '印（背景が透明な PNG）', b.mm) + '</div>';
       }).join('') +
-      '<p class="hint">画像は選ぶか、欄に落とすとすぐ見本に出ます（保存を押すまでは見積書は変わりません）。公開の場所には置かず、見積の権限がある人だけが読める所に入れます。</p>';
+      '<p class="hint">印は本当の大きさ（mm）で表紙に出ます。画像に書かれた細かさ（電子印鑑は 300dpi）か、ファイル名の「○mm」から読みます。違うときは大きさの欄を直してください。</p><p class="hint">画像は選ぶか、欄に落とすとすぐ見本に出ます（保存を押すまでは見積書は変わりません）。公開の場所には置かず、見積の権限がある人だけが読める所に入れます。</p>';
   }
+  function mmOf(px) { return Math.round(px / PX * 10) / 10; }
   function tanto() { var M = H.G.M, me = root.NTSM && root.NTSM.me && root.NTSM.me(); return (M && M.sakusei && M.sakusei.name) || (me && me.name) || ''; }
   function mihon() {   // 右：表紙の見本（本物の見積書の表紙と同じ物）。会社の欄をつかんで動かす
     var S = root.HAJIITE_SHO, pv = $('stPv'), w = pv.clientWidth - 44;   // 左右の余白と、縦のスクロールの幅 ST.z = Math.max(.3, Math.min(1, w / 794));
@@ -134,7 +148,7 @@
   }
   function bar() {
     var k = ST.sel, h = k && W.hai[k], e = UI.esc;
-    $('stBar').innerHTML = (k ? '<b>' + NA[k] + '</b><label>横<input data-h="x" value="' + h.x + '" inputmode="decimal"></label><label>縦<input data-h="y" value="' + h.y + '" inputmode="decimal"></label><label>' + (KIND[k] === 'w' ? '幅' : '字') + '<input data-h="' + KIND[k] + '" value="' + h[KIND[k]] + '" inputmode="decimal"></label>' +
+    $('stBar').innerHTML = (k ? '<b>' + NA[k] + '</b><label>横<input data-h="x" value="' + h.x + '" inputmode="decimal"></label><label>縦<input data-h="y" value="' + h.y + '" inputmode="decimal"></label>' + (KIND[k] === 'w' ? '<label>' + (k === 'kaku' ? '大きさ' : '幅') + '<input data-h="wmm" value="' + mmOf(k === 'inban' ? wakuW(seiri(W)) : h.w) + '" inputmode="decimal">mm</label>' : '<label>字<input data-h="s" value="' + h.s + '" inputmode="decimal">px</label>') +
       '<button type="button" class="b" data-z="1" title="ほかの物の上に重ねる">前へ</button><button type="button" class="b" data-z="-1" title="ほかの物の下に">後ろへ</button><button type="button" class="b" data-moto="1">この物を初めの所へ</button>'
       : '<span>見本の中のロゴ・社名・住所（担当）・角印・印の枠を押して選び、つかんで動かします。右下の角で大きさ。矢印キーで1つずつ（Shift で10）。</span>') +
       '<button type="button" class="b" data-zen="1">全部を初めの配置に戻す</button>';
@@ -144,6 +158,7 @@
   // 入力
   $('stF').addEventListener('input', function (ev) {
     var t = ev.target, k = t.getAttribute('data-w'), i = t.getAttribute('data-i');
+    var mm = t.getAttribute('data-mm'); if (mm) { var v = Number(String(t.value).replace(/[^\d.]/g, '')); if (!(v >= 3 && v <= 60)) return; if (mm === 'kaku') W.hai.kaku.w = Math.round(v * PX * 10) / 10; else W.inban[Number(mm.slice(2))].mm = v; naoshita(); sou1(); return; }
     if (k) W[k] = t.value; else if (i != null) W.inban[i][t.getAttribute('data-p')] = t.type === 'checkbox' ? t.checked : t.value; else return;
     naoshita(); sou1();
   });
@@ -152,16 +167,20 @@
   ['dragover', 'drop'].forEach(function (n) {
     $('stF').addEventListener(n, function (ev) { var g = ev.target.closest('.stG'); if (!g) return; ev.preventDefault(); if (n === 'drop' && ev.dataTransfer.files[0]) ireru(g.getAttribute('data-g'), ev.dataTransfer.files[0]); });
   });
-  function oku(id, url) { if (id === 'logo' || id === 'kaku') W[id] = url; else W.inban[Number(id.slice(2))].img = url; naoshita(); form(); mihon(); }
+  function oku(id, url, mm) {
+    if (id === 'logo' || id === 'kaku') W[id] = url; else W.inban[Number(id.slice(2))].img = url;
+    if (mm && id !== 'logo') { if (id === 'kaku') W.hai.kaku.w = Math.round(mm * PX * 10) / 10; else W.inban[Number(id.slice(2))].mm = mm; UI.toast('印の大きさ ' + mm + 'mm で出します（違うときは大きさの欄を直してください）'); }
+    naoshita(); form(); mihon();
+  }
   // 画像を読む。大きいときは縮める（300KBまで。PNG は透明のまま）
   function ireru(id, f) {
     if (!/^image\/(png|jpeg)$/.test(f.type)) return UI.toast('PNG か JPEG の画像を選んでください', true);
     var r = new FileReader(); r.onload = function () {
-      var url = r.result; if (url.length <= 400000) return oku(id, url);
+      var url = r.result, mm = id === 'logo' ? null : mmYomu(url, f.name); if (url.length <= 400000) return oku(id, url, mm);
       var im = new Image(); im.onload = function () {
         var s = Math.min(1, 700 / Math.max(im.width, im.height)), c = document.createElement('canvas'); c.width = Math.round(im.width * s); c.height = Math.round(im.height * s);
         c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); var u = c.toDataURL(f.type === 'image/png' ? 'image/png' : 'image/jpeg', .9);
-        if (u.length > 400000) return UI.toast('画像が大きすぎます。300KB までの画像にしてください', true); oku(id, u);
+        if (u.length > 400000) return UI.toast('画像が大きすぎます。300KB までの画像にしてください', true); oku(id, u, mm);
       }; im.src = url;
     }; r.readAsDataURL(f);
   }
@@ -191,7 +210,7 @@
   $('stBar').addEventListener('change', function (ev) {
     var t = ev.target, p = t.getAttribute('data-h'); if (!p || !ST.sel) return; var v = Number(String(t.value).replace(/[^\d.\-]/g, ''));
     if (!isFinite(v) || (p !== 'x' && p !== 'y' && v <= 0)) return UI.toast('数字で入れてください', true);
-    W.hai[ST.sel][p] = v; naoshita(); sou1();
+    if (p === 'wmm') W.hai[ST.sel].w = Math.round(v * PX * 10) / 10; else W.hai[ST.sel][p] = v; naoshita(); sou1(); if (ST.sel === 'kaku') form();
   });
   $('stBar').addEventListener('click', function (ev) {
     var b = ev.target.closest('button'); if (!b) return;
@@ -216,4 +235,4 @@
   api.hiraku = hiraku;
 })(typeof window !== 'undefined' ? window : this);
 
-;(window.HJ_HAN = window.HJ_HAN || {})['settei.js'] = '20261223-04';
+;(window.HJ_HAN = window.HJ_HAN || {})['settei.js'] = '20261223-05';
