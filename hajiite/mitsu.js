@@ -99,7 +99,7 @@
   function yobi(g) {   // 単価がまだ決まらない行の [品名, 規格]
     if (g.kind === 'rect') return [(g.tan ? '短管 ' : '角ダクト ') + g.material + '（' + String(g.spec).replace(/（要領書.*?）/, '') + '）', g.thick == null ? '板厚なし' : g.thick + 't'];
     if (g.kind === 'round') return ['丸ダクト ' + g.material + '（' + String(g.spec).replace(/（要領書.*?）/, '') + '）', g.D + 'φ'];
-    if (g.kind === 'flex') return ['フレキ 保温' + (g.insul ? 'あり' : 'なし'), g.D + 'φ'];
+    if (g.kind === 'flex') return [g.fk || (g.insul ? '保温フレキ' : 'アルミ二重フレキ'), g.D + 'φ'];   // 保温フレキとアルミ二重フレキは別の物（2026-12-23 ユーザー）
     if (g.kind === 'sunpo') return [String(g.kj), g.s.join('×')];
     if (g.kind === 'hyo') return [String(g.q.kj), (g.q.s || []).filter(Boolean).join('×')];
     return [String(g.name).replace(/^ダンパー\s*/, ''), g.size || ''];
@@ -361,4 +361,4 @@
   if (node) module.exports = api; else root.HajiiteMitsu = api;
 })(typeof window !== 'undefined' ? window : this);
 
-;(window.HJ_HAN = window.HJ_HAN || {})['mitsu.js'] = '20261222-08';
+;(window.HJ_HAN = window.HJ_HAN || {})['mitsu.js'] = '20261223-02';
