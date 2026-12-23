@@ -118,7 +118,7 @@ html[data-theme=dark] .hjT tr.i > td:first-child > span.te { background: #1e3a8a
 #hjTot button.go:hover { background: var(--aAcD); }
 
 /* ---------- 手拾い入力 ---------- */
-#hjTe .hjTeIn { padding: 16px 22px 40px; max-width: 1600px; }
+#hjTe .hjTeIn { padding: 16px 22px 40px; max-width: none; }   /* 広い画面でも右まで使う（12-23 ユーザー「PCの手拾いの右の余白がたくさんある」） */
 #hjTe .hjTeHd h2 { font-size: 20px; } #hjTe .hjTeHd p { color: var(--aInk2); }
 #hjTe #hjEnt { background: var(--aCard); border: 1px solid var(--aLine2); border-radius: 14px; padding: 14px 16px; }
 #hjEnt .hjKbR { border-bottom-color: var(--aLine2); padding-bottom: 12px; margin-bottom: 12px; }
@@ -143,7 +143,51 @@ html[data-theme=dark] .hjT tr.i > td:first-child > span.te { background: #1e3a8a
 #hjTe #hjTeList .hjT { background: var(--aCard); border: 1px solid var(--aLine2); border-radius: 14px; overflow: hidden; }
 #hjTe #hjTeList .hjT tr:last-child td { border-bottom: 0; }
 
-/* ---------- 見積・手拾い入力：自前のスクロールバー（ui.js の #uiSB。⏫・▲・溝とつまみ・▼・⏬）。元のスクロールバーは隠して、同じ幅を右に空ける。スマホの幅は元のまま ---------- */
+/* ---------- 見積書・実行予算（2026-12-23 ユーザー「見積書・実行予算の画面も同じ見た目にして」）：見積と同じ札・溝・黒い帯 ---------- */
+#hjSho, #hjJik { background: var(--aBg); color: var(--aInk); }
+/* 見積書：左の欄は白い札の帯 */
+#hjSho #hjForm { padding: 14px 16px 24px; background: var(--aCard); border-right: 1px solid var(--aLine2); }
+#hjSho #hjForm h2 { margin: 0 0 6px; padding-left: 0; border-left: 0; font-size: 15px; font-weight: 800; color: var(--aInk); }
+#hjSho #hjForm label { margin: 10px 0; font-size: 12.5px; color: var(--aInk2); }
+#hjSho #hjForm input:not([type=checkbox]), #hjSho #hjForm textarea, #hjSho #hjForm select { border: 1px solid var(--aLine); border-radius: 8px; background: var(--aCard); color: var(--aInk); }
+#hjSho #hjForm input:not([type=checkbox]), #hjSho #hjForm select { height: 36px; }
+#hjSho #hjForm button { border-radius: 10px; }
+#hjMsg2 > div, #hjJMsg > div { margin: 10px 16px 0; border: 1px solid var(--aLine2); border-radius: 10px; background: var(--aCard); }
+#hjSho #hjPages { background: #8a93a1; }
+html[data-theme=dark] #hjSho #hjPages { background: #4a5365; }
+/* 下の黒い帯（見積の合計の帯と同じ） */
+#hjSho .hjTot2, #hjJik .hjTot2 { min-height: 60px; padding: 8px 18px; gap: 6px 22px; background: var(--aRail); }
+#hjSho .hjTot2 .big b, #hjJik .hjTot2 .big b { font-size: 26px; }
+#hjSho .hjTot2 button, #hjJik .hjTot2 button { display: inline-flex; align-items: center; gap: 6px; height: 42px; padding: 0 16px; border: 1px solid #4b5563; border-radius: 10px; background: #1f2937; color: #fff; font-weight: 700; box-shadow: none; }
+#hjSho .hjTot2 button:hover, #hjJik .hjTot2 button:hover { background: #374151; }
+#hjSho .hjTot2 button.hjOn { background: #fff; color: var(--aInk); border-color: #fff; }
+#hjSho .hjTot2 button.go, #hjJik .hjTot2 button.go { background: var(--aAc); border-color: var(--aAc); --ic: var(--i-printer); }
+#hjSho .hjTot2 button.go:hover, #hjJik .hjTot2 button.go:hover { background: var(--aAcD); }
+#hjSho .hjTot2 [data-b=xlsx], #hjJik .hjTot2 [data-y=xlsx] { --ic: var(--i-file-spreadsheet); }
+:is(#hjSho .hjTot2 button.go, #hjJik .hjTot2 button.go, #hjSho .hjTot2 [data-b=xlsx], #hjJik .hjTot2 [data-y=xlsx], #hjJBar [data-y=genka])::before { content: ''; flex: none; width: 18px; height: 18px; background: currentColor; -webkit-mask: var(--ic) center / contain no-repeat; mask: var(--ic) center / contain no-repeat; }
+#hjSho .hjTot2 .hjZm { gap: 6px; } #hjSho .hjTot2 .hjZm button { width: 40px; height: 40px; padding: 0; justify-content: center; font-size: 20px; }
+/* 実行予算：上の行は見積の上の行と同じ */
+#hjJik #hjJBar { padding: 14px 16px 10px; gap: 10px; border-bottom: 0; }
+#hjJik #hjJBar > b { font-size: 18px; font-weight: 800; }
+#hjJik #hjJBar button { display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 13px; border: 1px solid var(--aLine); border-radius: 10px; background: var(--aCard); color: var(--aInk); font-weight: 700; font-size: 13.5px; }
+#hjJik #hjJBar button:hover { background: var(--aSoft); } #hjJik #hjJBar button:disabled { opacity: .45; }
+#hjJBar [data-y=genka] { --ic: var(--i-refresh-cw); }
+#hjJik #hjJTbl { padding: 0 16px 30px; }   /* 上は空けない（表の見出しが上に止まるので、すき間から行がのぞく） */
+@media screen and (min-width: 621px) { #hjJik .hjT.jkT td:last-child, #hjJik .hjT.jkT th:last-child { white-space: nowrap; } #hjJik .jkT .j8 { width: 80px; } }   /* 率（100.0%）を1行に */
+#hjJik #hjJTbl h3 { margin: 18px 0 8px; font-size: 15px; font-weight: 800; color: var(--aInk); }
+/* 表：白い札の中、見出しは薄い灰色（原価の見出しだけ薄い緑） */
+#hjJik .jkM, #hjJik .hjT.jkT { background: var(--aCard); outline: 1px solid var(--aLine2); }
+#hjJik .jkM th, #hjJik .hjT.jkT th { background: var(--aSoft); color: var(--aInk2); font-size: 12.5px; border-bottom: 1px solid var(--aLine); }
+#hjJik .jkT th.gk { background: var(--aAcL); color: var(--aAcD); }
+html[data-theme=dark] #hjJik .jkT th.gk { color: #99f6e4; }
+#hjJik .jkM td, #hjJik .hjT.jkT td { border-bottom-color: #e5e7eb; }
+html[data-theme=dark] #hjJik .jkM td, html[data-theme=dark] #hjJik .hjT.jkT td { border-bottom-color: var(--aLine2); }
+#hjJik .hjT.jkT tr.g td { background: var(--aSoft); }
+#hjJik .jkM tr.on td, #hjJik .jkM tr.on:hover td { background: var(--aAcL); box-shadow: none; }
+#hjJik .jkM tr.on td:first-child { box-shadow: inset 4px 0 0 var(--aAc); }
+#hjJik .jkT input, #hjJik .jkT select { border-radius: 8px; }
+
+/* ---------- 見積・手拾い入力・見積書・実行予算：自前のスクロールバー（ui.js の #uiSB。⏫・▲・溝とつまみ・▼・⏬）。元のスクロールバーは隠して、同じ幅を右に空ける。スマホの幅は元のまま ---------- */
 :root { --aSbW: 17px; }
 #uiSB { position: fixed; z-index: 9; width: var(--aSbW); display: flex; flex-direction: column; background: #f1f1f1; border-left: 1px solid #e3e3e3; user-select: none; touch-action: none; overflow: hidden; }
 #uiSB[hidden] { display: none; }
@@ -163,7 +207,9 @@ html[data-theme=dark] #uiSB .uiSbK { background: #64748b; } html[data-theme=dark
   #hjMitsu #hjTbl, #hjTe { scrollbar-width: none; }
   #hjMitsu #hjTbl::-webkit-scrollbar, #hjTe::-webkit-scrollbar { display: none; }
   #hjMitsu #hjTbl { padding-right: var(--aSbW); } #hjTe { padding-right: var(--aSbW); }
+  #hjJik #hjJTbl { scrollbar-width: none; padding-right: calc(16px + var(--aSbW)); } #hjJik #hjJTbl::-webkit-scrollbar { display: none; }
 }
+@media screen and (min-width: 901px) { #hjSho #hjPages { scrollbar-width: none; padding-right: calc(18px + var(--aSbW)); } #hjSho #hjPages::-webkit-scrollbar { display: none; } }   /* 見積書の紙の並び（iPad 縦より狭いと縦に並ぶので元のまま） */
 @media screen and (min-width: 621px) and (max-width: 900px) { #hjTe .hjTeIn { padding-left: 12px; padding-right: 12px; } }   /* iPad 縦：スクロールバーの幅だけ左右の余白を詰める（一覧の品名が切れないように） */
 
 /* ---------- 拾い：左＝図面の一覧と「この図面」（名前・縮尺）。右＝拾う資材｜この図面の拾い ---------- */

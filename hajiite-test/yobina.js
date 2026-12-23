@@ -14,4 +14,4 @@
   if (typeof module !== 'undefined' && module.exports) module.exports = yobina; else root.HajiiteYobina = yobina;
 })(typeof window !== 'undefined' ? window : this);
 
-;(window.HJ_HAN = window.HJ_HAN || {})['yobina.js'] = '20261223-09t12231337';
+;(window.HJ_HAN = window.HJ_HAN || {})['yobina.js'] = '20261223-10t12231349';
