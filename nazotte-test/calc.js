@@ -352,7 +352,7 @@
   function dims(it) { return (it.maru && DIMS_M[it.sizeType]) || DIMS[it.sizeType] || []; }
   // 拾いに付ける項目の名前（直すときに前の物を消すため）
   var EXTRA = ['L', 'D2', 'D3', 'F', 'R', 'kaku', 'no', 'maru', 'kazu', 'fgm', 'ang', 'kgm', 'mai', 'jido', 'atsu', 'zai', 'ik', 'koho', 'nini', 'fk', 'fz', 'jk', 'kata', 'kosho', 'boshin', 'shiage', 'haze', 'uchi', 'shikyu'];
-  function flexName(it) { return it.fk || (it.insul ? '保温付' : '保温なし'); }
+  function flexName(it) { return it.fk || (it.insul ? '保温フレキ' : 'アルミ二重フレキ'); }   // 保温フレキとアルミ二重フレキは別の物（2026-12-23 ユーザー）。中の値は insul のまま
   // 付く項目を1つの文に（例：7m超・防振・内貼25t・支給）
   function tukuText(it) { return [it.kosho, it.boshin ? '防振' : '', it.shiage, it.haze ? 'はぜ' + it.haze : '', it.uchi ? '内貼' + it.uchi : '', it.shikyu ? '支給' : ''].filter(Boolean).join('・'); }
   // 打ち込む数（クリック1回ぶん）。FG：アングルの外まわり ((W＋幅×2)＋(H＋幅×2))×2 × kg/m × 枚数（ユーザーのメモの式）。共板フランジ：周長 (W＋H)×2

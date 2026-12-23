@@ -1189,7 +1189,7 @@
     one('W', a, 'autoW'); one('L', b, 'autoL');
     if (ch && $('fFzB')) { var bt = $('fFzB').querySelector('b'); if (bt) bt.textContent = fzText(fzItem()) || 'なし'; }
   }
-  function flexList() { return [['保温付', '保温フレキ（保温付）'], ['保温なし', 'アルミ二重フレキ']].concat(C.FLEX); }
+  function flexList() { return [['保温付', '保温フレキ'], ['保温なし', 'アルミ二重フレキ']].concat(C.FLEX); }
   function bindTkFz() {
     if ($('fTkB')) $('fTkB').onclick = function () { S.openTk = !S.openTk; renderForm(); };
     if ($('fFzB')) $('fFzB').onclick = function () { S.openFz = !S.openFz; renderForm(); };
