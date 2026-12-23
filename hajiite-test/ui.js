@@ -3,7 +3,7 @@
    ・上の帯：物件名の細い1行（押すと物件情報）と「保存していない所あり」だけ
    ・拾い：左は図面の一覧と「この図面」（名前・縮尺）。右は「拾う資材｜この図面の拾い」の切り替え。入れる所（工事区分・区分・系統）は右の上。
      拾っている間の操作（立上り・区切る・戻す など）は図面の下に浮かべる。なぞり方は 設定 の「画面・なぞり方の設定」の中
-   ・見積・手拾い入力：表の右下に「一番上へ」「一番下へ」の矢印
+   ・見積・手拾い入力：自前のスクロールバー（⏫ 一番上へ・▲・つまみ・▼・⏬ 一番下へ）
    ボタン・欄は元の物を動かすだけ（id も動きも同じ）。なぞって君の元のファイルは変えない */
 (function () {
   'use strict';
@@ -66,24 +66,52 @@
     });
   }
 
-  // ---------- 見積・手拾い入力：一番上へ・一番下へ ----------
-  var jp = div('', '<button type="button" data-j="0" title="一番上へ" aria-label="一番上へ"></button><button type="button" data-j="1" title="一番下へ" aria-label="一番下へ"></button>'); jp.id = 'uiJump'; jp.hidden = true;
-  document.body.appendChild(jp);
-  function waku() {   // 今動かしている表の入れ物
+  // ---------- 見積・手拾い入力：自前のスクロールバー（2026-12-23 ユーザー「早送りボタンみたいな追加して、ブラウザの専用だったら全く同じの作ればいい」）
+  //  上から ⏫（一番上へ）・▲・溝とつまみ・▼・⏬（一番下へ）。ブラウザのスクロールバーと同じ動き（▲▼は押し続けると続けて動く、溝を押すと1画面、つまみは引っぱる）。
+  //  元のスクロールバーは ui.css で隠し、その幅だけ右を空ける。スマホの幅（620px以下）は元のまま ----------
+  var SV = '<svg viewBox="0 0 10 10" aria-hidden="true"><path d="', SE = '"/></svg>';
+  var sbar = div('', '<button type="button" data-s="top" title="一番上へ" aria-label="一番上へ">' + SV + 'M5 .5 9.5 4.5H.5zM5 5 9.5 9H.5z' + SE + '</button>' +
+    '<button type="button" data-s="up" title="上へ" aria-label="上へ">' + SV + 'M5 2.5 9 7H1z' + SE + '</button><div class="uiSbT"><div class="uiSbK"></div></div>' +
+    '<button type="button" data-s="dn" title="下へ" aria-label="下へ">' + SV + 'M5 7.5 9 3H1z' + SE + '</button>' +
+    '<button type="button" data-s="bot" title="一番下へ" aria-label="一番下へ">' + SV + 'M5 9.5 9.5 5.5H.5zM5 5 9.5 1H.5z' + SE + '</button>');
+  sbar.id = 'uiSB'; sbar.hidden = true; document.body.appendChild(sbar);
+  var trk = sbar.querySelector('.uiSbT'), kn = sbar.querySelector('.uiSbK'), cur = null;
+  function waku() {   // 今動かしている表の入れ物（見積＝#hjTbl、手拾い入力＝#hjTe）
+    if (innerWidth <= 620) return null;
     if ($('hjMitsu') && !$('hjMitsu').hidden) return $('hjTbl');
-    var t = $('hjTe'); if (!t || t.hidden) return null;
-    if (t.scrollHeight > t.clientHeight + 2 && /auto|scroll/.test(getComputedStyle(t).overflowY)) return t;
-    return document.scrollingElement;
+    var t = $('hjTe'); return t && !t.hidden ? t : null;
   }
-  jp.addEventListener('click', function (e) { var b = e.target.closest('[data-j]'), w = waku(); if (!b || !w) return; w.scrollTo({ top: b.getAttribute('data-j') === '1' ? w.scrollHeight : 0, behavior: 'smooth' }); });
   function oku() {
-    var w = waku(); if (!w || w.scrollHeight <= w.clientHeight + 40) { jp.hidden = true; return; }
-    var r = w === document.scrollingElement ? { right: innerWidth, bottom: innerHeight } : w.getBoundingClientRect(), rr = rail.getBoundingClientRect(), soko = Math.min(r.bottom, innerHeight);
-    if (rr.top > innerHeight / 2) soko = Math.min(soko, rr.top);   // スマホ：下の帯の上
-    jp.hidden = false; jp.style.right = (innerWidth - Math.min(r.right, innerWidth) + 22) + 'px'; jp.style.bottom = (innerHeight - soko + 16) + 'px';
+    var w = waku(); cur = w; if (!w) { sbar.hidden = true; return; }
+    var r = w.getBoundingClientRect(), cs = getComputedStyle(w), bt = parseFloat(cs.borderTopWidth) || 0, bb = parseFloat(cs.borderBottomWidth) || 0, br = parseFloat(cs.borderRightWidth) || 0;
+    sbar.hidden = false; sbar.style.top = (r.top + bt) + 'px'; sbar.style.height = Math.max(0, r.height - bt - bb) + 'px'; sbar.style.left = (r.right - br - sbar.offsetWidth) + 'px';
+    sbar.style.borderTopRightRadius = w.id === 'hjTbl' ? Math.max(0, (parseFloat(cs.borderTopRightRadius) || 0) - br) + 'px' : '0';
+    var can = w.scrollHeight > w.clientHeight + 1; sbar.classList.toggle('dame', !can);
+    var th = trk.clientHeight, kh = can ? Math.max(24, th * w.clientHeight / w.scrollHeight) : th;
+    kn.style.height = kh + 'px'; kn.style.transform = 'translateY(' + (can ? (th - kh) * w.scrollTop / (w.scrollHeight - w.clientHeight) : 0) + 'px)';
   }
+  var kuri = null;   // ▲▼・溝を押し続けたとき
+  function tomeru() { if (kuri) { clearTimeout(kuri.t); clearInterval(kuri.i); kuri = null; } }
+  function nando(f) { tomeru(); f(); kuri = { t: setTimeout(function () { kuri.i = setInterval(f, 45); }, 350) }; }
+  sbar.addEventListener('pointerdown', function (e) {
+    var w = cur; if (!w || e.button) return; e.preventDefault();
+    var b = e.target.closest('[data-s]'), s = b && b.getAttribute('data-s');
+    if (s === 'top' || s === 'bot') { w.scrollTo({ top: s === 'bot' ? w.scrollHeight : 0, behavior: 'smooth' }); return; }
+    if (s === 'up' || s === 'dn') { nando(function () { w.scrollBy(0, s === 'dn' ? 40 : -40); }); return; }
+    if (e.target === kn) {   // つまみを引っぱる
+      var y0 = e.clientY, t0 = w.scrollTop, hi = (w.scrollHeight - w.clientHeight) / Math.max(1, trk.clientHeight - kn.offsetHeight);
+      kn.setPointerCapture(e.pointerId); kn.classList.add('on');
+      var mv = function (ev) { w.scrollTop = t0 + (ev.clientY - y0) * hi; }, up = function () { kn.classList.remove('on'); kn.removeEventListener('pointermove', mv); kn.removeEventListener('pointerup', up); kn.removeEventListener('pointercancel', up); };
+      kn.addEventListener('pointermove', mv); kn.addEventListener('pointerup', up); kn.addEventListener('pointercancel', up); return;
+    }
+    if (e.target === trk) {   // 溝を押す：つまみに届くまで1画面ずつ
+      var y = e.clientY; nando(function () { var k = kn.getBoundingClientRect(); if (y < k.top) w.scrollBy(0, -w.clientHeight * .9); else if (y > k.bottom) w.scrollBy(0, w.clientHeight * .9); else tomeru(); });
+    }
+  });
+  ['pointerup', 'pointercancel', 'blur'].forEach(function (n) { window.addEventListener(n, tomeru); });
+  ['hjTbl', 'hjTe'].forEach(function (i) { if ($(i)) $(i).addEventListener('scroll', function () { if (cur === $(i)) oku(); }, { passive: true }); });
 
-  // ---------- ときどき見直す（拾いの数・矢印の場所） ----------
+  // ---------- ときどき見直す（拾いの数・スクロールバーの場所と長さ） ----------
   function mawari() {
     oku();
     var n = $('listCount'), un = $('uiRN'); if (n && un) { var m = n.textContent.match(/\d+/); un.textContent = m ? ' ' + m[0] : ''; }

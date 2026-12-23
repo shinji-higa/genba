@@ -143,14 +143,28 @@ html[data-theme=dark] .hjT tr.i > td:first-child > span.te { background: #1e3a8a
 #hjTe #hjTeList .hjT { background: var(--aCard); border: 1px solid var(--aLine2); border-radius: 14px; overflow: hidden; }
 #hjTe #hjTeList .hjT tr:last-child td { border-bottom: 0; }
 
-/* ---------- 見積・手拾い入力：表の右下の「一番上へ」「一番下へ」（ui.js が場所を決める。表が長いときだけ出る） ---------- */
-#uiJump { position: fixed; z-index: 9; display: flex; flex-direction: column; gap: 8px; }
-#uiJump[hidden] { display: none; }
-#uiJump button { width: 44px; height: 44px; padding: 0; display: flex; align-items: center; justify-content: center; border: 0; border-radius: 50%; background: var(--aRail); color: #fff; box-shadow: 0 4px 14px rgba(0,0,0,.3); }
-#uiJump button::before { content: ''; width: 22px; height: 22px; background: currentColor; -webkit-mask: var(--ic) center / contain no-repeat; mask: var(--ic) center / contain no-repeat; }
-#uiJump button:hover { background: var(--aAc); }
-#uiJump [data-j="0"] { --ic: var(--i-arrow-up-to-line); } #uiJump [data-j="1"] { --ic: var(--i-arrow-down-to-line); }
-html[data-theme=dark] #uiJump button { background: #475569; }
+/* ---------- 見積・手拾い入力：自前のスクロールバー（ui.js の #uiSB。⏫・▲・溝とつまみ・▼・⏬）。元のスクロールバーは隠して、同じ幅を右に空ける。スマホの幅は元のまま ---------- */
+:root { --aSbW: 17px; }
+#uiSB { position: fixed; z-index: 9; width: var(--aSbW); display: flex; flex-direction: column; background: #f1f1f1; border-left: 1px solid #e3e3e3; user-select: none; touch-action: none; overflow: hidden; }
+#uiSB[hidden] { display: none; }
+#uiSB button { flex: none; width: 100%; height: 17px; padding: 0; display: flex; align-items: center; justify-content: center; border: 0; border-radius: 0; background: none; color: #505050; box-shadow: none; }
+#uiSB button[data-s=top], #uiSB button[data-s=bot] { height: 20px; }
+#uiSB button[data-s=up] { border-top: 1px solid #dcdcdc; } #uiSB button[data-s=dn] { border-bottom: 1px solid #dcdcdc; }
+#uiSB button svg { width: 9px; height: 9px; fill: currentColor; pointer-events: none; }
+#uiSB button:hover { background: #d2d2d2; color: #000; } #uiSB button:active { background: #787878; color: #fff; }
+#uiSB .uiSbT { flex: 1; position: relative; min-height: 0; }
+#uiSB .uiSbK { position: absolute; left: 3px; right: 3px; top: 0; border-radius: 6px; background: #c1c1c1; }
+#uiSB .uiSbK:hover { background: #a8a8a8; } #uiSB .uiSbK.on { background: #787878; }
+#uiSB.dame .uiSbK { display: none; } #uiSB.dame button { color: #b5b5b5; pointer-events: none; }
+html[data-theme=dark] #uiSB { background: #1e293b; border-left-color: #334155; }
+html[data-theme=dark] #uiSB button { color: #cbd5e1; } html[data-theme=dark] #uiSB button:hover { background: #334155; color: #fff; }
+html[data-theme=dark] #uiSB .uiSbK { background: #64748b; } html[data-theme=dark] #uiSB .uiSbK:hover, html[data-theme=dark] #uiSB .uiSbK.on { background: #94a3b8; }
+@media screen and (min-width: 621px) {
+  #hjMitsu #hjTbl, #hjTe { scrollbar-width: none; }
+  #hjMitsu #hjTbl::-webkit-scrollbar, #hjTe::-webkit-scrollbar { display: none; }
+  #hjMitsu #hjTbl { padding-right: var(--aSbW); } #hjTe { padding-right: var(--aSbW); }
+}
+@media screen and (min-width: 621px) and (max-width: 900px) { #hjTe .hjTeIn { padding-left: 12px; padding-right: 12px; } }   /* iPad 縦：スクロールバーの幅だけ左右の余白を詰める（一覧の品名が切れないように） */
 
 /* ---------- 拾い：左＝図面の一覧と「この図面」（名前・縮尺）。右＝拾う資材｜この図面の拾い ---------- */
 main #left, main #right { background: var(--aBg); color: var(--aInk); font-size: 14px; }
