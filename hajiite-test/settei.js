@@ -137,7 +137,8 @@
   function mmOf(px) { return Math.round(px / PX * 10) / 10; }
   function tanto() { var M = H.G.M, me = root.NTSM && root.NTSM.me && root.NTSM.me(); return (M && M.sakusei && M.sakusei.name) || (me && me.name) || ''; }
   function mihon() {   // 右：表紙の見本（本物の見積書の表紙と同じ物）。会社の欄をつかんで動かす
-    var S = root.HAJIITE_SHO, pv = $('stPv'), w = pv.clientWidth - 44;   // 左右の余白と、縦のスクロールの幅 ST.z = Math.max(.3, Math.min(1, w / 794));
+    var S = root.HAJIITE_SHO, pv = $('stPv'), w = pv.clientWidth - 44;   // 左右の余白と、縦のスクロールの幅
+    ST.z = Math.max(.3, Math.min(1, w / 794));   // 紙は右の幅に合わせる（前はこの式が上の説明の中に入っていて、いつも 0.7 倍だった。2026-12-23 直した）
     pv.style.setProperty('--stZ', ST.z);
     pv.innerHTML = '<div class="pw">' + S.hyoshiMihon(W, { edit: true, sel: ST.sel, tanto: tanto() }) + '</div>';
     bar();
@@ -235,4 +236,4 @@
   api.hiraku = hiraku;
 })(typeof window !== 'undefined' ? window : this);
 
-;(window.HJ_HAN = window.HJ_HAN || {})['settei.js'] = '20261223-11t12231403';
+;(window.HJ_HAN = window.HJ_HAN || {})['settei.js'] = '20261223-12t12231420';

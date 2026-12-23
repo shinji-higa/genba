@@ -226,7 +226,7 @@ html[data-theme=dark] #uiSB .uiSbK { background: #64748b; } html[data-theme=dark
 #hjSum .hjSumW { display: inline-flex; align-items: center; gap: 6px; margin-left: 12px; }
 #hjSum .hjSumL { font-size: 13px; font-weight: 700; color: var(--aInk2); white-space: nowrap; }
 #hjSum #btnXlsx, #hjSum #sumPdf { border-radius: 10px; }
-#hjSum #sumBody { max-width: 1240px; }
+/* 集計の表は横いっぱい（2026-12-23 ユーザー「集計の右の余白がもったいないね」。max-width で止めない） */
 #hjSum #sumBody .sumNote { margin: 4px 0 10px; font-size: 14px; color: var(--aInk2); }
 #hjSum #sumBody h3.kb { margin: 22px 0 6px; padding: 8px 12px; border-radius: 10px; background: var(--aRail); font-size: 15px; }
 #hjSum table.sum { background: var(--aCard); border: 1px solid var(--aLine); font-size: 14px; }
@@ -353,3 +353,50 @@ html[data-theme=dark] #right #form .auto, html[data-theme=dark] #right #form .au
   #hjTot { margin: 0; }
   .hjT tr.i > td:first-child > span.ok, .hjT tr.i > td:first-child > span.er, .hjT tr.i > td:first-child > span.na, .hjT tr.i > td:first-child > span.te { white-space: normal; padding: 0 6px; font-size: 11.5px; }   /* 状態の欄は 96px。長い「取付の単価なし」も折り返す */
 }
+
+/* ---------- 会社の設定・客先情報（2026-12-23 ユーザー「設定・客先情報の画面も同じ見た目にして」） ----------
+   左の帯は見せたまま、その右に画面を出す（帯を押すと、閉じるを押したのと同じ＝直しかけは確かめてから。ui.js）。上の帯は白、カードは白、表の見出しは薄い灰色 */
+@media screen and (min-width: 621px) { #kyakuPane, #setteiPane { left: var(--aRailW); } }
+#kyakuPane, #setteiPane { background: var(--aBg); color: var(--aInk); }
+#kyakuPane .kyH, #setteiPane .kyH { min-height: 58px; padding: 8px 22px; gap: 14px; background: var(--aCard); color: var(--aInk); border-bottom: 1px solid var(--aLine2); }
+#kyakuPane .kyH b, #setteiPane .kyH b { font-size: 18px; font-weight: 800; }
+#kyIma, #stIma { font-size: 14px; color: var(--aInk2); }
+#kyakuPane .kyH button, #setteiPane .kyH button { height: 40px; padding: 0 18px; border: 1px solid var(--aLine); border-radius: 10px; background: var(--aCard); color: var(--aInk); font-size: 15px; font-weight: 700; box-shadow: none; }
+#setteiPane .kyH button.hoz { background: var(--aAc); border-color: var(--aAc); color: #fff; }
+#setteiPane .kyH button.hoz:hover { background: var(--aAcD); }
+/* 客先情報 */
+#kyM { padding: 16px 22px 40px; }
+#kyakuPane .kyC { background: var(--aCard); border: 1px solid var(--aLine2); border-radius: 14px; box-shadow: none; }
+#kyakuPane .kyS { top: -16px; box-shadow: 0 2px 8px rgba(17,24,39,.08); }
+#kyakuPane .kyC h3 { font-size: 16px; font-weight: 800; color: var(--aInk); }
+#kyakuPane .kyC h3 span { color: var(--aInk2); }
+#kyakuPane button { border-radius: 10px; }
+#kyakuPane .kyT .go, #kyakuPane .kyS .go { padding: 10px 22px; background: var(--aAc); border: 0; color: #fff; font-size: 16px; box-shadow: none; }
+#kyakuPane .kyT .go:hover, #kyakuPane .kyS .go:hover { background: var(--aAcD); }
+#kyakuPane input, #kyakuPane select { border: 1px solid var(--aLine); border-radius: 8px; background: var(--aCard); color: var(--aInk); }
+#kyakuPane .kyF .kyCd { background: var(--aSoft); }
+#kyakuPane .kyLi th { background: #eef0f3; color: var(--aInk); border-bottom: 1px solid var(--aLine); font-size: 14px; }
+#kyakuPane .kyLi td { border-bottom: 1px solid var(--aLine2); }
+#kyakuPane .kyLi tbody tr[data-id]:hover td { background: var(--aSoft); }
+#kyakuPane .kyLi tr.on td { background: #e6f4f1; }
+/* 掛率の表：2つを横いっぱいに並べる（右を空けない。2026-12-23 ユーザー「右の余白がもったいない」） */
+@media screen and (min-width: 1101px) {
+  #kyakuPane .kyK { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 48px; }
+  #kyakuPane .kyK table { width: 100%; }
+  #kyakuPane .kyK input { width: 100%; min-width: 100px; max-width: 220px; }
+  #kyakuPane .kyK td:not(:first-child), #kyakuPane .kyK th:not(:first-child) { width: 26%; }
+}
+/* 会社の設定 */
+#stF { width: 480px; padding: 6px 20px 40px; background: var(--aCard); border-right: 1px solid var(--aLine2); }
+#stF h2 { margin: 20px 0 8px; padding: 0 0 6px; border-left: 0; border-bottom: 1px solid var(--aLine2); font-size: 15px; font-weight: 800; color: var(--aInk); }
+#stF label { color: var(--aInk2); }
+#stF input:not([type=checkbox]):not([type=file]), #stF textarea { border: 1px solid var(--aLine); border-radius: 8px; background: var(--aCard); color: var(--aInk); }
+#stF .stG { border: 1px dashed var(--aLine); border-radius: 12px; background: var(--aSoft); }
+#setteiPane .b { border: 1px solid var(--aLine); border-radius: 10px; background: var(--aCard); color: var(--aInk); }
+#stBar { min-height: 50px; padding: 8px 18px; background: var(--aCard); border-bottom: 1px solid var(--aLine2); color: var(--aInk2); }
+#stBar input { border: 1px solid var(--aLine); border-radius: 8px; }
+@media screen and (max-width: 900px) { #stF { width: auto; border-right: 0; border-bottom: 1px solid var(--aLine2); } }
+#moreMenu { z-index: 61; }
+/* 会社の設定・客先情報を開いている間は、帯の「設定」を選んでいる印にする */
+body:has(#kyakuPane:not([hidden]), #setteiPane:not([hidden])) #uiRail #hjNav button.on { background: none !important; color: #e5e7eb !important; }
+body:has(#kyakuPane:not([hidden]), #setteiPane:not([hidden])) #uiRail #btnMore { background: #fff; color: #111827; }
