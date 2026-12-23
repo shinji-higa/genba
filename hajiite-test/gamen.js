@@ -126,11 +126,13 @@
   }
   var tm = 0;
   function shimau() { clearTimeout(tm); tm = setTimeout(function () { kv('current', G.M); }, 400); }
+  // 作った人（見積書の担当。2026-12-23 ユーザー「担当者は作成者で」）：見積に初めて何かを入れた人。前からの見積で無いときは、次に直した人
+  function sakusei() { var me = window.NTSM && window.NTSM.me && window.NTSM.me(); if (G.M && !G.M.sakusei && me && me.name) G.M.sakusei = { name: me.name, uid: me.uid || '' }; }
   function naosu(fn, quiet, hiroi) {   // 見積を直す。元に戻せるように前の形を控える。hiroi＝拾いも直す（拾いの形も控え、拾いの「ひとつ戻す」にも入れる）
     if (mada()) return false;
     G.undo.push(hiroi ? '\u0001' + JSON.stringify({ M: G.M, items: S.proj.items }) : JSON.stringify(G.M)); if (G.undo.length > 40) G.undo.shift(); G.redo = [];
     if (hiroi && S.undo) { S.undo.push(JSON.stringify({ items: S.proj.items, drawings: S.proj.drawings })); if (S.undo.length > 100) S.undo.shift(); S.redo = []; }
-    fn(G.M); G.naosu++; G.M.at = Date.now(); shimau(); if (!quiet) dasu(); if (UI.mada) UI.mada();
+    fn(G.M); G.naosu++; G.M.at = Date.now(); sakusei(); shimau(); if (!quiet) dasu(); if (UI.mada) UI.mada();
   }
   /* 工事区分・区分・系統の名前を直す・消すとき、手拾い入力の物も拾いと同じにする（2026-12-20 ユーザー「手拾い入力も拾いと同じ扱いにそろえて」）。
      i＝0 工事区分・1 区分・2 系統。kubunKazu：その名前を使っている手拾い入力の数（「○件使用」に足す＝使っている工事区分は消せない）。
@@ -1201,4 +1203,4 @@
   window.NTSM_READY.then(function () { if (!G.M) load(); });
 })();
 
-;(window.HJ_HAN = window.HJ_HAN || {})['gamen.js'] = '20261223-03t12231016';
+;(window.HJ_HAN = window.HJ_HAN || {})['gamen.js'] = '20261223-04t12231056';
