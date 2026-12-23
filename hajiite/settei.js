@@ -235,4 +235,4 @@
   api.hiraku = hiraku;
 })(typeof window !== 'undefined' ? window : this);
 
-;(window.HJ_HAN = window.HJ_HAN || {})['settei.js'] = '20261223-09';
+;(window.HJ_HAN = window.HJ_HAN || {})['settei.js'] = '20261223-11';

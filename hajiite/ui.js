@@ -66,7 +66,7 @@
     });
   }
 
-  // ---------- 見積・手拾い入力：自前のスクロールバー（2026-12-23 ユーザー「早送りボタンみたいな追加して、ブラウザの専用だったら全く同じの作ればいい」）
+  // ---------- 見積・手拾い入力・見積書・実行予算：自前のスクロールバー（2026-12-23 ユーザー「早送りボタンみたいな追加して、ブラウザの専用だったら全く同じの作ればいい」）
   //  上から ⏫（一番上へ）・▲・溝とつまみ・▼・⏬（一番下へ）。ブラウザのスクロールバーと同じ動き（▲▼は押し続けると続けて動く、溝を押すと1画面、つまみは引っぱる）。
   //  元のスクロールバーは ui.css で隠し、その幅だけ右を空ける。スマホの幅（620px以下）は元のまま ----------
   var SV = '<svg viewBox="0 0 10 10" aria-hidden="true"><path d="', SE = '"/></svg>';
@@ -76,9 +76,12 @@
     '<button type="button" data-s="bot" title="一番下へ" aria-label="一番下へ">' + SV + 'M5 9.5 9.5 5.5H.5zM5 5 9.5 1H.5z' + SE + '</button>');
   sbar.id = 'uiSB'; sbar.hidden = true; document.body.appendChild(sbar);
   var trk = sbar.querySelector('.uiSbT'), kn = sbar.querySelector('.uiSbK'), cur = null;
-  function waku() {   // 今動かしている表の入れ物（見積＝#hjTbl、手拾い入力＝#hjTe）
+  function waku() {   // 今動かしている表の入れ物（見積＝#hjTbl、手拾い入力＝#hjTe、集計＝#sumPane .box、実行予算＝#hjJTbl、見積書＝#hjPages）
     if (innerWidth <= 620) return null;
     if ($('hjMitsu') && !$('hjMitsu').hidden) return $('hjTbl');
+    if ($('hjJik') && !$('hjJik').hidden) return $('hjJTbl');
+    if ($('hjSho') && !$('hjSho').hidden) return innerWidth > 900 ? $('hjPages') : null;   // 見積書の紙の並び
+    if ($('hjSum') && !$('hjSum').hidden) return document.querySelector('#hjSum #sumPane .box');   // 集計
     var t = $('hjTe'); return t && !t.hidden ? t : null;
   }
   function oku() {
@@ -109,7 +112,7 @@
     }
   });
   ['pointerup', 'pointercancel', 'blur'].forEach(function (n) { window.addEventListener(n, tomeru); });
-  ['hjTbl', 'hjTe'].forEach(function (i) { if ($(i)) $(i).addEventListener('scroll', function () { if (cur === $(i)) oku(); }, { passive: true }); });
+  document.addEventListener('scroll', function (e) { if (e.target === cur) oku(); }, { capture: true, passive: true });   // 表を動かしたら、つまみも動かす
 
   // ---------- ときどき見直す（拾いの数・スクロールバーの場所と長さ） ----------
   function mawari() {

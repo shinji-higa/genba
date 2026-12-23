@@ -957,7 +957,7 @@
   // ---------------- キー ----------------
   window.addEventListener('keydown', function (e) {
     if (!$('modal').hidden) return;
-    if (!$('sumPane').hidden) { if (e.key === 'Escape') $('sumPane').hidden = true; return; }
+    if (!$('sumPane').hidden && $('sumPane').classList.contains('modal')) { if (e.key === 'Escape') $('sumPane').hidden = true; return; }
     var inInput = /INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName);
     if (e.ctrlKey && (e.key === 'z' || e.key === 'Z')) { if (!inInput) { e.preventDefault(); undo(); } return; }
     if (e.ctrlKey && (e.key === 'y' || e.key === 'Y')) { if (!inInput) { e.preventDefault(); redo(); } return; }
@@ -1927,7 +1927,8 @@
     return S.proj.items.some(function (it) { return dmap[it.drawingId] && C.kubunOf(it, dmap[it.drawingId]).some(Boolean); });
   }
   // 集計の3つ：物件全部の合計・工事区分・区分・系統ごと・図面ごと（上で切り替える。2026-12-17 ユーザー決定）
-  function sumParts() {
+  function sumParts() { var P = sumParts0(); return window.HAJIITE && window.HAJIITE.sumMazeru ? window.HAJIITE.sumMazeru(P, kubunBand) : P; }
+  function sumParts0() {
     var ds = S.proj.drawings.filter(function (d) { return d.scale; }), kb = kubunInUse(ds);
     return {
       ds: ds, noScale: S.proj.drawings.filter(function (d) { return !d.scale; }),
@@ -1953,7 +1954,7 @@
   function projInfoRows() { var pi = S.proj.info || {}; return [['物件番号', pi.no || ''], ['物件名', S.proj.name || ''], ['客先', pi.client || ''], ['作成', new Date().toLocaleString('ja-JP')]]; }
   // PDF：3つを順に（1つずつ新しいページ）。印刷の画面で「PDF に保存」を選ぶ
   $('sumPdf').onclick = function () {
-    if (!S.proj.items.length) return toast('まだ拾っていません', true);
+    if (!(window.HAJIITE && window.HAJIITE.sumAru ? window.HAJIITE.sumAru() : S.proj.items.length)) return toast('集計する物がありません', true);
     var P = sumParts(), info = projInfoRows();
     var h = '<!DOCTYPE html><html><head><meta charset="utf-8"><title>' + esc((S.proj.name || '拾い') + '_拾い集計_' + ymd()) + '</title><style>' +
       '@page{size:A4;margin:12mm}body{font-family:"Yu Gothic","Meiryo",sans-serif;color:#000;font-size:10.5pt;-webkit-print-color-adjust:exact;print-color-adjust:exact}' +
@@ -2006,7 +2007,7 @@
   $('btnXlsx').onclick = function () {
     if (!window.XLSX) return toast('Excel の部品が読めていません', true);
     var ds = S.proj.drawings.filter(function (d) { return d.scale; });
-    if (!S.proj.items.length) return toast('まだ拾っていません', true);
+    if (!(window.HAJIITE && window.HAJIITE.sumAru ? window.HAJIITE.sumAru() : S.proj.items.length)) return toast('集計する物がありません', true);
     var dmap = {}; ds.forEach(function (d) { dmap[d.id] = d; });
     // 明細
     var r2 = [['図面', kn(0), kn(1), kn(2), 'カテゴリ', '種類', '名称', 'サイズ', '長辺', '仕様', '材質', '板厚(t)', '長さ(m)', '面積(㎡)', '数量', '単位', '区間数', '立上り・立下り', '付く項目', '付属品']];
@@ -2035,6 +2036,7 @@
     Object.keys(bySize).forEach(function (k) { var r = bySize[k]; r[5] = C.round1(r[5]); r[6] = C.round2(r[6]); r3.push(r); });
     var wb = XLSX.utils.book_new();
     var s2 = XLSX.utils.aoa_to_sheet(r2); s2['!cols'] = fitCols(r2);
+    if (window.HAJIITE && window.HAJIITE.sumMeisai) { r2 = window.HAJIITE.sumMeisai(r2); r3 = window.HAJIITE.sumSize(r3); s2 = XLSX.utils.aoa_to_sheet(r2); s2['!cols'] = fitCols(r2); }
     var s3 = XLSX.utils.aoa_to_sheet(r3); s3['!cols'] = fitCols(r3);
     sumParts().parts.forEach(function (p) { XLSX.utils.book_append_sheet(wb, partAoa(p), p.title); });
     XLSX.utils.book_append_sheet(wb, s3, '角ダクト サイズ別');
@@ -2794,4 +2796,4 @@
   var ready = window.NTSM_READY = init();
 })();
 
-;(window.HJ_HAN = window.HJ_HAN || {})['app.js'] = '20261223-09';
+;(window.HJ_HAN = window.HJ_HAN || {})['app.js'] = '20261223-11';
