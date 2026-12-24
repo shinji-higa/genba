@@ -1,0 +1,86 @@
+/* 注文・書類の画面（maru・cons・hood・kanagu・kana・tsuika・memo・todoke・denpyo）の新しい見た目（2026-12-24 案A・進め方1、第2版＝フォルダの案と同じ色味）。
+   ポータルが新しい見た目（html.ui2）のときだけ、各画面の head の小さな script が読む。色・形の元は kyotsu.css。
+   ・画面（screen）だけに効かせる。印刷と、PDF にする紙（.dp の中）は変えない（注文書の見た目が変わらないように）
+   ・ボタン・欄の id と働きは変えない
+   ・色：白・灰が基本、選んだ所と大事なボタンは黒。注文の種類の色（--oc）は、上の帯の細い線・題の横のアイコン・カードの番号・部材の絵の下地だけ */
+@media screen {
+  html.ui2 { --oc: #475569; --oi: var(--i-file-text); --u2Sh: 0 1px 3px rgba(15,23,42,.08); }
+  html.ui2[data-pg="maru"] { --oc: #2563eb; --oi: var(--i-circle); }
+  html.ui2[data-pg="denpyo"] { --oc: #4f46e5; --oi: var(--i-square); }
+  html.ui2[data-pg="cons"] { --oc: #ea580c; --oi: var(--i-toolbox); }
+  html.ui2[data-pg="kana"] { --oc: #0d9488; --oi: var(--i-paperclip); }
+  html.ui2[data-pg="hood"] { --oc: #dc2626; --oi: var(--i-cooking-pot); }
+  html.ui2[data-pg="kanagu"] { --oc: #475569; --oi: var(--i-bolt); }
+  html.ui2[data-pg="tsuika"] { --oc: #7c3aed; --oi: var(--i-file-pen-line); }
+  html.ui2[data-pg="memo"] { --oc: #7c3aed; --oi: var(--i-pencil); }
+  html.ui2[data-pg="todoke"] { --oc: #16a34a; --oi: var(--i-shield-check); }
+
+  html.ui2 body { background: var(--kBg); color: var(--kInk); counter-reset: u2card; }
+  html.ui2 :is(.layout, #app) { background: var(--kBg); }
+
+  /* 上の帯：白、いちばん上に種類の色の細い線、題の左に色の薄い四角＋アイコン */
+  html.ui2 .top { background: #fff; border-bottom: 1px solid #e5e7eb; border-top: 4px solid var(--oc); padding: 8px 12px; min-height: 60px; gap: 10px; }
+  html.ui2 .top-title { position: relative; padding-left: 46px; min-height: 36px; line-height: 36px; font-size: 17px; font-weight: 800; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  html.ui2 .top-title::before { content: ''; position: absolute; left: 0; top: 50%; width: 36px; height: 36px; margin-top: -18px; border-radius: 11px; background: color-mix(in srgb, var(--oc) 13%, #fff); }
+  html.ui2 .top-title::after { content: ''; position: absolute; left: 8px; top: 50%; width: 20px; height: 20px; margin-top: -10px; background: var(--oc); -webkit-mask: var(--oi) center / contain no-repeat; mask: var(--oi) center / contain no-repeat; pointer-events: none; }
+  html.ui2 .top-title { display: block !important; }   /* 角ダクトはスマホで題を隠していた。新しい見た目ではボタンが少ないので出す */
+  html.ui2 .top-logo { display: none !important; }   /* 会社ロゴは出さない（2026-12-24 ユーザー「最終配るかもしれないし、なくてもいいや」） */
+  html.ui2 .top .btn-sub:not(.dp *) { border: 0; background: #f1f5f9; color: var(--kInk); border-radius: 12px; font-weight: 700; }
+  html.ui2 .top .btn-dark:not(.dp *) { border-radius: 12px; }
+
+  /* 部分へ飛ぶ帯（ui2_order.js が作る）：①注文書の情報 ②ダクト仕様 ③部材 … */
+  html.ui2 #u2Steps { position: sticky; top: var(--u2TopH, 60px); z-index: 20; display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; margin: -12px -12px 12px; padding: 10px 12px; background: color-mix(in srgb, var(--kBg) 92%, transparent); backdrop-filter: blur(6px); }
+  html.ui2 #u2Steps button { flex: none; display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 12px 0 5px; border: 0; border-radius: 999px; background: #fff; box-shadow: var(--u2Sh); color: var(--kInk2); font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
+  html.ui2 #u2Steps button i { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: #e5e7eb; color: var(--kInk); font-style: normal; font-size: 12px; font-weight: 800; }
+  html.ui2 #u2Steps button.on { background: var(--kInk); color: #fff; }
+  html.ui2 #u2Steps button.on i { background: #fff; color: var(--kInk); }
+
+  /* ボタン */
+  html.ui2 .btn:not(.dp *) { border-radius: 12px; min-height: 42px; border-width: 1.5px; font-weight: 700; }
+  html.ui2 .btn-sub:not(.dp *) { border-color: #cbd5e1; color: var(--kInk); background: #fff; }
+  html.ui2 .btn-dark:not(.dp *) { background: var(--kInk); border-color: var(--kInk); color: #fff; }
+  html.ui2 .btn-danger:not(.dp *) { color: var(--kNgT); border-color: #e3a5a5; }
+  html.ui2 .btn:disabled:not(.dp *) { opacity: .45; }
+
+  /* カード：白・枠なし・薄い影、見出しの左に番号（種類の色の薄い丸） */
+  html.ui2 .card:not(.dp *), html.ui2 .edbox:not(.dp *) { background: #fff; border: 0; border-radius: 18px; padding: 14px 14px 16px; box-shadow: var(--u2Sh); margin-bottom: 14px; scroll-margin-top: calc(var(--u2TopH, 60px) + 60px); }
+  html.ui2 .card:not(.dp *) { counter-increment: u2card; }
+  html.ui2 .card-h:not(.dp *) { border-bottom: 0; padding-bottom: 0; margin-bottom: 12px; font-size: 16px; font-weight: 800; justify-content: flex-start; }
+  html.ui2 .card-h:not(.dp *)::before { content: counter(u2card); flex: none; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 9px; background: color-mix(in srgb, var(--oc) 13%, #fff); color: var(--oc); font-size: 14px; font-weight: 800; }
+  html.ui2 .card-h:not(.dp *) > :last-child:not(:first-child) { margin-left: auto; }
+  html.ui2 .edbox-h:not(.dp *) { font-weight: 800; }
+  html.ui2 :is(label, .lbl):not(.dp *) { color: var(--kInk2); font-weight: 700; }
+
+  /* 入れる欄：薄い灰の下地、角は丸く */
+  html.ui2 :is(input[type="text"], input[type="date"], input[type="number"], input[type="tel"], input[type="email"], select, textarea):not(.dp *) { border: 1.5px solid #e2e8f0; border-radius: 12px; background: #f8fafc; min-height: 44px; }
+  html.ui2 :is(input, select, textarea):focus:not(.dp *) { border-color: var(--kInk); background: #fff; outline: none; }
+  html.ui2 input[readonly]:not(.dp *) { background: #f1f5f9 !important; color: #64748b; }
+
+  /* 選ぶ札：白い丸札、選んだら黒＋✓ */
+  html.ui2 .chip:not(.dp *) { display: inline-flex; align-items: center; gap: 4px; min-height: 38px; padding: 7px 14px; border-radius: 999px; border: 1.5px solid #e2e8f0; background: #fff; color: var(--kInk); }
+  html.ui2 .chip.on:not(.dp *) { background: var(--kInk); border-color: var(--kInk); color: #fff; }
+  html.ui2 .chip.on:not(.dp *)::before { content: ''; width: 14px; height: 14px; background: currentColor; -webkit-mask: var(--i-check) center / contain no-repeat; mask: var(--i-check) center / contain no-repeat; }
+
+  /* 一覧の行（部材など）：白、部材の絵は種類の色の薄い下地 */
+  html.ui2 :is(.item, .slip-row, .pick, .row-card):not(.dp *) { border: 1px solid #e5e7eb; border-radius: 14px; background: #fff; }
+  html.ui2 :is(.item, .slip-row, .pick):hover:not(.dp *) { border-color: #cbd5e1; box-shadow: var(--u2Sh); }
+  html.ui2 .item-ic:not(.dp *) { border-radius: 10px; background: color-mix(in srgb, var(--oc) 9%, #fff); }
+  html.ui2 .item-q .qb:not(.dp *) { border: 0; border-radius: 10px; background: #f1f5f9; }
+  html.ui2 .item-q .qb:not(.dp *):last-child { background: var(--kInk); color: #fff; }
+  html.ui2 .pick:not(.dp *) { border-radius: 14px; }
+  html.ui2 .edfig:not(.dp *) { border: 1px solid #e5e7eb; border-radius: 14px; }
+
+  /* 下のボタンの帯：白・上に影。「注文書を見る」は白、ほかは黒 */
+  html.ui2 .bottom-bar { background: #fff; border-top: 0; box-shadow: 0 -4px 14px rgba(15,23,42,.08); padding: 10px 12px calc(10px + env(safe-area-inset-bottom, 0px)); }
+  html.ui2 .bottom-bar .btn { min-height: 50px; border-radius: 14px; }
+  html.ui2 .bottom-bar .btn:not(.btn-dark) { border: 1.5px solid #cbd5e1; background: #fff; }
+
+  /* 全画面のシート（部材を足す など） */
+  html.ui2 .sheet { background: #fff; }
+  html.ui2 .sheet-h { border-bottom: 1px solid #e5e7eb; min-height: 56px; }
+  html.ui2 .sheet-b { background: var(--kBg); }
+  html.ui2 .sheet-f { border-top: 1px solid #e5e7eb; }
+  @media (min-width: 900px) { html.ui2 .sheet { border-radius: 20px; overflow: hidden; } }
+  /* お知らせ・注意の箱 */
+  html.ui2 :is(.warnbox, .errbox, .spec-note):not(.dp *) { border-radius: 12px; }
+}

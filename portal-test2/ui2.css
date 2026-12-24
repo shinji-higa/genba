@@ -1,0 +1,271 @@
+/* 現場管理ポータル 見た目の作り直し（2026-12-24 案A・進め方1）。html.ui2 のときだけ効く（試し用URL・?ui2=1）。
+   色・形の元は kyotsu.css（--k〜・.k-〜）。今の画面の上から重ねるだけで、ボタンの id と働きは変えない。
+   字と線は濃く、小さい字は使わない（白黒で読みやすくの決まり）。PC は横いっぱいに使う（幅で止めない） */
+
+/* ---------- 全体 ---------- */
+html.ui2 body { display: block; background: var(--kBg); color: var(--kInk); font-family: var(--kFont); }
+html.ui2 .app-container { max-width: none; width: auto; min-height: 100vh; border: 0; box-shadow: none; background: var(--kBg); }
+html.ui2 .view-panel { padding: 14px 12px; }
+html.ui2 .app-footer { display: none !important; }   /* お知らせは帯の「お知らせ」 */
+html.ui2 #btnGoDaily, html.ui2 #btnGoHealth { display: none !important; }   /* 日報・体調は帯に移した（ui2.js が今のボタンを押す） */
+
+/* ---------- 上の帯：戻る｜題｜自分のアカウント ---------- */
+html.ui2 header { display: flex !important; flex-direction: row; align-items: center; gap: 10px; height: auto; min-height: var(--kTopH); padding: calc(env(safe-area-inset-top) + 7px) 12px 7px; background: var(--kCard); border-bottom: 1px solid var(--kLine2); }
+html.ui2 .header-top-row, html.ui2 .header-bottom-row { display: contents; }
+html.ui2 .header-logo-area, html.ui2 #userBox { display: none !important; }
+html.ui2 #title { order: 2; flex: 1; min-width: 0; padding: 0; border: 0; font-size: 18px; font-weight: 800; color: var(--kInk); }
+html.ui2 #back { order: 1; margin: 0; min-height: 40px; padding: 0 12px; border: 1px solid var(--kLine2) !important; border-radius: var(--kRm); background: var(--kCard); color: var(--kInk); font-size: 14px; font-weight: 700; }
+html.ui2 #ui2User { order: 3; }
+html.ui2.ui2-out #ui2User { display: none; }
+#ui2UserPop { position: fixed; right: 12px; z-index: 60; min-width: 240px; max-width: calc(100vw - 24px); padding: 12px; background: var(--kCard); color: var(--kInk); border: 1px solid var(--kLine); border-radius: var(--kR); box-shadow: var(--kShadowPop); display: flex; flex-direction: column; gap: 10px; }
+#ui2UserPop[hidden] { display: none; }
+#ui2UserPop .ui2-mail { font-size: 14px; font-weight: 700; color: var(--kInk2); overflow-wrap: anywhere; }
+html.ui2 #speed { background: var(--kBg); color: var(--kInk2); font-size: 12px; padding: 3px 14px; }
+
+/* ---------- 帯（ui2.js の #ui2Nav。スマホ＝下、PC・iPad＝左） ---------- */
+html.ui2.ui2-out #ui2Nav { display: none; }
+#ui2Nav button[hidden] { display: none; }
+#ui2Nav button:disabled { opacity: .35; cursor: not-allowed; }
+#ui2Nav.k-tabbar .k-logo, #ui2Nav.k-tabbar .k-sp { display: none; }
+#ui2Nav .k-logo { background-image: url(/icon-512.png?v=2); background-size: cover; }
+html.ui2[data-ui2-w=phone]:not(.ui2-out) .app-container { padding-bottom: calc(var(--kTabH) + env(safe-area-inset-bottom) + 12px); }
+html.ui2 body.is-typing #ui2Nav.k-tabbar { display: none; }   /* 打っている間は隠す（今のお知らせの帯と同じ） */
+html.ui2 .app-toast { bottom: calc(var(--kTabH) + 14px + env(safe-area-inset-bottom, 0px)); }
+html.ui2[data-ui2-w=wide]:not(.ui2-out) body { padding-left: var(--kRailW); }
+
+/* ---------- 共通の形（どの画面にも） ---------- */
+html.ui2 .info-card { background: var(--kCard); border: 1px solid var(--kLine2) !important; border-radius: var(--kR); }
+html.ui2 .btn { border-radius: var(--kRm); min-height: 44px; }
+html.ui2 .btn-sub { border-radius: var(--kRs); min-height: 38px; color: var(--kInk2); border-color: var(--kLine) !important; }
+html.ui2 .btn-outline { border-color: var(--kInk) !important; }
+html.ui2 :is(input[type="text"], input[type="email"], input[type="password"], input[type="tel"], input[type="date"], input[type="number"], select, textarea) { border-radius: var(--kRs); border-color: var(--kLine); background: var(--kCard); }
+html.ui2 .flow-badge { border-radius: 999px; padding: 3px 10px; font-size: 12.5px; font-weight: 800; }
+
+/* ---------- 現場選択 ---------- */
+html.ui2 #panelPortal .portal-actions { margin-bottom: 10px !important; }
+html.ui2 #addSite { width: auto; padding: 0 18px; }
+html.ui2 #noAdd { padding: 8px 12px !important; background: transparent !important; border: 0 !important; color: var(--kInk2) !important; font-size: 13px !important; text-align: left !important; }
+html.ui2 .search-box input { height: 46px; padding-left: 42px; border-radius: var(--kRm); border-color: var(--kLine); background: var(--kCard); font-size: 16px; }
+html.ui2 .search-icon { left: 13px; width: 20px; height: 20px; font-size: 0; color: #4b5563; background: currentColor; -webkit-mask: var(--i-search) center / contain no-repeat; mask: var(--i-search) center / contain no-repeat; }
+html.ui2 .btn-reload-icon { width: 46px; height: 46px; border: 1px solid var(--kLine2); border-radius: var(--kRm); background: var(--kCard); color: var(--kInk2); }
+html.ui2 .flow-filter-btn { min-height: 36px; padding: 6px 13px; border-radius: 999px; font-size: 13.5px; }
+html.ui2 .site-card-btn { padding: 14px 16px 16px; border: 1px solid var(--kLine2) !important; border-radius: var(--kR); background: var(--kCard); box-shadow: none; }
+html.ui2 .site-card-btn:hover { border-color: var(--kLine) !important; box-shadow: var(--kShadow); }
+html.ui2 .site-card-btn.ui2-sel { border: 2px solid var(--kInk) !important; box-shadow: var(--kShadow); }
+html.ui2 .site-card-btn [style*="background:#eee"], html.ui2 #panelDetail [style*="background:#eee"] { background: var(--kSoft) !important; color: var(--kInk2); border-radius: 6px !important; padding: 2px 6px !important; font-size: 12px !important; }
+html.ui2 .site-card-btn > div:first-of-type { font-size: 16.5px; }
+html.ui2 .notice-new { border-radius: 999px; padding: 2px 9px; }
+
+/* ---------- 現場詳細：タブはアイコン付きの切り替え（灰色の溝の中で選んだ物が白く浮く） ---------- */
+html.ui2 #panelDetail .nav-tabs { margin: -2px 0 14px !important; padding: 4px; gap: 2px; border: 0; border-radius: 14px; background: var(--kTrough); overflow-x: auto; scrollbar-width: none; box-shadow: 0 0 0 6px var(--kBg); }
+html.ui2 #panelDetail .nav-tab-item { flex: 1 0 auto; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 6px; border: 0 !important; border-radius: 11px; background: none; color: var(--kInk2); font-size: 12px; font-weight: 700; white-space: nowrap; }
+html.ui2 #panelDetail .nav-tab-item::before { content: ''; width: 20px; height: 20px; background: currentColor; -webkit-mask: var(--ic) center / contain no-repeat; mask: var(--ic) center / contain no-repeat; }
+html.ui2 #panelDetail .nav-tab-item.active { background: var(--kCard); color: var(--kInk); box-shadow: 0 1px 4px rgba(0,0,0,.15); }
+html.ui2 .nav-tab-item[data-t="現場詳細"] { --ic: var(--i-info); } html.ui2 .nav-tab-item[data-t="報告"] { --ic: var(--i-message-square-text); } html.ui2 .nav-tab-item[data-t="写真"] { --ic: var(--i-camera); }
+html.ui2 .nav-tab-item[data-t="資料"] { --ic: var(--i-folder-open); } html.ui2 .nav-tab-item[data-t="注文"] { --ic: var(--i-package); } html.ui2 .nav-tab-item[data-t="担当"] { --ic: var(--i-users); }
+/* 中身 */
+html.ui2 .address-map-link { display: inline-flex; align-items: flex-start; gap: 6px; color: var(--kLink); font-weight: 700; font-size: 15.5px; }
+html.ui2 .address-map-link::before { content: ''; flex: none; width: 18px; height: 18px; margin-top: 2px; background: currentColor; -webkit-mask: var(--i-map-pin) center / contain no-repeat; mask: var(--i-map-pin) center / contain no-repeat; }
+html.ui2 .nearby-btn { gap: 4px; padding: 9px 2px; border-radius: var(--kRm); border-color: var(--kLine) !important; }
+html.ui2 .nearby-btn::before { content: ''; width: 22px; height: 22px; background: var(--kInk2); -webkit-mask: var(--ic) center / contain no-repeat; mask: var(--ic) center / contain no-repeat; }
+html.ui2 .nearby-btn[data-k="コンビニ"] { --ic: var(--i-store); } html.ui2 .nearby-btn[data-k="トイレ"] { --ic: var(--i-toilet); } html.ui2 .nearby-btn[data-k="駐車場"] { --ic: var(--i-square-parking); } html.ui2 .nearby-btn[data-k="ホームセンター"] { --ic: var(--i-hammer); }
+html.ui2 .dt-person-main { align-items: center; row-gap: 6px; }
+html.ui2 .dt-person-main a[href^="tel:"] { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 14px; border-radius: 999px; background: var(--kAc); color: #fff; font-weight: 700; text-decoration: none; }
+html.ui2 .dt-person-main a[href^="tel:"]::before { content: ''; width: 16px; height: 16px; background: currentColor; -webkit-mask: var(--i-phone) center / contain no-repeat; mask: var(--i-phone) center / contain no-repeat; }
+html.ui2 #panelDetail label { color: var(--kInk2); }
+
+/* ---------- 注文資料：分け方の切り替え＋タイル（絵文字をアイコンに。ui2.js が .order-ic に data-e を付ける） ---------- */
+html.ui2 .o-cats, html.ui2 #hTabs { display: flex; gap: 2px; padding: 4px; margin-bottom: 14px; border: 0; border-radius: 14px; background: var(--kTrough); overflow: visible; }
+html.ui2 .o-cat, html.ui2 #hTabs .daily-kb { flex: 1 1 0; min-height: 42px; border: 0 !important; border-radius: 11px; background: none; color: var(--kInk2); font-weight: 700; font-size: 14.5px; }
+html.ui2 .o-cat.active, html.ui2 #hTabs .daily-kb.active { background: var(--kCard); color: var(--kInk); box-shadow: 0 1px 4px rgba(0,0,0,.15); }
+html.ui2 .o-cat:disabled { background: none; color: #9ca3af; }
+html.ui2 .order-grid { gap: 10px; }
+html.ui2 .order-btn { min-height: 128px; gap: 4px; border: 1px solid var(--kLine2); border-radius: var(--kR); background: var(--kCard); box-shadow: 0 1px 2px rgba(0,0,0,.06); }
+html.ui2 .order-btn.on:hover { background: var(--kCard); border-color: var(--kInk); }
+html.ui2 .order-btn .order-ic { display: grid; place-items: center; width: 48px; height: 48px; margin-bottom: 4px; border-radius: 14px; background: var(--kInk); font-size: 0; }
+html.ui2 .order-btn .order-ic::before { content: ''; width: 26px; height: 26px; background: #fff; -webkit-mask: var(--ic, var(--i-file-text)) center / contain no-repeat; mask: var(--ic, var(--i-file-text)) center / contain no-repeat; }
+html.ui2 .order-btn .order-s { color: var(--kInk2); font-size: 12.5px; }
+html.ui2 .order-btn:disabled { background: #f3f4f6; border-color: var(--kLine2); border-style: dashed; }
+html.ui2 .order-btn:disabled .order-ic { filter: none; opacity: 1; background: #d1d5db; }
+html.ui2 .order-btn:disabled .order-t, html.ui2 .order-btn:disabled .order-s { color: #6b7280; }
+html.ui2 .order-ic[data-e="◯"] { --ic: var(--i-circle); } html.ui2 .order-ic[data-e="▢"] { --ic: var(--i-square); } html.ui2 .order-ic[data-e="🧰"] { --ic: var(--i-toolbox); }
+html.ui2 .order-ic[data-e="📎"] { --ic: var(--i-paperclip); } html.ui2 .order-ic[data-e="🍳"] { --ic: var(--i-cooking-pot); } html.ui2 .order-ic[data-e="🔩"] { --ic: var(--i-bolt); }
+html.ui2 .order-ic[data-e="🌀"] { --ic: var(--i-fan); } html.ui2 .order-ic[data-e="📦"] { --ic: var(--i-box); } html.ui2 .order-ic[data-e="📝"] { --ic: var(--i-file-pen-line); }
+html.ui2 .order-ic[data-e="✏"] { --ic: var(--i-pencil); } html.ui2 .order-ic[data-e="🔌"] { --ic: var(--i-plug); } html.ui2 .order-ic[data-e="🧪"] { --ic: var(--i-flask-conical); } html.ui2 .order-ic[data-e="🪜"] { --ic: var(--i-triangle); }
+/* ---------- 写真・資料のフォルダ：絵文字の 📁 を線のフォルダに ---------- */
+html.ui2 .fa-ico, html.ui2 .ft-ico { display: inline-grid; place-items: center; font-size: 0 !important; }
+html.ui2 .fa-ico::before, html.ui2 .ft-ico::before { content: ''; width: 22px; height: 22px; background: var(--kInk2); -webkit-mask: var(--i-folder) center / contain no-repeat; mask: var(--i-folder) center / contain no-repeat; }
+html.ui2 .ft-ico::before { width: 18px; height: 18px; }
+html.ui2 .tree-node-btn.active .ft-ico::before { background: currentColor; }
+html.ui2 .tree-node-btn { border-radius: var(--kRm); }
+/* ---------- 担当：会社ごとの見出し ---------- */
+html.ui2 .s-group { margin-top: 16px !important; padding: 8px 12px !important; border-radius: var(--kRm) !important; background: var(--kInk) !important; font-size: 15px !important; }
+
+/* ---------- PC・iPad（幅 700 以上） ---------- */
+@media (min-width: 700px) {
+  html.ui2 .view-panel { padding: 18px 24px; }
+  html.ui2 header { padding-left: 24px; padding-right: 24px; }
+  html.ui2 #panelDetail .nav-tab-item { flex-direction: row; justify-content: center; gap: 8px; padding: 9px 14px; font-size: 14.5px; }
+  html.ui2 #panelDetail.dt-view { columns: 400px; column-gap: 16px; }
+  html.ui2 #panelDetail.dt-view > * { break-inside: avoid; margin-bottom: 16px; }
+  html.ui2 #panelDetail #edit { flex: 0 0 auto !important; width: auto; padding: 0 22px; }   /* 横いっぱいの黒いボタンにしない */
+  html.ui2 #panelDetail.dt-view > .nav-tabs, html.ui2 #panelDetail.dt-view > div:not(.info-card):not(.images-row) { column-span: all; }
+  html.ui2 .order-grid { grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); }
+  html.ui2 #siteCardsContainer { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 12px; }
+  html.ui2 #siteCardsContainer .site-card-btn { margin: 0; height: 100%; }
+  html.ui2 #panelPortal .control-panel { display: grid; grid-template-columns: minmax(260px, 640px) minmax(200px, 1fr); column-gap: 16px; align-items: center; }
+  html.ui2 #panelPortal .portal-actions { grid-column: 2; grid-row: 1; justify-content: flex-end; margin: 0 !important; }
+  html.ui2 #panelPortal .portal-actions > * { flex: 0 1 auto; }
+  html.ui2 #noAdd { text-align: right !important; }
+  html.ui2 #panelPortal .search-row { grid-column: 1; grid-row: 1; margin: 0; max-width: none; }
+  html.ui2 #panelPortal .flow-filter-scroll { grid-column: 1 / -1; margin: 12px 0 10px !important; }
+}
+/* 幅 1180 以上：現場詳細のときは左に現場の一覧、右に中身（押して戻らずに別の現場へ移れる） */
+@media (min-width: 1180px) {
+  html.ui2[data-ui2-p=panelDetail] .app-container { display: grid; grid-template-columns: 380px minmax(0, 1fr); align-items: start; }
+  html.ui2[data-ui2-p=panelDetail] .app-container > header, html.ui2[data-ui2-p=panelDetail] #speed { grid-column: 1 / -1; }
+  html.ui2[data-ui2-p=panelDetail] #panelPortal { display: block; grid-column: 1; grid-row: 3; position: sticky; top: calc(var(--hdrH, 60px) + 21px); height: calc(100vh - var(--hdrH, 60px) - 21px); overflow-y: auto; padding: 14px 14px 24px; border-right: 1px solid var(--kLine2); }
+  html.ui2[data-ui2-p=panelDetail] #panelDetail { grid-column: 2; grid-row: 3; }
+  html.ui2[data-ui2-p=panelDetail] #panelPortal .control-panel { display: block; }
+  html.ui2[data-ui2-p=panelDetail] #panelPortal .portal-actions { margin-bottom: 10px !important; }
+  html.ui2[data-ui2-p=panelDetail] #panelPortal .search-row { margin-bottom: 10px; }
+  html.ui2[data-ui2-p=panelDetail] #panelPortal .flow-filter-scroll { flex-wrap: wrap; margin: 0 0 10px !important; }
+  html.ui2[data-ui2-p=panelDetail] #siteCardsContainer { display: block; }
+  html.ui2[data-ui2-p=panelDetail] #siteCardsContainer .site-card-btn { margin-bottom: 10px; height: auto; }
+}
+/* 幅 1180 以上：お知らせは2列、設定はカードを2列に詰める（右に広い空きを作らない） */
+@media (min-width: 1180px) {
+  html.ui2 #panelNotices, html.ui2 #panelSettings { max-width: none; }
+  html.ui2 #nBox { display: grid; grid-template-columns: repeat(auto-fill, minmax(440px, 1fr)); gap: 10px; align-items: start; }
+  html.ui2 #nBox > .notice-group-head, html.ui2 #nBox > #nMore, html.ui2 #nBox > .info-card { grid-column: 1 / -1; }
+  html.ui2 #nBox .notice-card { margin-bottom: 0; }
+  html.ui2 #panelSettings { columns: 2 460px; column-gap: 16px; }
+  html.ui2 #panelSettings > * { break-inside: avoid; }
+}
+/* スペイン語のスマホ：タブの名前が長く横にはみ出すので、3つずつ2段にする（2026-12-24） */
+@media (max-width: 699px) {
+  html.ui2[lang="es"] #panelDetail .nav-tabs { flex-wrap: wrap; overflow: visible; }
+  html.ui2[lang="es"] #panelDetail .nav-tab-item { flex: 1 0 30%; white-space: normal; text-align: center; line-height: 1.15; }
+}
+/* 印刷には帯・アカウントの窓を出さない */
+@media print { #ui2Nav, #ui2UserPop, #ui2User { display: none !important; } html.ui2 body { padding-left: 0 !important; } }
+
+/* =====================================================================
+   第2版（2026-12-24 夕方 ユーザー「ほとんど変わってない・色も入れてよい」→「フォルダの案と同じ色味」）
+   白・灰が基本、選んだ所と大事なボタンは黒、色はアイコンの薄い下地・工程の札と線・未読の赤・電話の緑だけ。会社ロゴは出さない
+   ===================================================================== */
+html.ui2 { --u2Sh: 0 1px 3px rgba(15,23,42,.08); --fl-作業前: #eab308; --fl-進行中: #2563eb; --fl-完了調整中: #8b5cf6; --fl-完了: #16a34a; --fl-EXD管理: #dc2626; }
+html.ui2 .info-card, html.ui2 #panelDetail .info-card { border: 0 !important; border-radius: 16px; box-shadow: var(--u2Sh); }
+/* 上の帯：戻るは四角いアイコン、右は自分の頭文字の丸 */
+html.ui2 #back { width: 38px; min-width: 38px; height: 38px; padding: 0 !important; border-radius: 12px !important; border: 0 !important; background: #f1f5f9 !important; font-size: 0 !important; place-items: center; }
+html.ui2 #back:not([style*="none"]) { display: grid !important; }
+html.ui2 #back::before { content: ''; width: 22px; height: 22px; background: var(--kInk); -webkit-mask: var(--i-chevron-left) center / contain no-repeat; mask: var(--i-chevron-left) center / contain no-repeat; }
+html.ui2 #ui2User.u2-ini { width: 38px; height: 38px; border-radius: 50%; border: 0; background: #e5e7eb; color: var(--kInk); font-weight: 800; font-size: 15px; }
+html.ui2 #ui2User.u2-ini .k-ic { display: none; }
+/* 現場選択：あいさつ */
+#u2Greet { display: flex; align-items: center; gap: 12px; margin: 2px 2px 14px; }
+#u2Greet .av { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: #e5e7eb; font-weight: 800; font-size: 17px; flex: none; }
+#u2Greet small { display: block; font-size: 13px; color: var(--kInk2); }
+#u2Greet b { font-size: 19px; }
+/* 工程の札（絞り込み）：白い丸札＋色の点、選んだら黒 */
+html.ui2 .flow-filter-btn { display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 14px !important; border-radius: 999px !important; border: 1px solid #cbd5e1 !important; background: #fff !important; color: var(--kInk) !important; font-weight: 700; }
+html.ui2 .flow-filter-btn.active { background: var(--kInk) !important; border-color: var(--kInk) !important; color: #fff !important; }
+html.ui2 .flow-filter-btn[class*="flow-color-"]:not(.flow-color-ALL)::before { content: ''; width: 9px; height: 9px; border-radius: 50%; background: var(--fc, #94a3b8); }
+html.ui2 .flow-color-作業前 { --fc: var(--fl-作業前); } html.ui2 .flow-color-進行中 { --fc: var(--fl-進行中); } html.ui2 .flow-color-完了調整中 { --fc: var(--fl-完了調整中); } html.ui2 .flow-color-完了 { --fc: var(--fl-完了); } html.ui2 .flow-color-EXD管理 { --fc: var(--fl-EXD管理); }
+/* 現場のカード（index.html の新しい見た目の作り u2c） */
+html.ui2 .site-card-btn.u2c { position: relative; display: block; width: 100%; text-align: left; padding: 14px 14px 12px 18px; margin-bottom: 10px; border: 0 !important; border-radius: 16px; background: #fff; box-shadow: var(--u2Sh); overflow: hidden; }
+html.ui2 .site-card-btn.u2c::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 5px; background: var(--st, #94a3b8); }
+html.ui2 .u2c[data-flow="作業前"] { --st: var(--fl-作業前); } html.ui2 .u2c[data-flow="進行中"] { --st: var(--fl-進行中); } html.ui2 .u2c[data-flow="完了調整中"] { --st: var(--fl-完了調整中); } html.ui2 .u2c[data-flow="完了"] { --st: var(--fl-完了); } html.ui2 .u2c[data-flow="EXD管理"] { --st: var(--fl-EXD管理); }
+html.ui2 .u2c[data-practice] { background: #f0fdf4; }
+html.ui2 .u2c-top { display: flex; align-items: flex-start; gap: 8px; }
+html.ui2 .u2c-nm { flex: 1; font-size: 16px; font-weight: 800; line-height: 1.4; color: var(--kInk); }
+html.ui2 .u2c-tags { display: flex; gap: 6px; margin-top: 6px; }
+html.ui2 .u2c-pr { font-size: 12px; font-weight: 800; padding: 2px 8px; border-radius: 999px; background: #dcfce7; color: #166534; }
+html.ui2 .u2c-meta { display: flex; gap: 14px; margin-top: 8px; font-size: 13px; color: var(--kInk2); }
+html.ui2 .u2c-d { display: inline-flex; align-items: center; gap: 5px; }
+html.ui2 .u2c-d::before { content: ''; width: 15px; height: 15px; background: currentColor; -webkit-mask: var(--i-calendar) center / contain no-repeat; mask: var(--i-calendar) center / contain no-repeat; }
+html.ui2 .u2c-bar { height: 6px; margin-top: 8px; border-radius: 3px; background: #e5e7eb; overflow: hidden; }
+html.ui2 .u2c-bar i { display: block; height: 100%; border-radius: 3px; background: var(--st, #94a3b8); }
+html.ui2 .u2c .av-row { position: static; margin-top: 10px; }
+html.ui2 .site-card-btn.u2c.ui2-sel { box-shadow: 0 0 0 2px var(--kInk); }
+/* 現場詳細：見出しの札は灰色の小さな字に */
+html.ui2 #panelDetail.dt-view label, html.ui2 #panelDetail [style*="background:#eee"] { background: none !important; padding: 0 !important; font-size: 12.5px !important; font-weight: 700 !important; color: var(--kInk2) !important; }
+html.ui2 #siteInfoCard > div:first-child { border-bottom: 0 !important; margin-bottom: 6px !important; }
+html.ui2 #siteInfoCard > div:first-child > div { font-size: 19px !important; }
+/* 近くの店：色の薄い四角にアイコン、下に字（枠なし） */
+html.ui2 .nearby-row { gap: 8px !important; margin-top: 12px; }
+html.ui2 .nearby-btn { flex-direction: column; border: 0 !important; background: none !important; padding: 0 !important; font-size: 12px; font-weight: 700; color: var(--kInk2); }
+html.ui2 .nearby-btn::before { width: 52px !important; height: 52px !important; border-radius: 16px; background: var(--nc) !important; -webkit-mask: none !important; mask: none !important; }
+html.ui2 .nearby-btn { position: relative; }
+html.ui2 .nearby-btn::after { content: ''; position: absolute; top: 14px; left: 50%; width: 24px; height: 24px; margin-left: -12px; background: var(--ni); -webkit-mask: var(--ic) center / contain no-repeat; mask: var(--ic) center / contain no-repeat; }
+html.ui2 .nearby-btn[data-k="コンビニ"] { --nc: #ffedd5; --ni: #ea580c; } html.ui2 .nearby-btn[data-k="トイレ"] { --nc: #ccfbf1; --ni: #0d9488; } html.ui2 .nearby-btn[data-k="駐車場"] { --nc: #dbeafe; --ni: #2563eb; } html.ui2 .nearby-btn[data-k="ホームセンター"] { --nc: #ede9fe; --ni: #7c3aed; }
+/* 電話：緑の丸いボタン（番号も出す） */
+html.ui2 .dt-person-main a[href^="tel:"] { background: #16a34a; }
+/* 注文資料：タイルは白いカード、左上に種類の色の薄い四角＋色のアイコン */
+html.ui2 .order-btn { align-items: flex-start; text-align: left; justify-content: flex-start; padding: 14px; min-height: 132px; border: 0 !important; border-radius: 18px; box-shadow: var(--u2Sh); }
+html.ui2 .order-btn .order-ic { width: 46px; height: 46px; border-radius: 14px; margin-bottom: 8px; background: color-mix(in srgb, var(--oc, #475569) 13%, #fff); }
+html.ui2 .order-btn .order-ic::before { background: var(--oc, #475569); }
+html.ui2 .order-btn .order-t { font-size: 15.5px; font-weight: 800; }
+html.ui2 .order-btn:disabled { box-shadow: none; border: 1.5px dashed #cbd5e1 !important; background: #f8fafc; }
+html.ui2 .order-btn:disabled .order-ic { background: #e5e7eb; } html.ui2 .order-btn:disabled .order-ic::before { background: #94a3b8; }
+html.ui2 .order-ic[data-e="◯"] { --oc: #2563eb; } html.ui2 .order-ic[data-e="▢"] { --oc: #4f46e5; } html.ui2 .order-ic[data-e="🧰"] { --oc: #ea580c; } html.ui2 .order-ic[data-e="📎"] { --oc: #0d9488; }
+html.ui2 .order-ic[data-e="🍳"] { --oc: #dc2626; } html.ui2 .order-ic[data-e="🔩"] { --oc: #475569; } html.ui2 .order-ic[data-e="📝"], html.ui2 .order-ic[data-e="✏"] { --oc: #7c3aed; }
+html.ui2 .order-ic[data-e="🔌"], html.ui2 .order-ic[data-e="🧪"], html.ui2 .order-ic[data-e="🪜"] { --oc: #16a34a; }
+/* 担当の会社の見出し：黒い帯をやめ、字と細い線に */
+html.ui2 .s-group { background: none !important; color: var(--kInk) !important; padding: 14px 4px 6px !important; border-radius: 0 !important; border-bottom: 2px solid var(--kInk); font-size: 15.5px !important; }
+/* 写真・資料の追加：スマホは右下の丸いボタン */
+@media (max-width: 699px) {
+  html.ui2 #xAdd { position: fixed; right: 16px; bottom: calc(var(--kTabH, 64px) + env(safe-area-inset-bottom, 0px) + 16px); z-index: 40; flex: none !important; width: 60px; height: 60px; min-height: 0; padding: 0; border-radius: 20px; font-size: 0 !important; box-shadow: 0 6px 16px rgba(0,0,0,.28); }
+  html.ui2 #xAdd::before { content: ''; display: block; width: 28px; height: 28px; margin: auto; background: #fff; -webkit-mask: var(--xi, var(--i-camera)) center / contain no-repeat; mask: var(--xi, var(--i-camera)) center / contain no-repeat; }
+  html.ui2 #xAdd[data-k="doc"] { --xi: var(--i-upload); }
+  html.ui2 #xAdd ~ * { display: none; }
+  html.ui2 #xRoot > .touch-only:has(#xAdd) { margin: 0 !important; height: 0; }
+  html.ui2 body.is-typing #xAdd { display: none; }
+}
+/* ---------- 写真・資料のフォルダ（第2版：iPhone の「ファイル」と同じ形。2026-12-24 フォルダの案1） ---------- */
+html.ui2 .folder-tool-row { display: none !important; }
+html.ui2 .tree-graph-container { background: #fff !important; border: 0 !important; border-radius: 16px !important; box-shadow: var(--u2Sh); padding: 12px !important; }
+html.ui2 .fa-crumb { flex-wrap: nowrap; overflow-x: auto; gap: 2px; margin-bottom: 10px; scrollbar-width: none; }
+html.ui2 .fa-view .tree-node-btn.fa-c { flex: none; border: 0 !important; background: none !important; color: var(--kInk2) !important; font-size: 14px !important; font-weight: 700; padding: 6px 6px !important; box-shadow: none !important; }
+html.ui2 .fa-view .tree-node-btn.fa-c.active { color: var(--kInk) !important; font-size: 16px !important; font-weight: 800; }
+html.ui2 .fa-sep { color: #94a3b8; font-size: 0; } html.ui2 .fa-sep::before { content: ''; display: inline-block; width: 14px; height: 14px; background: #94a3b8; -webkit-mask: var(--i-chevron-right) center / contain no-repeat; mask: var(--i-chevron-right) center / contain no-repeat; vertical-align: middle; }
+html.ui2 .fa-view .tree-node-btn.fa-back { width: 38px; height: 38px; margin-right: 4px; padding: 0 !important; border-radius: 12px !important; background: #f1f5f9 !important; display: grid; place-items: center; }
+html.ui2 .fa-view .tree-node-btn.fa-back::before { content: ''; width: 20px; height: 20px; background: var(--kInk); -webkit-mask: var(--i-chevron-left) center / contain no-repeat; mask: var(--i-chevron-left) center / contain no-repeat; }
+html.ui2 .fa-line { gap: 0; margin: 0; border-top: 1px solid #eef0f3; }
+html.ui2 .fa-main .fa-line:first-of-type, html.ui2 .fa-crumb + .fa-line { border-top: 0; }
+html.ui2 .fa-view .tree-node-btn.fa-row { border: 0 !important; border-radius: 12px; background: none !important; padding: 10px 6px !important; gap: 12px; }
+html.ui2 .fa-ico { width: 42px; height: 42px; border-radius: 12px; background: #fef3c7; }
+html.ui2 .fa-ico::before { background: #b45309 !important; }
+html.ui2 .fa-name { font-size: 15.5px; } html.ui2 .fa-sub { color: var(--kInk2); font-size: 12.5px; }
+html.ui2 .fa-tag { background: none; padding: 0; margin-right: 6px; font-weight: 700; color: var(--kInk2); }
+html.ui2 .fa-go { color: #94a3b8; }
+html.ui2 .fa-more { flex: none; width: 40px; height: 40px; border: 0; border-radius: 12px; background: none; cursor: pointer; display: grid; place-items: center; }
+html.ui2 .fa-more::before { content: ''; width: 22px; height: 22px; background: var(--kInk2); -webkit-mask: var(--i-ellipsis) center / contain no-repeat; mask: var(--i-ellipsis) center / contain no-repeat; }
+html.ui2 .fa-more:hover { background: #f1f5f9; }
+html.ui2 .fa-addf { display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%; height: 44px; margin-top: 8px; border: 1.5px dashed #9ca3af; border-radius: 12px; background: #fff; color: var(--kInk); font-weight: 800; font-size: 14px; cursor: pointer; }
+html.ui2 .fa-addf::before { content: ''; width: 18px; height: 18px; background: currentColor; -webkit-mask: var(--i-plus) center / contain no-repeat; mask: var(--i-plus) center / contain no-repeat; }
+html.ui2 .fa-none { padding: 8px 4px; color: var(--kInk2); }
+/* PC の左の木：▶▼ をアイコンに、選んだ所は黒、「…」は行の右 */
+html.ui2 .ft-tog { font-size: 0 !important; display: grid; place-items: center; }
+html.ui2 .ft-tog:not(.ft-none)::before { content: ''; width: 16px; height: 16px; background: #64748b; -webkit-mask: var(--i-chevron-right) center / contain no-repeat; mask: var(--i-chevron-right) center / contain no-repeat; }
+html.ui2 .ft-tog[aria-label="閉じる"]::before { -webkit-mask-image: var(--i-chevron-down); mask-image: var(--i-chevron-down); }
+html.ui2 .ft-list .tree-node-btn.ft-name { border-radius: 10px; }
+html.ui2 .ft-list .tree-node-btn.ft-name .ft-ico::before { background: #b45309; }
+html.ui2 .ft-list .tree-node-btn.ft-name.active .ft-ico::before { background: #fde68a; }
+html.ui2 .ft-row .fa-more { width: 34px; height: 34px; }
+/* 下から出る窓（フォルダの「…」） */
+.u2-sheet { position: fixed; inset: 0; z-index: 9500; }
+.u2-sheet-bg { position: absolute; inset: 0; background: rgba(17,24,39,.45); }
+.u2-sheet-box { position: absolute; left: 0; right: 0; bottom: 0; max-width: 520px; margin: 0 auto; background: #fff; border-radius: 20px 20px 0 0; padding: 10px 14px calc(14px + env(safe-area-inset-bottom, 0px)); box-shadow: 0 -6px 24px rgba(0,0,0,.2); }
+@media (min-width: 700px) { .u2-sheet-box { bottom: 50%; transform: translateY(50%); border-radius: 20px; max-width: 420px; } }
+.u2-sheet-grab { width: 42px; height: 5px; border-radius: 3px; background: #d1d5db; margin: 0 auto 10px; }
+.u2-sheet-t { display: flex; align-items: center; gap: 10px; padding: 2px 4px 12px; border-bottom: 1px solid #e5e7eb; margin-bottom: 4px; font-size: 16px; }
+.u2-fico { width: 38px; height: 38px; border-radius: 11px; background: #fef3c7; display: grid; place-items: center; flex: none; }
+.u2-fico::before { content: ''; width: 20px; height: 20px; background: #b45309; -webkit-mask: var(--i-folder) center / contain no-repeat; mask: var(--i-folder) center / contain no-repeat; }
+.u2-sheet-it { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 52px; padding: 0 8px; border: 0; border-radius: 12px; background: none; color: #111827; font-size: 16px; font-weight: 700; text-align: left; cursor: pointer; }
+.u2-sheet-it:hover { background: #f3f4f6; }
+.u2-sheet-it.ng { color: #b91c1c; }
+.u2-sheet-x { justify-content: center; margin-top: 6px; background: #f3f4f6; color: #374151; }
+/* 確かめの窓（uiAsk）・移す先を選ぶ窓（xPick）も角を丸く、枠なしに */
+html.ui2 div[role="dialog"][aria-modal="true"] { border: 0 !important; border-radius: 18px !important; box-shadow: 0 12px 32px rgba(0,0,0,.28) !important; }
+html.ui2 .ua-in { border: 1.5px solid #cbd5e1 !important; border-radius: 12px !important; background: #f8fafc; }
