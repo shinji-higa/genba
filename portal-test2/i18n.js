@@ -209,8 +209,15 @@
         var r = I18N_ES_RE[i];
         if (r[0].test(s)) { var o = s.replace(r[0], r[1]); if (o !== s) return o; }   // 変わらなかったら、ほかの決まりと先頭の記号（• など）を外した形も試す
       }
+      // 新しい見た目（ui2）は見出しの先の絵文字を外してアイコンにする。「📱 アプリの版」の形でしか無い言葉も、絵文字なしで引けるようにする（2026-12-24）
+      if (!i18nNoEmo) {
+        i18nNoEmo = {};
+        for (var k in I18N_ES) { if (I18N_EMO.test(k)) { var kk = k.replace(I18N_EMO, ''); if (!Object.prototype.hasOwnProperty.call(i18nNoEmo, kk)) i18nNoEmo[kk] = String(I18N_ES[k]).replace(I18N_EMO, ''); } }
+      }
+      if (Object.prototype.hasOwnProperty.call(i18nNoEmo, s)) return i18nNoEmo[s];
       return null;
     }
+    var i18nNoEmo = null, I18N_EMO = /^(?:\p{Extended_Pictographic}|[⚠☀✏])\uFE0F?\s*/u;
     // 日本語 → 今の言語（見つからなければ null）
     function i18nTranslate(ja) {
       var s = String(ja);

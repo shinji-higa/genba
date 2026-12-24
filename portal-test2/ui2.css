@@ -267,5 +267,27 @@ html.ui2 .ft-row .fa-more { width: 34px; height: 34px; }
 .u2-sheet-it.ng { color: #b91c1c; }
 .u2-sheet-x { justify-content: center; margin-top: 6px; background: #f3f4f6; color: #374151; }
 /* 確かめの窓（uiAsk）・移す先を選ぶ窓（xPick）も角を丸く、枠なしに */
-html.ui2 div[role="dialog"][aria-modal="true"] { border: 0 !important; border-radius: 18px !important; box-shadow: 0 12px 32px rgba(0,0,0,.28) !important; }
+html.ui2 div[role="dialog"][aria-modal="true"]:not(.u2-sheet-box) { border: 0 !important; border-radius: 18px !important; box-shadow: 0 12px 32px rgba(0,0,0,.28) !important; }
 html.ui2 .ua-in { border: 1.5px solid #cbd5e1 !important; border-radius: 12px !important; background: #f8fafc; }
+
+/* ---------- 第2版：カードの見出し（ui2.js が先の絵文字を i.u2-hi にする。色は薄い四角＋濃い線のアイコン、注文のタイルと同じ） ---------- */
+html.ui2 .card-header-row { border-bottom: 1px solid #e2e8f0 !important; padding-bottom: 10px; margin-bottom: 12px; gap: 8px; }
+html.ui2 .card-header-row > span:first-child:has(> .u2-hi) { display: inline-flex; align-items: center; gap: 10px; font-size: 1.02rem; color: #0f172a; }
+html.ui2 .u2-hi { flex: none; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 10px; background: color-mix(in srgb, var(--hc, #475569) 13%, #fff); font-style: normal; }
+html.ui2 .u2-hi::before { content: ''; width: 18px; height: 18px; background: var(--hc, #475569); -webkit-mask: var(--hi, var(--i-file-text)) center / contain no-repeat; mask: var(--hi, var(--i-file-text)) center / contain no-repeat; }
+html.ui2 .u2-hi[data-e="📝"] { --hi: var(--i-notebook-pen); --hc: #7c3aed; }
+html.ui2 .u2-hi[data-e="📌"] { --hi: var(--i-info); --hc: #2563eb; }
+html.ui2 .u2-hi[data-e="🏢"] { --hi: var(--i-building-2); --hc: #4f46e5; }
+html.ui2 .u2-hi[data-e="📅"], html.ui2 .u2-hi[data-e="🗓"] { --hi: var(--i-calendar); --hc: #0d9488; }
+html.ui2 .u2-hi[data-e="👤"] { --hi: var(--i-circle-user-round); --hc: #475569; }
+html.ui2 .u2-hi[data-e="👥"] { --hi: var(--i-users); --hc: #4f46e5; }
+html.ui2 .u2-hi[data-e="📷"] { --hi: var(--i-camera); --hc: #ea580c; }
+html.ui2 .u2-hi[data-e="🌴"] { --hi: var(--i-sun); --hc: #16a34a; }
+html.ui2 .u2-hi[data-e="🩺"] { --hi: var(--i-heart-pulse); --hc: #dc2626; }
+html.ui2 .u2-hi[data-e="📱"] { --hi: var(--i-refresh-cw); --hc: #2563eb; }
+html.ui2 .u2-hi[data-e="📖"] { --hi: var(--i-book-open); --hc: #0d9488; }
+html.ui2 .u2-hi[data-e="🌐"] { --hi: var(--i-globe); --hc: #2563eb; }
+html.ui2 .u2-hi[data-e="🔔"] { --hi: var(--i-bell); --hc: #ea580c; }
+html.ui2 .u2-hi[data-e="🛠"] { --hi: var(--i-bug); --hc: #475569; }
+html.ui2 .u2-hi[data-e="🔒"] { --hi: var(--i-lock); --hc: #16a34a; }
+html.ui2 .u2-hi[data-e="⚠"] { --hi: var(--i-triangle-alert); --hc: #d97706; }

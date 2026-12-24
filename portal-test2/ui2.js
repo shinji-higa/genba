@@ -76,7 +76,20 @@
       var xa = $('xAdd'); if (xa) { var xk = /写真|foto/i.test(xa.textContent) ? 'photo' : 'doc'; if (xa.dataset.k !== xk) xa.dataset.k = xk; }
       // 注文資料のタイル：絵文字の字を data-e に写す（CSS が字に合うアイコンを出す。data-e は見張りの対象外なので回り続けない）
       document.querySelectorAll('.order-ic:not([data-e])').forEach(function (e) { e.dataset.e = e.textContent.replace(/\uFE0F/g, '').trim(); });
+      // カードの見出しの先の絵文字：字を外して、色つきの四角のアイコン（i.u2-hi）にする。
+      // 訳（i18n.js）の記録 i18nText も同じく外すので、日本語⇔スペイン語の切り替えは今までどおり（2026-12-24）
+      document.querySelectorAll('.card-header-row > span:first-child').forEach(function (sp) {
+        var tn = sp.firstChild; if (tn && tn.nodeType === 1 && tn.classList.contains('u2-hi')) tn = tn.nextSibling;
+        if (!tn || tn.nodeType !== 3) return;
+        var m = tn.nodeValue.match(EMO); if (!m) return;
+        var rec = typeof i18nText !== 'undefined' ? i18nText.get(tn) : null;
+        tn.nodeValue = tn.nodeValue.replace(EMO, '');
+        if (rec) i18nText.set(tn, { ja: rec.ja.replace(EMO, ''), out: rec.out.replace(EMO, '') });
+        var i = sp.querySelector(':scope > i.u2-hi'); if (!i) { i = document.createElement('i'); i.className = 'u2-hi'; sp.insertBefore(i, sp.firstChild); }
+        i.dataset.e = m[1].replace(/\uFE0F/g, '');
+      });
     };
+    var EMO = /^\s*((?:\p{Extended_Pictographic}|[⚠☀✏])\uFE0F?)\s*/u;
     var mark = function (b, t) { var c = b.querySelector('.k-count'); if (!t) { if (c) c.remove(); return; } if (!c) { c = document.createElement('i'); c.className = 'k-count'; b.appendChild(c); } if (c.textContent !== t) c.textContent = t; };
     new MutationObserver(function () { if (!busy) { busy = true; requestAnimationFrame(sync); } }).observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['class', 'style', 'disabled'], characterData: true });
     sync();
