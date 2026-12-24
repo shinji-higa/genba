@@ -249,6 +249,9 @@
   .hl-work-note { margin-top: 3px; font-size: 0.8rem; color: #333; line-height: 1.5; }
   html[lang="es"] [style*="break-all"] { word-break: normal !important; overflow-wrap: anywhere; }   /* スペイン語は単語の途中で改行しない（2026-12-14） */
 </style>
+<script>/* 見た目の作り直し（2026-12-24 ユーザー決定：案A・進め方1）。試し用URL（/portal-test/）と ?ui2=1 のときだけ新しい見た目（ui2.css・ui2.js・共通の kyotsu.css）。?ui2=0 で戻す。本番に入れるときは on を true にする */
+(function () { var on = false; try { var q = location.search; if (/[?&]ui2=1/.test(q)) localStorage.setItem('portalUi2', '1'); if (/[?&]ui2=0/.test(q)) localStorage.removeItem('portalUi2'); on = /\/portal-test\//.test(location.pathname) || localStorage.getItem('portalUi2') === '1'; } catch (e) {}
+  if (on) { document.documentElement.classList.add('ui2'); document.write('<link rel="stylesheet" href="kyotsu_icon.css?v=1"><link rel="stylesheet" href="kyotsu.css?v=1"><link rel="stylesheet" href="ui2.css?v=1"><script src="ui2.js?v=1" defer><\/script>'); } })();</script>
 </head>
 <body>
 <div class="app-container">
@@ -328,7 +331,7 @@ auth.languageCode = 'ja';   // パスワード再設定のメールと画面を�
 // 端末の控え（電波なしでも見られる）は1つのタブだけが持つ。2つ目からのタブは、開いている間だけの控えでサーバーと直接やりとりする。
 // 前は全部のタブで控えを分け合っていて、サーバーとやりとりするタブが裏にあると、ほかのタブに最新が届くまで約28秒待っていた（2026-11-05 確認）
 const db = initializeFirestore(app, { localCache: persistentLocalCache({ tabManager: persistentSingleTabManager() }) });
-const APP_VER = 'Ver.20261224-02（試し 12/24 12:57）';
+const APP_VER = 'Ver.20261224-02（試し 12/24 15:52）';
 /* 更新の内容（2026-11-16 ユーザー指示）。新しい Ver に入れ替わったあと最初に開いたとき、まだ見ていない Ver の分を窓で出す。設定の「更新履歴を見る」でも全部見られる。
    載せるもの（2026-11-16 ユーザー決定）：増えた機能／使う人が気づく不具合の直し（困っていた・報告が来たもの。裏の直しは載せない）／押す場所や使い方が変わる見た目の変更（色や大きさだけの変更は載せない）。
    1項目は短い1〜2文、です・ます、日本語と es（スペイン語）。who：all＝全員、mgr＝現場管理者とマスターだけ（この2つだけ）。
@@ -543,7 +546,7 @@ setInterval(() => upPump(), 30000);
 async function refreshShell() {
   if (!window.caches) return;
   const c = await caches.open('ptest-shell-v1');
-  await Promise.all(['./', 'app.css', 'i18n.js', 'denpyo.html', 'maru.html', 'cons.html', 'kana.html', 'hood.html', 'kanagu.html', 'tsuika.html', 'memo.html', 'todoke.html', 'editor.js', 'picker.js', 'pv-pinch.js'].map(async u => {
+  await Promise.all(['./', 'app.css', 'i18n.js', 'denpyo.html', 'maru.html', 'cons.html', 'kana.html', 'hood.html', 'kanagu.html', 'tsuika.html', 'memo.html', 'todoke.html', 'editor.js', 'picker.js', 'pv-pinch.js'].concat(document.documentElement.classList.contains('ui2') ? ['kyotsu.css', 'kyotsu_icon.css', 'ui2.css', 'ui2.js'] : []).map(async u => {
     try { const r = await fetch(u + '?check=' + Date.now(), { cache: 'no-store' }); if (r.ok) await c.put(u, r); } catch (e) {}
   }));
 }
@@ -658,7 +661,7 @@ const RULES = [
   ['ruleGuard', '守衛手続', ['未確認', '無し', '有り']]
 ];
 const PANELS = ['panelLogin', 'panelPortal', 'panelNewSite', 'panelDetail', 'panelSettings', 'panelNotices', 'panelDaily', 'panelHealth'];
-let me = null, stop = null, backTo = null;
+let me = null, stop = null, backTo = null, uiSiteId = '';   // uiSiteId：今開いている現場（新しい見た目の一覧で印を付ける。2026-12-24）
 
 function show(panel, title, back, backLabel) {
   PANELS.forEach(p => {
@@ -1177,6 +1180,7 @@ function showList() {
     if (!hChecked && (allSites.length || server)) { hChecked = true; hPortal(); }
   }, e => { $('siteCardsContainer').innerHTML = banner('読み込めませんでした：' + e.message, true); });
 }
+window.uiHook = { showList: () => showList(), site: () => uiSiteId };   // 新しい見た目（ui2.js）の帯の「現場」から一覧に戻る入口（2026-12-24）
 function renderSites() {
   const q = $('inputSearchSite').value.trim().toLowerCase();
   const list = allSites.filter(s => (!q || String(s.siteName).toLowerCase().includes(q)) && (flowFilter === '全て表示' || s.flow === flowFilter));
@@ -1271,6 +1275,7 @@ let detailTab = '現場詳細', rulesEditing = false;
 
 function showDetail(id, saved, tab) {
   stopWatch();
+  uiSiteId = id;
   const t = performance.now();
   let first = true, firstServer = false;
   rulesEditing = false;
@@ -5317,7 +5322,7 @@ document.getElementById('ptestNotify').onclick = async function () {
 };
 </script>
 <div style="position:fixed;top:0;left:0;right:0;height:3px;background:#c00;z-index:99999;pointer-events:none;"></div>
-<div id="ptestLabel" style="position:fixed;top:calc(env(safe-area-inset-top) + 6px);left:50%;transform:translateX(-50%);z-index:99999;pointer-events:none;background:#c00;color:#fff;font-weight:800;font-size:12px;padding:2px 10px;border-radius:10px;white-space:nowrap;transition:opacity .5s;">試し用（本番ではありません）12/24 12:57</div>
+<div id="ptestLabel" style="position:fixed;top:calc(env(safe-area-inset-top) + 6px);left:50%;transform:translateX(-50%);z-index:99999;pointer-events:none;background:#c00;color:#fff;font-weight:800;font-size:12px;padding:2px 10px;border-radius:10px;white-space:nowrap;transition:opacity .5s;">試し用（本番ではありません）12/24 15:52</div>
 <script>setTimeout(function () { var l = document.getElementById('ptestLabel'); if (l) { l.style.opacity = '0'; setTimeout(function () { l.remove(); }, 600); } }, 4000);</script>
 </body>
 </html>
