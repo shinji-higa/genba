@@ -3,7 +3,7 @@
  * Copyright (c) 2026 エクスケアダクト. All rights reserved. 社外秘。
  *
  * 現場管理ポータルと同じアカウント（メールアドレス＋パスワード）で入る（2026-12-11 ユーザー決定）。
- * 入れるのは、ポータルの「人の管理」で「拾い」の権限（users の canHiroi）が付いた人とマスターだけ。
+ * 入れるのは、ポータルの「人の管理」で「なぞって君」の権限（users の canHiroi。はじいて君は canHajiite）が付いた人とマスターだけ。
  * Web版では部材情報（仕様・品目）は送らない（2026-12-11 ユーザー決定）。
  * フィードバックは PC版と同じ「なぞって君専用のサーバー」へ送る（2026-12-11 ユーザー決定）。
  *
@@ -57,7 +57,7 @@ else start();
 /* 権限は ポータルの users/{自分} を読んで確かめる（読めるのは本人だけ）。
    電波がないときは、前に確かめた結果（この端末の控え）で入る */
 async function readMe(u) {
-  const key = 'nazotte_me:' + u.uid;
+  const key = 'hajiite_me:' + u.uid;
   try {
     const t = await u.getIdToken();
     const r = await fetch('https://firestore.googleapis.com/v1/projects/' + PROJECT + '/databases/(default)/documents/users/' + encodeURIComponent(u.uid), { headers: { Authorization: 'Bearer ' + t } });
@@ -66,7 +66,7 @@ async function readMe(u) {
     if (!r.ok) throw new Error('http ' + r.status);
     const f = ((await r.json()).fields) || {};
     const b = k => !!(f[k] && f[k].booleanValue === true), s = k => (f[k] && f[k].stringValue) || '';
-    const x = { uid: u.uid, name: s('name'), group: s('group'), isMaster: b('isMaster'), ok: b('isMaster') || b('canHiroi') };
+    const x = { uid: u.uid, name: s('name'), group: s('group'), isMaster: b('isMaster'), ok: b('isMaster') || b('canHajiite') };
     if (x.ok) LS.setItem(key, JSON.stringify(x)); else LS.removeItem(key);
     return x;
   } catch (e) {
@@ -138,7 +138,7 @@ function start() {
     try {
       const x = await readMe(u);
       // 権限が無いときもログアウトはさせない（同じ端末のポータルまでログアウトになるため。2026-12-11）。知らせと「別のアカウントで入る」だけ出す
-      if (!x.ok) { showDenied(u.email || u.uid, '「拾い」の権限がありません。使うときは管理者に連絡してください。'); return; }
+      if (!x.ok) { showDenied(u.email || u.uid, '「はじいて君」の権限がありません。使うときは管理者に連絡してください。'); return; }
       me = x;
       const ng = await window.HAJIITE.kengen(u.uid);   // 見積の権限（はじいて君専用のサーバーが決める）
       if (ng) { me = null; showDenied(u.email || u.uid, ng); return; }
