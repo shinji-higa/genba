@@ -327,7 +327,7 @@ auth.languageCode = 'ja';   // パスワード再設定のメールと画面を�
 // 端末の控え（電波なしでも見られる）は1つのタブだけが持つ。2つ目からのタブは、開いている間だけの控えでサーバーと直接やりとりする。
 // 前は全部のタブで控えを分け合っていて、サーバーとやりとりするタブが裏にあると、ほかのタブに最新が届くまで約28秒待っていた（2026-11-05 確認）
 const db = initializeFirestore(app, { localCache: persistentLocalCache({ tabManager: persistentSingleTabManager() }) });
-const APP_VER = 'Ver.20261225-01';
+const APP_VER = 'Ver.20261225-02';
 /* 更新の内容（2026-11-16 ユーザー指示）。新しい Ver に入れ替わったあと最初に開いたとき、まだ見ていない Ver の分を窓で出す。設定の「更新履歴を見る」でも全部見られる。
    載せるもの（2026-11-16 ユーザー決定）：増えた機能／使う人が気づく不具合の直し（困っていた・報告が来たもの。裏の直しは載せない）／押す場所や使い方が変わる見た目の変更（色や大きさだけの変更は載せない）。
    1項目は短い1〜2文、です・ます、日本語と es（スペイン語）。who：all＝全員、mgr＝現場管理者とマスターだけ（この2つだけ）。
@@ -337,6 +337,8 @@ const APP_VER = 'Ver.20261225-01';
    画像（img）：押す場所が変わったもの・新しいボタンができたものだけ、その所に赤い枠を付けた画面の画像を rel/ に置いて付ける（名前・電話番号は見本にする。ユーザー決定 2026-11-16）。
    本番に入れるときは、いちばん上の ver: 'NEXT' を本当の Ver（APP_VER と同じ）に、date をその日に書きかえる */
 const RELEASES = [
+  { ver: 'Ver.20261225-02', date: '2026/12/25', items: [
+    { who: 'all', k: 'fix', ja: 'メモや追加変更報告などで「写真タブから選ぶ」を押したとき、写真を読み込めないことがあったのを直しました。', es: 'Se corrigió un error por el que a veces no se podía cargar la foto al elegirla desde la pestaña de fotos (en notas, reportes de cambios, etc.).' } ] },
   { ver: 'Ver.20261221-01', date: '2026/12/21', items: [
     { who: 'all', k: 'new', img: 'rel/20261221_setsumei.png', ja: '設定に「使い方の説明書」を足しました。押すと説明書が開きます。', es: 'Se agregó «Manual de uso» en Configuración. Al tocarlo, se abre el manual.' } ] },
   { ver: 'Ver.20261219-01', date: '2026/12/19', items: [
@@ -918,8 +920,7 @@ const EXT_OF = { 'application/pdf': 'pdf', 'image/jpeg': 'jpg', 'image/png': 'pn
 async function fileGet(i) {
   // 一度写真として表示したファイルは、端末の控え（sw.js）に中身を読めない形で入っていて、そのまま取ると失敗する（2026-11-30 奈良医大で確認）。
   // そのときは控えを通らないよう、目印を付けて置き場から取り直す
-  const get = u => fetch(u).then(r => r.ok ? r.blob() : Promise.reject(new Error(r.status)));
-  const b = await get(i.url).catch(() => get(i.url + (i.url.includes('?') ? '&' : '?') + 'dl=' + Date.now()));
+  const b = await stGet(i.url).then(r => r.ok ? r.blob() : Promise.reject(new Error(r.status)));
   let name = jpgExt(String(i.name || 'ファイル').replace(/[\\/:*?"<>|]/g, '_'));
   const ext = EXT_OF[b.type || i.mime] || '';
   if (ext && !/\.[a-z0-9]{2,5}$/i.test(name)) name += '.' + ext;   // 名前に拡張子が無いと、開けないファイルになるため
@@ -2296,7 +2297,7 @@ function viewerDoc(it) {
   if (!isPdf) { body.innerHTML = '<div class="fv-msg">この形式の資料は、画面の中では開けません。<br>右上の「保存」から開いてください。</div>'; return; }
   body.innerHTML = '<div class="fv-msg">資料を読み込んでいます…</div>';
   const cur = VW;
-  fetch(it.url).then(r => { if (!r.ok) throw new Error('資料を開けませんでした。'); return r.arrayBuffer(); })
+  stGet(it.url).then(r => { if (!r.ok) throw new Error('資料を開けませんでした。'); return r.arrayBuffer(); })
     .then(buf => loadPdfJs().then(lib => lib.getDocument({ data: new Uint8Array(buf), ...PDF_OPTS }).promise))
     .then(pdf => { if (VW !== cur) { pdf.destroy(); return; } VW.pdf = pdf; pdfDraw(); })
     .catch(e => {
@@ -2478,7 +2479,7 @@ async function viewerPrint() {
     // iPhone：向きを変えていないときは、元のファイルをそのまま共有の画面へ（速い）
     const noRot = VW.pdf ? !((VW.rot || {}).all || Object.keys((VW.rot || {}).p || {}).length) : !((VW.rot || {}).all);
     if (ios && noRot && it.url) {
-      const b = await fetch(it.url).then(x => x.ok ? x.blob() : Promise.reject(new Error('ng')));
+      const b = await stGet(it.url).then(x => x.ok ? x.blob() : Promise.reject(new Error('ng')));
       if (VW !== cur) return;
       await iosShare([new File([b], jpgExt(it.name) || (base + (VW.pdf ? '.pdf' : '.jpg')), { type: b.type || (VW.pdf ? 'application/pdf' : 'image/jpeg') })], it);
       return;
@@ -2503,7 +2504,7 @@ async function viewerPrint() {
       if (r) {
         // 回した写真は、回した絵を作ってから出す（読めないときは元の向きのまま出す）
         try {
-          const b = await fetch(src).then(x => x.ok ? x.blob() : Promise.reject(new Error('ng'))), bm = await createImageBitmap(b), side = r % 180 !== 0, c = document.createElement('canvas');
+          const b = await stGet(src).then(x => x.ok ? x.blob() : Promise.reject(new Error('ng'))), bm = await createImageBitmap(b), side = r % 180 !== 0, c = document.createElement('canvas');
           c.width = side ? bm.height : bm.width; c.height = side ? bm.width : bm.height;
           const x = c.getContext('2d'); x.translate(c.width / 2, c.height / 2); x.rotate(r * Math.PI / 180); x.drawImage(bm, -bm.width / 2, -bm.height / 2);
           const bl = await canvasBlob(c); src = URL.createObjectURL(bl); printUrls.push(src); land = c.width > c.height; pages.push({ src, land, blob: bl });
@@ -3043,6 +3044,8 @@ function oClose() {
   checkVer();
 }
 const stFetch = u => fetch(u);   // Storage の写真を読む（確認用画面/serve.js が localhost 用に書き換える）
+// 写真・資料の中身を読むときは必ずこれを使う。一度画面に出した写真は端末の控えに「中身を読めない形」で入っていて、そのまま取ると失敗する（2026-12-25 不具合報告「写真が読みこまない」）。失敗したら控えを通らずに取り直す
+const stGet = u => stFetch(u).catch(e => /firebasestorage/.test(u) ? stFetch(u + (u.includes('?') ? '&' : '?') + 'dl=' + Date.now()) : Promise.reject(e));
 const oDataUrl = b => new Promise((ok, ng) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = () => ng(r.error); r.readAsDataURL(b); });
 /* 読む：電波があれば新しいものを、無いか3秒待っても来なければ端末の控えを出す */
 const oRead = (net, cache) => isOffline() ? cache() : Promise.race([net(), new Promise((_, ng) => setTimeout(() => ng({ code: 'timeout' }), 3000))]).catch(e => { if (e && e.code === 'permission-denied') throw e; return cache(); });
@@ -3130,7 +3133,7 @@ function oHost(s, k) {
           const key = 'portalUrl:' + id;
           let url = localStorage.getItem(key);
           if (!url) { url = await getDownloadURL(stRef(storage, id)); localStorage.setItem(key, url); }
-          photos[id] = await oDataUrl(await (await stFetch(url)).blob());
+          photos[id] = await oDataUrl(await (await stGet(url)).blob());
         } catch (e) {}
       }));
       return { photos };
@@ -3223,7 +3226,7 @@ function oHost(s, k) {
       let url = f.url || '';
       if (!url && f.path) url = await getDownloadURL(stRef(storage, f.path));
       if (!url) throw new Error('この写真は読み込めません（前のテスト用の写真です）。');
-      const b = await stFetch(url).then(x => { if (!x.ok) throw new Error('読み込めませんでした（' + x.status + '）'); return x.blob(); });
+      const b = await stGet(url).then(x => { if (!x.ok) throw new Error('読み込めませんでした（' + x.status + '）'); return x.blob(); });
       return { dataUrl: await oDataUrl(b) };
     },
     /* 報告NO：現場ごとに1から（注文書NOとは別の番号）。数え方は注文書NOと同じ */
@@ -3290,7 +3293,7 @@ function oHost(s, k) {
       let url = f.url || '';
       if (!url && f.path) url = await getDownloadURL(stRef(storage, f.path));
       if (!url) throw new Error('このPDFは読み込めません。');
-      const b = await stFetch(url).then(x => { if (!x.ok) throw new Error('読み込めませんでした（' + x.status + '）'); return x.blob(); });
+      const b = await stGet(url).then(x => { if (!x.ok) throw new Error('読み込めませんでした（' + x.status + '）'); return x.blob(); });
       return { dataUrl: await oDataUrl(b) };
     },
     /* メモ：保存先のフォルダの一覧と、はじめのファイル名「メモ_年月日_番号」（番号はこの現場のその日のメモの続き） */

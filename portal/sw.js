@@ -42,8 +42,10 @@ async function shell(req, ev) {
 async function cacheFirst(name, req, max) {
   const c = await caches.open(name);
   const hit = await c.match(req);
-  if (hit) return hit;
-  const r = await fetch(req);
+  // 画像として表示した控えは中身を読めない形（opaque）。中身を読みたいとき（cors）はそれを返さず、取り直して読める形で入れ替える（2026-12-25）
+  const dull = hit && hit.type === 'opaque' && req.mode === 'cors';
+  if (hit && !dull) return hit;
+  const r = await fetch(req, dull ? { cache: 'reload' } : undefined);
   if (r.ok || r.type === 'opaque') {
     await c.put(req, r.clone());
     if (max) c.keys().then(ks => { if (ks.length > max) ks.slice(0, ks.length - max).forEach(k => c.delete(k)); });
@@ -62,7 +64,7 @@ self.addEventListener('fetch', e => {
   if (u.hostname === 'www.gstatic.com' && u.pathname.startsWith('/firebasejs/')) { e.respondWith(cacheFirst(LIB, req)); return; }
   if (u.hostname === 'cdnjs.cloudflare.com' && u.pathname.includes('/pdf.js/')) { e.respondWith(cacheFirst(LIB, req)); return; }
   if (u.hostname === 'cdn.jsdelivr.net' && u.pathname.startsWith('/npm/pdfjs-dist@')) { e.respondWith(cacheFirst(LIB, req)); return; }   // PDFの日本語の対応表
-  if (u.hostname === 'firebasestorage.googleapis.com' && u.searchParams.get('alt') === 'media') { e.respondWith(cacheFirst(FILES, req, FILES_MAX)); return; }
+  if (u.hostname === 'firebasestorage.googleapis.com' && u.searchParams.get('alt') === 'media' && !u.searchParams.has('dl')) { e.respondWith(cacheFirst(FILES, req, FILES_MAX)); return; }
 });
 
 /* 音の出る通知：Firebase から届いたものを出す。押したらアプリを前に出す（開いていなければ開く） */
