@@ -251,7 +251,7 @@
 </style>
 <script>/* 見た目の作り直し（2026-12-24 ユーザー決定：案A・進め方1）。試し用URL（/portal-test/）と ?ui2=1 のときだけ新しい見た目（ui2.css・ui2.js・共通の kyotsu.css）。?ui2=0 で戻す。本番に入れるときは on を true にする */
 (function () { var on = false; try { var q = location.search; if (/[?&]ui2=1/.test(q)) localStorage.setItem('portalUi2', '1'); if (/[?&]ui2=0/.test(q)) localStorage.removeItem('portalUi2'); on = /\/portal-test2?\//.test(location.pathname) || localStorage.getItem('portalUi2') === '1'; } catch (e) {}
-  if (on) { document.documentElement.classList.add('ui2'); /* 暗い画面（2026-12-25）：設定の「画面の明るさ」（portalTheme＝auto・light・dark）か端末の設定 */ try { var th = localStorage.getItem('portalTheme') || 'auto'; if (th === 'dark' || (th !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches)) document.documentElement.dataset.theme = 'dark'; } catch (e) {} document.write('<link rel="stylesheet" href="kyotsu_icon.css?v=3"><link rel="stylesheet" href="kyotsu.css?v=3"><link rel="stylesheet" href="ui2.css?v=8"><link rel="stylesheet" href="ui2_dark.css?v=1"><script src="ui2.js?v=7" defer><\/script>'); } })();</script>
+  if (on) { document.documentElement.classList.add('ui2'); /* 暗い画面（2026-12-25）：設定の「画面の明るさ」（portalTheme＝auto・light・dark）か端末の設定 */ try { var th = localStorage.getItem('portalTheme') || 'auto'; if (th === 'dark' || (th !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches)) document.documentElement.dataset.theme = 'dark'; } catch (e) {} document.write('<link rel="stylesheet" href="kyotsu_icon.css?v=3"><link rel="stylesheet" href="kyotsu.css?v=3"><link rel="stylesheet" href="ui2.css?v=9"><link rel="stylesheet" href="ui2_dark.css?v=2"><script src="ui2.js?v=8" defer><\/script>'); } })();</script>
 <style>@media (min-width: 700px) { html.ui2 #ptestNotify { left: auto !important; bottom: auto !important; right: 92px; top: calc(env(safe-area-inset-top) + 13px); } html.ui2:has(#denpyoOverlay.open) #ptestNotify, html.ui2:has(#fileViewer.open) #ptestNotify { display: none; } }</style>
 </head>
 <body>
@@ -305,7 +305,7 @@
   </div>
 </div>
 
-<script src="i18n.js?v=28"></script>
+<script src="i18n.js?v=29"></script>
 <script>i18nStart();</script>
 <script type="module">
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
@@ -332,7 +332,7 @@ auth.languageCode = 'ja';   // パスワード再設定のメールと画面を�
 // 端末の控え（電波なしでも見られる）は1つのタブだけが持つ。2つ目からのタブは、開いている間だけの控えでサーバーと直接やりとりする。
 // 前は全部のタブで控えを分け合っていて、サーバーとやりとりするタブが裏にあると、ほかのタブに最新が届くまで約28秒待っていた（2026-11-05 確認）
 const db = initializeFirestore(app, { localCache: persistentLocalCache({ tabManager: persistentSingleTabManager() }) });
-const APP_VER = 'Ver.20261225-01（試し2 12/25 13:18）';
+const APP_VER = 'Ver.20261225-01（試し2 12/25 14:11）';
 /* 更新の内容（2026-11-16 ユーザー指示）。新しい Ver に入れ替わったあと最初に開いたとき、まだ見ていない Ver の分を窓で出す。設定の「更新履歴を見る」でも全部見られる。
    載せるもの（2026-11-16 ユーザー決定）：増えた機能／使う人が気づく不具合の直し（困っていた・報告が来たもの。裏の直しは載せない）／押す場所や使い方が変わる見た目の変更（色や大きさだけの変更は載せない）。
    1項目は短い1〜2文、です・ます、日本語と es（スペイン語）。who：all＝全員、mgr＝現場管理者とマスターだけ（この2つだけ）。
@@ -624,7 +624,7 @@ async function upOne(j) {
     await upTx('readwrite', s => s.delete(j.id));
     return;
   }
-  // j.slot があれば外観画像（1 か 2）。送り終えたら現場の情報に書く
+  // j.slot があれば外観・ルート図（1 か 2）。送り終えたら現場の情報に書く
   const t = performance.now(), ext = !!j.slot, file = ext ? doc(db, 'sites', j.siteId) : doc(db, 'sites', j.siteId, 'files', j.id), path = 'sites/' + j.siteId + '/' + (ext ? 'exterior/' : '') + j.id + '/' + j.name, r = stRef(storage, path);
   try {
     if (ext) await waitForPendingWrites(db);   // 新しい現場は、現場の情報が届いてからでないと置き場の許可が下りない
@@ -878,7 +878,7 @@ const isImg = f => String(f.type).startsWith('image/') || /\.(jpe?g|png|gif|webp
    ブラウザが読めるとき（iPhone の Safari など）は、その場で JPEG に描き直す。読めないとき（Android・パソコンの Chrome など）は、
    変換の部品 heic-to 1.6.7（LGPL-3.0。新しい libheif 入り。heic-to.js と heic-to.LICENSE.txt をポータルに置いた）を、初めて要るときだけ読み込んで変換する。
    前の heic2any は iPhone の HEIC を読めなかった（format not supported。2026-12-02 桜川の資料で発覚）ので外した。ユーザー指示「iPhone・Android の写真は必ず JPEG にして、両端末と PC で表示できるように」
-   写真タブ・資料タブ・報告の添付・外観画像・会社のロゴ・不具合報告の写真・角ダクトの手書きの写真・添付して工場へ提出で使う（注文の画面は parent.heicFix を呼ぶ） */
+   写真タブ・資料タブ・報告の添付・外観・ルート図・会社のロゴ・不具合報告の写真・角ダクトの手書きの写真・添付して工場へ提出で使う（注文の画面は parent.heicFix を呼ぶ） */
 const isHeic = f => !!f && (/^image\/hei[cf]/i.test(f.type || '') || /\.hei[cf]$/i.test(f.name || ''));
 let heicLib = null;
 const heicLoad = () => heicLib || (heicLib = new Promise((ok, ng) => {
@@ -1146,8 +1146,8 @@ $('out').onclick = async () => { await pushDrop().catch(() => {}); signOut(auth)
 
 /* ---------- 現場一覧 ---------- */
 let allSites = [], flowFilter = '進行中';   // 現場選択は最初から「進行中」だけ（2026-11-16 ユーザー指示）
-$('flowFilters').innerHTML = ['全て表示'].concat(FLOWS).map(f =>
-  '<button type="button" class="flow-filter-btn flow-color-' + (f === '全て表示' ? 'ALL' : f) + (f === flowFilter ? ' active' : '') + '" data-f="' + f + '">' + f + '</button>').join('');
+$('flowFilters').innerHTML = (document.documentElement.classList.contains('ui2') ? ['進行中', '作業前', '完了調整中', '完了', 'EXD管理', '全て表示'] : ['全て表示'].concat(FLOWS)).map(f =>
+  '<button type="button" class="flow-filter-btn flow-color-' + (f === '全て表示' ? 'ALL' : f) + (f === flowFilter ? ' active' : '') + '" data-f="' + f + '"><span>' + (f === '全て表示' && document.documentElement.classList.contains('ui2') ? '全部' : f) + '</span></button>').join('');
 $('flowFilters').querySelectorAll('button').forEach(b => {
   b.onclick = () => {
     flowFilter = b.dataset.f;
@@ -1183,21 +1183,113 @@ function showList() {
   }, e => { $('siteCardsContainer').innerHTML = banner('読み込めませんでした：' + e.message, true); });
 }
 window.uiHook = { showList: () => showList(), site: () => uiSiteId, me: () => me ? { name: me.name || '' } : null };   // 新しい見た目（ui2.js）の帯の「現場」から一覧に戻る入口（2026-12-24）
+/* ---------- 新しい見た目の第3版（2026-12-25 ユーザー決定：案3 すっきり一覧＋使いやすさ①〜⑥）の道具 ---------- */
+const U2 = () => document.documentElement.classList.contains('ui2');
+const u2Date = v => { const m = String(v || '').match(/(\d{4})\D+(\d{1,2})\D+(\d{1,2})/); return m ? new Date(+m[1], m[2] - 1, +m[3]) : null; };   // 2026/11/14・2026-11-14・2026年11月14日
+const u2Md = v => { const d = u2Date(v); if (!d) return jaEs('未設定', 'Sin datos'); const near = Math.abs(d - Date.now()) < 320 * 86400000, y = d.getFullYear(), m = d.getMonth() + 1, x = d.getDate(); return jaEs((near ? '' : y + '/') + m + '/' + x, x + '/' + m + (near ? '' : '/' + y)); };   // 1年近く離れた日だけ年も出す
+const u2Term = s => u2Md(s.startDate) + ' 〜 ' + u2Md(s.endDate);
+function u2Toast(text, btn, fn) {
+  const o = $('u2Toast'); if (o) o.remove();
+  const d = document.createElement('div'); d.id = 'u2Toast'; d.setAttribute('role', 'status'); d.innerHTML = '<span></span>' + (btn ? '<button type="button"></button>' : '');
+  d.firstChild.textContent = text; if (btn) { d.lastChild.textContent = btn; d.lastChild.onclick = () => { d.remove(); fn(); }; }
+  document.body.appendChild(d); setTimeout(() => d.remove(), btn ? 7000 : 3500);
+}
+/* 下から出る窓。items＝[字, アイコン, 押したとき（関数）か電話などのアドレス（文字）, 右の小さい字, 種類の名前] */
+function u2Sheet(title, icon, items) {
+  const old = $('u2Sheet'); if (old) old.remove();
+  const w = document.createElement('div'); w.id = 'u2Sheet'; w.className = 'u2-sheet';
+  w.innerHTML = '<div class="u2-sheet-bg"></div><div class="u2-sheet-box" role="dialog" aria-modal="true"><div class="u2-sheet-grab"></div><div class="u2-sheet-t">' + icon + '<b></b></div>' +
+    items.map((x, i) => (typeof x[2] === 'string' ? '<a class="u2-sheet-it" href="' + esc(x[2]) + '"' : '<button type="button" class="u2-sheet-it' + (x[4] === 'del' ? ' ng' : '') + '"' + (x[4] ? ' data-m="' + x[4] + '"' : '')) + ' data-i="' + i + '"><i class="k-ic" style="--ic:var(--i-' + x[1] + ')"></i><span>' + esc(x[0]) + (x[3] ? '<small>' + esc(x[3]) + '</small>' : '') + '</span></' + (typeof x[2] === 'string' ? 'a' : 'button') + '>').join('') +
+    '<button type="button" class="u2-sheet-it u2-sheet-x">' + esc(jaEs('やめる', 'Cancelar')) + '</button></div>';
+  w.querySelector('.u2-sheet-t b').textContent = title;
+  document.body.appendChild(w);
+  const close = () => w.remove();
+  w.querySelector('.u2-sheet-bg').onclick = close; w.querySelector('.u2-sheet-x').onclick = close;
+  w.querySelectorAll('[data-i]').forEach(b => { b.onclick = () => { close(); const f = items[+b.dataset.i][2]; if (typeof f === 'function') f(); }; });
+}
+/* 写真を入れるフォルダ：この端末で最後に入れた所を現場ごとに覚える（「写真を撮る」はここへ入る） */
+const u2PhKey = id => 'portalPhotoFolder:' + me.uid + ':' + id;
+const u2PhGet = id => { try { return JSON.parse(localStorage.getItem(u2PhKey(id)) || 'null'); } catch (e) { return null; } };
+const u2PhSet = (id, folder, name) => { try { localStorage.setItem(u2PhKey(id), JSON.stringify({ id: folder, name })); } catch (e) {} };
+const u2PhLive = id => { const l = u2PhGet(id); return l && !(X && X.s.id === id && X.folders.length && !X.folders.some(f => f.id === l.id && !f.deleted)) ? l : null; };   // 消されたフォルダは使わない
+async function u2PhPick(s) {
+  xEnsure(s, 'photo'); X.kind = 'photo';
+  const to = await xPick(jaEs('写真を入れるフォルダを選んでください', 'Elija la carpeta para las fotos'), false, true);
+  if (to === null || !X) return '';
+  X.kind = 'photo'; u2PhSet(s.id, to, xNameOf(to)); u2PhLine(s);
+  return to;
+}
+function u2PhLine(s) {
+  const el = $('u2PhTo'); if (!el) return;
+  const l = u2PhLive(s.id);
+  el.innerHTML = l ? '<i class="k-ic s" style="--ic:var(--i-folder)"></i><span data-i18n-skip>' + esc(jaEs('写真は「' + l.name + '」へ', 'Fotos a «' + l.name + '»')) + '</span><button type="button" class="u2-link">' + esc(jaEs('変える', 'Cambiar')) + '</button>' : '';
+  if (l) el.querySelector('button').onclick = () => u2PhPick(s);
+}
+async function u2Shoot(s) {
+  xEnsure(s, 'photo'); X.kind = 'photo';
+  const l = u2PhLive(s.id), to = l ? l.id : await u2PhPick(s);
+  if (!to) return;
+  let c = $('u2Cam');
+  if (!c) { c = document.createElement('input'); c.type = 'file'; c.id = 'u2Cam'; c.accept = 'image/*'; c.setAttribute('capture', 'environment'); c.style.display = 'none'; document.body.appendChild(c); }
+  c.onchange = () => {
+    const fs = [...c.files]; c.value = ''; if (!fs.length) return;
+    if (!X || X.s.id !== s.id) xEnsure(s, 'photo');
+    X.active.photo = to; detailTab = '写真'; renderDetail(X.s); xUpload('photo', to, fs);
+    X.kind = 'photo'; u2Toast(jaEs('「' + xNameOf(to) + '」に入れました', 'Se guardó en «' + xNameOf(to) + '»'));
+  };
+  c.click();
+}
+/* 現場の中（「現場の情報」）。元の画面と同じ id を使うので、編集・通知からの飛び先・注意事項の保存は今までと同じ処理 */
+function u2Detail(s) {
+  const mgr = isManagerOf(s), ic = (n, c) => '<i class="k-ic' + (c || '') + '" style="--ic:var(--i-' + n + ')"></i>';
+  const map = s.address ? 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(s.address) : '';
+  const ppl = u2People(s), tel = ppl.some(p => p.t);
+  const q = (id, n, t, c, off) => '<button type="button" id="' + id + '" class="u2-q ' + c + '"' + (off ? ' disabled' : '') + '><b>' + ic(n) + '</b><span>' + t + '</span></button>';
+  const e = u2Date(s.endDate), left = e ? Math.ceil((e - Date.now()) / 86400000) : null;
+  const imgs = [1, 2].filter(n => extItem(s, n));
+  const rules = RULES.map(r => '<div class="u2-rule"><small>' + r[1] + '</small><b' + (!s[r[0]] || s[r[0]] === '未確認' ? ' class="no"' : '') + '>' + esc(s[r[0]] || '未確認') + '</b></div>').join('');
+  return '<div class="u2-d"><div class="u2-da">' +
+    '<div class="u2-dhead"><span class="flow-badge flow-color-' + esc(s.flow) + '">' + esc(s.flow) + '</span><span data-i18n-skip>' + esc(u2Term(s)) + (left !== null && left >= 0 && left < 1000 && s.flow !== '完了' ? '<small>' + esc(jaEs('あと' + left + '日', 'Faltan ' + left + ' días')) + '</small>' : '') + '</span></div>' +
+    '<div class="u2-addr">' + (map ? '<a class="address-map-link" href="' + map + '" target="_blank" rel="noopener noreferrer">' + esc(s.address) + '</a>' : '<span>現場住所</span>：<span>未設定</span>') + '</div>' +
+    '<div class="u2-quick">' + q('u2qPhoto', 'camera', '写真を撮る', 'or') + q('u2qRep', 'message-square-text', '報告を書く', 'pu') + q('u2qTel', 'phone', '電話', 'gr', !tel) + q('u2qMap', 'map-pin', '地図', 'bl', !map) + '</div><div id="u2PhTo"></div>' +
+    (s.address ? '<div class="nearby-row u2-near" style="display:grid;">' + ['コンビニ', 'トイレ', '駐車場', 'ホームセンター'].map(k => '<button type="button" class="nearby-btn" data-k="' + k + '"><span>' + k + '</span></button>').join('') + '</div>' : '') +
+    '<h3 class="u2-h">外観・ルート図</h3>' + (imgs.length ? '<div class="images-row u2-imgs n' + imgs.length + '">' + imgs.map(n => imgBox(s, n)).join('') + '</div>' : '<div class="u2-none">まだありません</div>') +
+    '</div><div class="u2-db">' +
+    '<h3 class="u2-h">電話する</h3><div class="info-card u2-ppl">' + (ppl.map(p => '<div class="u2-p"><div><b data-i18n-skip>' + esc(p.n || '−') + '</b><small><span>' + p.r + '</span>' + (p.c ? '<span data-i18n-skip>　' + esc(p.c) + '</span>' : '') + (p.t ? '<span data-i18n-skip class="u2-pt">　' + esc(p.t) + '</span>' : '') + '</small></div>' + (p.t ? '<a class="u2-call" href="tel:' + esc(p.t) + '">' + ic('phone', ' s') + '<span>電話</span></a>' : '') + '</div>').join('') || '<div class="u2-none">未設定</div>') + '</div>' +
+    '<div class="info-card u2-rules"><div class="card-header-row"><span style="font-weight: 700;">⚠️ 施工に関する注意事項</span><div><button type="button" id="rEdit" class="btn btn-sub">✏️ 編集</button>' +
+      '<button type="button" id="rSave" class="btn btn-dark" style="display:none; padding:4px 14px; width:auto;">保存</button> <button type="button" id="rCancel" class="btn btn-sub" style="display:none;">取消</button></div></div>' +
+      '<div class="u2-rv">' + (String(s.ruleOther || '').trim() ? '<div class="dt-multiline u2-ro">' + trShow(s.ruleOther, (s.tr || {}).ruleOther, rtShow(s.ruleOther, s.ruleOtherFmt, linkText)) + '</div>' : '') + '<div class="u2-rg">' + rules + '</div></div>' +
+      '<div class="u2-re">' + ruleFields(s, true) + '</div></div>' +
+    '<div class="info-card" id="siteInfoCard"><div class="form-group"><label>工事概要</label><div class="dt-multiline">' + (s.workContent ? trShow(s.workContent, (s.tr || {}).workContent, rtShow(s.workContent, s.workContentFmt, linkText)) : '未設定') + '</div></div>' +
+      '<div class="form-group"><label>担当者</label><div id="dtAv">' + dtAv(s) + '</div></div>' +
+      '<div class="form-group" style="margin-bottom:0;"><label>備考</label><div class="dt-multiline">' + (s.notes ? trShow(s.notes, (s.tr || {}).notes, rtShow(s.notes, s.notesFmt, linkText)) : '特になし') + '</div></div></div>' +
+    (me.isMaster || me.canAddSite ? '<button type="button" id="dupSite" class="btn btn-sub" title="この現場の現場情報だけを写して、新しい現場を作ります">📄 この現場を複製</button>' : '') +
+    (mgr ? '' : '<div class="u2-none">※ 編集する場合は現場管理者に連絡</div>') + '</div></div>';
+}
+const u2People = s => [['EXD案件担当者', '', s.exdChargeName, s.exdChargeTel], ['現場代理人', s.agentCompany, s.agentName, s.agentTel], ['現場担当者1', s.siteStaff1Company, s.siteStaff1Name, s.siteStaff1Tel], ['現場担当者2', s.siteStaff2Company, s.siteStaff2Name, s.siteStaff2Tel]]
+  .map(a => ({ r: a[0], c: a[1] || '', n: a[2] || '', t: a[3] || '' })).filter(p => p.c || p.n || p.t);
+function u2DetailWire(s) {
+  $('u2qPhoto').onclick = () => u2Shoot(s);
+  $('u2qRep').onclick = () => { detailTab = '報告'; renderDetail(s); rForm(); };
+  $('u2qMap').onclick = () => { const a = $('panelDetail').querySelector('.address-map-link'); if (a) a.click(); };
+  $('u2qTel').onclick = () => u2Sheet(jaEs('電話する', 'Llamar'), '<i class="k-ic" style="--ic:var(--i-phone)"></i>', u2People(s).filter(p => p.t).map(p => [p.n || p.c || p.t, 'phone', 'tel:' + p.t, (jaEs(p.r, ({ 'EXD案件担当者': 'Encargado EXD', '現場代理人': 'Residente de obra' })[p.r] || 'Encargado de obra')) + '　' + p.t]));
+  u2PhLine(s);
+}
+
 function renderSites() {
   const q = $('inputSearchSite').value.trim().toLowerCase();
   const list = allSites.filter(s => (!q || String(s.siteName).toLowerCase().includes(q)) && (flowFilter === '全て表示' || s.flow === flowFilter));
   const box = $('siteCardsContainer');
   avLoad(renderSites);
+  if (U2()) $('flowFilters').querySelectorAll('button').forEach(b => { const n = b.dataset.f === '全て表示' ? allSites.length : allSites.filter(s => s.flow === b.dataset.f).length; let c = b.querySelector('.n'); if (!c) { c = document.createElement('span'); c.className = 'n'; b.appendChild(c); } if (c.textContent !== String(n)) c.textContent = n; });   // 工程ごとの現場の数
   if (!list.length) { box.innerHTML = '<div class="info-card" style="text-align:center; color:var(--muted);">該当する現場がありません。</div>'; return; }
-  if (document.documentElement.classList.contains('ui2')) {   // 新しい見た目（2026-12-24）：工程の色の線・期間・進み具合の線・担当の丸
-    const dt = v => { const m = String(v || '').match(/(\d{4})\D+(\d{1,2})\D+(\d{1,2})/); return m ? new Date(+m[1], m[2] - 1, +m[3]) : null; };   // 2026/11/14・2026-11-14・2026年11月14日
-    const prog = s => { const a = dt(s.startDate), b = dt(s.endDate); if (!a || !b || b <= a) return -1; return Math.max(0, Math.min(100, Math.round((Date.now() - a) / (b - a) * 100))); };
-    box.innerHTML = list.map(s => { const p = s.flow === '完了' ? 100 : prog(s), un = nSiteUnread(s.id);
-      return '<button type="button" class="site-card-btn u2c" data-id="' + esc(s.id) + '" data-flow="' + esc(s.flow) + '"' + (isPractice(s) ? ' data-practice="1"' : '') + '>' +
-        '<div class="u2c-top"><span class="u2c-nm">' + esc(s.siteName) + '</span>' + (un ? '<span class="notice-new">未読 ' + un + '</span>' : '') + '</div>' +
-        '<div class="u2c-tags"><span class="flow-badge flow-color-' + esc(s.flow) + '">' + esc(s.flow) + '</span>' + (isPractice(s) ? '<span class="u2c-pr">練習用</span>' : '') + '</div>' +
-        '<div class="u2c-meta"><span class="u2c-d">' + esc(s.startDate || '未設定') + ' 〜 ' + esc(s.endDate || '未設定') + '</span></div>' +
-        (p >= 0 ? '<div class="u2c-bar"><i style="width:' + p + '%"></i></div>' : '') + avRow(s, 6) + '</button>'; }).join('');
+  if (U2()) {   // 新しい見た目 第3版（2026-12-25 ユーザー決定 案3）：1現場2行。左に工程の色の点、2行目に工期と担当の丸（丸は今までの大きさのまま）、右に未読の数
+    const mix = flowFilter === '全て表示';   // 全部のときだけ、工程の名前も字で出す
+    box.innerHTML = '<div class="u2-list">' + list.map(s => { const un = nSiteUnread(s.id);
+      return '<button type="button" class="site-card-btn u2c" data-id="' + esc(s.id) + '" data-flow="' + esc(s.flow) + '"' + (isPractice(s) ? ' data-practice="1"' : '') + '><i class="u2c-dot" title="' + esc(s.flow) + '"></i>' +
+        '<span class="u2c-b"><span class="u2c-nm"><span class="u2c-nt" data-i18n-skip>' + esc(s.siteName) + '</span>' + (isPractice(s) ? '<span class="u2c-pr">練習用</span>' : '') + '</span>' +
+        '<span class="u2c-2"><span class="u2c-d" data-i18n-skip>' + esc(u2Term(s)) + '</span>' + (mix ? '<span class="u2c-fl">' + esc(s.flow) + '</span>' : '') + avRow(s, 6).replace(/^<div/, '<span').replace(/<\/div>$/, '</span>') + '</span></span>' +
+        (un ? '<span class="u2c-un" title="未読">' + un + '</span>' : '') + '</button>'; }).join('') + '</div>';
     box.querySelectorAll('.site-card-btn').forEach(b => { b.onclick = () => showDetail(b.dataset.id); });
     return;
   }
@@ -1272,15 +1364,15 @@ const person = (co, n, t) => {
 const CH_LV = i => i === 0 ? '元請' : i + '次', CH_P = i => i === 0 ? '所長' : '代理人';
 const canOfficial = () => me.isMaster || me.canAddSite;
 const chainOf = s => Array.isArray(s.chain) ? s.chain : [];
-/* 外観画像：写真・資料と同じ Cloud Storage に置く。コピーしたデータの分はドライブのアドレスのまま。送信前は見本画像を出す */
+/* 外観・ルート図：写真・資料と同じ Cloud Storage に置く。コピーしたデータの分はドライブのアドレスのまま。送信前は見本画像を出す */
 const extItem = (s, n) => {
   const url = String(s['imageUrl' + n] || ''), thumb = s['imageThumb' + n] || '', store = /firebasestorage/.test(url);
   const m = store ? null : url.match(/\/d\/([a-zA-Z0-9_-]+)/) || url.match(/id=([a-zA-Z0-9_-]+)/);
   if (!store && !m && !thumb) return null;
-  return { name: '外観画像' + n, kind: 'photo', mime: 'image/jpeg', url: store ? url : '', driveId: m ? m[1] : '', thumb, at: s['imageAt' + n], byName: s['imageByName' + n] };
+  return { name: '外観・ルート図' + n, kind: 'photo', mime: 'image/jpeg', url: store ? url : '', driveId: m ? m[1] : '', thumb, at: s['imageAt' + n], byName: s['imageByName' + n] };
 };
 const imgBox = (s, n) => {
-  const it = extItem(s, n), label = '外観画像' + n;
+  const it = extItem(s, n), label = '外観・ルート図' + n;
   const src = it && (it.url || (it.driveId ? 'https://lh3.googleusercontent.com/d/' + it.driveId + '=w800' : it.thumb));
   return '<div class="img-box">' + (it ? '<img loading="lazy" alt="' + label + '" data-ext="' + n + '" src="' + esc(src) + '">' : '<span style="font-size:0.78rem; color:var(--muted); font-weight:600;">' + label + ' なし</span>') + '</div>';
 };
@@ -1298,6 +1390,7 @@ function showDetail(id, saved, tab) {
   stop = onSnapshot(doc(db, 'sites', id), { includeMetadataChanges: true }, d => {
     if (!d.exists()) { if (!d.metadata.fromCache) $('panelDetail').innerHTML = banner('この現場は見られません。', true); return; }
     const s = { id, ...d.data() }, server = !d.metadata.fromCache;
+    if (first && saved && U2()) u2Toast(saved);
     if (first || (server && !firstServer)) $('speed').textContent = (saved ? saved + '　' : '') + (server ? '最新を表示：' : '端末の控えを表示：') + sec(t);
     first = false; firstServer = firstServer || server;
     $('title').textContent = s.siteName;
@@ -1312,10 +1405,11 @@ function renderDetail(s) {
   const nearby = s.address ? '<div class="nearby-row" style="display:grid;">' + ['コンビニ', 'トイレ', '駐車場', 'ホームセンター'].map(k => '<button type="button" class="nearby-btn" data-k="' + k + '"><span>' + k + '</span></button>').join('') + '</div>' : '';
   $('panelDetail').classList.toggle('dt-view', detailTab === '現場詳細');   // 現場詳細のときだけ、見出しを薄いグレーの札にする（css の #panelDetail.dt-view label）
   $('panelDetail').innerHTML =
-    '<nav class="nav-tabs" style="margin: -16px -16px 14px -16px;">' + tabsOf(s).map(n => '<button type="button" class="nav-tab-item' + (n === detailTab ? ' active' : '') + '" data-t="' + n + '"' + (OFF_TABS.includes(n) ? ' disabled title="今は使えません" style="opacity:0.35; cursor:not-allowed;"' : '') + '>' + (n === '注文' ? '注文資料' : n) + '</button>').join('') + '</nav>' +
+    '<nav class="nav-tabs" style="margin: -16px -16px 14px -16px;">' + tabsOf(s).map(n => '<button type="button" class="nav-tab-item' + (n === detailTab ? ' active' : '') + '" data-t="' + n + '"' + (OFF_TABS.includes(n) ? ' disabled title="今は使えません" style="opacity:0.35; cursor:not-allowed;"' : '') + '>' + (U2() ? (n === '現場詳細' ? '現場の情報' : n) : n === '注文' ? '注文資料' : n) + '</button>').join('') + '</nav>' +
     (isPractice(s) ? '<div style="margin:-4px 0 12px; font-weight:800; font-size:0.9rem; line-height:1.5;">🧪 <span>' + esc('練習用現場です。自由に試してください。通知はだれにも届きません。毎朝4時ごろ、最初の状態に戻ります。') + '</span></div>' : '') +   // 練習用現場（2026-12-11）。どのタブでも出す
     (detailTab === '注文' ? '<div id="oRoot"></div>' : detailTab === '担当' ? '<div id="sRoot"></div>' : detailTab === '報告' ? '<div id="rRoot"></div>' : detailTab === '写真' || detailTab === '資料' ? '<div id="xRoot"></div>' :
      detailTab !== '現場詳細' ? '<div class="info-card" style="text-align:center; color:var(--muted);">「' + detailTab + '」はこれから作ります。</div>' :
+     U2() ? u2Detail(s) :
     '<div style="margin-bottom: 14px; display: flex; gap: 8px; align-items: center;">' +
       (isManagerOf(s) ? '<button type="button" id="edit" class="btn btn-dark" style="flex: 1;">✏️ 現場情報編集</button>'
         : '<div style="flex: 1; padding: 10px 12px; background: #f7f7f9; color: #555; font-size: 0.82rem; font-weight: 600; border: 1px dashed var(--border); border-radius: 4px; text-align: center;">※ 編集する場合は現場管理者に連絡</div>') +
@@ -1348,6 +1442,7 @@ function renderDetail(s) {
       ruleFields(s, true) +
     '</div>');
   $('panelDetail').querySelectorAll('.nav-tab-item').forEach(b => { b.onclick = () => { if (OFF_TABS.includes(b.dataset.t)) return; detailTab = b.dataset.t; renderDetail(s); }; });
+  if (U2() && $('edit')) { $('edit').hidden = !isManagerOf(s); $('edit').onclick = () => showSiteForm(s); }   // 新しい見た目：編集は上の帯の鉛筆（どのタブからでも。ui2.js が作る）
   if (detailTab === '注文') { oOpen(s); return; }
   if (detailTab === '担当') { sOpen(s); return; }
   if (detailTab === '報告') { rOpen(s); return; }
@@ -1355,6 +1450,7 @@ function renderDetail(s) {
   if (detailTab !== '現場詳細') return;
   // 写真・資料・報告は現場を開いた時点で読み始める（報告タブを押してから待っていた。2026-11-05 運用テスト No.6）
   if (!isOffline()) xEnsure(s, X ? X.kind : 'photo');
+  if (U2()) u2DetailWire(s);
   if (!avPeople) avLoad(() => { if ($('dtAv')) $('dtAv').innerHTML = dtAv(s); });   // 一覧より先に詳細を開いたときも、読み終わったら丸を出す
   autoGrow($('panelDetail'));
   $('panelDetail').querySelectorAll('.nearby-btn').forEach(b => {
@@ -1373,6 +1469,7 @@ function renderDetail(s) {
   const fields = () => $('panelDetail').querySelectorAll('.rule-field');
   $('rEdit').onclick = () => {
     rulesEditing = true;
+    $('rEdit').closest('.info-card').classList.add('editing');
     fields().forEach(f => { f.disabled = false; f.readOnly = false; });
     if ($('ruleOtherView')) { $('ruleOtherView').style.display = 'none'; $('f_ruleOtherW').style.display = ''; }
     $('rEdit').style.display = 'none'; $('rSave').style.display = 'inline-block'; $('rCancel').style.display = 'inline-block';
@@ -1791,7 +1888,7 @@ const rMay = r => me.isMaster || r.by === me.uid || isManagerOf(X.s);
 function rOpen(s) {
   xEnsure(s, X ? X.kind : 'photo');
   $('rRoot').innerHTML =
-    '<div style="margin-bottom: 12px;"><button type="button" id="rAdd" class="btn btn-dark">＋ 報告を追加する</button></div>' +
+    '<div class="r-addw" style="margin-bottom: 12px;"><button type="button" id="rAdd" class="btn btn-dark">＋ ' + (U2() ? '報告を書く' : '報告を追加する') + '</button></div>' +
     '<div class="flow-filter-scroll" id="rCats" style="margin-bottom: 12px;"></div><div id="rForm"></div>' +
     '<div style="display: flex; justify-content: flex-end; align-items: center; margin-bottom: 8px;"><select id="rMode" style="font-size: 0.8rem; padding: 4px 8px; border: 1px solid var(--border); border-radius: 4px; width:auto;"><option value="textonly">文字のみ</option><option value="grid">標準グリッド</option></select></div>' +
     '<div id="rBox"></div>';
@@ -1804,7 +1901,16 @@ function rForm() {
   const box = $('rForm');
   if (box.innerHTML) { box.innerHTML = ''; return; }
   const att = (id, label, btn, accept) => '<div class="form-group"><label>' + label + '</label><input type="file" id="' + id + 'F" style="display:none;"' + (accept ? ' accept="' + accept + '"' : '') + '><button type="button" class="btn btn-sub" id="' + id + 'B" style="width: 100%;">' + btn + '</button><div class="drop-hint pc-only">ここにファイルをドラッグ＆ドロップしても追加できます</div><div id="' + id + 'N" style="font-size: 0.75rem; color: var(--muted); margin-top: 4px;"></div><div id="' + id + 'W" style="display:none;"><label style="margin-top: 8px;">保存先フォルダ <span class="req">*</span></label><select id="' + id + 'S"></select></div></div>';
-  box.innerHTML = '<div class="info-card" style="border-color: var(--primary);"><div class="card-header-row"><span style="font-weight: 700; font-size: 0.95rem;">📝 新規報告入力</span><button type="button" class="btn btn-sub" id="rClose" style="padding: 2px 8px; font-size: 0.75rem;">✕ 閉じる</button></div>' +
+  const u2 = U2(), folders = '<div id="rAWp" style="display:none;"><label>写真の保存先フォルダ</label><select id="rASp"></select><div id="rANWp" style="display:none; margin-top:6px;"><label for="rANp">新しいフォルダの名前</label><input type="text" id="rANp" value="報告添付"></div></div>' +
+    '<div id="rAWd" style="display:none;"><label>資料の保存先フォルダ</label><select id="rASd"></select><div id="rANWd" style="display:none; margin-top:6px;"><label for="rANd">新しいフォルダの名前</label><input type="text" id="rANd" value="報告添付"></div></div>';
+  // 新しい見た目（2026-12-25 ③）：開いたらすぐ書ける。種類は札、飾りは「Aa」の中、下書きと送信はいつも下に見える
+  if (u2) box.innerHTML = '<div class="info-card u2-rf" id="rADrop"><div class="u2-rf-h"><button type="button" id="rClose" class="u2-ib" aria-label="閉じる"><i class="k-ic" style="--ic:var(--i-x)"></i></button><b>報告を書く</b></div>' +
+    '<div class="u2-rf-b"><div class="u2-chips" id="rCatC">' + [['通常報告', '通常'], ['打合報告', '打合'], ['追加報告', '追加'], ['品質安全報告', '品質安全']].map(c => '<button type="button" data-c="' + c[0] + '">' + (c[0] === '追加報告' ? jaEs(c[1], 'Adicional') : c[1]) + '</button>').join('') + '</div><select id="rCat" hidden>' + opts(R_CATS, '通常報告') + '</select>' +
+    '<div id="rDraftNote"></div>' + rtBox('rText', '本日の作業内容や報告事項を入力してください', '') +
+    '<input type="file" id="rAF" multiple style="display:none;"><div class="u2-att"><button type="button" id="rAB" class="u2-tile"><i class="k-ic" style="--ic:var(--i-camera)"></i><span>写真</span></button><button type="button" id="rAB2" class="u2-tile"><i class="k-ic" style="--ic:var(--i-paperclip)"></i><span>資料</span></button><div id="rAList"></div></div>' +
+    '<div class="pc-only u2-drop">写真や資料は、ここに落としても付けられます</div>' + folders + '</div>' +
+    '<div id="rErr"></div><div class="u2-rf-f"><button type="button" id="rAa" class="btn btn-sub" aria-pressed="false" title="文字の飾り">Aa</button><button type="button" id="rDraft" class="btn btn-sub">下書き</button><button type="button" id="rSend" class="btn btn-dark"><i class="k-ic s" style="--ic:var(--i-send)"></i><span>送信する</span></button></div><button type="button" id="rCancel2" hidden></button></div>';
+  else box.innerHTML = '<div class="info-card" style="border-color: var(--primary);"><div class="card-header-row"><span style="font-weight: 700; font-size: 0.95rem;">📝 新規報告入力</span><button type="button" class="btn btn-sub" id="rClose" style="padding: 2px 8px; font-size: 0.75rem;">✕ 閉じる</button></div>' +
     '<div id="rDraftNote" style="font-size: 0.85rem; margin-bottom: 8px;"></div>' +
     '<div class="form-group"><label>報告属性 <span class="req">*</span></label><select id="rCat">' + opts(R_CATS, '打合報告') + '</select></div>' +
     '<div class="form-group"><label>報告内容 <span class="req">*</span></label>' + rtBox('rText', '本日の作業内容や報告事項を入力してください', '', 'min-height: 90px;') + '</div>' +
@@ -1820,7 +1926,8 @@ function rForm() {
   autoGrow(box);
   // 入力の窓が開いている間は「＋報告を追加する」を押せなくする（押すと窓が閉じて、書いた内容が消えていた。2026-12-15 不具合報告）
   const add = $('rAdd'); if (add) add.disabled = true;
-  const close = () => { box.innerHTML = ''; if ($('rAdd')) $('rAdd').disabled = false; };
+  let vvOff = null;
+  const close = () => { if (vvOff) vvOff(); box.innerHTML = ''; if ($('rAdd')) $('rAdd').disabled = false; };
   $('rClose').onclick = close; $('rCancel2').onclick = close;
   // 下書き（この端末だけ。2026-12-02 ユーザー決定）：「下書き保存」で報告属性と文（飾りも）を端末に残す。次にこの現場で「報告を追加する」を開くと入れ直す。送ると消す。写真・資料は残さない
   const dKey = 'portalRDraft:' + me.uid + ':' + X.s.id;
@@ -1837,7 +1944,7 @@ function rForm() {
     const d = { cat: $('rCat').value, html: ed.innerHTML, at: Date.now() };
     try { localStorage.setItem(dKey, JSON.stringify(d)); } catch (e) { $('rErr').textContent = 'この端末に保存できませんでした。'; return; }
     $('rErr').textContent = ''; dShow(d, true);
-    $('rDraft').textContent = '保存しました ✓'; setTimeout(() => { if ($('rDraft')) $('rDraft').textContent = '下書き保存'; }, 1500);
+    $('rDraft').textContent = u2 ? '保存しました' : '保存しました ✓'; setTimeout(() => { if ($('rDraft')) $('rDraft').textContent = u2 ? '下書き' : '下書き保存'; }, 1500);
   };
   // 添付：写真も資料も1つの受け口（落とす・選ぶ）。写真は写真タブ、ほかは資料タブへ（2026-11-17 ユーザー決定 案B。写真20枚・資料10件まで）
   const R_MAXP = 20, R_MAXD = 10, rAtt = [];   // { f, kind, u（写真の見本） }
@@ -1872,6 +1979,24 @@ function rForm() {
   $('rAB').onclick = $('rAB2').onclick = () => $('rAF').click();
   $('rAF').onchange = () => { attAdd($('rAF').files); $('rAF').value = ''; };
   dropOn($('rADrop'), files => attAdd(files));
+  if (u2) {
+    const cat = () => $('rCatC').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.c === $('rCat').value));
+    $('rCatC').querySelectorAll('button').forEach(b => { b.onclick = () => { $('rCat').value = b.dataset.c; cat(); }; }); cat();
+    $('rAB').onclick = () => { $('rAF').accept = 'image/*'; $('rAF').click(); };
+    $('rAB2').onclick = () => { $('rAF').accept = ''; $('rAF').click(); };
+    $('rAa').onclick = () => { const on = $('rADrop').classList.toggle('aa'); $('rAa').setAttribute('aria-pressed', on); };
+    // ✕：書いた文は下書きに残す（スマホは画面いっぱいに出るので、うっかり押しても消えないように）。付けた写真・資料は残らないので、あるときだけ聞く
+    $('rClose').onclick = async () => {
+      if (rAtt.length && !await uiConfirm('付けた写真・資料は下書きに残りません。閉じますか？', '閉じる')) return;
+      const ed = $('rText'); if (!ed) return;
+      if (ed.textContent.trim()) { try { localStorage.setItem(dKey, JSON.stringify({ cat: $('rCat').value, html: ed.innerHTML, at: Date.now() })); u2Toast(jaEs('下書きに残しました', 'Se guardó como borrador')); } catch (e) {} }
+      rAtt.forEach(a => { if (a.u) URL.revokeObjectURL(a.u); }); close();
+    };
+    // スマホ：キーボードが出ている間も、送信のボタンが見えるように、見えている高さに合わせる
+    const vv = window.visualViewport, fit = () => { const f = $('rADrop'); if (!f) return; f.style.setProperty('--vh', vv.height + 'px'); f.style.setProperty('--vt', vv.offsetTop + 'px'); };
+    if (vv) { fit(); vv.addEventListener('resize', fit); vv.addEventListener('scroll', fit); vvOff = () => { vv.removeEventListener('resize', fit); vv.removeEventListener('scroll', fit); }; }
+    $('rText').focus();
+  }
   $('rText').addEventListener('input', () => { if ($('rText').textContent.trim()) $('rErr').textContent = ''; });   // 文字を入れたら注意を消す（2026-11-05 運用テスト No.23）
   $('rSend').onclick = async () => {
     const { text: content, fmt: contentFmt } = rtVal($('rText'));
@@ -1967,7 +2092,7 @@ function rEdit(r, card) {
 
 function xOpen(s, kind) {
   xEnsure(s, kind);
-  X.kind = kind; X.selMode = false; X.sel.clear(); X.selF.clear(); X.fMode = '';
+  X.kind = kind; X.selMode = false; X.sel.clear(); X.selF.clear(); X.fMode = ''; X.auto = kind === 'photo' && !X.active.photo;
   xShell();
   xRender();
 }
@@ -2075,20 +2200,19 @@ function xBulk() {
   $('xBulk').style.display = X.selMode ? 'flex' : 'none';
   $('xCount').textContent = X.sel.size + '件選択中';
 }
+// 決まったフォルダの中に新しいフォルダを作り、そこを開く（新しい見た目。2026-12-25）
+async function u2FNew(p) {
+  const name = ((await uiPrompt('「' + xNameOf(p) + '」内に作成するフォルダ名を入力してください:')) || '').trim();
+  if (name) { X.active[X.kind] = xNewFolder(name, p); xRender(); }
+}
 // フォルダの「…」を押したとき、下から出る窓（新しい見た目だけ。2026-12-24）
 function xMore(id) {
   const f = xFolders().find(x => x.id === id); if (!f) return;
-  const old = document.getElementById('u2Sheet'); if (old) old.remove();
-  const w = document.createElement('div'); w.id = 'u2Sheet'; w.className = 'u2-sheet';
-  w.innerHTML = '<div class="u2-sheet-bg"></div><div class="u2-sheet-box" role="dialog" aria-modal="true"><div class="u2-sheet-grab"></div><div class="u2-sheet-t"><span class="u2-fico"></span><b></b></div>' +
-    [['ren', 'pencil', jaEs('名前を変える', 'Cambiar nombre')], ['move', 'folder-input', jaEs('ほかのフォルダへ移す', 'Mover a otra carpeta')], ['del', 'trash-2', jaEs('消す', 'Eliminar')]]
-      .map(([m, i, t]) => '<button type="button" class="u2-sheet-it' + (m === 'del' ? ' ng' : '') + '" data-m="' + m + '"><i class="k-ic" style="--ic:var(--i-' + i + ')"></i>' + esc(t) + '</button>').join('') +
-    '<button type="button" class="u2-sheet-it u2-sheet-x">' + esc(jaEs('やめる', 'Cancelar')) + '</button></div>';
-  w.querySelector('.u2-sheet-t b').textContent = f.name;
-  document.body.appendChild(w);
-  const close = () => w.remove();
-  w.querySelector('.u2-sheet-bg').onclick = close; w.querySelector('.u2-sheet-x').onclick = close;
-  w.querySelectorAll('[data-m]').forEach(b => { b.onclick = () => { close(); X.fOne(id, b.dataset.m); }; });
+  u2Sheet(f.name, '<span class="u2-fico"></span>', [
+    [jaEs('この中にフォルダを作る', 'Crear carpeta aquí'), 'plus', () => u2FNew(id), '', 'new'],
+    [jaEs('名前を変える', 'Cambiar nombre'), 'pencil', () => X.fOne(id, 'ren'), '', 'ren'],
+    [jaEs('ほかのフォルダへ移す', 'Mover a otra carpeta'), 'folder-input', () => X.fOne(id, 'move'), '', 'move'],
+    [jaEs('消す', 'Eliminar'), 'trash-2', () => X.fOne(id, 'del'), '', 'del']]);
 }
 const xKids = id => xFolders().filter(f => (f.parent || '') === id).sort((a, b) => (a.at || 0) - (b.at || 0));
 const xDescendants = id => xKids(id).flatMap(c => [c.id, ...xDescendants(c.id)]);
@@ -2096,6 +2220,13 @@ const xNameOf = id => { const f = xFolders().find(x => x.id === id); return f ? 
 function xRender() {
   if (!$('xTree')) return;
   if (X.active[X.kind] && !xFolders().some(f => f.id === X.active[X.kind])) X.active[X.kind] = '';
+  const U2 = document.documentElement.classList.contains('ui2');
+  // 新しい見た目の写真：開いたら、前に入れたフォルダ（無ければ写真のある最初のフォルダ）を出す
+  if (U2 && X.auto && X.kind === 'photo' && X.folders.length) {
+    const flat = p => xKids(p).flatMap(f => [f, ...flat(f.id)]), all = flat(''), l = u2PhLive(X.s.id), fl = xFiles();
+    const hit = all.find(f => l && f.id === l.id) || all.find(f => fl.some(x => x.folder === f.id));
+    if (hit || (X.files.length && all.length)) { X.auto = false; if (!X.active.photo) X.active.photo = (hit || all[0]).id; }
+  }
   const files = xFiles(), a = X.active[X.kind], tree = $('xTree'), photo = X.kind === 'photo';
   // 数の書き方：写真は「枚」、資料は「件」（2026-11-16 ユーザー指示）
   const num = n => photo ? jaEs('写真 ' + n + '枚', n + ' foto(s)') : jaEs('資料 ' + n + '件', n + ' archivo(s)');
@@ -2105,7 +2236,6 @@ function xRender() {
   const ok = id => X.kind + ':' + id;
   for (let p = a; p; p = (xFolders().find(f => f.id === p) || {}).parent || '') X.ftOpen[ok(p)] = true;   // 開いているフォルダまでの道は開く
 
-  const U2 = document.documentElement.classList.contains('ui2');
   // 左（PC だけ）：全体のフォルダの一覧。▶で開く・▼で閉じる。押すとそのフォルダへ（PC で全体を一目で見るため。2026-11-16 ユーザー指示）
   const tRow = (id, depth) => {
     const root = id === '', kids = xKids(id), open = root || !!X.ftOpen[ok(id)], f = root ? null : xFolders().find(x => x.id === id);
@@ -2132,10 +2262,17 @@ function xRender() {
     return '<div class="fa-line">' + box + '<button type="button" class="tree-node-btn fa-row' + (chk ? ' folder-selected' : '') + '" data-f="' + esc(c.id) + '"><span class="fa-ico">📁</span><span class="fa-name">' + esc(c.name) + '<span class="fa-sub">' + info + '</span></span><span class="fa-go">›</span></button>' + (U2 && !X.fMode ? '<button type="button" class="fa-more" data-m="' + esc(c.id) + '" aria-label="フォルダの操作"></button>' : '') + '</div>';
   }).join('');
   tree.classList.add('fa-view');
-  tree.innerHTML = '<div class="fa-wrap"><div class="fa-tree ft-list">' + tRow('', 0) + (U2 ? '<button type="button" class="fa-addf">' + esc(jaEs('フォルダを作る', 'Crear carpeta')) + '</button>' : '') + '</div><div class="fa-main">' + crumb + up + (kidRows || '<div class="fa-none">' + esc(jaEs('この中にフォルダはありません。', 'No hay carpetas aquí.')) + '</div>') + (U2 ? '<button type="button" class="fa-addf">' + esc(jaEs('フォルダを作る', 'Crear carpeta')) + '</button>' : '') + '</div></div>';
+  // 新しい見た目の写真（スマホ）：フォルダは上の札。中にフォルダがあるときは、その段を下に足す
+  const chips = U2 && photo ? '<div class="u2-fcs">' + ['', ...path].filter((p, i) => !i || xKids(p).length).map((p, i) => {
+    const on = path[i] || '';
+    return '<div class="u2-fc"><div class="u2-fcr">' + (!i && direct('') ? '<button type="button" class="tree-node-btn u2-fb' + (a ? '' : ' on') + '" data-f="">写真TOP<em>' + direct('') + '</em></button>' : '') +
+      xKids(p).map(f => { const n = direct(f.id) + inside(f.id); return '<button type="button" class="tree-node-btn u2-fb' + (f.id === on ? ' on' : '') + '" data-f="' + esc(f.id) + '"><span data-i18n-skip>' + esc(f.name) + '</span>' + (n ? '<em>' + n + '</em>' : '') + '</button>'; }).join('') +
+      '<button type="button" class="fa-addf u2-fadd" data-p="' + esc(p) + '" title="フォルダを作る" aria-label="フォルダを作る"></button></div>' + (i === Math.max(0, ['', ...path].filter((p, k) => !k || xKids(p).length).length - 1) && a ? '<button type="button" class="fa-more" data-m="' + esc(a) + '" aria-label="フォルダの操作"></button>' : '') + '</div>'; }).join('') + '</div>' : '';
+  tree.innerHTML = chips + '<div class="fa-wrap"><div class="fa-tree ft-list">' + tRow('', 0) + (U2 ? '<button type="button" class="fa-addf">' + esc(jaEs('フォルダを作る', 'Crear carpeta')) + '</button>' : '') + '</div><div class="fa-main">' + crumb + up + (kidRows || '<div class="fa-none">' + esc(jaEs('この中にフォルダはありません。', 'No hay carpetas aquí.')) + '</div>') + (U2 ? '<button type="button" class="fa-addf">' + esc(jaEs('フォルダを作る', 'Crear carpeta')) + '</button>' : '') + '</div></div>';
   if ($('xTo')) $('xTo').textContent = a ? '入れる先：「' + xNameOf(a) + '」（下のフォルダを押すと変わります。フォルダの名前の上に落とすと、そのフォルダに入ります）' : '入れる先：まだ選んでいません（下のフォルダを押して選びます。選ばずに落としたときは、保存先を聞きます）';
   tree.querySelectorAll('.fa-more').forEach(b => { b.onclick = e => { e.stopPropagation(); xMore(b.dataset.m); }; });
-  tree.querySelectorAll('.fa-addf').forEach(b => { b.onclick = () => $('xFAdd').click(); });
+  tree.querySelectorAll('.fa-addf').forEach(b => { b.onclick = () => b.dataset.p === undefined ? $('xFAdd').click() : u2FNew(b.dataset.p); });
+  tree.querySelectorAll('.u2-fcr').forEach(r => { const o = r.querySelector('.on'); if (o) r.scrollLeft = Math.max(0, o.offsetLeft - 60); });
   tree.querySelectorAll('.ft-tog[data-t]').forEach(b => { b.onclick = () => { const k = ok(b.dataset.t); X.ftOpen[k] = !X.ftOpen[k]; xRender(); }; });
   tree.querySelectorAll('.tree-node-btn').forEach(b => { b.onclick = () => {
     const id = b.dataset.f;
@@ -2166,7 +2303,16 @@ function xList() {
     return;
   }
   const state = it => it.failed ? '<span style="color:var(--error-text); font-size:0.74rem;"> 送信できませんでした</span>' : it.uploading ? '<span style="color:var(--muted); font-size:0.74rem;"> 未送信</span>' : '';
+  const u2p = U2() && !doc_ && mode !== 'textonly'; let day = '';
+  box.classList.toggle('u2-pg', u2p);
   box.innerHTML = items.map(it => {
+    if (u2p) {   // 新しい見た目：日付ごとに分けて、写真だけを大きく並べる。名前・人・移動・編集・削除は、写真を開いた画面で（2026-12-25 ⑤）
+      const d = new Date(it.at || 0), k = xDate(it.at), h = k === day ? '' : '<h3 class="u2-day" data-i18n-skip>' + esc(jaEs((d.getFullYear() === new Date().getFullYear() ? '' : d.getFullYear() + '年') + (d.getMonth() + 1) + '月' + d.getDate() + '日（' + '日月火水木金土'[d.getDay()] + '）', d.toLocaleDateString('es', { weekday: 'short', day: 'numeric', month: 'long', year: d.getFullYear() === new Date().getFullYear() ? undefined : 'numeric' }))) + '</h3>';
+      day = k; const on = X.sel.has(it.id);
+      return h + '<div class="photo-card u2-ph' + (on ? ' is-selected' : '') + '" data-id="' + esc(it.id) + '">' + cmBtn(kind, it.id, 'cm-badge') + (X.selMode ? '<div class="photo-card-check-wrap"><input type="checkbox" class="bulk-checkbox"' + (on ? ' checked' : '') + '></div>' : '') +
+        '<div class="photo-card-img-wrap" data-a="open" role="button" title="' + esc(it.name) + '">' + (it.thumb ? '<img src="' + esc(it.thumb) + '" alt="' + esc(it.name) + '"' + ((it.rot || {}).all ? ' class="r' + it.rot.all + '"' : '') + '>' : '<i class="k-ic" style="--ic:var(--i-image)"></i>') + '</div>' +
+        (it.failed ? '<span class="u2-st ng">送信できませんでした</span>' : it.uploading ? '<span class="u2-st">未送信</span>' : '') + '</div>';
+    }
     const id = esc(it.id), chk = X.sel.has(it.id), del = xMayRemove(it) ? '<button type="button" class="ACT" data-a="del" style="color:var(--error-text);">削除</button>' : '';
     const acts = c => ('<button type="button" class="ACT" data-a="move">移動</button><button type="button" class="ACT" data-a="edit">編集</button>' + del).replace(/class="ACT"/g, c);
     if (mode === 'textonly') return '<div class="photo-list-row' + (chk ? ' is-selected' : '') + '" data-id="' + id + '">' +
@@ -2292,6 +2438,7 @@ function viewerShow() {
   if (it.byName) info.push('👤 ' + it.byName);
   $('fvInfo').textContent = info.join('　') + (it.comment ? '\n💬 ' + trMain(it.comment, (it.tr || {}).comment) : '');
   $('fvInfo').style.whiteSpace = 'pre-line';
+  if (U2()) u2ViewActs(it);
   const photo = /^image\//.test(it.mime || '') || it.kind === 'photo', pdf = !photo && !!it.url && (/pdf/i.test(it.mime || '') || /\.pdf$/i.test(it.name || ''));
   VW.rot = { all: ((it.rot || {}).all || 0), p: { ...((it.rot || {}).p || {}) } }; VW.curPage = 1;
   $('fileViewer').classList.remove('has-thumbs', 'thumbs-side', 'thumbs-open');
@@ -2304,6 +2451,18 @@ function viewerShow() {
   $('fvRotP').textContent = photo ? '↻ 回転' : '↻ このページ';
   $('fvRotA').style.display = photo ? 'none' : '';
   if (photo) viewerPhoto(it); else viewerDoc(it);
+}
+/* 開いた写真・資料の下のボタン：コメント・移動・編集・削除（新しい見た目。2026-12-25 ⑤）。どれも今までの処理。写真の画面を閉じてから出す */
+function u2ViewActs(it) {
+  let w = $('fvActs');
+  if (!w) { w = document.createElement('div'); w.id = 'fvActs'; $('fileViewer').appendChild(w); }
+  const mine = !!it.id && !!X && !!$('xRoot') && (X.files || []).some(f => f.id === it.id);
+  $('fileViewer').classList.toggle('has-acts', mine);
+  if (!mine) { w.innerHTML = ''; return; }
+  const n = cmList(it.kind, it.id).length, b = (k, i, t) => '<button type="button" data-v="' + k + '"><i class="k-ic" style="--ic:var(--i-' + i + ')"></i><span>' + t + '</span></button>';
+  w.innerHTML = b('cm', 'message-square-text', 'コメント') + b('move', 'folder-input', '移動') + b('edit', 'pencil', '編集') + (xMayRemove(it) ? b('del', 'trash-2', '削除') : '');
+  if (n) w.querySelector('[data-v=cm]').insertAdjacentHTML('beforeend', '<em>' + n + '</em>');
+  w.querySelectorAll('[data-v]').forEach(x => { x.onclick = () => { const k = x.dataset.v; viewerClose(); setTimeout(() => { if (!X) return; if (k === 'cm') cmOverlay(it.kind, it.id); else if (k === 'move') xMove([it.id]); else if (k === 'edit') xEdit(it); else xRemove([it.id]); }, 120); }; });
 }
 function viewerPhoto(it) {
   const body = $('fvBody');
@@ -2782,7 +2941,8 @@ async function xUpload(kind, folder, files, quiet) {
     lastId = ref.id; names.push(p.name); ids.push(ref.id);
   }
   if (ng.length) uiAlert('次のものは追加できませんでした（フォルダは、中のファイルを選んで落としてください）：\n' + ng.map(n => '・' + n).join('\n'));
-  if (!quiet && names.length) { const k = X.kind; X.kind = kind; const f = xNameOf(folder); X.kind = k; notify(X.s, kind, '「' + f + '」に' + xLabel(kind) + 'を追加：' + clip(names.join('、'), 60) + (names.length > 1 ? '（' + names.length + '件）' : ''), { go: { t: kind, ids: ids.slice(0, 100) } }); }
+  if (!quiet && names.length) { const k = X.kind; X.kind = kind; const f = xNameOf(folder); X.kind = k; if (kind === 'photo') u2PhSet(X.s.id, folder, f);   // 次の「写真を撮る」も同じフォルダへ
+    notify(X.s, kind, '「' + f + '」に' + xLabel(kind) + 'を追加：' + clip(names.join('、'), 60) + (names.length > 1 ? '（' + names.length + '件）' : ''), { go: { t: kind, ids: ids.slice(0, 100) } }); }
   return lastId;
 }
 window.portalTest = {
@@ -2831,11 +2991,11 @@ const toJp = v => { const m = String(v || '').match(/^(\d+)-(\d+)-(\d+)$/); retu
 const TEXTS = ['address', 'exdChargeName', 'exdChargeTel', 'agentCompany', 'agentName', 'agentTel', 'siteStaff1Company', 'siteStaff1Name', 'siteStaff1Tel', 'siteStaff2Company', 'siteStaff2Name', 'siteStaff2Tel'];
 
 // 現場の複製：現場情報だけを写して、現場名に「（コピー）」を付けた新しい現場を作る（2026-11-17 ユーザー指示「複製は現場情報のみ、現場名は（コピー）付きで」）
-// 担当者・写真・資料・報告・注文・外観画像は写さない。作った人が担当（現場管理者）。あとは現場情報編集で直して使う
+// 担当者・写真・資料・報告・注文・外観・ルート図は写さない。作った人が担当（現場管理者）。あとは現場情報編集で直して使う
 async function siteDup(s) {
   let name = s.siteName + '（コピー）', i = 2;
   while (allSites.some(o => o.siteName === name)) name = s.siteName + '（コピー' + (i++) + '）';
-  if (!await uiConfirm('「' + s.siteName + '」の現場情報だけを写して、新しい現場「' + name + '」を作ります。\n担当者・写真・資料・報告・注文・外観画像は写しません。作ったあと、現場情報編集で直してください。', '複製する')) return;
+  if (!await uiConfirm('「' + s.siteName + '」の現場情報だけを写して、新しい現場「' + name + '」を作ります。\n担当者・写真・資料・報告・注文・外観・ルート図は写しません。作ったあと、現場情報編集で直してください。', '複製する')) return;
   const keep = ['flow', 'startDate', 'endDate', 'workContent', 'notes', 'ruleOther', 'workContentFmt', 'notesFmt', 'ruleOtherFmt', 'officialName', 'chain', ...TEXTS, ...RULES.map(r => r[0])], data = {};
   keep.forEach(k => { if (s[k] !== undefined) data[k] = s[k]; });
   const ref = doc(collection(db, 'sites'));
@@ -2855,10 +3015,10 @@ function showSiteForm(s) {
     '<div class="grid-two-col" style="margin-bottom: 8px;"><div>' + inp(k + 'Company', '会社名') + '</div><div>' + inp(k + 'Name', '姓名') + '</div></div>' + inp(k + 'Tel', '連絡先 09012345678', 'tel') + '</div>';
   const date = (id, val, label) => '<div class="form-group"><label>' + label + '</label><div class="date-pick"><input type="date" id="' + id + '" class="date-input" value="' + val + '"><button type="button" class="btn btn-sub" data-clear="' + id + '">未定</button></div></div>';
   const exist = n => { const u = v['imageUrl' + n]; return u ? '登録済: <a href="' + esc(u) + '" target="_blank" rel="noopener noreferrer">画像を確認</a>' : v['imageThumb' + n] ? '登録済（送信待ち）' : ''; };
-  const pic = n => '<div class="form-group"><label>外観画像' + n + '</label><input type="file" id="fImg' + n + '" accept="image/*" style="display:none;">' +
+  const pic = n => '<div class="form-group"><label>外観・ルート図' + n + '</label><input type="file" id="fImg' + n + '" accept="image/*" style="display:none;">' +
     '<button type="button" class="btn btn-sub touch-only" id="fImgB' + n + '" style="width: 100%;">📷 写真を撮影 / 端末から選択</button>' +
     // パソコン：報告・写真・資料と同じ点線の四角にする（2026-11-20 ユーザー「フォームの見た目が他と違うからわかりにくい」）
-    '<div class="drop-box pc-only" style="margin-bottom:0;"><div class="drop-box-t">外観画像' + n + 'をここにドラッグ＆ドロップしてください（1枚）</div><div class="drop-box-or"><span>または</span><button type="button" id="fImgD' + n + '" class="btn btn-dark">📷 写真を選択する</button></div></div>' +
+    '<div class="drop-box pc-only" style="margin-bottom:0;"><div class="drop-box-t">外観・ルート図' + n + 'をここにドラッグ＆ドロップしてください（1枚）</div><div class="drop-box-or"><span>または</span><button type="button" id="fImgD' + n + '" class="btn btn-dark">📷 写真を選択する</button></div></div>' +
     '<div id="fImgW' + n + '" style="display:none; margin-top:8px; text-align:center;"><img id="fImgP' + n + '" alt="" style="max-height:160px; border-radius:4px;"><br><button type="button" class="btn btn-sub" id="fImgC' + n + '" style="margin-top:4px;">✕ 選択解除</button></div>' +
     '<div id="fImgI' + n + '" style="font-size:0.75rem; color:var(--muted); margin-top:4px;">' + exist(n) + '</div></div>';
   show('panelNewSite', isNew ? '現場新規追加' : '現場情報編集', isNew ? showList : () => showDetail(s.id), isNew ? '← 現場選択へ' : '← 戻る');
@@ -2881,7 +3041,7 @@ function showSiteForm(s) {
         '<div id="exdNote" style="font-size:0.75rem; color:var(--muted); margin-top:4px;">担当に入っているEXD社員から選びます（読み込み中）</div></div><div><label>連絡先</label>' + inp('exdChargeTel', '09012345678', 'tel') + '</div></div>' +
       staff('現場代理人', 'agent') + staff('現場担当者1', 'siteStaff1') + staff('現場担当者2', 'siteStaff2') + '</div>' +
     '<div class="info-card"><div class="card-header-row"><span style="font-weight: 700;">⚠️ 施工ルール・注意事項</span></div>' + ruleFields(v, false) + '</div>' +
-    '<div class="info-card"><div class="card-header-row"><span style="font-weight: 700;">📷 外観画像</span></div>' + pic(1) + pic(2) +
+    '<div class="info-card"><div class="card-header-row"><span style="font-weight: 700;">📷 外観・ルート図</span></div>' + pic(1) + pic(2) +
       '<div class="form-group"><label>備考</label>' + rtBox('f_notes', '補足事項等', rtEdHtml(v.notes, v.notesFmt)) + '</div></div>' +
     '<div class="form-foot">' +
       '<button type="button" id="save" class="btn btn-dark">' + (isNew ? 'この内容で現場を登録' : 'この内容で現場情報を編集する') + '</button>' +
@@ -2979,7 +3139,7 @@ function showSiteForm(s) {
     } else {
       fire(updateDoc(doc(db, 'sites', s.id), { ...data, ...picData() }), data.siteName);
       picSend(s.id);
-      notify({ ...s, ...data }, 'site', Object.keys(pics).length ? '現場情報を編集（外観画像を変更）' : '現場情報を編集', { go: { t: 'info' } });
+      notify({ ...s, ...data }, 'site', Object.keys(pics).length ? '現場情報を編集（外観・ルート図を変更）' : '現場情報を編集', { go: { t: 'info' } });
       showDetail(s.id);
     }
   };
@@ -3056,7 +3216,8 @@ function oOpen(s) {
     : oCat === 'safety'
     ? btn('mochikomi', '🔌', '持込機械等使用届', '機械と点検表') + btn('tokka', '🧪', '有機溶剤・特定化学物質持込使用届', '薬品・SDS付き') + btn('kyatatsu', '🪜', '脚立使用許可願い', '2m未満の脚立')
     : btn('maru', '◯', '丸ダクト注文', '注文書の入力') + (kakuOff() ? btn('', '▢', '角ダクト注文', '準備中') : btn('kaku', '▢', '角ダクト注文', '製作伝票の入力')) + btn('cons', '🧰', '消耗品注文', '注文書の入力') + btn('kana', '📎', '添付して工場へ提出', 'PDF・写真を添付') + btn('hood', '🍳', 'フード注文', '厨房フードの寸法を入力') + btn('kanagu', '🔩', '金物注文', 'テンプレートから入力') + btn('', '🌀', 'ダンパー', '準備中') + btn('', '📦', '内張チャンバー・ボックス', '準備中');
-  $('oRoot').innerHTML = '<div class="o-cats">' + cat('order', '注文書') + cat('docs', '各種書類') + cat(isManagerOf(s) ? 'safety' : '', '安全書類') + '</div><div class="order-grid">' + body + '</div>';
+  const soon = U2() ? [...body.matchAll(/<button[^>]* disabled>.*?<span class="order-t">(.*?)<\/span>.*?<\/button>/g)] : [], live = soon.reduce((h, m) => h.replace(m[0], ''), body);   // 新しい見た目：まだ使えない物は下の1行にまとめる
+  $('oRoot').innerHTML = '<div class="o-cats">' + cat('order', '注文書') + cat('docs', '各種書類') + cat(isManagerOf(s) ? 'safety' : '', '安全書類') + '</div><div class="order-grid">' + live + '</div>' + (soon.length ? '<div class="u2-soon"><b>準備中</b>' + soon.map(m => '<span>' + m[1] + '</span>').join('') + '</div>' : '');
   $('oRoot').querySelectorAll('[data-cat]').forEach(b => { b.onclick = () => { oCat = b.dataset.cat; oOpen(s); }; });
   $('oRoot').querySelectorAll('[data-o]').forEach(b => { b.onclick = () => oShow(s, b.dataset.o); });
   // 電波が切れても一覧・会社の情報・ダクト仕様が出るように、電波のあるうちに読んで端末に控える
@@ -5126,6 +5287,17 @@ $('btnFooterNotices').onclick = () => {
   show('panelNotices', 'お知らせ通知', showList);
   $('speed').textContent = '';
   nLimit = 30;
+  if (U2()) {   // 新しい見た目（2026-12-25 ⑥）：しぼるのは1段だけ、現場ごとにまとめ、行のどこを押しても開く
+    nFilter = nMine().some(it => !nIsRead(it)) ? 'unread' : 'all'; nActor = ''; nSite = '';
+    $('panelNotices').innerHTML = (pushOk() && Notification.permission === 'default' ? pushBoxHtml('nPush') + '<div style="height: 12px;"></div>' : '') +
+      '<div class="u2-nt"><div class="u2-chips"><button type="button" data-f="unread"><span>未読</span> <span id="nfCount"></span></button><button type="button" data-f="all">すべて</button><label class="u2-nsel"><select id="nSite" aria-label="現場でしぼる"></select></label></div><button type="button" id="nAll" class="u2-link">全部読んだ</button></div><div id="nBox"></div>';
+    if ($('nPush')) pushWire('nPush');
+    $('panelNotices').querySelectorAll('[data-f]').forEach(b => { b.onclick = () => { nFilter = b.dataset.f; nLimit = 30; nRender(); }; });
+    $('nSite').onchange = () => { nSite = $('nSite').value; nLimit = 30; nRender(); };
+    $('nAll').onclick = () => { if (!nMine().some(it => !nIsRead(it))) return; nReads = { all: Date.now(), ids: {} }; nSave(); nFilter = 'all'; nDraw(); };
+    nRender();
+    return;
+  }
   $('panelNotices').innerHTML =
     (pushOk() && Notification.permission === 'default' ? pushBoxHtml('nPush') + '<div style="height: 12px;"></div>' : '') + '<div class="notice-tools"><button type="button" class="notice-chip" data-f="all">すべて</button><button type="button" class="notice-chip" data-f="unread">未読 <span id="nfCount"></span></button><button type="button" class="notice-chip" data-f="read">既読済</button></div>' +
     '<div class="notice-tools"><span class="notice-tools-label">並び順</span><button type="button" class="notice-chip" data-s="date">年月日順 <span id="nsArrow"></span></button><button type="button" class="notice-chip" data-s="site">現場別</button></div>' +
@@ -5141,8 +5313,30 @@ $('btnFooterNotices').onclick = () => {
   };
   nRender();
 };
+let nSite = '';
+const N_IC = { report: 'message-square-text', photo: 'camera', doc: 'folder-open', site: 'building-2', health: 'heart-pulse', leave: 'sun' };
+const nGroup = it => it.site ? it.siteName || '' : N_TYPES[it.type] || 'お知らせ';
+function u2NRender() {
+  const mine = nMine(), un = mine.filter(it => !nIsRead(it)).length;
+  $('panelNotices').querySelectorAll('[data-f]').forEach(b => b.classList.toggle('on', b.dataset.f === nFilter));
+  $('nfCount').textContent = un || ''; $('nAll').hidden = !un;
+  const gs = [...new Set(mine.map(nGroup).filter(Boolean))];
+  if (nSite && !gs.includes(nSite)) nSite = '';
+  $('nSite').innerHTML = '<option value="">現場でしぼる</option>' + gs.sort((a, b) => a.localeCompare(b, 'ja')).map(n => '<option value="' + esc(n) + '"' + (n === nSite ? ' selected' : '') + '>' + esc(n) + '</option>').join('');
+  $('nSite').parentElement.classList.toggle('on', !!nSite);
+  const all = mine.filter(it => (!nSite || nGroup(it) === nSite) && (nFilter === 'all' || !nIsRead(it))).sort((a, b) => b.at - a.at), list = all.slice(0, nLimit), rest = all.length - list.length;
+  if (!list.length) { $('nBox').innerHTML = '<div class="info-card" style="text-align:center; color:var(--muted);">' + (nFilter === 'unread' ? '未読のお知らせはありません。' : 'お知らせはありません。') + '</div>'; return; }
+  const by = new Map(); list.forEach(it => { const g = nGroup(it); if (!by.has(g)) by.set(g, []); by.get(g).push(it); });
+  $('nBox').innerHTML = [...by].map(([g, l]) => '<section class="u2-ng"><h3 class="u2-h"' + (l[0].site ? ' data-i18n-skip' : '') + '>' + esc(g) + '</h3><div class="u2-nl">' + l.map(it =>
+    '<button type="button" class="u2-n' + (nIsRead(it) ? '' : ' unread') + '" data-n="' + esc(it.id) + '" data-t="' + esc(it.type) + '"><i class="u2-ndot"' + (nIsRead(it) ? '' : ' title="未読"') + '></i><b class="u2-nic"><i class="k-ic" style="--ic:var(--i-' + (N_IC[it.type] || 'bell') + ')"></i></b><span class="u2-nb"><span class="u2-ntp"><b>' + esc(N_TYPES[it.type] || 'お知らせ') + '</b>' + ((it.mentions || []).includes(me.uid) ? '<span class="notice-mention">@あなた</span>' : '') + '</span>' +
+    '<span class="u2-ntx">' + esc(trMain(it.text, (it.tr || {}).text)) + '</span><small data-i18n-skip>' + esc(it.byName) + '・' + esc(rWhen(it.at)) + '</small></span><i class="k-ic u2-go" style="--ic:var(--i-chevron-right)"></i></button>').join('') + '</div></section>').join('') +
+    (rest > 0 ? '<button type="button" class="btn btn-sub" id="nMore" style="width:100%; margin-top:8px;">▼ 以前のお知らせを表示（残り' + rest + '件）</button>' : '');
+  $('nBox').querySelectorAll('[data-n]').forEach(c => { c.onclick = () => { const it = nItems.find(x => x.id === c.dataset.n); nRead(c.dataset.n); if (it) nOpenIt(it); }; });
+  if ($('nMore')) $('nMore').onclick = () => { nLimit += 30; nRender(); };
+}
 function nRender() {
   if (!$('nBox')) return;
+  if (U2()) { u2NRender(); return; }
   $('panelNotices').querySelectorAll('[data-f]').forEach(b => b.classList.toggle('active', b.dataset.f === nFilter));
   $('panelNotices').querySelectorAll('[data-s]').forEach(b => b.classList.toggle('active', b.dataset.s === nSort));
   $('nsArrow').textContent = nAsc ? '↑古い順' : '↓新しい順';
@@ -5374,7 +5568,7 @@ document.getElementById('ptestNotify').onclick = async function () {
 };
 </script>
 <div style="position:fixed;top:0;left:0;right:0;height:3px;background:#c00;z-index:99999;pointer-events:none;"></div>
-<div id="ptestLabel" style="position:fixed;top:calc(env(safe-area-inset-top) + 6px);left:50%;transform:translateX(-50%);z-index:99999;pointer-events:none;background:#c00;color:#fff;font-weight:800;font-size:12px;padding:2px 10px;border-radius:10px;white-space:nowrap;transition:opacity .5s;">試し用2（新しい見た目）（本番ではありません）12/25 13:18</div>
+<div id="ptestLabel" style="position:fixed;top:calc(env(safe-area-inset-top) + 6px);left:50%;transform:translateX(-50%);z-index:99999;pointer-events:none;background:#c00;color:#fff;font-weight:800;font-size:12px;padding:2px 10px;border-radius:10px;white-space:nowrap;transition:opacity .5s;">試し用2（新しい見た目）（本番ではありません）12/25 14:11</div>
 <script>setTimeout(function () { var l = document.getElementById('ptestLabel'); if (l) { l.style.opacity = '0'; setTimeout(function () { l.remove(); }, 600); } }, 4000);</script>
 </body>
 </html>

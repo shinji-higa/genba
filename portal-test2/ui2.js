@@ -85,12 +85,29 @@
     ub.innerHTML = '<i class="k-ic" style="--ic:var(--i-circle-user-round)"></i>';
     var pop = document.createElement('div'); pop.id = 'ui2UserPop'; pop.hidden = true;
     pop.innerHTML = '<div class="ui2-mail" data-i18n-skip></div><button type="button" class="k-btn line" id="ui2Out"><i class="k-ic s" style="--ic:var(--i-log-out)"></i><span>ログアウト</span></button>';
-    var hd = document.querySelector('header'); hd.appendChild(ub); document.body.appendChild(pop);
+    // 現場の中の「編集」は上の帯の鉛筆（どのタブからでも。押したときの働きと出す・出さないは index.html の renderDetail）
+    var ed = document.createElement('button'); ed.type = 'button'; ed.id = 'edit'; ed.className = 'u2-ib'; ed.hidden = true; ed.title = '現場情報編集'; ed.setAttribute('aria-label', '現場情報編集');
+    ed.innerHTML = '<i class="k-ic" style="--ic:var(--i-pencil)"></i>';
+    var hd = document.querySelector('header'); hd.appendChild(ed); hd.appendChild(ub); document.body.appendChild(pop);
     ub.onclick = function (e) { e.stopPropagation(); pop.querySelector('.ui2-mail').textContent = $('userEmail').textContent; var r = ub.getBoundingClientRect(); pop.style.top = (r.bottom + 6) + 'px'; pop.hidden = !pop.hidden; };
     document.addEventListener('click', function (e) { if (!pop.hidden && !pop.contains(e.target)) pop.hidden = true; });
     $('ui2Out').onclick = function () { pop.hidden = true; $('out').click(); };
 
     // 今の画面の様子を帯に写す（どの画面か・出す/出さない・数・点）
+    // 第3版（2026-12-25）：現場選択のときは、検索と「現場新規追加」を上の帯に置く（いつも見える・押す回数を増やさない）。
+    // 幅 1180 以上で左に一覧を並べるときは、一覧の上に戻す
+    var row = document.querySelector('#panelPortal .search-row'), add = $('addSite'), cp = document.querySelector('#panelPortal .control-panel'), noAdd = $('noAdd');
+    $('panelPortal').appendChild(noAdd);
+    var place = function (act) {
+      var top = act === 'panelPortal', host = top ? hd : cp;
+      if (row.parentElement !== host) { if (top) { hd.insertBefore(row, ub); hd.insertBefore(add, ub); } else { cp.insertBefore(row, cp.firstChild); row.appendChild(add); } }
+      // 「最新を表示：0.02秒」は設定の画面へ。電波が無いときだけ、控えを出していることが分かるように今の場所に出す
+      var sp = $('speed'), txt = sp.textContent, off = navigator.onLine === false || !!window.portalTestOffline;
+      if (txt) H.u2Speed = txt;
+      if (sp.classList.contains('u2-show') !== (off && !!txt)) sp.classList.toggle('u2-show', off && !!txt);
+      var ps = $('panelSettings'), th = $('u2Theme');
+      if (act === 'panelSettings' && th && H.u2Speed && !$('u2Speed')) { var d = document.createElement('div'); d.id = 'u2Speed'; d.className = 'set-note'; d.innerHTML = '<span>画面を出すのにかかった時間：</span><span data-i18n-skip></span>'; d.lastChild.textContent = H.u2Speed; ps.appendChild(d); }
+    };
     var busy = false;
     var sync = function () {
       busy = false;
@@ -113,17 +130,11 @@
       // 一覧と中身を並べるとき：開いている現場のカードに印
       var id = window.uiHook ? window.uiHook.site() : '';
       document.querySelectorAll('#siteCardsContainer .site-card-btn').forEach(function (c) { c.classList.toggle('ui2-sel', act === 'panelDetail' && c.dataset.id === id); });
-      // 第2版（2026-12-24 夕方）：現場選択のあいさつ・右上の頭文字の丸・写真／資料の追加ボタンの種類
+      // 第2版（2026-12-24 夕方）：右上の頭文字の丸・写真／資料の追加ボタンの種類
       var who = window.uiHook && window.uiHook.me ? window.uiHook.me() : null, nm = who && who.name ? who.name : '';
       var ini = nm ? Array.from(nm.trim())[0] : '', ub = $('ui2User');
       if (ub && ini && ub.dataset.ini !== ini) { ub.dataset.ini = ini; ub.classList.add('u2-ini'); var t = ub.querySelector('.u2-t'); if (!t) { t = document.createElement('span'); t.className = 'u2-t'; ub.appendChild(t); } t.textContent = ini; }
-      var pp = $('panelPortal'), gr = $('u2Greet');
-      if (pp && nm && !login) {
-        var hr = new Date().getHours(), es = H.lang === 'es', hi = es ? (hr < 12 ? 'Buenos días' : hr < 19 ? 'Buenas tardes' : 'Buenas noches') : hr < 10 ? 'おはようございます' : hr < 17 ? 'こんにちは' : 'おつかれさまです';
-        if (!gr) { gr = document.createElement('div'); gr.id = 'u2Greet'; pp.insertBefore(gr, pp.firstChild); }
-        var gh = '<span class="av">' + ini.replace(/[<&>"]/g, '') + '</span><div><small>' + hi + '</small><b>' + nm.replace(/[<&>"]/g, '') + (es ? '' : ' さん') + '</b></div>';
-        if (gr.dataset.h !== gh) { gr.dataset.h = gh; gr.innerHTML = gh; }
-      }
+      place(act);
       var xa = $('xAdd'); if (xa) { var xk = /写真|foto/i.test(xa.textContent) ? 'photo' : 'doc'; if (xa.dataset.k !== xk) xa.dataset.k = xk; }
       // 注文資料のタイル：絵文字の字を data-e に写す（CSS が字に合うアイコンを出す。data-e は見張りの対象外なので回り続けない）
       document.querySelectorAll('.order-ic:not([data-e])').forEach(function (e) { e.dataset.e = e.textContent.replace(/\uFE0F/g, '').trim(); });
