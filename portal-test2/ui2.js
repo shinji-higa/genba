@@ -13,7 +13,7 @@
   // 注文・書類の画面（中の窓）も ui2_order.js から parent.ui2Emo(document) で同じ物を使う。表に無い絵文字はそのまま残す。
   var BEMO = /^\s*((?:\p{Extended_Pictographic}|[✓✕＋▼▲⬇⚠☀✏☑])\uFE0F?)\s*/u;
   var EMO_IC = { '✏': 'pencil', '🗑': 'trash-2', '📄': 'copy', '📎': 'paperclip', '💬': 'message-square-text', '🏢': 'building-2', '📷': 'camera', '✕': 'x', '＋': 'plus',
-    '📁': 'folder', '🔔': 'bell', '☑': 'square-check', '⬇': 'download', '✓': 'check', '▼': 'chevron-down', '▲': 'chevron-up', '📱': 'upload', '🖼': 'image', '🔍': 'zoom-in', '✋': 'move' };
+    '📁': 'folder', '🔔': 'bell', '☑': 'square-check', '🌐': 'globe', '⬇': 'download', '✓': 'check', '▼': 'chevron-down', '▲': 'chevron-up', '📱': 'upload', '🖼': 'image', '🔍': 'zoom-in', '✋': 'move' };
   function emo(root) {
     root.querySelectorAll('button').forEach(function (b) {
       if (b.closest('.dp, .order-ic, #ui2Nav, #u2Steps')) return;
