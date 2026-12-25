@@ -48,6 +48,14 @@
   if (MQ.addEventListener) MQ.addEventListener('change', thApply);
   window.ui2Theme = { get: thGet, set: function (v) { try { localStorage.setItem('portalTheme', v); } catch (e) {} thApply(); } };
   document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('#u2Theme [data-th]'); if (b) window.ui2Theme.set(b.dataset.th); });
+  // トップ（現場の一覧）の背景：exd（大きな EXD・はじめ）か none。この端末だけに覚える（portalBg）
+  function bgApply() {
+    var v = 'exd'; try { v = localStorage.getItem('portalBg') === 'none' ? 'none' : 'exd'; } catch (e) {}
+    document.documentElement.dataset.bg = v;
+    document.querySelectorAll('#u2Theme [data-bgv]').forEach(function (b) { b.classList.toggle('active', b.dataset.bgv === v); });
+  }
+  bgApply();
+  document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('#u2Theme [data-bgv]'); if (!b) return; try { localStorage.setItem('portalBg', b.dataset.bgv); } catch (x) {} bgApply(); });
   // 設定画面の「表示言語」の下に「画面の明るさ」を出す
   function thCard() {
     var ps = document.getElementById('panelSettings'); if (!ps || document.getElementById('u2Theme')) return;
@@ -55,9 +63,11 @@
     var c = document.createElement('div'); c.className = 'info-card'; c.id = 'u2Theme';
     c.innerHTML = '<div class="card-header-row" style="margin-bottom: 0;"><span style="font-weight: 700;"><i class="u2-hi" data-e="🌗"></i>画面の明るさ</span>' +
       '<span class="lang-switch u2-theme-sw"><button type="button" data-th="auto">自動</button><button type="button" data-th="light">明るい</button><button type="button" data-th="dark">暗い</button></span></div>' +
-      '<div class="set-note" style="margin-top: 8px;">自動は、スマホ・パソコンの設定（夜は暗く など）に合わせて変わります。この端末だけの設定です。</div>';
+      '<div class="set-note" style="margin-top: 8px;">自動は、スマホ・パソコンの設定（夜は暗く など）に合わせて変わります。この端末だけの設定です。</div>' +
+      '<div class="card-header-row" style="margin: 14px 0 0;"><span style="font-weight: 700;"><i class="u2-hi" data-e="🖼️"></i>トップの背景</span>' +
+      '<span class="lang-switch u2-theme-sw"><button type="button" data-bgv="exd">EXD</button><button type="button" data-bgv="none">なし</button></span></div>';
     lang.parentNode.insertBefore(c, lang.nextSibling);
-    thApply();
+    thApply(); bgApply();
   }
 
   function start() {
