@@ -305,7 +305,7 @@
   </div>
 </div>
 
-<script src="i18n.js?v=31"></script>
+<script src="i18n.js?v=32"></script>
 <script>i18nStart();</script>
 <script type="module">
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
@@ -332,7 +332,7 @@ auth.languageCode = 'ja';   // パスワード再設定のメールと画面を�
 // 端末の控え（電波なしでも見られる）は1つのタブだけが持つ。2つ目からのタブは、開いている間だけの控えでサーバーと直接やりとりする。
 // 前は全部のタブで控えを分け合っていて、サーバーとやりとりするタブが裏にあると、ほかのタブに最新が届くまで約28秒待っていた（2026-11-05 確認）
 const db = initializeFirestore(app, { localCache: persistentLocalCache({ tabManager: persistentSingleTabManager() }) });
-const APP_VER = 'Ver.20261225-01（試し2 12/25 16:01）';
+const APP_VER = 'Ver.20261225-01（試し2 12/25 16:05）';
 /* 更新の内容（2026-11-16 ユーザー指示）。新しい Ver に入れ替わったあと最初に開いたとき、まだ見ていない Ver の分を窓で出す。設定の「更新履歴を見る」でも全部見られる。
    載せるもの（2026-11-16 ユーザー決定）：増えた機能／使う人が気づく不具合の直し（困っていた・報告が来たもの。裏の直しは載せない）／押す場所や使い方が変わる見た目の変更（色や大きさだけの変更は載せない）。
    1項目は短い1〜2文、です・ます、日本語と es（スペイン語）。who：all＝全員、mgr＝現場管理者とマスターだけ（この2つだけ）。
@@ -1894,7 +1894,7 @@ function rOpen(s) {
     '<div id="rBox"></div>';
   $('rMode').value = X.rMode;
   $('rMode').onchange = () => { X.rMode = $('rMode').value; try { localStorage.setItem('portalRMode', X.rMode); } catch (e) {} rList(); };
-  $('rAdd').onclick = rForm;
+  $('rAdd').onclick = () => rForm();
   rList();
 }
 /* 報告に、追加済みの写真・資料を付ける窓（2026-12-25 ユーザー「報告するときに追加済みの資料や写真を添付して報告できるようにして」）。
@@ -1958,19 +1958,21 @@ function u2Added(s, max, now) {
     X.apDraw = draw; draw();
   });
 }
-function rForm() {
+// r があるときは、その報告を直す（新しい見た目だけ。文と、写真・資料を足す・外す。2026-12-25 ユーザー「編集でも写真・資料を足す・外すができるようにして」）
+function rForm(r) {
   const box = $('rForm');
+  if (r && box.innerHTML) { uiAlert('書いている途中の報告があります。先に送信するか、閉じてください。'); return; }
   if (box.innerHTML) { box.innerHTML = ''; return; }
   const att = (id, label, btn, accept) => '<div class="form-group"><label>' + label + '</label><input type="file" id="' + id + 'F" style="display:none;"' + (accept ? ' accept="' + accept + '"' : '') + '><button type="button" class="btn btn-sub" id="' + id + 'B" style="width: 100%;">' + btn + '</button><div class="drop-hint pc-only">ここにファイルをドラッグ＆ドロップしても追加できます</div><div id="' + id + 'N" style="font-size: 0.75rem; color: var(--muted); margin-top: 4px;"></div><div id="' + id + 'W" style="display:none;"><label style="margin-top: 8px;">保存先フォルダ <span class="req">*</span></label><select id="' + id + 'S"></select></div></div>';
   const u2 = U2(), folders = '<div id="rAWp" style="display:none;"><label>写真の保存先フォルダ</label><select id="rASp"></select><div id="rANWp" style="display:none; margin-top:6px;"><label for="rANp">新しいフォルダの名前</label><input type="text" id="rANp" value="報告添付"></div></div>' +
     '<div id="rAWd" style="display:none;"><label>資料の保存先フォルダ</label><select id="rASd"></select><div id="rANWd" style="display:none; margin-top:6px;"><label for="rANd">新しいフォルダの名前</label><input type="text" id="rANd" value="報告添付"></div></div>';
   // 新しい見た目（2026-12-25 ③）：開いたらすぐ書ける。種類は札、飾りは「Aa」の中、下書きと送信はいつも下に見える
-  if (u2) box.innerHTML = '<div class="info-card u2-rf" id="rADrop"><div class="u2-rf-h"><button type="button" id="rClose" class="u2-ib" aria-label="閉じる"><i class="k-ic" style="--ic:var(--i-x)"></i></button><b>報告を書く</b></div>' +
-    '<div class="u2-rf-b"><div class="u2-chips" id="rCatC">' + [['通常報告', '通常'], ['打合報告', '打合'], ['追加報告', '追加'], ['品質安全報告', '品質安全']].map(c => '<button type="button" data-c="' + c[0] + '">' + (c[0] === '追加報告' ? jaEs(c[1], 'Adicional') : c[1]) + '</button>').join('') + '</div><select id="rCat" hidden>' + opts(R_CATS, '通常報告') + '</select>' +
-    '<div id="rDraftNote"></div>' + rtBox('rText', '本日の作業内容や報告事項を入力してください', '') +
+  if (u2) box.innerHTML = '<div class="info-card u2-rf" id="rADrop"><div class="u2-rf-h"><button type="button" id="rClose" class="u2-ib" aria-label="閉じる"><i class="k-ic" style="--ic:var(--i-x)"></i></button><b>' + (r ? '報告を直す' : '報告を書く') + '</b></div>' +
+    '<div class="u2-rf-b"><div class="u2-chips" id="rCatC"' + (r ? ' style="display:none"' : '') + '>' + [['通常報告', '通常'], ['打合報告', '打合'], ['追加報告', '追加'], ['品質安全報告', '品質安全']].map(c => '<button type="button" data-c="' + c[0] + '">' + (c[0] === '追加報告' ? jaEs(c[1], 'Adicional') : c[1]) + '</button>').join('') + '</div><select id="rCat" hidden>' + opts(R_CATS, r ? r.category : '通常報告') + '</select>' +
+    '<div id="rDraftNote"></div>' + rtBox('rText', '本日の作業内容や報告事項を入力してください', r ? rtEdHtml(r.content, r.contentFmt) : '') +
     '<input type="file" id="rAF" multiple style="display:none;"><div class="u2-att"><button type="button" id="rAB" class="u2-tile"><i class="k-ic" style="--ic:var(--i-camera)"></i><span>写真</span></button><button type="button" id="rAB2" class="u2-tile"><i class="k-ic" style="--ic:var(--i-paperclip)"></i><span>資料</span></button><button type="button" id="rAB3" class="u2-tile"><i class="k-ic" style="--ic:var(--i-folder-open)"></i><span>追加済み</span></button><div id="rAList"></div></div>' +
     '<div class="pc-only u2-drop">写真や資料は、ここに落としても付けられます</div>' + folders + '</div>' +
-    '<div id="rErr"></div><div class="u2-rf-f"><button type="button" id="rAa" class="btn btn-sub" aria-pressed="false" title="文字の飾り">Aa</button><button type="button" id="rDraft" class="btn btn-sub">下書き</button><button type="button" id="rSend" class="btn btn-dark"><i class="k-ic s" style="--ic:var(--i-send)"></i><span>送信する</span></button></div><button type="button" id="rCancel2" hidden></button></div>';
+    '<div id="rErr"></div><div class="u2-rf-f"><button type="button" id="rAa" class="btn btn-sub" aria-pressed="false" title="文字の飾り">Aa</button>' + (r ? '<button type="button" id="rDel" class="btn btn-sub" style="color:var(--error-text);">削除</button>' : '') + '<button type="button" id="rDraft" class="btn btn-sub"' + (r ? ' style="display:none"' : '') + '>下書き</button><button type="button" id="rSend" class="btn btn-dark"><i class="k-ic s" style="--ic:var(--i-' + (r ? 'check' : 'send') + ')"></i><span>' + (r ? '保存する' : '送信する') + '</span></button></div><button type="button" id="rCancel2" hidden></button></div>';
   else box.innerHTML = '<div class="info-card" style="border-color: var(--primary);"><div class="card-header-row"><span style="font-weight: 700; font-size: 0.95rem;">📝 新規報告入力</span><button type="button" class="btn btn-sub" id="rClose" style="padding: 2px 8px; font-size: 0.75rem;">✕ 閉じる</button></div>' +
     '<div id="rDraftNote" style="font-size: 0.85rem; margin-bottom: 8px;"></div>' +
     '<div class="form-group"><label>報告属性 <span class="req">*</span></label><select id="rCat">' + opts(R_CATS, '打合報告') + '</select></div>' +
@@ -1999,7 +2001,7 @@ function rForm() {
     $('rDraftNote').innerHTML = d ? '<b>' + (saved ? '下書きを保存しました（' + esc(rWhen(d.at)) + '）。' : '下書き（' + esc(rWhen(d.at)) + ' 保存）が入っています。') + '</b>' + (u2 ? '新しく付けた写真・資料は下書きに残りません。' : '写真・資料は下書きに残りません。') + ' <button type="button" class="btn btn-sub" id="rDraftDel" style="padding: 2px 8px; font-size: 0.75rem;">下書きを消す</button>' : '';
     if (d) $('rDraftDel').onclick = async () => { if (!await uiConfirm('下書きを消しますか？（入力した文も消えます）', '消す')) return; try { localStorage.removeItem(dKey); } catch (e) {} $('rText').innerHTML = ''; dShow(null); };
   };
-  const d0 = dGet();
+  const d0 = r ? null : dGet();   // 直すときは下書きを使わない
   if (d0) { if (R_CATS.includes(d0.cat)) $('rCat').value = d0.cat; rtSetRaw($('rText'), d0.html || ''); dShow(d0); }
   $('rDraft').onclick = () => {
     const ed = $('rText');
@@ -2052,11 +2054,20 @@ function rForm() {
       if (!r || !$('rAList')) return;
       const keep = rAtt.filter(a => !a.id); rAtt.length = 0; rAtt.push(...keep, ...r); attDraw();
     };
+    // 直すとき：今付いている写真・資料を並べる（✕で外す。外しても写真タブ・資料タブには残る）
+    if (r) {
+      const now = id => X.files.find(x => x.id === id) || {};
+      rAtt.push(...rPhotoIds(r).map(id => ({ id, name: now(id).name || '', kind: 'photo', u: now(id).thumb || '' })), ...rDocs(r).map(x => ({ id: x.id, name: x.name || now(x.id).name || '', kind: 'doc', u: '' })));
+      attDraw();
+      $('rDel').onclick = async () => { if (!await uiConfirm('この報告を削除します。よろしいですか？', '削除')) return; fire(updateDoc(doc(xSub('reports'), r.id), { deleted: true, deletedAt: Date.now() }), '報告の削除'); close(); };
+    }
+    const sig = () => JSON.stringify([$('rText').innerHTML, rAtt.map(a => a.id || a.f.name)]), sig0 = sig();
     if (d0 && d0.refs) { rAtt.push(...d0.refs.filter(a => { const f = X.files.find(x => x.id === a.id); return !f || !f.deleted; }).map(a => ({ ...a, u: a.kind === 'photo' ? (X.files.find(x => x.id === a.id) || {}).thumb || '' : '' }))); if (rAtt.length) attDraw(); }
     $('rAa').onclick = () => { const on = $('rADrop').classList.toggle('aa'); $('rAa').setAttribute('aria-pressed', on); };
     // ✕：書いた文は下書きに残す（スマホは画面いっぱいに出るので、うっかり押しても消えないように）。付けた写真・資料は残らないので、あるときだけ聞く
     $('rClose').onclick = async () => {
       const ed = $('rText'); if (!ed) return;
+      if (r) { if (sig() !== sig0 && !await uiConfirm('直した内容は保存されていません。閉じますか？', '閉じる')) return; rAtt.forEach(a => { if (a.u && !a.id) URL.revokeObjectURL(a.u); }); close(); return; }
       if ((rAtt.some(a => !a.id) || (rAtt.length && !ed.textContent.trim())) && !await uiConfirm('付けた写真・資料は下書きに残りません。閉じますか？', '閉じる')) return;
       if (ed.textContent.trim()) { try { localStorage.setItem(dKey, JSON.stringify({ cat: $('rCat').value, html: ed.innerHTML, at: Date.now(), refs: rRefs() })); u2Toast(jaEs('下書きに残しました', 'Se guardó como borrador')); } catch (e) {} }
       rAtt.forEach(a => { if (a.u && !a.id) URL.revokeObjectURL(a.u); }); close();
@@ -2086,6 +2097,11 @@ function rForm() {
     data.imageFiles = ps.map(x => x.id); data.docFiles = ds;
     // 古い Ver の画面は1つ目だけ読むので、1枚目・1つ目は今までの場所にも入れる
     data.imageFile = ps[0] ? ps[0].id : ''; data.docFile = ds[0] ? ds[0].id : ''; data.docName = ds[0] ? ds[0].name : '';
+    if (r) {
+      fire(updateDoc(doc(xSub('reports'), r.id), { content, contentFmt: contentFmt || deleteField(), imageFiles: data.imageFiles, docFiles: ds, imageFile: data.imageFile, docFile: data.docFile, docName: data.docName, editedAt: Date.now() }), '報告');
+      notify(X.s, 'report', '報告を編集：' + clip(content, 80), { go: { t: 'report', id: r.id } });
+      close(); return;
+    }
     const rRef = doc(xSub('reports'));
     fire(setDoc(rRef, data), '報告');
     try { localStorage.removeItem(dKey); } catch (e) {}   // 送ったら下書きは消す
@@ -2110,7 +2126,7 @@ function rList() {
   const fileOf = id => X.files.find(f => f.id === id);
   $('rBox').innerHTML = list.map(r => {
     if (r.deleted) return '<div class="info-card" style="margin-bottom:10px; background-color:#fff5f5; border:1px solid #ffcdd2;"><div style="display:flex; justify-content:space-between; align-items:center; font-size:0.82rem; color:#b71c1c; font-weight:700;"><span>🗑️ ' + esc(rWhen(r.deletedAt).slice(0, 10)) + 'に削除しました</span><span style="font-size:0.75rem; color:var(--muted); font-weight:normal;">元報告日: ' + esc(rWhen(r.at).slice(0, 10)) + '</span></div></div>';
-    const pIds = rPhotoIds(r), dList = r.docFiles && r.docFiles.length ? r.docFiles : r.docFile ? [{ id: r.docFile, name: r.docName }] : [];
+    const pIds = rPhotoIds(r), dList = rDocs(r);
     const img = pIds[0] && fileOf(pIds[0]);
     const thumbs = pIds.length > 1 && X.rMode !== 'textonly'
       ? '<div style="margin-top:10px;"><div style="font-size:0.75rem; font-weight:700; color:var(--muted); margin-bottom:4px;">📷 添付写真（' + pIds.length + '枚）</div><div class="r-thumbs">' +
@@ -2149,7 +2165,9 @@ function rList() {
 }
 // 報告の写真の一覧（いくつでも：imageFiles。前の報告は imageFile の1枚）
 const rPhotoIds = r => r.imageFiles && r.imageFiles.length ? r.imageFiles : r.imageFile ? [r.imageFile] : [];
+const rDocs = r => r.docFiles && r.docFiles.length ? r.docFiles : r.docFile ? [{ id: r.docFile, name: r.docName }] : [];   // 報告の資料の一覧（前の報告は docFile の1つ）
 function rEdit(r, card) {
+  if (U2()) { rForm(r); if ($('rADrop') && innerWidth >= 700) $('rADrop').scrollIntoView({ block: 'center' }); return; }
   X.rEdit = r.id;
   const v = card.querySelector('.r-view');
   v.outerHTML = '<div style="margin-top:8px;">' + rtBox('rEt', '', rtEdHtml(r.content, r.contentFmt), 'min-height:80px;') + '<div style="display:flex; justify-content:space-between; align-items:center; margin-top:8px;"><button type="button" id="rEd" class="btn btn-sub" style="padding:4px 10px; font-size:0.8rem; color:var(--error-text); border-color:var(--error-text);">🗑️ 削除</button><div style="display:flex; gap:6px;"><button type="button" id="rEs" class="btn btn-dark" style="padding:4px 12px; font-size:0.8rem; width:auto;">保存</button><button type="button" id="rEc" class="btn btn-sub" style="padding:4px 10px; font-size:0.8rem; width:auto;">取消</button></div></div></div>';
@@ -5640,7 +5658,7 @@ document.getElementById('ptestNotify').onclick = async function () {
 };
 </script>
 <div style="position:fixed;top:0;left:0;right:0;height:3px;background:#c00;z-index:99999;pointer-events:none;"></div>
-<div id="ptestLabel" style="position:fixed;top:calc(env(safe-area-inset-top) + 6px);left:50%;transform:translateX(-50%);z-index:99999;pointer-events:none;background:#c00;color:#fff;font-weight:800;font-size:12px;padding:2px 10px;border-radius:10px;white-space:nowrap;transition:opacity .5s;">試し用2（新しい見た目）（本番ではありません）12/25 16:01</div>
+<div id="ptestLabel" style="position:fixed;top:calc(env(safe-area-inset-top) + 6px);left:50%;transform:translateX(-50%);z-index:99999;pointer-events:none;background:#c00;color:#fff;font-weight:800;font-size:12px;padding:2px 10px;border-radius:10px;white-space:nowrap;transition:opacity .5s;">試し用2（新しい見た目）（本番ではありません）12/25 16:05</div>
 <script>setTimeout(function () { var l = document.getElementById('ptestLabel'); if (l) { l.style.opacity = '0'; setTimeout(function () { l.remove(); }, 600); } }, 4000);</script>
 </body>
 </html>
