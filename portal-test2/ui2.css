@@ -393,7 +393,16 @@ html.ui2 #panelDetail .nav-tabs { margin: -14px -12px 14px !important; top: calc
 html.ui2 #flowFilters .flow-filter-btn, html.ui2 #panelDetail .nav-tab-item { flex: 1 0 auto; display: inline-flex; flex-direction: row; align-items: center; justify-content: center; gap: 5px; height: 46px; min-height: 0; padding: 0 9px !important; border: 0 !important; border-radius: 0 !important; background: none !important; box-shadow: none; color: #4b5563 !important; font-size: 14.5px; font-weight: 700; letter-spacing: 0; white-space: nowrap; }
 html.ui2 #panelDetail .nav-tab-item::before { display: none; }
 html.ui2 #flowFilters .flow-filter-btn.active, html.ui2 #panelDetail .nav-tab-item.active { color: #111827 !important; box-shadow: inset 0 -3px #111827; }
-html.ui2 #flowFilters .n { font-size: 13px; font-weight: 700; }
+/* 工程のボタン：スマホは6つとも1段に収める。現場の数は出さない（2026-12-25 ユーザー「見切れてるのが気になる。現場数必要かな」）。スペイン語は言葉が長いので2段 */
+@media (max-width: 699.98px) {
+  html.ui2 #flowFilters.flow-filter-scroll { padding: 0 2px; }
+  html.ui2 #flowFilters .flow-filter-btn { gap: 3px; padding: 0 3px !important; font-size: 13.5px; }
+  html.ui2 #flowFilters .flow-filter-btn[class*="flow-color-"]:not(.flow-color-ALL)::before { flex: none; width: 7px; height: 7px; }
+  html.ui2[lang=es] #flowFilters.flow-filter-scroll { flex-wrap: wrap; }
+  html.ui2[lang=es] #flowFilters .flow-filter-btn { flex: 1 0 30%; height: 40px; }
+}
+@media (min-width: 700px) and (max-width: 1000px) { html.ui2[lang=es]:not([data-ui2-p=panelDetail]) #flowFilters .flow-filter-btn { padding: 0 6px !important; font-size: 14px; } }
+@media (max-width: 380px) { html.ui2 #flowFilters .flow-filter-btn { padding: 0 1px !important; font-size: 12.5px; } }
 
 /* ---------- ① 現場の一覧：1現場2行（担当の丸は今までの大きさ・重なりのまま） ---------- */
 html.ui2 .u2-list { background: #fff; }
@@ -447,7 +456,11 @@ html.ui2 #panelPortal #noAdd { padding: 14px 16px !important; }
   html.ui2[data-ui2-p=panelDetail] #panelPortal .control-panel { position: sticky; top: 0; z-index: 3; background: #fff; }
   html.ui2[data-ui2-p=panelDetail] #panelPortal .search-row { display: flex; margin: 0; padding: 12px 12px 4px; }
   html.ui2[data-ui2-p=panelDetail] #panelPortal #flowFilters { position: static; flex-wrap: nowrap; margin: 0 !important; }
-  html.ui2[data-ui2-p=panelDetail] #flowFilters .flow-filter-btn { padding: 0 9px !important; font-size: 14px; }
+  html.ui2[data-ui2-p=panelDetail] #panelPortal #flowFilters { padding: 0 1px; }
+  html.ui2[data-ui2-p=panelDetail] #flowFilters .flow-filter-btn { flex: 1 0 auto; gap: 3px; padding: 0 1px !important; font-size: 12.5px; }
+  html.ui2[data-ui2-p=panelDetail] #flowFilters .flow-filter-btn[class*="flow-color-"]:not(.flow-color-ALL)::before { flex: none; width: 7px; height: 7px; }
+  html.ui2[lang=es][data-ui2-p=panelDetail] #panelPortal #flowFilters { flex-wrap: wrap; }
+  html.ui2[lang=es][data-ui2-p=panelDetail] #flowFilters .flow-filter-btn { flex: 1 0 30%; height: 40px; }
   html.ui2[data-ui2-p=panelDetail] #siteCardsContainer .site-card-btn.u2c { margin: 0; }
 }
 
