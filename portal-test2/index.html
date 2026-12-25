@@ -332,7 +332,7 @@ auth.languageCode = 'ja';   // パスワード再設定のメールと画面を�
 // 端末の控え（電波なしでも見られる）は1つのタブだけが持つ。2つ目からのタブは、開いている間だけの控えでサーバーと直接やりとりする。
 // 前は全部のタブで控えを分け合っていて、サーバーとやりとりするタブが裏にあると、ほかのタブに最新が届くまで約28秒待っていた（2026-11-05 確認）
 const db = initializeFirestore(app, { localCache: persistentLocalCache({ tabManager: persistentSingleTabManager() }) });
-const APP_VER = 'Ver.20261225-02（試し2 12/25 17:27）';
+const APP_VER = 'Ver.20261225-02（試し2 12/25 17:34）';
 /* 更新の内容（2026-11-16 ユーザー指示）。新しい Ver に入れ替わったあと最初に開いたとき、まだ見ていない Ver の分を窓で出す。設定の「更新履歴を見る」でも全部見られる。
    載せるもの（2026-11-16 ユーザー決定）：増えた機能／使う人が気づく不具合の直し（困っていた・報告が来たもの。裏の直しは載せない）／押す場所や使い方が変わる見た目の変更（色や大きさだけの変更は載せない）。
    1項目は短い1〜2文、です・ます、日本語と es（スペイン語）。who：all＝全員、mgr＝現場管理者とマスターだけ（この2つだけ）。
@@ -655,7 +655,7 @@ const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const sec = t => ((performance.now() - t) / 1000).toFixed(2) + '秒';
 const ROLES = ['一般作業員', '現場管理者'];
-const FLOWS = ['作業前', '進行中', '完了調整中', '完了', 'EXD管理'];
+const FLOWS = ['作業前', '進行中', '完了調整中', 'EXD管理'];   // 「完了」は使っていないので外した（2026-12-25 ユーザー。本物の現場に「完了」は0件）
 const RULES = [
   ['ruleParking', '駐車スペース', ['未確認', '現場内', 'コインパーキング']],
   ['ruleHolidayWork', '土日祝工事', ['未確認', '土日共に可', '土曜のみ可', '日曜のみ可', '不可', 'その他']],
@@ -1147,7 +1147,7 @@ $('out').onclick = async () => { await pushDrop().catch(() => {}); signOut(auth)
 
 /* ---------- 現場一覧 ---------- */
 let allSites = [], flowFilter = '進行中';   // 現場選択は最初から「進行中」だけ（2026-11-16 ユーザー指示）
-$('flowFilters').innerHTML = (document.documentElement.classList.contains('ui2') ? ['進行中', '作業前', '完了調整中', '完了', 'EXD管理', '全て表示'] : ['全て表示'].concat(FLOWS)).map(f =>
+$('flowFilters').innerHTML = (document.documentElement.classList.contains('ui2') ? ['進行中', '作業前', '完了調整中', 'EXD管理', '全て表示'] : ['全て表示'].concat(FLOWS)).map(f =>
   '<button type="button" class="flow-filter-btn flow-color-' + (f === '全て表示' ? 'ALL' : f) + (f === flowFilter ? ' active' : '') + '" data-f="' + f + '"><span>' + (f === '全て表示' && document.documentElement.classList.contains('ui2') ? '全部' : f) + '</span></button>').join('');
 $('flowFilters').querySelectorAll('button').forEach(b => {
   b.onclick = () => {
@@ -3117,7 +3117,7 @@ function showSiteForm(s) {
       '<div class="form-group"><label>現場名<span class="req">*</span></label>' + inp('siteName', '例: DPL大阪南港1新築工事') + '</div>' +
       '<div class="form-group"><label>現場住所</label>' + inp('address', '例: 大阪府大阪市住之江区...') + '</div>' +
       '<div class="form-group"><label>工事内容</label>' + rtBox('f_workContent', '工事内容を記入', rtEdHtml(v.workContent, v.workContentFmt)) + '</div>' +
-      '<div class="form-group"><label>案件フロー</label><select id="f_flow">' + opts(FLOWS, v.flow || '作業前') + '</select></div></div>' +
+      '<div class="form-group"><label>案件フロー</label><select id="f_flow">' + opts(v.flow && !FLOWS.includes(v.flow) ? FLOWS.concat(v.flow) : FLOWS, v.flow || '作業前') + '</select></div></div>' +
     '<div class="info-card"><div class="card-header-row"><span style="font-weight: 700;">🏢 正式現場名称・元請と協力会社</span></div>' +
       '<div class="form-group"><label>正式現場名称</label><input type="text" id="f_officialName" value="' + esc(v.officialName || '') + '" placeholder="例: （仮称）DPL大阪南港Ⅰ新築工事"' + (chFull ? '' : ' disabled') + '>' +
         '<div style="font-size:0.75rem; color:var(--muted); margin-top:4px;">安全書類の届の現場名に入ります。' + (chFull ? '' : '<b>マスター・新規現場追加者だけが直せます。</b>') + '</div></div>' +
@@ -5670,7 +5670,7 @@ document.getElementById('ptestNotify').onclick = async function () {
 };
 </script>
 <div style="position:fixed;top:0;left:0;right:0;height:3px;background:#c00;z-index:99999;pointer-events:none;"></div>
-<div id="ptestLabel" style="position:fixed;top:calc(env(safe-area-inset-top) + 6px);left:50%;transform:translateX(-50%);z-index:99999;pointer-events:none;background:#c00;color:#fff;font-weight:800;font-size:12px;padding:2px 10px;border-radius:10px;white-space:nowrap;transition:opacity .5s;">試し用2（新しい見た目）（本番ではありません）12/25 17:27</div>
+<div id="ptestLabel" style="position:fixed;top:calc(env(safe-area-inset-top) + 6px);left:50%;transform:translateX(-50%);z-index:99999;pointer-events:none;background:#c00;color:#fff;font-weight:800;font-size:12px;padding:2px 10px;border-radius:10px;white-space:nowrap;transition:opacity .5s;">試し用2（新しい見た目）（本番ではありません）12/25 17:34</div>
 <script>setTimeout(function () { var l = document.getElementById('ptestLabel'); if (l) { l.style.opacity = '0'; setTimeout(function () { l.remove(); }, 600); } }, 4000);</script>
 </body>
 </html>
