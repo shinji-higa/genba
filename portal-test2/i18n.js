@@ -314,7 +314,7 @@
 
 /* ---------- ここからポータルで増えた文 ---------- */
 Object.assign(I18N_ES, {
-  '現場管理ポータル': 'Portal de obras', '画面の明るさ': 'Brillo de la pantalla', 'トップの背景': 'Fondo de la lista de obras', '自動': 'Automático', '明るい': 'Claro', '暗い': 'Oscuro', '自動は、スマホ・パソコンの設定（夜は暗く など）に合わせて変わります。この端末だけの設定です。': 'En automático cambia según el ajuste del celular o PC (oscuro de noche, etc.). Solo se aplica a este dispositivo.', '現場の報告・写真・資料・注文をひとつに': 'Reportes, fotos, documentos y pedidos de la obra en un solo lugar', 'ログイン': 'Iniciar sesión', 'メールアドレス': 'Correo electrónico',
+  '現場管理ポータル': 'Portal de obras', '画面の明るさ': 'Brillo de la pantalla', 'トップの背景': 'Fondo de la lista de obras', '追加済み': 'Ya subidos', '追加済みから選ぶ': 'Elegir de los ya subidos', '中のフォルダを選んでください。': 'Elija una carpeta interior.', '写真がありません。': 'No hay fotos.', '資料がありません。': 'No hay archivos.', '新しく付けた写真・資料は下書きに残りません。': 'Las fotos y archivos nuevos no se guardan en el borrador.', '1つの報告に付けられるのは、写真20枚・資料10件までです。': 'Cada reporte admite hasta 20 fotos y 10 archivos.', '自動': 'Automático', '明るい': 'Claro', '暗い': 'Oscuro', '自動は、スマホ・パソコンの設定（夜は暗く など）に合わせて変わります。この端末だけの設定です。': 'En automático cambia según el ajuste del celular o PC (oscuro de noche, etc.). Solo se aplica a este dispositivo.', '現場の報告・写真・資料・注文をひとつに': 'Reportes, fotos, documentos y pedidos de la obra en un solo lugar', 'ログイン': 'Iniciar sesión', 'メールアドレス': 'Correo electrónico',
   'アカウントIDとパスワードを入力してください。': 'Ingrese su ID de cuenta y contraseña.', 'アカウントID': 'ID de cuenta',
   'メールアドレスとパスワードを入力してください。': 'Ingrese su correo y contraseña.',
   '初めての方・パスワードを忘れた方': 'Primera vez / Olvidé mi contraseña', '確認しています…': 'Verificando...',

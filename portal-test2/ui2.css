@@ -501,7 +501,7 @@ html.ui2 .u2-att #rAList { display: contents; }
 html.ui2 .u2-att .r-att { position: relative; display: block; width: 78px; height: 78px; margin: 0; padding: 0; border: 0; border-radius: 16px; background: #e8ecf2; overflow: hidden; }
 html.ui2 .u2-att .r-att img { width: 100%; height: 100%; max-width: none; object-fit: cover; border-radius: 0; }
 html.ui2 .u2-att .r-att-k, html.ui2 .u2-att .r-att:has(img) .r-att-n { display: none; }
-html.ui2 .u2-att .r-att-n { display: block; padding: 28px 6px 0; font-size: 11.5px; line-height: 1.25; max-height: 74px; overflow: hidden; word-break: break-all; }
+html.ui2 .u2-att .r-att-n { display: block; padding: 34px 6px 0; font-size: 11.5px; line-height: 1.25; max-height: 77px; overflow: hidden; word-break: break-all; }
 html.ui2 .u2-att .r-att .btn { position: absolute; top: 4px; right: 4px; display: grid; place-items: center; width: 28px; height: 28px; min-height: 0; padding: 0; border: 0 !important; border-radius: 50%; background: rgba(17,24,39,.78); color: #fff; }
 html.ui2 .u2-att .r-att .btn .u2-bi { margin: 0; }
 html.ui2 .u2-drop { margin-top: 10px; font-size: 13px; color: #4b5563; }
@@ -586,3 +586,31 @@ html.ui2 .ft-tog.ft-none { width: 8px; min-width: 0; }
 html.ui2[lang="es"] .u2-near .nearby-btn { font-size: 11px; letter-spacing: -.03em; }
 html.ui2[lang="es"] .u2-tile { width: 96px; }
 html.ui2[lang="es"] .u2-nt { flex-wrap: wrap; } html.ui2[lang="es"] .u2-nt .u2-chips { flex: 1 1 100%; }
+
+/* ---------- 報告：追加済みの写真・資料から選ぶ窓（index.html の u2Added。2026-12-25） ---------- */
+.u2-ap { position: fixed; inset: 0; z-index: 9400; color: #111827; }
+.u2-ap-bg { position: absolute; inset: 0; background: rgba(17,24,39,.45); }
+.u2-ap-box { position: absolute; inset: 0; display: flex; flex-direction: column; background: #fff; }
+.u2-ap-h { display: flex; align-items: center; gap: 10px; padding: calc(8px + env(safe-area-inset-top, 0px)) 12px 8px; border-bottom: 1px solid #e2e8f0; font-size: 16px; } .u2-ap-h b { flex: 1; min-width: 0; }
+.u2-ap-k { flex: none; display: flex; padding: 3px; border-radius: 999px; background: #e8ecf2; } .u2-ap-k button { min-height: 38px; padding: 0 15px; border: 0; border-radius: 999px; background: none; color: #111827; font: inherit; font-size: 14.5px; font-weight: 700; cursor: pointer; } .u2-ap-k button.on { background: #111827; color: #fff; }
+.u2-ap-m { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.u2-ap-r { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; padding: 9px 12px; border-bottom: 1px solid #e2e8f0; } .u2-ap-r + .u2-ap-r { background: #f1f4f8; }
+.u2-ap-f button { flex: none; display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 13px; border: 1.5px solid #cbd5e1; border-radius: 999px; background: #fff; color: #111827; font: inherit; font-size: 14.5px; font-weight: 700; cursor: pointer; }
+.u2-ap-f button.in { border-color: #111827; } .u2-ap-f button.on { background: #111827; border-color: #111827; color: #fff; } .u2-ap-f em { font-style: normal; font-size: 13px; } .u2-ap-f .fo { color: #b45309; } .u2-ap-f .on .fo { color: #fde68a; }
+.u2-ap-l { flex: 1; min-height: 0; min-width: 0; overflow-y: auto; padding: 10px 12px; -webkit-overflow-scrolling: touch; }
+.u2-ap-g { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
+.u2-ap-p { position: relative; display: grid; place-items: center; aspect-ratio: 1; padding: 0; border: 0; border-radius: 9px; background: #e8ecf2; color: #64748b; overflow: hidden; cursor: pointer; } .u2-ap-p img { width: 100%; height: 100%; object-fit: cover; }
+.u2-ap-c { display: grid; place-items: center; flex: none; width: 28px; height: 28px; border: 2px solid #64748b; border-radius: 50%; background: #fff; color: #fff; box-sizing: border-box; } .u2-ap-c .k-ic { visibility: hidden; }
+.u2-ap-p .u2-ap-c { position: absolute; top: 6px; right: 6px; }
+.on > .u2-ap-c { background: #2563eb; border-color: #fff; } .on > .u2-ap-c .k-ic { visibility: visible; }
+.u2-ap-p.on::after { content: ''; position: absolute; inset: 0; border: 4px solid #2563eb; border-radius: 9px; pointer-events: none; }
+.u2-ap-d { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 60px; padding: 8px 6px; border: 0; border-bottom: 1px solid #e2e8f0; background: none; color: #111827; font: inherit; text-align: left; cursor: pointer; } .u2-ap-d > span:not(.u2-ap-c) { flex: 1; min-width: 0; } .u2-ap-d b { display: block; font-size: 15.5px; word-break: break-all; } .u2-ap-d small { display: block; margin-top: 2px; font-size: 13px; color: #4b5563; } .u2-ap-d > .k-ic { color: #1d4ed8; } .u2-ap-d.on { background: #e8f0ff; }
+.u2-ap-e { padding: 22px 8px; text-align: center; font-size: 14.5px; color: #4b5563; }
+.u2-ap-b { display: flex; align-items: center; gap: 12px; padding: 10px 14px calc(10px + env(safe-area-inset-bottom, 0px)); border-top: 1px solid #e2e8f0; background: #fff; } .u2-ap-n { font-size: 14.5px; font-weight: 700; white-space: nowrap; } html.ui2 .u2-ap-b .btn { flex: 1; width: auto; min-height: 48px; border-radius: 14px; font-size: 16px; } .u2-ap-b .btn:disabled { opacity: .45; }
+@media (min-width: 700px) {
+  .u2-ap-box { inset: 5vh auto auto 50%; transform: translateX(-50%); width: min(1080px, 94vw); height: 90vh; border-radius: 20px; overflow: hidden; }
+  .u2-ap-m { flex-direction: row; } .u2-ap-f { flex: none; width: 250px; padding: 10px; border-right: 1px solid #e2e8f0; overflow-y: auto; }
+  .u2-ap-f button { display: flex; width: calc(100% - var(--d) * 16px); margin: 0 0 3px calc(var(--d) * 16px); border-color: transparent; border-radius: 10px; text-align: left; } .u2-ap-f button span { flex: 1; min-width: 0; word-break: break-all; }
+  .u2-ap-f button.in { border-color: transparent; } .u2-ap-g { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; } html.ui2 .u2-ap-b .btn { flex: 0 1 260px; margin-left: auto; }
+}
+@media (max-width: 699px) { html.ui2 .u2-ap .u2-ap-box { border-radius: 0 !important; } }
