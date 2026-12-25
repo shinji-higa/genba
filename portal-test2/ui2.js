@@ -9,6 +9,30 @@
   var ITEMS = [['site', 'building-2', '現場'], ['daily', 'clipboard-list', '日報'], ['health', 'heart-pulse', '体調'], ['notice', 'bell', 'お知らせ'], ['set', 'settings', '設定']];
   var PANEL_OF = { panelPortal: 'site', panelDetail: 'site', panelNewSite: 'site', panelDaily: 'daily', panelHealth: 'health', panelNotices: 'notice', panelSettings: 'set' };
 
+  // ボタンの先の絵文字・記号を、線のアイコン（i.u2-bi、色は文字と同じ）にする（2026-12-25 ユーザー「全部直して」）。
+  // 注文・書類の画面（中の窓）も ui2_order.js から parent.ui2Emo(document) で同じ物を使う。表に無い絵文字はそのまま残す。
+  var BEMO = /^\s*((?:\p{Extended_Pictographic}|[✓✕＋▼▲⬇⚠☀✏☑])\uFE0F?)\s*/u;
+  var EMO_IC = { '✏': 'pencil', '🗑': 'trash-2', '📄': 'copy', '📎': 'paperclip', '💬': 'message-square-text', '🏢': 'building-2', '📷': 'camera', '✕': 'x', '＋': 'plus',
+    '📁': 'folder', '🔔': 'bell', '☑': 'square-check', '⬇': 'download', '✓': 'check', '▼': 'chevron-down', '▲': 'chevron-up', '📱': 'upload', '🖼': 'image', '🔍': 'zoom-in', '✋': 'move' };
+  function emo(root) {
+    root.querySelectorAll('button').forEach(function (b) {
+      if (b.closest('.dp, .order-ic, #ui2Nav, #u2Steps')) return;
+      var w = b.ownerDocument.createTreeWalker(b, NodeFilter.SHOW_TEXT), tn;
+      while ((tn = w.nextNode()) && !tn.nodeValue.trim()) {}
+      if (!tn || tn.parentNode.closest('.order-ic, .u2-bi, .fa-ico, .ft-ico, .u2-fico')) return;   // 絵文字を CSS で別のアイコンにしている所は触らない
+      var m = tn.nodeValue.match(BEMO); if (!m) return;
+      var ic = EMO_IC[m[1].replace(/\uFE0F/g, '')]; if (!ic) return;
+      var rec = typeof i18nText !== 'undefined' ? i18nText.get(tn) : null;
+      tn.nodeValue = tn.nodeValue.replace(BEMO, '');
+      if (rec) i18nText.set(tn, { ja: rec.ja.replace(BEMO, ''), out: rec.out.replace(BEMO, '') });
+      var i = tn.previousSibling;
+      if (!(i && i.nodeType === 1 && i.classList.contains('u2-bi'))) { i = b.ownerDocument.createElement('i'); i.className = 'u2-bi'; i.setAttribute('aria-hidden', 'true'); tn.parentNode.insertBefore(i, tn); }
+      i.style.setProperty('--bi', 'var(--i-' + ic + ')');
+      b.classList.toggle('u2-bi-only', !b.textContent.trim());
+    });
+  }
+  window.ui2Emo = emo;
+
   function start() {
     // 帯
     var nav = document.createElement('nav'); nav.id = 'ui2Nav'; nav.setAttribute('aria-label', 'メニュー');
@@ -88,6 +112,7 @@
         var i = sp.querySelector(':scope > i.u2-hi'); if (!i) { i = document.createElement('i'); i.className = 'u2-hi'; sp.insertBefore(i, sp.firstChild); }
         i.dataset.e = m[1].replace(/\uFE0F/g, '');
       });
+      emo(document);
     };
     var EMO = /^\s*((?:\p{Extended_Pictographic}|[⚠☀✏])\uFE0F?)\s*/u;
     var mark = function (b, t) { var c = b.querySelector('.k-count'); if (!t) { if (c) c.remove(); return; } if (!c) { c = document.createElement('i'); c.className = 'k-count'; b.appendChild(c); } if (c.textContent !== t) c.textContent = t; };

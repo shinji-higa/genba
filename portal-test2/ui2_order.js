@@ -32,7 +32,12 @@
     cards.forEach(function (c, i) { if (c.getBoundingClientRect().top <= line) on = i; });
     bar.querySelectorAll('button').forEach(function (b, i) { var o = i === on; if (b.classList.contains('on') !== o) { b.classList.toggle('on', o); if (o && b.scrollIntoView) bar.scrollLeft = Math.max(0, b.offsetLeft - 40); } });
   }
+  // ボタンの先の絵文字を線のアイコンに（仕組みはポータルの ui2.js の ui2Emo を借りる。1か所で直せるように）（2026-12-25）
+  var emoBusy = false;
+  function emoRun() { emoBusy = false; try { if (parent !== window && parent.ui2Emo) parent.ui2Emo(document); } catch (e) {} }
   function start() {
+    emoRun();
+    new MutationObserver(function () { if (!emoBusy) { emoBusy = true; requestAnimationFrame(emoRun); } }).observe(document.body, { childList: true, subtree: true, characterData: true });
     topH(); build();
     window.addEventListener('resize', function () { topH(); spy(); });
     document.addEventListener('scroll', function () { spy(); }, true);

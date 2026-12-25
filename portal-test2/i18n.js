@@ -210,14 +210,34 @@
         if (r[0].test(s)) { var o = s.replace(r[0], r[1]); if (o !== s) return o; }   // 変わらなかったら、ほかの決まりと先頭の記号（• など）を外した形も試す
       }
       // 新しい見た目（ui2）は見出しの先の絵文字を外してアイコンにする。「📱 アプリの版」の形でしか無い言葉も、絵文字なしで引けるようにする（2026-12-24）
+      if (I18N_EMO.test(s)) return null;   // 記号の付いたままの文字には使わない（先の記号を外す形は i18nTranslate が別に試す）
       if (!i18nNoEmo) {
         i18nNoEmo = {};
         for (var k in I18N_ES) { if (I18N_EMO.test(k)) { var kk = k.replace(I18N_EMO, ''); if (!Object.prototype.hasOwnProperty.call(i18nNoEmo, kk)) i18nNoEmo[kk] = String(I18N_ES[k]).replace(I18N_EMO, ''); } }
       }
       if (Object.prototype.hasOwnProperty.call(i18nNoEmo, s)) return i18nNoEmo[s];
+      // 決まり（I18N_ES_RE）も同じ：「📷 添付写真を開く（3枚）」の決まりで「添付写真を開く（3枚）」も引けるように、先の記号を外した決まりを作っておく（2026-12-25）
+      if (!i18nNoEmoRe) {
+        i18nNoEmoRe = [];
+        I18N_ES_RE.forEach(function(r) {
+          var src = r[0].source, m = src.match(I18N_EMO_SRC);
+          if (!m) return;
+          var rest = src.slice(m[0].length);
+          if (/^\(\./.test(rest)) return;   // 「📄 (.+)を開く」のように外すと何にでも当たる決まりは作らない
+          var re = new RegExp(m[1] + rest, r[0].flags);
+          var to = typeof r[1] === 'function' ? (function(f) { return function() { return String(f.apply(null, arguments)).replace(I18N_EMO, ''); }; })(r[1]) : String(r[1]).replace(I18N_EMO, '');
+          i18nNoEmoRe.push([re, to]);
+        });
+      }
+      for (var j = 0; j < i18nNoEmoRe.length; j++) {
+        var q = i18nNoEmoRe[j];
+        if (q[0].test(s)) { var o2 = s.replace(q[0], q[1]); if (o2 !== s) return o2; }
+      }
       return null;
     }
-    var i18nNoEmo = null, I18N_EMO = /^(?:\p{Extended_Pictographic}|[⚠☀✏])\uFE0F?\s*/u;
+    // 外す記号：絵文字と、ボタンの先の ✓ ✕ ＋ ▼ ▲ ⬇（新しい見た目はこれも線のアイコンにする）
+    var i18nNoEmo = null, i18nNoEmoRe = null, I18N_EMO = /^(?:\p{Extended_Pictographic}|[⚠☀✏✓✕＋▼▲⬇])\uFE0F?\s*/u;
+    var I18N_EMO_SRC = /^(\^?)(?:\p{Extended_Pictographic}|[⚠☀✏✓✕＋▼▲⬇])(?:\uFE0F|\\uFE0F)?(?: |\\s\*|\\s\+|\\s\?|\\s)?/u;
     // 日本語 → 今の言語（見つからなければ null）
     function i18nTranslate(ja) {
       var s = String(ja);
