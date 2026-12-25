@@ -312,7 +312,7 @@ import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/fireba
 import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
 import { initializeFirestore, persistentLocalCache, persistentSingleTabManager, collection, query, where, doc, getDoc, getDocs, getDocFromCache, getDocsFromCache, setDoc, updateDoc, writeBatch, onSnapshot, disableNetwork, enableNetwork, deleteDoc, deleteField, orderBy, limit, waitForPendingWrites, runTransaction } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 
-import { getStorage, ref as stRef, uploadBytesResumable, getDownloadURL } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-storage.js';
+import { getStorage, ref as stRef, uploadBytesResumable, getDownloadURL, getBlob } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-storage.js';
 
 /* 現場管理ポータル（試作）：ログインと保存はポータルの中。写真・資料のファイルは Cloud Storage（東京）。
    2026-10-31 より前に入れたテスト用の600個だけ Google ドライブにある（url が無く driveId がある） */
@@ -332,7 +332,7 @@ auth.languageCode = 'ja';   // パスワード再設定のメールと画面を�
 // 端末の控え（電波なしでも見られる）は1つのタブだけが持つ。2つ目からのタブは、開いている間だけの控えでサーバーと直接やりとりする。
 // 前は全部のタブで控えを分け合っていて、サーバーとやりとりするタブが裏にあると、ほかのタブに最新が届くまで約28秒待っていた（2026-11-05 確認）
 const db = initializeFirestore(app, { localCache: persistentLocalCache({ tabManager: persistentSingleTabManager() }) });
-const APP_VER = 'Ver.20261225-01（試し2 12/25 16:05）';
+const APP_VER = 'Ver.20261225-02（試し2 12/25 16:47）';
 /* 更新の内容（2026-11-16 ユーザー指示）。新しい Ver に入れ替わったあと最初に開いたとき、まだ見ていない Ver の分を窓で出す。設定の「更新履歴を見る」でも全部見られる。
    載せるもの（2026-11-16 ユーザー決定）：増えた機能／使う人が気づく不具合の直し（困っていた・報告が来たもの。裏の直しは載せない）／押す場所や使い方が変わる見た目の変更（色や大きさだけの変更は載せない）。
    1項目は短い1〜2文、です・ます、日本語と es（スペイン語）。who：all＝全員、mgr＝現場管理者とマスターだけ（この2つだけ）。
@@ -342,6 +342,8 @@ const APP_VER = 'Ver.20261225-01（試し2 12/25 16:05）';
    画像（img）：押す場所が変わったもの・新しいボタンができたものだけ、その所に赤い枠を付けた画面の画像を rel/ に置いて付ける（名前・電話番号は見本にする。ユーザー決定 2026-11-16）。
    本番に入れるときは、いちばん上の ver: 'NEXT' を本当の Ver（APP_VER と同じ）に、date をその日に書きかえる */
 const RELEASES = [
+  { ver: 'Ver.20261225-02', date: '2026/12/25', items: [
+    { who: 'all', k: 'fix', ja: 'メモや追加変更報告などで「写真タブから選ぶ」を押したとき、写真を読み込めないことがあったのを直しました。', es: 'Se corrigió un error por el que a veces no se podía cargar la foto al elegirla desde la pestaña de fotos (en notas, reportes de cambios, etc.).' } ] },
   { ver: 'Ver.20261221-01', date: '2026/12/21', items: [
     { who: 'all', k: 'new', img: 'rel/20261221_setsumei.png', ja: '設定に「使い方の説明書」を足しました。押すと説明書が開きます。', es: 'Se agregó «Manual de uso» en Configuración. Al tocarlo, se abre el manual.' } ] },
   { ver: 'Ver.20261219-01', date: '2026/12/19', items: [
@@ -3332,6 +3334,17 @@ function oClose() {
   document.body.style.overflow = '';
   checkVer();
 }
+/* 消耗品・フレキの写真（注文の画面の ui2_cat.js が呼ぶ）：ログインした人だけが受け取れる catalog/ から、まとめた1つを受け取って1枚ずつに分ける。受け取った物は保存係（sw.js）が端末に残す。写真を足したら版（v1）を上げる（2026-12-25） */
+const catGot = {};
+window.catPack = big => {
+  const n = 'catalog/cat_' + (big ? 'l' : 's') + '_v1.bin';
+  if (!me) return Promise.reject(new Error('ログインしていません'));
+  return catGot[n] = catGot[n] || getBlob(stRef(storage, n)).then(async b => {
+    const h = new DataView(await b.slice(0, 4).arrayBuffer()).getUint32(0, true), ix = JSON.parse(await b.slice(4, 4 + h).text()), o = {};
+    Object.keys(ix).forEach(k => { const s = 4 + h + ix[k][0]; o[k] = URL.createObjectURL(b.slice(s, s + ix[k][1], 'image/webp')); });
+    return o;
+  }).catch(e => { delete catGot[n]; throw e; });
+};
 const stFetch = u => fetch(u);   // Storage の写真を読む（確認用画面/serve.js が localhost 用に書き換える）
 // 写真・資料の中身を読むときは必ずこれを使う。一度画面に出した写真は端末の控えに「中身を読めない形」で入っていて、そのまま取ると失敗する（2026-12-25 不具合報告「写真が読みこまない」）。失敗したら控えを通らずに取り直す
 const stGet = u => stFetch(u).catch(e => /firebasestorage/.test(u) ? stFetch(u + (u.includes('?') ? '&' : '?') + 'dl=' + Date.now()) : Promise.reject(e));
@@ -5658,7 +5671,7 @@ document.getElementById('ptestNotify').onclick = async function () {
 };
 </script>
 <div style="position:fixed;top:0;left:0;right:0;height:3px;background:#c00;z-index:99999;pointer-events:none;"></div>
-<div id="ptestLabel" style="position:fixed;top:calc(env(safe-area-inset-top) + 6px);left:50%;transform:translateX(-50%);z-index:99999;pointer-events:none;background:#c00;color:#fff;font-weight:800;font-size:12px;padding:2px 10px;border-radius:10px;white-space:nowrap;transition:opacity .5s;">試し用2（新しい見た目）（本番ではありません）12/25 16:05</div>
+<div id="ptestLabel" style="position:fixed;top:calc(env(safe-area-inset-top) + 6px);left:50%;transform:translateX(-50%);z-index:99999;pointer-events:none;background:#c00;color:#fff;font-weight:800;font-size:12px;padding:2px 10px;border-radius:10px;white-space:nowrap;transition:opacity .5s;">試し用2（新しい見た目）（本番ではありません）12/25 16:47</div>
 <script>setTimeout(function () { var l = document.getElementById('ptestLabel'); if (l) { l.style.opacity = '0'; setTimeout(function () { l.remove(); }, 600); } }, 4000);</script>
 </body>
 </html>
