@@ -327,7 +327,7 @@ auth.languageCode = 'ja';   // パスワード再設定のメールと画面を�
 // 端末の控え（電波なしでも見られる）は1つのタブだけが持つ。2つ目からのタブは、開いている間だけの控えでサーバーと直接やりとりする。
 // 前は全部のタブで控えを分け合っていて、サーバーとやりとりするタブが裏にあると、ほかのタブに最新が届くまで約28秒待っていた（2026-11-05 確認）
 const db = initializeFirestore(app, { localCache: persistentLocalCache({ tabManager: persistentSingleTabManager() }) });
-const APP_VER = 'Ver.20261224-02';
+const APP_VER = 'Ver.20261225-01';
 /* 更新の内容（2026-11-16 ユーザー指示）。新しい Ver に入れ替わったあと最初に開いたとき、まだ見ていない Ver の分を窓で出す。設定の「更新履歴を見る」でも全部見られる。
    載せるもの（2026-11-16 ユーザー決定）：増えた機能／使う人が気づく不具合の直し（困っていた・報告が来たもの。裏の直しは載せない）／押す場所や使い方が変わる見た目の変更（色や大きさだけの変更は載せない）。
    1項目は短い1〜2文、です・ます、日本語と es（スペイン語）。who：all＝全員、mgr＝現場管理者とマスターだけ（この2つだけ）。
@@ -5234,6 +5234,10 @@ async function showUser(uid, note) {
           '<select data-r="' + esc(s.id) + '">' + opts(ROLES, role) + '</select></div>';
       }).join('') + '<button type="button" id="save" class="btn btn-dark" style="margin-top: 14px;">保存する</button></div>' +
       (d.group === 'Other' || coGroup(d.group) ? '<button type="button" id="coEditM" class="btn btn-sub" style="width: 100%; margin-top: 10px;">🏢 この人の会社情報を見る・直す</button>' : '') +
+      // アカウントIDを変える（2026-12-25 ユーザー指示）：データは全部新しいIDへ移り、パスワードはそのまま。DBEXD の本人メールも同じにする
+      (uid === me.uid ? '' : '<div class="info-card"><div class="form-group"><label>アカウントID（ログインのメールアドレス）を変える</label><input type="email" id="nid" value="' + esc(uid) + '" autocomplete="off" inputmode="email"></div>' +
+        '<div class="set-note" style="margin-bottom: 8px;">日報・体調・担当現場などは全部新しいIDへ移ります。パスワードは今のまま使えます。作業員登録（DBEXD）の本人メールアドレスも同じに直します。</div>' +
+        '<button type="button" id="chid" class="btn btn-outline">アカウントIDを変える</button><div id="chidMsg" style="font-size:0.85rem; margin-top: 6px;"></div></div>') +
       '<div class="info-card"><div class="form-group"><label>新しいパスワード（6文字以上）</label><input type="text" id="p" autocomplete="off"></div>' +
       '<button type="button" id="pass" class="btn btn-outline">パスワードを変える</button>' +
       (uid === me.uid ? '' : '<button type="button" id="del" class="btn btn-sub" style="margin-top: 10px; width: 100%;">この人を削除</button>') + '</div><div id="err" style="font-size:0.85rem;"></div>';
@@ -5257,6 +5261,19 @@ async function showUser(uid, note) {
         avPeople = null;   // 丸に出す名前・グループを読み直す
         showUsers('保存しました。');
       } catch (e) { $('err').textContent = '保存できませんでした：' + e.message; }
+    };
+    if ($('chid')) $('chid').onclick = async () => {
+      const nid = $('nid').value.trim().toLowerCase().replace(/[\s\u3000]/g, '');
+      if (!nid || nid === uid) { $('chidMsg').textContent = '新しいアカウントIDを入れてください。'; return; }
+      if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(nid)) { $('chidMsg').textContent = 'メールアドレスの形で入れてください。'; return; }
+      if (!await uiConfirm((d.name || uid) + ' のアカウントIDを\n' + uid + '\n→ ' + nid + '\nに変えます。本人は次から新しいIDでログインします（パスワードは今のまま）。よろしいですか？', '変える')) return;
+      $('chid').disabled = true;
+      $('chidMsg').textContent = '変えています…（30秒ほどかかります）';
+      try {
+        const r = await admin('changeId', { email: uid, newEmail: nid });
+        avPeople = null;
+        showUser(nid, 'アカウントIDを変えました。' + ((r && r.lines) || []).join('／'));
+      } catch (e) { $('chid').disabled = false; $('chidMsg').textContent = e.message; }
     };
     $('pass').onclick = async () => {
       $('err').textContent = '変更しています…';
