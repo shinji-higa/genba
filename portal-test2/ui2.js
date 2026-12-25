@@ -76,9 +76,9 @@
       var xa = $('xAdd'); if (xa) { var xk = /写真|foto/i.test(xa.textContent) ? 'photo' : 'doc'; if (xa.dataset.k !== xk) xa.dataset.k = xk; }
       // 注文資料のタイル：絵文字の字を data-e に写す（CSS が字に合うアイコンを出す。data-e は見張りの対象外なので回り続けない）
       document.querySelectorAll('.order-ic:not([data-e])').forEach(function (e) { e.dataset.e = e.textContent.replace(/\uFE0F/g, '').trim(); });
-      // カードの見出しの先の絵文字：字を外して、色つきの四角のアイコン（i.u2-hi）にする。
+      // カードの見出し・お知らせの現場別の見出しと通知者・報告の「添付写真を開く」の先の絵文字：字を外して、色つきの四角のアイコン（i.u2-hi）にする。
       // 訳（i18n.js）の記録 i18nText も同じく外すので、日本語⇔スペイン語の切り替えは今までどおり（2026-12-24）
-      document.querySelectorAll('.card-header-row > span:first-child').forEach(function (sp) {
+      document.querySelectorAll('.card-header-row > span:first-child, .notice-group-head, .notice-foot > span:first-child, #rBox a[data-openp]').forEach(function (sp) {
         var tn = sp.firstChild; if (tn && tn.nodeType === 1 && tn.classList.contains('u2-hi')) tn = tn.nextSibling;
         if (!tn || tn.nodeType !== 3) return;
         var m = tn.nodeValue.match(EMO); if (!m) return;

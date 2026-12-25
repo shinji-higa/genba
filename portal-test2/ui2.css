@@ -291,3 +291,70 @@ html.ui2 .u2-hi[data-e="🔔"] { --hi: var(--i-bell); --hc: #ea580c; }
 html.ui2 .u2-hi[data-e="🛠"] { --hi: var(--i-bug); --hc: #475569; }
 html.ui2 .u2-hi[data-e="🔒"] { --hi: var(--i-lock); --hc: #16a34a; }
 html.ui2 .u2-hi[data-e="⚠"] { --hi: var(--i-triangle-alert); --hc: #d97706; }
+html.ui2 .u2-hi[data-e="🏗"] { --hi: var(--i-building-2); --hc: #4f46e5; }
+/* 見出しより小さい所（お知らせの通知者・報告の添付写真）は、四角なしの線のアイコンだけ */
+html.ui2 .notice-foot .u2-hi, html.ui2 #rBox a .u2-hi { display: inline-block; width: 16px; height: 16px; margin-right: 5px; vertical-align: -3px; background: none; border-radius: 0; }
+html.ui2 .notice-foot .u2-hi::before, html.ui2 #rBox a .u2-hi::before { display: block; width: 16px; height: 16px; }
+html.ui2 .notice-foot .u2-hi[data-e="👤"] { --hc: #64748b; }
+html.ui2 #rBox a .u2-hi[data-e="📷"] { --hc: #2563eb; }
+
+/* ---------- 第2版：お知らせ（白いカード＋種類の色の四角いアイコン。未読は白＋影、既読は薄い灰で落ち着かせる） ---------- */
+html.ui2 #panelNotices .notice-tools { gap: 8px; margin-bottom: 10px; align-items: center; }
+html.ui2 .notice-chip { padding: 8px 15px; font-size: 0.85rem; border: 1px solid #e2e8f0; color: #334155; background: #fff; }
+html.ui2 .notice-chip.active { background: #111827; border-color: #111827; color: #fff; }
+html.ui2 .notice-tools-label { font-weight: 700; color: #64748b; font-size: 0.8rem; }
+html.ui2 .notice-card { --nt: #475569; --nti: var(--i-bell); position: relative; background: #fff !important; border: 0 !important; border-radius: 16px; box-shadow: var(--u2Sh); padding: 14px 14px 12px 66px; margin-bottom: 10px; }
+html.ui2 .notice-card::before { content: ''; position: absolute; left: 14px; top: 14px; width: 40px; height: 40px; border-radius: 12px; background: color-mix(in srgb, var(--nt) 13%, #fff); }
+html.ui2 .notice-card::after { content: ''; position: absolute; left: 24px; top: 24px; width: 20px; height: 20px; background: var(--nt); -webkit-mask: var(--nti) center / contain no-repeat; mask: var(--nti) center / contain no-repeat; }
+html.ui2 .notice-card:not(.unread) { background: #f8fafc !important; box-shadow: none; border: 1px solid #e2e8f0 !important; }
+html.ui2 .notice-card:not(.unread)::before { filter: saturate(.4); }
+html.ui2 .notice-card[data-t="report"] { --nt: #2563eb; --nti: var(--i-message-square-text); }
+html.ui2 .notice-card[data-t="photo"] { --nt: #ea580c; --nti: var(--i-camera); }
+html.ui2 .notice-card[data-t="doc"] { --nt: #0d9488; --nti: var(--i-folder); }
+html.ui2 .notice-card[data-t="site"] { --nt: #4f46e5; --nti: var(--i-building-2); }
+html.ui2 .notice-card[data-t="health"] { --nt: #dc2626; --nti: var(--i-heart-pulse); }
+html.ui2 .notice-card[data-t="leave"] { --nt: #16a34a; --nti: var(--i-sun); }
+html.ui2 .notice-card-top { font-size: 0.78rem; color: #64748b; margin-bottom: 6px; }
+html.ui2 .notice-type { border-radius: 999px; padding: 2px 9px; background: color-mix(in srgb, var(--nt) 13%, #fff) !important; color: var(--nt) !important; }
+html.ui2 .notice-site { font-weight: 700; color: #0f172a; font-size: 0.92rem; }
+html.ui2 .notice-text { color: #1e293b; margin-top: 2px; }
+html.ui2 .notice-card:not(.unread) .notice-text, html.ui2 .notice-card:not(.unread) .notice-site { color: #475569; }
+html.ui2 .notice-foot { margin-top: 10px; }
+html.ui2 .notice-foot .btn-sub { border-radius: 999px !important; padding: 5px 12px !important; font-size: 0.78rem !important; background: #fff; border: 1px solid #cbd5e1; color: #0f172a; }
+html.ui2 .notice-group-head { display: flex; align-items: center; gap: 10px; font-weight: 700; color: #0f172a; margin: 14px 0 8px; }
+html.ui2 .notice-group-head .u2-hi { width: 28px; height: 28px; border-radius: 9px; }
+html.ui2 .notice-group-head .u2-hi::before { width: 16px; height: 16px; }
+html.ui2 .set-device-box { background: #fff7ed; border: 0 !important; border-radius: 16px; padding: 14px 14px 14px 62px; position: relative; }
+html.ui2 .set-device-box::before { content: ''; position: absolute; left: 14px; top: 14px; width: 36px; height: 36px; border-radius: 11px; background: #ffedd5; }
+html.ui2 .set-device-box::after { content: ''; position: absolute; left: 23px; top: 23px; width: 18px; height: 18px; background: #ea580c; -webkit-mask: var(--i-bell) center / contain no-repeat; mask: var(--i-bell) center / contain no-repeat; }
+
+/* ---------- 第2版：報告（種類の札を色つきの丸い札に。絞り込みは丸いボタン＋件数） ---------- */
+html.ui2 #rCats { gap: 8px; }
+html.ui2 .report-filter-btn { flex-direction: row; gap: 7px; padding: 8px 14px; border-radius: 999px !important; background: #fff; border: 1px solid #e2e8f0 !important; color: #334155; font-size: 0.85rem; box-shadow: none; }
+html.ui2 .report-filter-btn.active { background: #111827 !important; border-color: #111827 !important; color: #fff !important; box-shadow: none; }
+html.ui2 .report-count-badge { margin: 0; padding: 1px 8px; border-radius: 999px; background: #f1f5f9; color: #475569; opacity: 1; }
+html.ui2 .report-filter-btn.active .report-count-badge { background: rgba(255,255,255,.18); color: #fff; }
+html.ui2 .r-card { --rc: #475569; padding: 14px 16px; }
+html.ui2 .r-head { border-bottom: 1px solid #eef2f7 !important; padding-bottom: 10px !important; margin-bottom: 10px !important; }
+html.ui2 .r-cat { border-radius: 999px !important; padding: 3px 10px !important; background: color-mix(in srgb, var(--rc) 13%, #fff) !important; color: var(--rc) !important; }
+html.ui2 .r-card:has(.r-cat[data-c="打合報告"]) { --rc: #2563eb; }
+html.ui2 .r-card:has(.r-cat[data-c="追加報告"]) { --rc: #ea580c; }
+html.ui2 .r-card:has(.r-cat[data-c="品質安全報告"]) { --rc: #16a34a; }
+html.ui2 .r-head .btn-sub { border-radius: 999px !important; padding: 4px 12px !important; border: 1px solid #cbd5e1; background: #fff; }
+html.ui2 #rBox a[data-openp] { text-decoration: none !important; font-weight: 700; color: #2563eb !important; background: #eff6ff; border-radius: 999px; padding: 5px 12px; }
+
+/* ---------- 第2版：ログイン（アプリの入口らしく：上に黒い四角のアイコンとアプリの名前） ---------- */
+html.ui2 #panelLogin > * { max-width: 440px; margin-left: auto !important; margin-right: auto !important; }
+html.ui2 .u2-login-hero { display: flex !important; flex-direction: column; align-items: center; gap: 6px; margin: 18px 0 18px; text-align: center; }
+html.ui2 .u2-login-ic { display: grid; place-items: center; width: 68px; height: 68px; border-radius: 20px; background: #111827; box-shadow: 0 8px 20px rgba(17,24,39,.25); margin-bottom: 6px; }
+html.ui2 .u2-login-ic::before { content: ''; width: 34px; height: 34px; background: #fff; -webkit-mask: var(--i-building-2) center / contain no-repeat; mask: var(--i-building-2) center / contain no-repeat; }
+html.ui2 .u2-login-hero b { font-size: 1.4rem; color: #0f172a; }
+html.ui2 .u2-login-hero small { font-size: 0.85rem; color: #64748b; }
+html.ui2 .u2-login { padding: 22px 20px !important; }
+html.ui2 .u2-login h2 { font-size: 1.05rem !important; }
+html.ui2 .u2-login input { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; min-height: 48px; }
+html.ui2 .u2-login .btn { min-height: 48px; border-radius: 12px; }
+html.ui2 .r-head { gap: 6px; align-items: flex-start !important; }
+html.ui2 .r-head > div:first-child { flex-wrap: wrap; gap: 4px 0; min-width: 0; }
+html.ui2 .r-head span, html.ui2 .r-head button { white-space: nowrap; }
+html.ui2 .r-head > div:last-child { flex: none; }
