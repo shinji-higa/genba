@@ -12,7 +12,7 @@
     if (!t.trim()) t = el.textContent;
     return t.replace(/[（(].*$/, '').replace(/\s+/g, ' ').trim().slice(0, 12);
   }
-  var bar = null, cards = [];
+  var bar = null, cards = [], pick = -1;   // pick＝最後に押した・入力した部分（横に2列で並ぶ画面で使う）
   function build() {
     cards = Array.prototype.filter.call(document.querySelectorAll('.card'), function (c) { return !c.closest('.dp') && !c.closest('.sheet') && c.querySelector(':scope > .card-h') && c.offsetParent !== null; });
     var key = cards.map(function (c) { return name(c.querySelector(':scope > .card-h')); }).join('|');
@@ -23,13 +23,16 @@
     if (!bar) { bar = document.createElement('nav'); bar.id = 'u2Steps'; bar.setAttribute('aria-label', '部分へ移る'); host.insertBefore(bar, host.firstChild); }
     bar.dataset.key = key;
     bar.innerHTML = cards.map(function (c, i) { return '<button type="button" data-i="' + i + '"><i>' + (i + 1) + '</i>' + key.split('|')[i].replace(/[<&>"]/g, '') + '</button>'; }).join('');
-    bar.querySelectorAll('button').forEach(function (b) { b.onclick = function () { var c = cards[+b.dataset.i]; if (c) c.scrollIntoView({ behavior: 'smooth', block: 'start' }); }; });
+    bar.querySelectorAll('button').forEach(function (b) { b.onclick = function () { var c = cards[+b.dataset.i]; pick = +b.dataset.i; spy(); if (c) c.scrollIntoView({ behavior: 'smooth', block: 'start' }); }; });
     spy();
   }
   function spy() {
     if (!bar) return;
     var line = (parseInt(getComputedStyle(H).getPropertyValue('--u2TopH')) || 60) + bar.offsetHeight + 20, on = 0;
-    cards.forEach(function (c, i) { if (c.getBoundingClientRect().top <= line) on = i; });
+    var r = cards.map(function (c) { return c.getBoundingClientRect(); }), best = -1e9;
+    r.forEach(function (q, i) { if (q.top <= line && q.top > best + 4) { best = q.top; on = i; } });   // 横に並ぶときは左（番号の若い方）
+    var two = r.some(function (q) { return Math.abs(q.left - r[0].left) > 40; }), p = r[pick];
+    if (two && p && p.bottom > line && p.top < innerHeight - 80) on = pick;
     bar.querySelectorAll('button').forEach(function (b, i) { var o = i === on; if (b.classList.contains('on') !== o) { b.classList.toggle('on', o); if (o && b.scrollIntoView) bar.scrollLeft = Math.max(0, b.offsetLeft - 40); } });
   }
   // ボタンの先の絵文字を線のアイコンに（仕組みはポータルの ui2.js の ui2Emo を借りる。1か所で直せるように）（2026-12-25）
@@ -41,6 +44,7 @@
     topH(); build();
     window.addEventListener('resize', function () { topH(); spy(); });
     document.addEventListener('scroll', function () { spy(); }, true);
+    document.addEventListener('focusin', function (e) { var i = cards.findIndex(function (c) { return c.contains(e.target); }); if (i >= 0) { pick = i; spy(); } });
     // カードの出る・消える（種類で中身が変わる画面）に合わせて作り直す。見張りが自分の書いた物で回らないよう、作り直しは間を置く
     var t = 0;
     new MutationObserver(function (ms) {

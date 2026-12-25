@@ -362,3 +362,7 @@ html.ui2 .r-head > div:last-child { flex: none; }
 /* ---------- ボタンの先の絵文字 → 線のアイコン（ui2.js の ui2Emo が i.u2-bi を入れる。色は文字と同じ）（2026-12-25） ---------- */
 html.ui2 .u2-bi { display: inline-block; flex: none; width: 1.15em; height: 1.15em; margin-right: 0.4em; vertical-align: -0.2em; font-style: normal; background: currentColor; -webkit-mask: var(--bi) center / contain no-repeat; mask: var(--bi) center / contain no-repeat; }
 html.ui2 .u2-bi-only .u2-bi { margin-right: 0; width: 1.25em; height: 1.25em; }
+
+/* 注文・書類の画面の外枠：本体の「スクロールバーの場所を取っておく」（html の scrollbar-gutter）で右端に 10〜15 のすき間が出ていたのを、画面の幅いっぱいに（2026-12-25） */
+html.ui2:has(#denpyoOverlay.open), html.ui2:has(#fileViewer.open) { scrollbar-gutter: auto; overflow: hidden; }   /* 開いている間だけ場所取りをやめる（幅を 100vw に広げるだけでは右端が隠れて「閉じる」が欠けた） */
+html.ui2 .u2-hi[data-e="🌗"] { --hi: var(--i-moon); --hc: #4f46e5; }

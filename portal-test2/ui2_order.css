@@ -88,3 +88,15 @@
 /* ---------- ボタンの先の絵文字 → 線のアイコン（ui2.js の ui2Emo が i.u2-bi を入れる。色は文字と同じ）（2026-12-25） ---------- */
 html.ui2 .u2-bi { display: inline-block; flex: none; width: 1.15em; height: 1.15em; margin-right: 0.4em; vertical-align: -0.2em; font-style: normal; background: currentColor; -webkit-mask: var(--bi) center / contain no-repeat; mask: var(--bi) center / contain no-repeat; }
 html.ui2 .u2-bi-only .u2-bi { margin-right: 0; width: 1.25em; height: 1.25em; }
+
+/* ---------- iPad の縦など（幅 700〜1099）：入力の欄を横いっぱいに（今までは最大 640 で真ん中、左右が空いていた）（2026-12-25 ユーザー「iPadの注文画面の右の空きを直して」） ---------- */
+@media screen and (min-width: 700px) and (max-width: 1099.98px) {
+  html.ui2 .col-left { max-width: none !important; }
+  html.ui2 .main { max-width: none !important; }
+}
+/* メモ・届（右に紙の見本が無い画面）は、横向きの iPad・PC でカードを2列に並べて横いっぱいに使う */
+@media screen and (min-width: 1100px) {
+  html.ui2 #main.main:has(> .card) { max-width: 1700px; display: block; columns: 2; column-gap: 14px; }
+  html.ui2 #main.main > .card { break-inside: avoid; }
+  html.ui2 #main.main > :not(.card) { column-span: all; }
+}

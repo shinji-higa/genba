@@ -217,7 +217,7 @@
   </style>
 <script>/* 新しい見た目（2026-12-24 案A・進め方1）：ポータルが新しい見た目（html.ui2）のときだけ、同じ形（kyotsu.css・ui2_order.css）を読む。印刷・PDF の紙（.dp）は変えない */
 (function () { var on = false; try { on = window.parent !== window && window.parent.document.documentElement.classList.contains('ui2'); } catch (e) {} try { if (!on) on = /\/portal-test2?\//.test(location.pathname) || localStorage.getItem('portalUi2') === '1'; } catch (e) {}
-  if (on) { document.documentElement.classList.add('ui2'); document.documentElement.dataset.pg = (location.pathname.match(/([\w-]+)\.html/) || [])[1] || ''; document.write('<link rel="stylesheet" href="kyotsu_icon.css?v=3"><link rel="stylesheet" href="kyotsu.css?v=3"><link rel="stylesheet" href="ui2_order.css?v=4"><script src="ui2_order.js?v=4" defer><\/script>'); } })();</script>
+  if (on) { document.documentElement.classList.add('ui2'); try { var th = localStorage.getItem('portalTheme') || 'auto'; if (th === 'dark' || (th !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches)) document.documentElement.dataset.theme = 'dark'; } catch (e) {} document.documentElement.dataset.pg = (location.pathname.match(/([\w-]+)\.html/) || [])[1] || ''; document.write('<link rel="stylesheet" href="kyotsu_icon.css?v=3"><link rel="stylesheet" href="kyotsu.css?v=3"><link rel="stylesheet" href="ui2_order.css?v=6"><link rel="stylesheet" href="ui2_dark_kana.css?v=1"><script src="ui2_order.js?v=6" defer><\/script>'); } })();</script>
 </head>
 <body>
   <div id="app">

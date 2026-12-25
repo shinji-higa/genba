@@ -33,6 +33,33 @@
   }
   window.ui2Emo = emo;
 
+  // 暗い画面（2026-12-25 ユーザー「端末に合わせる＋設定で選べる」）：portalTheme＝auto（端末の設定）・light・dark。この端末だけに覚える。
+  // html に data-theme="dark"（共通の見た目 kyotsu.css と同じ印）。開いている注文・書類の画面（中の窓）にも同じ印を付ける
+  var MQ = window.matchMedia ? matchMedia('(prefers-color-scheme: dark)') : { matches: false };
+  function thGet() { try { return localStorage.getItem('portalTheme') || 'auto'; } catch (e) { return 'auto'; } }
+  function thApply() {
+    var t = thGet(), dk = t === 'dark' || (t !== 'light' && MQ.matches);
+    [document].concat(Array.prototype.map.call(document.querySelectorAll('iframe'), function (f) { try { return f.contentDocument; } catch (e) { return null; } })).forEach(function (d) {
+      if (!d || !d.documentElement) return;
+      if (dk) d.documentElement.dataset.theme = 'dark'; else delete d.documentElement.dataset.theme;
+    });
+    document.querySelectorAll('#u2Theme [data-th]').forEach(function (b) { b.classList.toggle('active', b.dataset.th === t); });
+  }
+  if (MQ.addEventListener) MQ.addEventListener('change', thApply);
+  window.ui2Theme = { get: thGet, set: function (v) { try { localStorage.setItem('portalTheme', v); } catch (e) {} thApply(); } };
+  document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('#u2Theme [data-th]'); if (b) window.ui2Theme.set(b.dataset.th); });
+  // 設定画面の「表示言語」の下に「画面の明るさ」を出す
+  function thCard() {
+    var ps = document.getElementById('panelSettings'); if (!ps || document.getElementById('u2Theme')) return;
+    var lang = ps.querySelector('[data-lang-btn]'); lang = lang && lang.closest('.info-card'); if (!lang) return;
+    var c = document.createElement('div'); c.className = 'info-card'; c.id = 'u2Theme';
+    c.innerHTML = '<div class="card-header-row" style="margin-bottom: 0;"><span style="font-weight: 700;"><i class="u2-hi" data-e="🌗"></i>画面の明るさ</span>' +
+      '<span class="lang-switch u2-theme-sw"><button type="button" data-th="auto">自動</button><button type="button" data-th="light">明るい</button><button type="button" data-th="dark">暗い</button></span></div>' +
+      '<div class="set-note" style="margin-top: 8px;">自動は、スマホ・パソコンの設定（夜は暗く など）に合わせて変わります。この端末だけの設定です。</div>';
+    lang.parentNode.insertBefore(c, lang.nextSibling);
+    thApply();
+  }
+
   function start() {
     // 帯
     var nav = document.createElement('nav'); nav.id = 'ui2Nav'; nav.setAttribute('aria-label', 'メニュー');
@@ -113,6 +140,7 @@
         i.dataset.e = m[1].replace(/\uFE0F/g, '');
       });
       emo(document);
+      thCard();
     };
     var EMO = /^\s*((?:\p{Extended_Pictographic}|[⚠☀✏])\uFE0F?)\s*/u;
     var mark = function (b, t) { var c = b.querySelector('.k-count'); if (!t) { if (c) c.remove(); return; } if (!c) { c = document.createElement('i'); c.className = 'k-count'; b.appendChild(c); } if (c.textContent !== t) c.textContent = t; };
