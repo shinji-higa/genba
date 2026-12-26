@@ -40,32 +40,57 @@
     if (/取付.*原価|原価.*取付/.test(k)) return 9; if (/原価|仕入|仕切/.test(s)) return 8; if (/取付|施工|工賃/.test(s)) return 7;
     if (/^(製作|材料)(費|代)?・?(材料)?(費|代)?(単価|金額|売値)?$|^(単価|売値|売単価|見積単価|販売単価)$/.test(s)) return 6;
     if (/^(種類|分類|区分|カテゴリー?)$/.test(s)) return 0; if (/^(品名|名称|名前|品目|商品名|部材名?)$/.test(s)) return 1; if (/^(材質|材料|素材)$/.test(s)) return 2;
-    if (/^(仕様|工法|仕様・工法|仕様工法)$/.test(s)) return 3; if (/^(サイズ|規格|寸法|型番|型式|大きさ|サイズ・型番)$/.test(s)) return 4; if (/^単位$/.test(s)) return 5; return -1;
+    if (/^(W|幅|巾|横)(MM)?$/.test(s)) return 10; if (/^(H|高さ?|縦|丈)(MM)?$/.test(s)) return 11; if (/^(L|D|長さ|奥行き?)(MM)?$/.test(s)) return 12;
+    if (/^(仕様|工法|仕様・工法|仕様工法)$/.test(s)) return 3; if (/^(サイズ|規格|寸法|口径|呼び?径|管径|直径|Φ|型番|型式|大きさ|サイズ・型番)$/.test(s)) return 4; if (/^単位$/.test(s)) return 5; return -1;
   }
+  function kane(c) { return c.some(function (v) { return v >= 6 && v <= 9; }); }
+  function aru(r) { return (r || []).some(function (v) { return moji(v); }); }
+  function kazuka(v) { var k = kingaku(v); return k.v != null && k.v >= 1; }
   function yomu(sheets) {
     var out = [], ng = [];
     sheets.forEach(function (sh) {
-      if (TOBASU.test(sh.na)) return; var g = sh.rows, y, atta = false, tmp = sh.temp || function () { return false; };
+      if (TOBASU.test(sh.na)) return; var g = sh.rows, y, y2, atta = false, tmp = sh.temp || function () { return false; }, nokotta = [], retsu = [];
       for (y = 0; y < g.length; y++) {
         var r = g[y] || [], c = r.map(ranOf);
         if (moji(r[0]) && N(r[0]) === N('品名') && c.filter(function (v) { return v >= 0; }).length === 1 || N(r[0]) === N('品名') && c.indexOf(1) === 0 && !c.some(function (v) { return v >= 4; })) { y = tateyoko(sh, y, out, ng) - 1; atta = true; continue; }
-        if (c.indexOf(1) >= 0 && c.some(function (v) { return v >= 6; })) { y = ichiran(sh, y, c, out, tmp) - 1; atta = true; }
+        if (c.indexOf(1) >= 0 && kane(c)) {   // 一覧。左右に2つ以上並んでいれば、1つずつ読む
+          var han = [], h0 = 0, na = 0; c.forEach(function (k, x) { if (k === 1 && na && kane(c.slice(h0, x))) { var e = x; while (e > h0 && !(c[e - 1] >= 6 && c[e - 1] <= 9)) e--; han.push([h0, e]); h0 = e; } if (k === 1) na = 1; }); han.push([h0, Infinity]);
+          y2 = y; han.forEach(function (h) { y2 = Math.max(y2, ichiran(sh, y, c, out, tmp, h, retsu)); }); y = y2 - 1; atta = true; continue;
+        }
+        var m = masuka(g, y); if (m) { y = naka(sh, y, m.h, m.tate, m.yoko, m.ki, out, m) - 1; atta = true; continue; }
+        if (r.filter(kazuka).length >= 2) nokotta.push(y + 1);
       }
-      if (!atta && g.some(function (r) { return (r || []).some(function (v) { return moji(v); }); })) ng.push('シート「' + sh.na + '」は、見出しの行（品名・単価 など）が見つからないので読んでいません');
+      if (!atta && g.some(aru)) ng.push('シート「' + sh.na + '」は、見出しの行（品名・単価 など）が見つからないので読んでいません');
+      else if (nokotta.length) ng.push('シート「' + sh.na + '」の ' + nokotta.slice(0, 5).join('・') + (nokotta.length > 5 ? ' など' : '') + ' 行目は、何の表か分からないので読んでいません（' + nokotta.length + ' 行）');
+      if (retsu.length) ng.push('シート「' + sh.na + '」の列 ' + uniq(retsu).map(function (t) { return '「' + t + '」'; }).join('') + ' は、何の数字か分からないので読んでいません');
     });
     out.forEach(function (e, i) { e.i = i; }); return { l: out, ng: ng };
   }
-  function ichiran(sh, y0, c, out, temp) {
-    var g = sh.rows, col = {}, y, ue = null; c.forEach(function (k, x) { if (k >= 0 && col[k] == null) col[k] = x; });
+  // 自分の表のままの縦横（上に題、角に「H＼W」「口径」「板厚」など、横に大きさか品名か工法）
+  function masuka(g, y) {
+    var r = g[y] || [], c0 = N(r[0]), yo = r.slice(1).map(moji).filter(Boolean), t = '', i, m; if (!c0 || c0.length > 12 || yo.length < 2 || r.slice(1).some(function (v) { return moji(v).length > 20; })) return null;
+    var cor = c0.split(/[＼\\\/]/), OK = /^(W|H|幅|巾|高さ?|縦|横|口径|呼び?径|管径|直径|径|Φ|サイズ|寸法|板厚|厚み?|T)(\(.*\))?(MM)?$/; if (!cor.every(function (x) { return OK.test(x); })) return null;
+    var sj = yo.every(function (v) { return /^[ΦW H]?\d+(\.\d+)?(Φ|A|MM|T)?$/.test(N(v)); }); if (cor.length < 2 && sj && !/板厚|厚|径|Φ|サイズ/.test(c0)) return null;
+    for (i = y + 1; i < g.length && i <= y + 3 && !(moji((g[i] || [])[0]) && g[i].slice(1).some(kazuka)); i++); if (!g[i] || i > y + 3) return null;
+    for (i = y - 1; i >= 0 && i >= y - 3; i--) if (aru(g[i])) { var d = uniq(g[i].map(moji).filter(Boolean)); if (d.length <= 3 && !d.some(kazuka)) t = d.join(' '); break; }
+    var tan = {}, k = (g[y + 1] || []); if (!moji(k[0])) k.forEach(function (v, x) { var u = moji(v).replace(/^[(（]|[)）]$/g, ''); if (/^(m|ｍ|M|㎡|m2|個|台|本|枚|ヶ|ケ|組|式)$/.test(u)) tan[x] = u; });
+    m = t.match(/(㎡|m2|ｍ|m|個|台)\s*(当た?り|あたり)?\s*(の)?単価/i); var u = m ? m[1] : '', nt = N(t), ki = /取付|施工|工賃/.test(nt) ? (/原価|仕入/.test(nt) ? 3 : 1) : /原価|仕入|仕切/.test(nt) ? 2 : -1;
+    var na = t.replace(/[(（][^()（）]*(単価|税)[^()（）]*[)）]/g, '').replace(/(単価|価格|料金)(一覧)?表?|一覧表?|取付|施工|仕入れ?|原価|の?部$/g, '').trim(), koho = yo.every(function (v) { return /共板|アングル|スライド|低圧|高圧|排煙|厨房/.test(v); }), zai = yo.every(function (v) { return zaiOf(v); });
+    return { h: { na: na, zs: '', sh: sj || koho || zai ? '' : t, u: u }, tate: cor[0], yoko: sj ? cor[1] || 'サイズ' : koho ? '工法' : zai ? '材質' : '品名', ki: ki, tan: tan, dai: t || sj || koho || zai ? t : '（題の無い表）', nama: 1 };
+  }
+  function ichiran(sh, y0, c, out, temp, han, retsu) {   // han：読む列の範囲
+    var g = sh.rows, col, y, ue = null, naka = function (x) { return x >= han[0] && x < han[1]; }, kimeru = function (c) { col = {}; c.forEach(function (k, x) { if (k >= 0 && naka(x) && col[k] == null) col[k] = x; }); }; kimeru(c); var c0 = c, dame = {};
     for (y = y0 + 1; y < g.length; y++) {
-      var r = g[y] || [], t = function (k) { return col[k] == null ? '' : moji(r[col[k]]); }; if (N(r[0]) === N('品名') && ranOf(r[1]) < 0) break;
-      if (r.map(ranOf).filter(function (k) { return k >= 0; }).length > 3) { c = r.map(ranOf); col = {}; c.forEach(function (k, x) { if (k >= 0 && col[k] == null) col[k] = x; }); ue = null; continue; }   // 途中にもう一度 見出しがある
-      var e = { b: sh.na, y: y + 1, c: t(0), na: t(1), zs: t(2), sh: t(3), sz: t(4), u: t(5), kin: [6, 7, 8, 9].map(function (k) { return col[k] == null ? {} : kingaku(r[col[k]]); }), moto: [6, 7, 8, 9].map(function (k) { return t(k); }) };
+      var r = g[y] || [], t = function (k) { return col[k] == null ? '' : moji(r[col[k]]); }; if (N(r[0]) === N('品名') && ranOf(r[1]) < 0 || y > y0 + 1 && masuka(g, y)) break;
+      r.forEach(function (v, x) { if (naka(x) && c0[x] < 0 && kazuka(v) && t(1)) dame[x] = (dame[x] || 0) + 1; });
+      if (r.map(ranOf).filter(function (k) { return k >= 0; }).length > 3) { c0 = c = r.map(ranOf); kimeru(c); ue = null; y0 = y; continue; }   // 途中にもう一度 見出しがある
+      var e = { b: sh.na, y: y + 1, c: t(0), na: t(1), zs: t(2), sh: t(3), sz: [t(4)].concat(t(10) || t(11) ? [[t(10), t(11), t(12)].filter(Boolean).join('×')] : []).filter(Boolean).join(' '), u: t(5), kin: [6, 7, 8, 9].map(function (k) { return col[k] == null ? {} : kingaku(r[col[k]]); }), moto: [6, 7, 8, 9].map(function (k) { return t(k); }) };
       if (!e.kin.some(function (k) { return k.v != null || k.ng; })) { if (e.na) ue = e; continue; }   // 金額が無い行（見出しだけの行など）は「変えない」
       if (col[4] != null && temp(y, col[4])) e.hi = 1;
       if (!e.na) { e.ue = ue; } else ue = e;
       out.push(e);
     }
+    Object.keys(dame).forEach(function (x) { var t = moji((g[y0] || [])[x]); if (dame[x] > 1 && !/^(NO\.?|番号|項番|数量|備考|摘要|合計|小計|計|行|列)$/.test(N(t))) retsu.push(t || String.fromCharCode(65 + Number(x) % 26) + '列（見出しが空）'); });
     return y;
   }
   // 「品名・材質・仕様・単位・入れる金額」の行 → 縦と横の見出し → 金額
@@ -76,21 +101,25 @@
       if (y > y0 && k[1] === 'na') return y; h[k[1]] = moji(r0[1]);
     }
     var hd = g[y] || [], cor = N(hd[0]).split(/[＼\\\/]/), tate = cor[0] || '', yoko = cor[1] || '', kn = N(h.k), ki = /取付/.test(kn) ? (/原価|仕入/.test(kn) ? 3 : 1) : /原価|仕入/.test(kn) ? 2 : /製作|材料|売値|単価/.test(kn) ? 0 : -1;
+    return naka(sh, y, h, tate, yoko, ki, out, { tan: {} });
+  }
+  function naka(sh, y, h, tate, yoko, ki, out, q) {
+    var g = sh.rows, hd = g[y] || [];
     for (y = y + 1; y < g.length; y++) {
-      var r = g[y] || []; if (N(r[0]) === N('品名')) break; if (!r.some(function (v) { return moji(v); })) continue; var a = moji(r[0]);
+      var r = g[y] || []; if (N(r[0]) === N('品名')) break; if (!aru(r)) { if (q.nama) break; continue; } if (q.nama && masuka(g, y)) break; var a = moji(r[0]); if (q.nama && !a) continue;
       for (var x = 1; x < Math.max(r.length, hd.length); x++) {
         var b = moji(hd[x]), v = kingaku(r[x]); if (v.v == null && !v.ng) continue;
-        var e = { b: sh.na, y: y + 1, x: x, c: '', na: h.na, zs: h.zs, sh: h.sh, sz: '', u: h.u, kin: [{}, {}, {}, {}], moto: ['', '', '', ''] }, sz = [];
+        var e = { b: sh.na, y: y + 1, x: x, c: '', na: h.na, zs: h.zs, sh: h.sh, sz: '', u: q.tan[x] || h.u, kin: [{}, {}, {}, {}], moto: ['', '', '', ''] }, sz = [];
         [[a, tate, 0], [b, yoko, 1]].forEach(function (p) { if (/材質/.test(p[1])) e.zs = p[0]; else if (/品名|種類/.test(p[1])) e.na = p[0]; else if (/仕様|工法/.test(p[1])) e.sh = [e.sh, p[0]].filter(Boolean).join(' '); else if (/板厚/.test(p[1])) e.sh = [e.sh, p[0].replace(/t$/i, '') + 't'].filter(Boolean).join(' '); else sz.push(p[0]); });
         if (sz.length === 2 && /^(高さ|H|縦)/.test(tate)) sz.reverse(); e.sz = sz.filter(Boolean).join('×');
-        if (!a || !b) e.dame = '縦か横の見出しが空'; if (ki < 0) e.dame = '「入れる金額」が空か、読めない'; e.kin[Math.max(ki, 0)] = v; e.moto[Math.max(ki, 0)] = moji(r[x]); out.push(e);
+        if (!a || !b) e.dame = '縦か横の見出しが空'; if (ki < 0) { if (q.nama) e.nani = q.dai; else e.dame = '「入れる金額」が空か、読めない'; } if (q.nama && !e.na) e.dame = '何の表か（品名）が書いていない'; e.kin[Math.max(ki, 0)] = v; e.moto[Math.max(ki, 0)] = moji(r[x]); out.push(e);
       }
     }
     return y;
   }
 
   // ---------------- アプリの単価表の索引 ----------------
-  var ZAI = [['亜鉛鉄板', /^(亜鉛(引|めっき|メッキ)?(鉄板|鋼板)?|溶融亜鉛(めっき|メッキ)鋼板|SGCC|トタン)$/], ['ガルバ', /^(ガルバ(リウム)?(鋼板)?)$/], ['ダイマ', /^(スーパー)?ダイマ$/], ['ステンレス', /^(ステン(レス)?(鋼板|製)?|SUS(304|316L?|430)?(製)?)$/], ['塩ビ被覆', /^塩ビ(被覆)?(鋼板|鉄板)?$/], ['鋼板', /^(鋼板製?|鉄板?|鉄製|スチール製?|普通鋼板)$/], ['アルミ', /^アルミ(製|ニウム)?$/]];
+  var ZAI = [['亜鉛鉄板', /^(亜鉛(引|めっき|メッキ)?(鉄板|鋼板)?|溶融亜鉛(めっき|メッキ)鋼板|SGCC|トタン)$/], ['ガルバ', /^(ガルバ(リウム)?(鋼板)?)$/], ['ダイマ', /^(スーパー)?ダイマ$/], ['ステンレス', /^(ステン(レス)?(鋼板|製)?|SUS(304|316L?|430)?(製)?)$/], ['塩ビ被覆', /^塩ビ(被覆)?(鋼板|鉄板)?$/], ['鋼板', /^(SS(400)?|鋼板製?|鉄板?|鉄製|スチール製?|普通鋼板)$/], ['アルミ', /^アルミ(製|ニウム)?$/]];
   function zaiOf(v) { var s = N(v).replace(/[()]/g, '').replace(/\d+(\.\d+)?T/g, ''); if (!s) return ''; var h = ZAI.filter(function (z) { return z[1].test(s); })[0]; return h ? h[0] : null; }
   function tani(v) { var n = N(v); return /^(個|台|ケ|ヶ|コ|カ所|ヶ所|ケ所|箇所|か所|基)$/.test(n) ? '台' : /^(平米|M2|㎡)$/.test(n) ? 'M2' : /^(メートル|M)$/.test(n) ? 'M' : n; }
   function rk(r) { return r.slice(0, 11).map(N).join('|'); }
@@ -110,11 +139,11 @@
     return ix;
   }
   // 会社によってちがう呼び名（同じ物と分かっている物だけ）
-  var YOBI = { '直管': ['スパイラル直管', 'スパイラルダクト', 'スパイラル', '丸ダクト', '丸ダクト直管', '丸直管', 'スパイラルダクト直管'], '90°エルボ': ['90エルボ', 'エルボ90', 'エルボ90°', '90度エルボ', 'エルボ90度'], '45°エルボ': ['45エルボ', 'エルボ45', 'エルボ45°', '45度エルボ', 'エルボ45度'], '片落管': ['R管', 'レジューサ', 'レジューサー', 'レデューサー', '片落ち管'], 'Tカラー': ['カラー'], '6面ボックス': ['六面ボックス'], '5面ボックス': ['五面ボックス'], 'VD': ['風量調整ダンパー', 'ボリュームダンパー'], 'FD': ['防火ダンパー'], 'SFD': ['防煙防火ダンパー', '防火防煙ダンパー'], 'CD': ['チャッキダンパー', '逆流防止ダンパー', 'チャッキーダンパー'], 'MD': ['モーターダンパー'], 'VC': ['ベントキャップ', 'ベンドキャップ'], '制気口ボックス': ['制気ボックス'], '保温フレキ': ['保温付フレキ', '保温フレキシブルダクト'], 'アルミ二重フレキ': ['アルミ2重フレキ', '二重フレキ'], '一般': ['キャンバス', 'キャンバス継手', 'キャンバス一般', 'たわみ継手'] }, YB = {};
+  var YOBI = { '直管': ['スパイラル直管', 'スパイラルダクト', 'スパイラル', '丸ダクト', '丸ダクト直管', '丸直管', 'スパイラルダクト直管'], '90°エルボ': ['90エルボ', 'エルボ90', 'エルボ90°', '90度エルボ', 'エルボ90度'], '45°エルボ': ['45エルボ', 'エルボ45', 'エルボ45°', '45度エルボ', 'エルボ45度'], '片落管': ['R管', 'レジューサ', 'レジューサー', 'レデューサー', '片落ち管'], 'Tカラー': ['カラー'], '6面ボックス': ['六面ボックス'], '5面ボックス': ['五面ボックス'], 'VD': ['風量調整ダンパー', 'ボリュームダンパー'], 'FD': ['防火ダンパー'], 'SFD': ['防煙防火ダンパー', '防火防煙ダンパー'], 'CD': ['チャッキダンパー', '逆流防止ダンパー', 'チャッキーダンパー'], 'MD': ['モーターダンパー'], 'VC': ['ベントキャップ', 'ベンドキャップ'], '制気口ボックス': ['制気ボックス'], '保温フレキ': ['保温付フレキ', '保温フレキシブルダクト'], 'アルミフレキ': ['アルミフレキダクト', 'アルミフレキシブルダクト'], 'アルミ二重フレキ': ['アルミ2重フレキ', '二重フレキ'], '一般': ['キャンバス', 'キャンバス継手', 'キャンバス一般', 'たわみ継手'] }, YB = {};
   Object.keys(YOBI).forEach(function (k) { YOBI[k].forEach(function (n) { YB[kata(n)] = N(k); }); });
   var KEZURU = /亜鉛(引|めっき|メッキ)?(鉄板|鋼板)|亜鉛|ガルバ(リウム)?(鋼板)?|ステンレス(鋼板|製)?|SUS(304|430)?|塩ビ(被覆)?(鋼板|鉄板)?|スーパーダイマ|ダイマ|鋼板製?|低圧|高圧|排煙用?|厨房排気用?|共板(フランジ)?(工法)?|アングル(フランジ)?(工法)?|スライドオン|(内貼|内張)り?付?き?|(25|50)(T|MM)|\d(\.\d+)?T|(Φ|φ)\d+|\d+(Φ|φ)|\d+[×X]\d+([×X]\d+)?|[()]|^ダンパー(?=.)/g;
   function kjOf(ix, na) {
-    var k = kata(na), h = ix.kata[k] || YB[k] && ix.kata[kata(YB[k])]; if (h) return h; var c = kata(N(na).replace(KEZURU, '')); return c && c !== k ? ix.kata[c] || YB[c] && ix.kata[kata(YB[c])] || '' : '';
+    var k = kata(na), h = ix.kata[k] || YB[k] && ix.kata[kata(YB[k])]; if (h) return h; var m = N(na).match(/^(.+?)\((.+?)\)(.*)$/); if (m) { var p1 = kjOf(ix, m[1] + m[3]), p2 = kjOf(ix, m[2]); if (p1 && p1 === p2) return p1; } var c = kata(N(na).replace(KEZURU, '')); return c && c !== k ? ix.kata[c] || YB[c] && ix.kata[kata(YB[c])] || '' : '';
   }
   // 品名・材質・仕様・サイズの字から、分かる物を取り出す
   function kaibun(e, kj) {
@@ -226,6 +255,7 @@
       if (ans['e|' + e0.i] === 'x') { iranai++; return; }
       if (e.kin.some(function (k) { return k.ng; })) { var na = ans['e|' + e0.i]; if (na != null && na !== '') { var kv = kingaku(na); e = Object.assign({}, e, { kin: e.kin.map(function (k) { return k.ng ? kv : k; }) }); } if (e.kin.some(function (k) { return k.ng; })) { var ngk = e.kin.map(function (k, i) { return k.ng ? KIN[i] + '：' + k.ng : ''; }).filter(Boolean).join('、'); return tomeru({ id: 'e|' + e0.i, a: 'e', na: e.na || '（品名なし）', wake: ngk, opts: [], kin: true }, e0, st); } }
       if (e.dame) return ans['dame|' + e.b] === 'x' ? iranai++ : tomeru({ id: 'dame|' + e.b, a: 'dame', na: 'シート「' + e.b + '」', wake: e.dame, opts: [] }, e0, st);
+      if (e.nani != null) { var kid = 'kin|' + e.b + '|' + e.nani, kq = ans[kid]; if (kq === 'x') return iranai++; if (kq == null) return tomeru({ id: kid, a: 'kin', na: e.nani, wake: '何の金額の表か書いていない', opts: KIN.map(function (k, i) { return [String(i), k + ' の表']; }) }, e0, st); e = Object.assign({}, e, { kin: [0, 1, 2, 3].map(function (i) { return i === Number(kq) ? e0.kin[0] : {}; }) }); }
       if (e.hi) return ans['hi'] === 'x' ? iranai++ : tomeru({ id: 'hi', a: 'hi', na: 'サイズ・型番', wake: 'Excel がサイズを日付に変えている（4-100 など）。Excel で字に直して、もう一度読み込む', opts: [] }, e0, st);
       if (!e.na) {
         if (!e.ue) return ans['ue0'] === 'x' ? iranai++ : tomeru({ id: 'ue0', a: 'ue0', na: '（品名なし）', wake: '品名が書いていない', opts: [] }, e0, st);
@@ -291,4 +321,4 @@
   if (node) module.exports = api; else root.HajiiteTorikomi = api;
 })(typeof window !== 'undefined' ? window : this);
 
-;(window.HJ_HAN = window.HJ_HAN || {})['torikomi.js'] = '20261226-14';
+;(window.HJ_HAN = window.HJ_HAN || {})['torikomi.js'] = '20261226-15';
