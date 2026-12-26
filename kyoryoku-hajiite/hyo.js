@@ -371,7 +371,7 @@
      複合の欄には 製作＋取付 を入れる。返り：{ book, komatta:[読めなかった所] }
      製作の原価は、工事用でも製作用でも同じ（2026-12-14 ユーザー決定）：原価表の工事用の表を、製作用の行にも入れる。
      原価表に「製作用」の表が残っていても読まない。板厚の表は、原価だけあって単価表に無い物も行を作る（単価は0＝単価なしのまま） */
-  function hodoku(tabs, genka, yobina) {
+  function hodoku(tabs, genka, yobina, jisha) {
     var komatta = [], book = {}, m = {};
     HYO.forEach(function (h) { (book[h.src[0]] = book[h.src[0]] || {})[h.src[1]] = [[], []]; });
     function ire(off) {
@@ -404,7 +404,9 @@
       if (num(m0[15]) > 0) r[15] = num(m0[15]);
       if (!(r[14] > 0) && num(m0[14]) > 0 && T.MARU[k === '直管' ? 'choku' : 'tsugi'].ippan(num(r[6])) === r[4]) { r[14] = num(m0[14]); r.fk.moto = 'mae'; }
     }); });
+    if (jisha && jisha.length) jishaIre(book, jisha);
     Object.keys(book).forEach(function (f) { Object.keys(book[f]).forEach(function (s) { book[f][s].forEach(function (x) {
+      if (x.jisha) { x[13] = x[11] + x[12]; x[16] = x[14] + x[15]; return; }
       if (!x.length) return; x[13] = x[11] + x[12]; x[16] = x[14] + x[15];
       var y = f === '丸ダクト板厚' ? itaYobina(yobina, s, x) : yobina && yobina(f, s, x); if (y) for (var i = 0; i < 4; i++) x[18 + i] = y[i]; else x[18] = x[0];
     }); }); });
@@ -452,6 +454,29 @@
       }) };
     });
   }
+  /* Excel から取り込んだ物（2026-12-26 ユーザー「自由に足せるようにする」）。jisha＝[{ n 品名, z 材質, h 仕様, s サイズ, u 単位, c 種類, v:[製作, 取付, 原価, 取付の原価], r }]
+     r がある物＝アプリの表の品物（[ファイル, シート, 左の11列]）。表に無い大きさや、表では ほかの物と同じマスになる物の金額。同じ行があればその行に重ね、無ければ行を足す
+     r が無い物＝その会社だけの品物。「自社の品物」の表に入る。同じ品名の中で ちがう欄（材質・仕様・サイズ）だけを、選ぶ欄にする */
+  var JH = '自社の品物', JC = [11, 12, 14, 15];
+  function jishaIre(book, jisha) {
+    var ix = {}, own = {}, moji = function (v) { return String(v == null ? '' : v).trim(); };
+    jisha.forEach(function (j) {
+      if (!j.r) { var k0 = N(j.n); (own[k0] = own[k0] || []).push(j); return; }
+      var f = j.r[0], s = j.r[1], l = (book[f] || {})[s], c = j.r.slice(2, 13), k = f + '|' + s, m = ix[k]; if (!l) return;
+      if (!m) { m = ix[k] = {}; l.forEach(function (r) { if (r.length) m[r.slice(0, 11).map(N).join('|')] = r; }); }
+      var r = m[c.map(N).join('|')]; if (!r) { r = m[c.map(N).join('|')] = c.concat([0, 0, 0, 0, 0, 0, '', '', '', '', '']); if (f === '丸ダクト板厚') { r.ita = true; r.fk = { moto: '', tei: null, kake: null, kaku: false }; } l.push(r); }
+      j.v.forEach(function (v, i) { if (v != null) { r[JC[i]] = v; if (r.genDake && i < 2) delete r.genDake; if (i === 2 && r.fk) r.fk.moto = 'fuka'; } });
+    });
+    var o = [[], []];
+    Object.keys(own).forEach(function (k) {
+      var l = own[k], na = l[0].n, ran = ['z', 'h', 's'].filter(function (p) { return l.some(function (j) { return N(j[p]) !== N(l[0][p]); }); });
+      l.forEach(function (j) {
+        var s = ['', '', '', '', '']; ran.forEach(function (p, i) { s[i] = moji(j[p]) || '－'; });
+        var v = j.v, r = [na, '', '', '', '', moji(j.u)].concat(s, [v[0] || 0, v[1] || 0, 0, v[2] || 0, v[3] || 0, 0, '', na, [j.z, j.h, j.s].map(moji).filter(Boolean).join(' '), '', '']); r.jisha = true; o.push(r);
+      });
+    });
+    if (o.length > 2) { book[JH] = {}; book[JH][JH] = o; }
+  }
   // ひな形に、その会社の金額を重ねる
   function kasaneru(tabs, b, v) {
     var o = {}, l = toridasu(tabs), m = masuZen(tabs, b);
@@ -463,8 +488,8 @@
     return o;
   }
 
-  var api = { HYO: HYO, kumu: kumu, hodoku: hodoku, yomuIta: yomuIta, toridasu: toridasu, kara: kara, masuZen: masuZen, kasaneru: kasaneru };
+  var api = { HYO: HYO, kumu: kumu, hodoku: hodoku, yomuIta: yomuIta, toridasu: toridasu, kara: kara, masuZen: masuZen, kasaneru: kasaneru, oya: oya, JH: JH };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.HajiiteHyo = api;
 })(typeof window !== 'undefined' ? window : this);
 
-;(window.HJ_HAN = window.HJ_HAN || {})['hyo.js'] = '20261226-11';
+;(window.HJ_HAN = window.HJ_HAN || {})['hyo.js'] = '20261226-12';

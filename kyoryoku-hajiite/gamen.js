@@ -49,8 +49,8 @@
     G.err = '';
     G.loading = (async function () {
       try {
-        var kr = srv('keihiGet').catch(function (e) { UI.toast('経費の初めの率を読めませんでした。' + (Mi.kara() ? '率は空のままです：' : '決まった率で出しています：') + e.message, true); return null; }), x = await srv('tanka', { ita: 1 }); if (window.HJ_KAI) { G.kaiT = x; x = { tanka: window.HajiiteHyo.kasaneru(x.tanka, 't', x.v), genka: window.HajiiteHyo.kasaneru(x.genka, 'g', x.v) }; }
-        var h = window.HajiiteHyo.hodoku(x.tanka, x.genka, window.HajiiteYobina);
+        var kr = srv('keihiGet').catch(function (e) { UI.toast('経費の初めの率を読めませんでした。' + (Mi.kara() ? '率は空のままです：' : '決まった率で出しています：') + e.message, true); return null; }), x = await srv('tanka', { ita: 1 }); if (window.HJ_KAI) { G.kaiT = x; x = { tanka: window.HajiiteHyo.kasaneru(x.tanka, 't', x.v), genka: window.HajiiteHyo.kasaneru(x.genka, 'g', x.v) }; if (window.HajiiteTorikomi) window.HajiiteTorikomi.jsec(G.kaiT.j); }
+        var h = window.HajiiteHyo.hodoku(x.tanka, x.genka, window.HajiiteYobina, window.HJ_KAI ? G.kaiT.j : null);
         kr = await kr; if (kr) { G.keihi = Mi.ritsuOf(kr.d); G.genR = Yo.ritsuOf(kr.d && kr.d.gen); }
         G.tk = new T.Tanka(h.book, { fuka: x.genka && x.genka['フカガワ'], atsu: function (ik, D) { return C.itemThickness({ ik: ik, zai: 'maru', D: D }); } });   // 丸ダクトの原価はフカガワの仕切値（版3）
         if (h.komatta.length) UI.toast('単価表に読めない所があります：' + h.komatta[0] + (h.komatta.length > 1 ? '（ほか ' + (h.komatta.length - 1) + '件）' : ''), true);
@@ -1219,4 +1219,4 @@
   window.NTSM_READY.then(function () { if (!G.M) load(); });
 })();
 
-;(window.HJ_HAN = window.HJ_HAN || {})['gamen.js'] = '20261226-11';
+;(window.HJ_HAN = window.HJ_HAN || {})['gamen.js'] = '20261226-12';
