@@ -6,42 +6,40 @@
 <meta name="robots" content="noindex,nofollow">
 <title>給与管理</title>
 <link rel="manifest" href="manifest.json"><link rel="icon" href="icon192.png">
+<link rel="stylesheet" href="kyotsu.css?v=Ver.20261226-01"><link rel="stylesheet" href="kyotsu_icon.css?v=Ver.20261226-01"><link rel="stylesheet" href="kanri.css?v=Ver.20261226-01"><script src="kanri.js?v=Ver.20261226-01"></script>
 <style>
-  :root { --ink: #14202e; --sub: #47566a; --line: #c5ced9; --bg: #f1f4f8; --card: #fff; --accent: #0b4f8a; --accent2: #e8f1fa; --warn: #b3261e; --ok: #1a7f4e; }
+  /* 色は共通の見た目（kyotsu.css）。ここの名前は前のまま、中身だけ共通の色を指す（2026-12-26） */
+  :root { --ink: var(--kInk); --sub: var(--kInk2); --line: var(--kLine2); --bg: var(--kBg); --card: var(--kCard); --th: var(--kSoft); --thl: var(--kLine); --warn: var(--kNgT); --ok: var(--kOkT); }
+  /* 紙・PDF（明細・賃金台帳・有給の管理簿）は前の色のまま。暗い画面でも白い紙 */
+  .kami { --ink: #14202e; --sub: #47566a; --line: #c5ced9; --card: #fff; --accent: #0b4f8a; --accent2: #e8f1fa; --th: #e8f1fa; --thl: #0b4f8a; --warn: #b3261e; --ok: #1a7f4e; background: #fff; color: #14202e; font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Yu Gothic UI", Meiryo, sans-serif; font-size: 15px; line-height: 1.55; }
   * { box-sizing: border-box; }
-  body { margin: 0; background: var(--bg); color: var(--ink); font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Yu Gothic UI", Meiryo, sans-serif; font-size: 15px; line-height: 1.55; }
-  header { background: var(--ink); color: #fff; padding: 10px 16px; display: flex; align-items: center; gap: 14px; flex-wrap: wrap; position: sticky; top: 0; z-index: 20; }
-  header b { font-size: 1.1rem; letter-spacing: .08em; }
-  nav { display: flex; gap: 4px; flex-wrap: wrap; flex: 1; }
-  nav button { background: transparent; color: #cfdbe8; border: 0; padding: 7px 12px; border-radius: 6px; font: inherit; font-weight: 700; cursor: pointer; }
-  nav button.on { background: #fff; color: var(--ink); }
-  .who { font-size: .82rem; color: #cfdbe8; }
-  .who a { color: #fff; }
-  main { max-width: 1120px; margin: 0 auto; padding: 16px; }
-  .card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; margin-bottom: 14px; }
+  body { font-size: 15px; line-height: 1.55; }
+  main { padding: 16px clamp(10px, 2.5vw, 56px); }   /* 横いっぱい */
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--kR); padding: 14px 16px; margin-bottom: 14px; }
   .card h2 { margin: 0 0 10px; font-size: 1rem; }
   .row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
   .sp { flex: 1; }
-  button.b, a.b { font: inherit; font-weight: 700; padding: 9px 14px; border-radius: 6px; border: 1.5px solid var(--ink); background: #fff; color: var(--ink); cursor: pointer; text-decoration: none; display: inline-block; }
-  button.b.dark { background: var(--ink); color: #fff; }
+  button.b, a.b { font: inherit; font-weight: 700; padding: 9px 14px; border-radius: var(--kRm); border: 1.5px solid var(--ink); background: var(--card); color: var(--ink); cursor: pointer; text-decoration: none; display: inline-block; }
+  button.b.dark { background: var(--ink); color: var(--card); }
   button.b.danger { border-color: var(--warn); color: var(--warn); }
   button.b:disabled { opacity: .5; cursor: default; }
-  input, select { font: inherit; padding: 7px 9px; border: 1.5px solid #7d8a99; border-radius: 5px; background: #fff; color: var(--ink); min-width: 0; }
+  input, select { font: inherit; padding: 7px 9px; border: 1.5px solid var(--kLine); border-radius: var(--kRs); background: var(--card); color: var(--ink); min-width: 0; }
   label.f { display: block; font-size: .84rem; font-weight: 700; color: var(--sub); }
   table.t { border-collapse: collapse; width: 100%; font-size: .9rem; }
-  table.t th { background: var(--accent2); text-align: left; padding: 7px 8px; border-bottom: 2px solid var(--accent); white-space: nowrap; }
+  table.t th { background: var(--th); text-align: left; padding: 7px 8px; border-bottom: 2px solid var(--thl); white-space: nowrap; }
   table.t td { padding: 7px 8px; border-bottom: 1px solid var(--line); }
   table.t td.n, table.t th.n { text-align: right; font-variant-numeric: tabular-nums; }
   table.t tr.link { cursor: pointer; }
-  table.t tr.link:hover { background: #f6f9fc; }
+  table.t tr.link:hover { background: var(--kSoft); }
   .wrapx { overflow-x: auto; }
-  .tag { display: inline-block; padding: 1px 8px; border-radius: 10px; font-size: .78rem; font-weight: 800; background: #e4e9ef; color: var(--sub); }
-  .tag.ok { background: #dff3e8; color: var(--ok); }
-  .tag.ng { background: #fdeaea; color: var(--warn); }
+  .tag { display: inline-block; padding: 1px 8px; border-radius: 10px; font-size: .78rem; font-weight: 800; background: var(--kTrough); color: var(--sub); }
+  .tag.ok { background: var(--kOkB); color: var(--kOkT); }
+  .tag.ng { background: var(--kNgB); color: var(--kNgT); }
   .msg { font-weight: 700; color: var(--warn); margin: 6px 0; }
+  .msg.warn { background: var(--kWarnB); color: var(--kWarnT); padding: 8px 12px; border-radius: var(--kRs); }
   .note { font-size: .84rem; color: var(--sub); }
   /* 設定：項目の横に説明（ユーザー指示 2026-11-02） */
-  .set { display: grid; grid-template-columns: minmax(170px, 230px) 175px 1fr; gap: 6px 14px; align-items: center; padding: 8px 0; border-bottom: 1px solid #e3e8ee; }
+  .set { display: grid; grid-template-columns: minmax(170px, 230px) 175px 1fr; gap: 6px 14px; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--line); }
   .set .k { font-weight: 700; }
   .set input, .set select { width: 100%; max-width: 100%; text-align: right; }   /* 選択の箱も欄からはみ出さない */
   .set .d { font-size: .84rem; color: var(--sub); }
@@ -65,25 +63,27 @@
   /* 理由などを書く欄（ブラウザの入力窓の代わり。ユーザー指示 2026-11-03） */
   #ask { position: fixed; inset: 0; z-index: 70; background: rgba(20,32,46,.45); display: flex; align-items: center; justify-content: center; padding: 16px; }
   #ask .card { width: 100%; max-width: 460px; margin: 0; }
-  #ask textarea { width: 100%; min-height: 80px; font: inherit; padding: 8px 9px; border: 1.5px solid #7d8a99; border-radius: 5px; margin: 8px 0 12px; }
-  #upd { position: fixed; left: 50%; transform: translateX(-50%); top: 8px; z-index: 60; border: 0; border-radius: 18px; padding: 9px 16px; background: var(--accent); color: #fff; font: 700 13px inherit; box-shadow: 0 2px 8px rgba(0,0,0,.3); white-space: nowrap; cursor: pointer; }
+  #ask textarea { width: 100%; min-height: 80px; font: inherit; padding: 8px 9px; border: 1.5px solid var(--kLine); border-radius: var(--kRs); background: var(--card); color: var(--ink); margin: 8px 0 12px; }
+  #upd { position: fixed; left: 50%; transform: translateX(-50%); top: 8px; z-index: 65; min-height: 40px; border: 0; border-radius: 20px; padding: 9px 16px; background: var(--kAc); color: #fff; font: 700 13px inherit; box-shadow: 0 2px 8px rgba(0,0,0,.3); white-space: nowrap; cursor: pointer; }
+  /* 設定：「設定」を押して選んだ分だけ見せる。中身は全部あるので、保存は全部の欄を読む（2026-12-26） */
+  #m[data-cat=kihon] > [data-sc]:not([data-sc~=kihon]), #m[data-cat=ritsu] > [data-sc]:not([data-sc~=ritsu]), #m[data-cat=yasumi] > [data-sc]:not([data-sc~=yasumi]), #m[data-cat=memo] > [data-sc]:not([data-sc~=memo]) { display: none; }
 </style>
 </head>
 <body>
 <header id="hd" style="display:none;">
-  <b>給与管理</b>
-  <nav id="nav"></nav>
-  <span class="who"><span id="rdat" style="margin-right:14px;"></span><span id="who"></span>　<a href="#" id="out">ログアウト</a></span>
+  <div class="kT" id="kT"></div>
+  <span class="who"><span id="rdat"></span><b id="who"></b><a href="#" id="out" hidden>ログアウト</a></span>
 </header>
+<nav id="nav"></nav>
 <main id="m"></main>
 
-<script src="tax.js?v=Ver.20261113-01"></script>
-<script src="calc.js?v=Ver.20261113-01"></script>
+<script src="tax.js?v=Ver.20261226-01"></script>
+<script src="calc.js?v=Ver.20261226-01"></script>
 <script type="module">
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
 import { getFirestore, collection, doc, getDoc, getDocs, setDoc, deleteDoc, writeBatch, query, where } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
-const APP_VER = 'Ver.20261113-01';
+const APP_VER = 'Ver.20261226-01';
 const API = 'https://script.google.com/macros/s/AKfycbyW2hFHqIQuu-TsflPk_0zv7gquhoepspuvRG9-bMStPDSWSc2blcDFBtWs7MisP3f_/exec';
 const app = initializeApp({ apiKey: 'AIzaSyDVR4p4DO4s9h70uPlXUVlhNcMP9-YkQ5Q', authDomain: 'genba-portal-9077b.firebaseapp.com', projectId: 'genba-portal-9077b' });
 const auth = getAuth(app);
@@ -324,10 +324,17 @@ const dLabel = d => d.getFullYear() + '/' + (d.getMonth() + 1) + '/' + d.getDate
 const payDayOf = ym => { const h = KY.jpHolidays(Number(ym.slice(0, 4))); return KY.payDay(ym, d => { const k = d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); return d.getDay() === 0 || d.getDay() === 6 || !!h[k] || (ST.cfg.offDays || []).includes(k); }); };
 
 /* ---------- 画面 ---------- */
-const TABS = [['month', '今月の給与'], ['bonus', '賞与'], ['year', '提出データ'], ['emp', '従業員'], ['set', '設定']];
-function nav() {
-  $('nav').innerHTML = TABS.map(t => '<button class="' + (ST.tab === t[0] ? 'on' : '') + '" data-t="' + t[0] + '">' + t[1] + '</button>').join('');
-  $('nav').querySelectorAll('button').forEach(b => { b.onclick = () => { ST.tab = b.dataset.t; draw(); }; });
+const TABS = [['month', '今月の給与', 'calendar'], ['bonus', '賞与', 'wallet'], ['year', '提出データ', 'file-spreadsheet'], ['emp', '従業員', 'users'], ['set', '設定', 'settings']];
+/* 設定の分け方（2026-12-26 ユーザー指示：設定を押すとカテゴリの一覧）。左の帯と一覧は kanri.js（請求と同じ物） */
+const CATS = [['kihon', '時間・掛率・手当'], ['ritsu', '保険料率'], ['yasumi', '休日・有給'], ['memo', '提出のメモ・計算の開始日']];
+const growAll = () => M.querySelectorAll('textarea[data-grow]').forEach(t => t.oninput && t.oninput());   // 隠れている間は高さが測れないので、見せたときに測る
+window.KANRI.init({ app: '給与管理', tabs: TABS, cats: CATS, set: 'set', ver: APP_VER, refresh: () => refreshApp(), ask: okBox, out: () => signOut(auth),
+  go: t => { ST.tab = t; draw(); },
+  cat: c => { ST.cat = c; if (ST.tab === 'set') { nav(); growAll(); window.scrollTo(0, 0); } else { ST.tab = 'set'; draw(); } } });
+function nav() {   // 設定の中で移るときは描き直さない（入力の途中が消えない）
+  ST.cat = ST.cat || CATS[0][0];
+  if (ST.tab === 'set') M.dataset.cat = ST.cat; else delete M.dataset.cat;
+  window.KANRI.nav(ST.tab, ST.cat);
 }
 function draw() { nav(); ({ month: drawMonth, bonus: drawBonus, year: drawYear, emp: drawEmp, set: drawSet })[ST.tab](); }
 const busy = t => { M.innerHTML = '<div class="card">' + esc(t || '読み込んでいます…') + '</div>'; };
@@ -409,7 +416,7 @@ function readAtText(mon) {
 /* 日報シートから読んだ日時は、上の帯のアカウント名の左にいつも出す（どのタブでも。ユーザー指示 2026-11-04）。「今月の給与」で選んでいる月の分 */
 function showReadAt() {
   const el = $('rdat'); if (!el) return;
-  el.innerHTML = MON ? '日報シートから読んだ日時（' + esc(ymLabel(MON.ym)) + '）：<span style="color:#fff;font-weight:700;">' + esc(readAtText(MON) || (KY.beforeStart(MON.ym, cfgOf(MON.ym)) ? '給与を作らない月' : '全員確定済み')) + '</span>' : '日報シートから読んだ日時：<span style="color:#fff;font-weight:700;">まだ開いていません</span>';   // header b の大きい字にならないよう span で
+  el.innerHTML = MON ? '日報シートから読んだ日時（' + esc(ymLabel(MON.ym)) + '）：<span style="color:var(--ink);font-weight:700;">' + esc(readAtText(MON) || (KY.beforeStart(MON.ym, cfgOf(MON.ym)) ? '給与を作らない月' : '全員確定済み')) + '</span>' : '日報シートから読んだ日時：<span style="color:var(--ink);font-weight:700;">まだ開いていません</span>';   // header b の大きい字にならないよう span で
 }
 /** その給与の月の一覧に出す人：退職のチェックがなく、締めの期間に1日でも在籍している人（入社前・退職後の月は明細を作らない。2026-11-05） */
 const inMon = (e, ym) => !e.left && KY.inPeriod(e, ym, cfgOf(ym));
@@ -428,15 +435,15 @@ function renderMonth() {
   M.innerHTML = '<div class="card"><div class="row"><label class="f">給与の月<br><input type="month" id="ym" value="' + ym + '"></label>' +
     '<div class="note">対象 ' + dLabel(p.from) + '〜' + dLabel(p.to) + '<br>支給日 ' + dLabel(pd) + '</div><span class="sp"></span><button class="b" id="reload">更新</button>' +
     (done ? '<span class="tag ok">確定済み</span><button class="b dark" id="ma">明細をメールで送る</button><button class="b danger" id="un">確定を解除</button>' : '<button class="b dark" id="ok"' + (warn || pre || MON.sheet !== 'ok' ? ' disabled' : '') + '>この月を確定</button>') + '</div>' +
-    (pre ? '<div class="msg" style="color:var(--ink);background:#fff4d6;border-color:#d9a400;">この月は、アプリで計算を始める日（' + esc(String(c.appStart).replace(/-/g, '/')) + '）より前に締まる月なので、給与を作りません（日報からの自動計算もしません）。<br>アプリで作る最初の給与は <b>' + esc(ymLabel(first)) + '分</b> です。始める日は「設定」で変えられます。</div>' : '') + (done ? '<div class="note">確定日時：' + esc(Object.values(MON.saved).map(s => s.at || '').sort().pop() || '') + '</div>' : '') + (done ? '' : MON.sheet === 'wait' ? '<div class="note">日報シートを読んでいます…（読み終わると確定できます）</div>' : MON.sheet === 'ng' ? '<div class="msg">日報シートを読めませんでした。もう一度「更新」を押してください。</div>' : MON.sheet === 'need' ? '<div class="msg">「更新」を押して、日報シートを読み直してください。読み直すと確定できます。<br>' + MON.why.map(esc).join('<br>') + '</div>' : '') +
+    (pre ? '<div class="msg warn">この月は、アプリで計算を始める日（' + esc(String(c.appStart).replace(/-/g, '/')) + '）より前に締まる月なので、給与を作りません（日報からの自動計算もしません）。<br>アプリで作る最初の給与は <b>' + esc(ymLabel(first)) + '分</b> です。始める日は「設定」で変えられます。</div>' : '') + (done ? '<div class="note">確定日時：' + esc(Object.values(MON.saved).map(s => s.at || '').sort().pop() || '') + '</div>' : '') + (done ? '' : MON.sheet === 'wait' ? '<div class="note">日報シートを読んでいます…（読み終わると確定できます）</div>' : MON.sheet === 'ng' ? '<div class="msg">日報シートを読めませんでした。もう一度「更新」を押してください。</div>' : MON.sheet === 'need' ? '<div class="msg">「更新」を押して、日報シートを読み直してください。読み直すと確定できます。<br>' + MON.why.map(esc).join('<br>') + '</div>' : '') +
     (warn ? '<div class="msg">確認が必要な所が ' + warn + ' 件あります。直すと確定できます。</div>' : '') +
     // 標準報酬の見直しの知らせ（2026-11-05）：随時改定の人と、7月分は算定基礎届
-    (() => { const sc = list.filter(e => ((MON.res[e.id] || {}).stdCheck || []).length); return sc.length ? '<div class="msg" style="color:var(--ink);background:#fff4d6;border-color:#d9a400;">' + '標準報酬の見直しを確かめてください（固定の賃金が変わって3か月）：' + sc.map(e => esc(e.name)).join('、') + '。くわしくは一人ずつの画面に出ています。</div>' : ''; })() +
-    (ym.slice(5) === '07' ? '<div class="msg" style="color:var(--ink);background:#fff4d6;border-color:#d9a400;">' + '7月は算定基礎届の月です。4・5・6月分の給与の平均で、9月分からの標準報酬月額が決まります。決まったら、従業員の「昇給・変更の履歴」に標準報酬月額を「保険の月 9月」で入れてください。</div>' : '') +
+    (() => { const sc = list.filter(e => ((MON.res[e.id] || {}).stdCheck || []).length); return sc.length ? '<div class="msg warn">' + '標準報酬の見直しを確かめてください（固定の賃金が変わって3か月）：' + sc.map(e => esc(e.name)).join('、') + '。くわしくは一人ずつの画面に出ています。</div>' : ''; })() +
+    (ym.slice(5) === '07' ? '<div class="msg warn">' + '7月は算定基礎届の月です。4・5・6月分の給与の平均で、9月分からの標準報酬月額が決まります。決まったら、従業員の「昇給・変更の履歴」に標準報酬月額を「保険の月 9月」で入れてください。</div>' : '') +
     (MON.post && MON.post.list.length ? '<div class="msg">確定した月の日報が、確定のあとで変わっています（ここ6か月）。<br>' + MON.post.list.map(x => esc(ymLabel(x.ym)) + '分　' + esc(x.e.name) + '：' + esc(x.d.join('、'))).join('<br>') + '<br>給与に入れるときは、その月の確定を解除して確定し直すか、次の月の「遡及分」「その他の支給」「その他の控除」で直してください。</div>' : '') +
     // A：毎年、手で入れるものの知らせ（2026-11-05 ユーザー決定）。住民税は従業員ごとに「最後に入れた日」で見る
-    (() => { if (ym.slice(5) !== '05' && ym.slice(5) !== '06') return ''; const since = ym.slice(0, 4) + '-04-01', old = list.filter(e => !e.residentAt || e.residentAt < since); return '<div class="msg" style="color:var(--ink);background:#fff4d6;border-color:#d9a400;">' + '6月分から住民税が新しい額になります。市区町村の通知書の額を、従業員の「住民税（月ごと）」に入れてください。' + (old.length ? '<br>今年（4月から）まだ入れていない人：' + old.map(e => esc(e.name)).join('、') : '<br>全員、今年の額を入れてあります。') + '</div>'; })() +
-    (ym.slice(5) === '12' || ym.slice(5) === '01' ? '<div class="msg" style="color:var(--ink);background:#fff4d6;border-color:#d9a400;">' + '年末調整の結果（税理士さんの計算した還付・不足）を、その人の「この月だけの入力」の「年末調整」に入れてください（還付はマイナス）。12月分か1月分のどちらで精算するかは、税理士さんに合わせてください。</div>' : '') + '</div>' +
+    (() => { if (ym.slice(5) !== '05' && ym.slice(5) !== '06') return ''; const since = ym.slice(0, 4) + '-04-01', old = list.filter(e => !e.residentAt || e.residentAt < since); return '<div class="msg warn">' + '6月分から住民税が新しい額になります。市区町村の通知書の額を、従業員の「住民税（月ごと）」に入れてください。' + (old.length ? '<br>今年（4月から）まだ入れていない人：' + old.map(e => esc(e.name)).join('、') : '<br>全員、今年の額を入れてあります。') + '</div>'; })() +
+    (ym.slice(5) === '12' || ym.slice(5) === '01' ? '<div class="msg warn">' + '年末調整の結果（税理士さんの計算した還付・不足）を、その人の「この月だけの入力」の「年末調整」に入れてください（還付はマイナス）。12月分か1月分のどちらで精算するかは、税理士さんに合わせてください。</div>' : '') + '</div>' +
     '<div class="card wrapx"><table class="t"><tr><th>氏名</th><th>状態</th><th class="n">出勤</th><th class="n">時間外</th><th class="n">支給合計</th><th class="n">控除合計</th><th class="n">差引支給額</th></tr>' +
     list.map(e => { const r = MON.res[e.id] || {}, a = MON.att[e.id] || {}, st = (MON.saved[e.id] || {}).status, w = (r.warns || []).length;
       return '<tr class="link" data-id="' + esc(e.id) + '"><td><b>' + esc(e.name) + '</b></td><td>' + sentTag(MON.sent, e.id) + (st === '確定' ? '<span class="tag ok">確定</span>' : MON.sheet === 'wait' && !st ? '<span class="tag">読み込み中</span>' : w ? '<span class="tag ng">要確認 ' + w + '</span>' : '<span class="tag">確認待ち</span>') + (st !== '確定' && MON.sheet === 'ok' && !a.rows ? ' <span class="tag ng">日報なし</span>' : '') + (r.over60 > 0 ? ' <span class="tag ng">60時間超</span>' : '') + '</td><td class="n">' + (a.workDays || 0) + '日</td><td class="n">' + ((a.otH || 0) + (a.shoOtH || 0) + (a.houOtH || 0)) + 'h</td><td class="n">' + yen(r.payTotal) + '</td><td class="n">' + yen(r.dedTotal) + '</td><td class="n"><b>' + yen(r.net) + '</b></td></tr>'; }).join('') +
@@ -472,7 +479,7 @@ const ADJ = [['taxManual', '所得税（手入力）', '空欄なら税額表で
 function slipHtml(e, r, ym, att) {
   const c = cfgOf(ym), P = r.pay || {}, D = r.ded || {}, l = (k, v, sum) => (v || sum) ? '<div class="l' + (sum ? ' sum' : '') + '"><span>' + k + '</span><span>' + yen(v) + '</span></div>' : '';
   const a = att || {};
-  return '<div class="slip"><div class="top"><div><div style="font-size:.8rem;opacity:.8;">エクスケアダクト株式会社</div><h3>給与明細</h3></div><div style="text-align:right;">' + ymLabel(ym) + '分<br><b>' + esc(e.name) + '</b> 様</div></div>' +
+  return '<div class="slip kami"><div class="top"><div><div style="font-size:.8rem;opacity:.8;">エクスケアダクト株式会社</div><h3>給与明細</h3></div><div style="text-align:right;">' + ymLabel(ym) + '分<br><b>' + esc(e.name) + '</b> 様</div></div>' +
     '<div class="net"><span>差引支給額</span><b>¥' + yen(r.net) + '</b></div><div class="cols"><div><h4>支給</h4>' +
     l('基本給', P.base) + l('時間外手当', P.ot) + l('月60時間超の割増', P.ot60) + l('法定内の時間外手当', P.inOt) + l('所定休日出勤手当', P.shoDay) + l('所定休日時間外手当', P.shoOt) + l('法定休日出勤手当', P.houDay) + l('法定休日時間外手当', P.houOt) + l('夜間作業手当', P.night) + l('家族手当', P.family) + l('交通費', P.commute) + l('出張手当', P.trip) + l('欠勤の減額', P.absent) + l('日割りの減額', P.prorate) + l('遅刻・早退の減額', P.early) + l('遡及分', P.retro) + l('休業手当・自宅待機', P.leave) + l('その他の支給', P.other) + l('支給合計', r.payTotal, 1) +
     '</div><div><h4>控除</h4>' + l('健康保険料', D.health) + l('厚生年金', D.pension) + l('雇用保険', D.emp) + l('所得税', D.tax) + l('住民税', D.resident) + l('年末調整', D.yearEnd) + l('その他の控除', D.otherDed) + l('控除合計', r.dedTotal, 1) + '</div></div>' +
@@ -511,7 +518,7 @@ const sentNote = (sent, list) => { const s = list.filter(e => (sent || {})[e.id]
 const bonusDay = r => r && r.payDay ? dLabel(new Date(r.payDay + 'T00:00:00')) : '';
 function bonusSlipHtml(e, r, ym) {
   const D = r.ded || {}, l = (k, v, sum) => (v || sum) ? '<div class="l' + (sum ? ' sum' : '') + '"><span>' + k + '</span><span>' + yen(v) + '</span></div>' : '';
-  return '<div class="slip"><div class="top"><div><div style="font-size:.8rem;opacity:.8;">エクスケアダクト株式会社</div><h3>賞与明細</h3></div><div style="text-align:right;">' + ymLabel(ym) + '分' + (bonusDay(r) ? '<br>支給日 ' + bonusDay(r) : '') + '<br><b>' + esc(e.name) + '</b> 様</div></div>' +
+  return '<div class="slip kami"><div class="top"><div><div style="font-size:.8rem;opacity:.8;">エクスケアダクト株式会社</div><h3>賞与明細</h3></div><div style="text-align:right;">' + ymLabel(ym) + '分' + (bonusDay(r) ? '<br>支給日 ' + bonusDay(r) : '') + '<br><b>' + esc(e.name) + '</b> 様</div></div>' +
     '<div class="net"><span>差引支給額</span><b>¥' + yen(r.net) + '</b></div><div class="cols"><div><h4>支給</h4>' + l('賞与額', r.amount) + l('支給合計', r.amount, 1) +
     '</div><div><h4>控除</h4>' + l('健康保険料', D.health) + l('厚生年金', D.pension) + l('雇用保険', D.emp) + l('所得税', D.tax) + l('控除合計', r.dedTotal, 1) + '</div></div></div>';
 }
@@ -541,7 +548,7 @@ function drawPerson(id) {
   M.innerHTML = '<div class="row" style="margin-bottom:10px;"><button class="b" id="bk">← 一覧へ</button><b>' + esc(e.name) + '　' + ymLabel(ym) + '</b></div>' +
     '<div class="card"><h2>この月だけの入力</h2>' + (lock ? '<div class="note">確定済みなので直せません。</div>' : '') +
     '<div class="row" style="align-items:flex-end;">' + ADJ.map(a => '<label class="f">' + a[1] + '<br><input type="number" data-a="' + a[0] + '" value="' + esc(adj[a[0]] == null ? '' : adj[a[0]]) + '" style="width:120px;"' + (lock ? ' disabled' : '') + ' title="' + esc(a[2]) + '"></label>').join('') +
-    (lock ? (e.email ? '<button class="b" id="m1">この人にメールで送る</button>' : '') : '<button class="b dark" id="sv">保存</button>') + '</div><div class="note" id="tn"></div><div class="msg" id="pm"></div>' + ((MON.res[id].warns || []).map(w => '<div class="msg">' + esc(w) + '</div>').join('')) + ((MON.res[id].notes || []).map(w => '<div class="msg" style="color:var(--ink);background:#fff4d6;border-color:#d9a400;">' + esc(w) + '</div>').join('')) + '</div><div id="pv"></div>';
+    (lock ? (e.email ? '<button class="b" id="m1">この人にメールで送る</button>' : '') : '<button class="b dark" id="sv">保存</button>') + '</div><div class="note" id="tn"></div><div class="msg" id="pm"></div>' + ((MON.res[id].warns || []).map(w => '<div class="msg">' + esc(w) + '</div>').join('')) + ((MON.res[id].notes || []).map(w => '<div class="msg warn">' + esc(w) + '</div>').join('')) + '</div><div id="pv"></div>';
   const paint = () => { const r = MON.res[id]; $('pv').innerHTML = slipHtml(e, r, ym, MON.att[id]); $('tn').textContent = '所得税の自動計算は ' + yen(r.taxAuto) + '円です。' + (r.taxManual ? '手入力の ' + yen(r.ded.tax) + '円を使っています。' : '空欄のときはこの額を使います。'); };
   paint();
   $('bk').onclick = renderMonth;
@@ -642,7 +649,7 @@ async function drawBonus() {
       $('bt').innerHTML = '<tr><th>氏名</th><th class="n">賞与額</th><th class="n">健康保険</th><th class="n">厚生年金</th><th class="n">雇用保険</th><th class="n">所得税</th><th class="n">差引支給額</th></tr>' + list.map(e => { const x = calc(e), D = x.ded, lk = done || conf[e.id] ? ' disabled' : ''; return '<tr><td><b>' + esc(e.name) + '</b> ' + sentTag(r.sent, e.id) + (conf[e.id] ? ' <span class="tag ok">確定</span>' : prev[e.id] ? '' : hand(e) ? ' <span class="tag">前月は従業員の欄</span>' : ' <span class="tag ng">前月未確定</span>') + '</td><td class="n"><input type="number" data-b="' + esc(e.id) + '" value="' + (amt[e.id] || '') + '" style="width:120px;text-align:right;"' + lk + '></td><td class="n">' + yen(D.health) + '</td><td class="n">' + yen(D.pension) + '</td><td class="n">' + yen(D.emp) + '</td><td class="n"><input type="number" data-t="' + esc(e.id) + '" value="' + (taxM[e.id] == null ? '' : taxM[e.id]) + '" placeholder="' + yen(x.taxAuto) + '" style="width:100px;text-align:right;"' + lk + '></td><td class="n"><b>' + yen(x.net) + '</b></td></tr>'; }).join('');
       // 料率の表に行がないなどの知らせ（赤）は確定を止める。黄色は知らせるだけ
       const ws = list.filter(e => Number(amt[e.id]) || conf[e.id]).map(e => [e, calc(e)]);
-      $('bw').innerHTML = ws.map(([e, x]) => (x.warns || []).map(w => '<div class="msg">' + esc(e.name) + '：' + esc(w) + '</div>').join('') + (x.notes || []).map(w => '<div class="msg" style="color:var(--ink);background:#fff4d6;border-color:#d9a400;">' + esc(e.name) + '：' + esc(w) + '</div>').join('')).join('');
+      $('bw').innerHTML = ws.map(([e, x]) => (x.warns || []).map(w => '<div class="msg">' + esc(e.name) + '：' + esc(w) + '</div>').join('') + (x.notes || []).map(w => '<div class="msg warn">' + esc(e.name) + '：' + esc(w) + '</div>').join('')).join('');
       $('bt').querySelectorAll('[data-b]').forEach(i => { i.onchange = () => { amt[i.dataset.b] = Number(i.value) || 0; paint(); }; });
       $('bt').querySelectorAll('[data-t]').forEach(i => { i.onchange = () => { if (i.value === '') delete taxM[i.dataset.t]; else taxM[i.dataset.t] = Number(i.value); paint(); }; });
     };
@@ -720,7 +727,7 @@ async function pdfOf(htmls, name, wide) {
   await loadLib();
   if (typeof htmls === 'function') htmls = await htmls();   // 先に保存先を聞いてから、中身を読む（管理簿など）
   const pages = htmls.map(x => typeof x === 'string' ? { h: x, wide: !!wide } : x);
-  const box = document.createElement('div'); box.style.cssText = 'position:fixed;left:-6000px;top:0;background:#fff;padding:12px;'; document.body.appendChild(box);
+  const box = document.createElement('div'); box.className = 'kami'; box.style.cssText = 'position:fixed;left:-6000px;top:0;background:#fff;padding:12px;'; document.body.appendChild(box);
   const pdf = new window.jspdf.jsPDF({ unit: 'mm', format: 'a4', orientation: pages[0].wide ? 'landscape' : 'portrait', compress: true });
   for (let i = 0; i < pages.length; i++) {
     const wd = pages[i].wide, W = wd ? 297 : 210;
@@ -771,8 +778,8 @@ async function drawYear() {
     const memo = [['税理士さん', ST.cfg.memoTax], ['社労士さん', ST.cfg.memoSr]].map(([w, t]) => [w, String(t || '').trim() ? t : 'まだ書いていません。設定の「提出のメモ」で書けます。']);
     // ふだんはボタンだけ。押すとその人のメモを開き、もう一度押すと閉じる（邪魔にならないように。ユーザー指示 2026-11-04）
     M.innerHTML = (memo.length ? '<div class="card" style="padding-top:10px;padding-bottom:10px;"><div class="row" style="align-items:center;"><b>提出のメモ</b>' + memo.map(([who], i) => '<button class="b" data-memo="' + i + '">' + who + '</button>').join('') + '<span class="note">押すと開きます（設定の「提出のメモ」で直せます。提出するファイルには入りません）</span></div>' +
-      memo.map(([, t], i) => '<div data-memobox="' + i + '" style="display:none;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.7;padding:8px 10px;background:#f6f8fb;border:1px solid var(--line);border-radius:6px;margin-top:8px;">' + esc(t) + '</div>').join('') + '</div>' : '') + '<div class="card"><div class="row"><label class="f">年<br><input type="number" id="yr" value="' + y + '" style="width:100px;"></label><span class="sp"></span><button class="b dark" id="l">全員の賃金台帳（PDF）</button><button class="b" id="c">賃金台帳（Excel）</button></div><div class="note">確定した月だけが載ります。税理士さん・社労士さんへの提出用です。</div>' +
-      '<div class="row" style="margin-top:8px;"><select id="lp">' + list.map(e => '<option value="' + esc(e.id) + '">' + esc(e.name) + '</option>').join('') + '</select><button class="b" id="lv">賃金台帳を画面で見る</button><button class="b" id="lpp">この人のPDF（台帳と明細）</button></div><div class="note">選んだ人の、その年の賃金台帳と、確定した給与明細・賞与明細を1つのPDFにします（個人別の提出用）。</div></div><div class="card wrapx" id="lw" style="display:none;"></div>' +
+      memo.map(([, t], i) => '<div data-memobox="' + i + '" style="display:none;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.7;padding:8px 10px;background:var(--kSoft);border:1px solid var(--line);border-radius:6px;margin-top:8px;">' + esc(t) + '</div>').join('') + '</div>' : '') + '<div class="card"><div class="row"><label class="f">年<br><input type="number" id="yr" value="' + y + '" style="width:100px;"></label><span class="sp"></span><button class="b dark" id="l">全員の賃金台帳（PDF）</button><button class="b" id="c">賃金台帳（Excel）</button></div><div class="note">確定した月だけが載ります。税理士さん・社労士さんへの提出用です。</div>' +
+      '<div class="row" style="margin-top:8px;"><select id="lp">' + list.map(e => '<option value="' + esc(e.id) + '">' + esc(e.name) + '</option>').join('') + '</select><button class="b" id="lv">賃金台帳を画面で見る</button><button class="b" id="lpp">この人のPDF（台帳と明細）</button></div><div class="note">選んだ人の、その年の賃金台帳と、確定した給与明細・賞与明細を1つのPDFにします（個人別の提出用）。</div></div><div class="card wrapx kami" id="lw" style="display:none;"></div>' +
       '<div class="card"><h2>年次有給休暇管理簿</h2><div class="row"><button class="b" id="lkv">画面で見る</button><button class="b" id="lkp">PDF（全員）</button><button class="b" id="lks">Excel（全員）</button></div><div class="note">今日の時点の、一人ずつの有給の付いた日（基準日）・日数・取った日です。法律で作って5年残す帳簿です（年の欄に関係なく、入社または切り替えの日からの全部を出します）。</div><div id="lkw"></div></div>' +
       '<div class="card"><h2>月ごとの給与明細（PDF）</h2>' + (yms.length ? '<div class="row">' + yms.map(m => '<button class="b" data-m="' + m + '">' + ymLabel(m) + '</button>').join('') + '</div>' : '<div class="note">確定した月がありません。</div>') + '</div>' +
       '<div class="card"><h2>賞与明細（PDF）</h2>' + (bms.length ? '<div class="row">' + bms.map(m => '<button class="b" data-bm="' + m + '">' + ymLabel(m) + '</button>').join('') + '</div>' : '<div class="note">確定した賞与がありません。</div>') + '</div><div class="note" id="ym2"></div>';
@@ -780,7 +787,7 @@ async function drawYear() {
     $('yr').onchange = e => { ST.yr = e.target.value; drawYear(); };
     // 年次有給休暇管理簿（2026-11-05 ユーザー指示）
     const lk = async () => { $('ym2').textContent = '本人の給与DBから、取った有給の日を読んでいます…'; const r = await leaveBook(); $('ym2').textContent = ''; return r; };
-    $('lkv').onclick = () => lk().then(b => { $('lkw').innerHTML = b.map(x => '<div style="margin-top:12px;">' + x.h + '</div>').join(''); }, x => { $('ym2').textContent = x.message; });
+    $('lkv').onclick = () => lk().then(b => { $('lkw').innerHTML = b.map(x => '<div class="kami" style="margin-top:12px;padding:12px;border-radius:10px;">' + x.h + '</div>').join(''); }, x => { $('ym2').textContent = x.message; });
     $('lkp').onclick = () => pdfOf(() => lk().then(b => { $('ym2').textContent = 'PDFを作っています…'; return b.map(x => x.h); }), '年次有給休暇管理簿_' + new Date().getFullYear() + pad(new Date().getMonth() + 1) + pad(new Date().getDate()) + '.pdf').then(() => { $('ym2').textContent = ''; }, x => { $('ym2').textContent = x.message; });
     $('lks').onclick = () => { const T = new Date(), d8 = T.getFullYear() + pad(T.getMonth() + 1) + pad(T.getDate()); xlsxOf(() => lk().then(b => { $('ym2').textContent = 'Excelを作っています…'; return b.map(x => ({ name: x.e.name, rows: x.rows })); }), '年次有給休暇管理簿_' + d8 + '.xlsx').then(() => { $('ym2').textContent = '保存しました（1人1シート）。'; }, x => { $('ym2').textContent = x.message; }); };
     $('lv').onclick = () => { const e = list.find(x => x.id === $('lp').value); $('lw').style.display = ''; $('lw').innerHTML = ledgerHtml(e, y, data); };   // PDFを作る前に画面で確かめる
@@ -909,13 +916,13 @@ function editEmp(e0) {
 }
 
 /* 設定 */
-function drawSet() {
-  const c = ST.cfg, y0 = yearOf(), w = { ...KY.workYear(y0, KY.offCount(y0, c.offDays)), year: y0 }, mh = Math.round(cfgOf().monthHours * 10) / 10;
-  M.innerHTML = '<div class="card"><h2>アプリの版</h2><div>今の版：<b>' + APP_VER + '</b></div><div style="margin-top:8px;"><button class="b dark" id="ver">最新の版にする</button></div><div class="note">新しい版が出ているときは、押すと入れ替わります。</div></div>' +
-    CFG_DEF.map(([h, fs]) => '<div class="card"><h2>' + h + '</h2>' + fs.map(f => f[2] === 'memo' ? '<div style="padding:10px 0;border-bottom:1px solid #e3e8ee;"><div style="font-weight:700;">' + f[1] + '</div><div style="font-size:.84rem;color:var(--sub);margin:2px 0 6px;">' + f[3] + '</div><textarea data-c="' + f[0] + '" data-grow="1" style="display:block;width:100%;box-sizing:border-box;min-height:84px;overflow:hidden;resize:none;font:inherit;line-height:1.6;padding:8px 10px;border:1px solid var(--line);border-radius:6px;">' + esc(c[f[0]] || '') + '</textarea></div>' : f[2] === 'check' ? '<div class="set"><div class="k">' + f[1] + '</div><div><input type="checkbox" data-c="' + f[0] + '"' + (c[f[0]] ? ' checked' : '') + ' style="width:22px;height:22px;"></div><div class="d">' + f[3] + '</div></div>' : '<div class="set"><div class="k">' + f[1] + '</div><div class="row" style="flex-wrap:nowrap;gap:6px;"><input type="number" min="0" step="' + (f[2] === '倍' ? '0.01' : 'any') + '" data-c="' + f[0] + '"' + (f[2] === '倍' ? ' data-rate="1"' : '') + ' value="' + esc(f[2] === '倍' ? Number(c[f[0]]).toFixed(2) : c[f[0]]) + '"><span>' + f[2] + '</span></div><div class="d">' + f[3] + '</div></div>').join('') + (h === '基本の時間' ? '<div class="note" style="margin-top:8px;">' + w.year + '年の所定労働日数：平日 ' + w.weekdays + '日 − 祝日 ' + w.holidays + '日' + (w.companyOff ? ' − 会社休日 ' + w.companyOff + '日' : '') + ' ＝ <b>' + w.days + '日</b><br>月平均所定時間：<b>' + mh + '時間</b>（' + w.days + '日 × ' + c.stdH + '時間 ÷ 12）。時間単価＝基本給 ÷ この時間です。<br>時間外は1か月の合計で丸めます（平日・所定休日・法定休日ごと）。30分未満は切り捨て、30分以上は1時間に切り上げます。</div>' : '') + '</div>').join('') +
-    '<div class="card"><h2>保険料率（適用月ごと）</h2><div class="note">変わるときは行を足します。健康保険・介護保険・支援金・厚生年金は「保険の月」、雇用保険は「給与の月」で使います。社会保険は前月分を今月の給与から引くので、3月分の率は4月の給与から効きます。</div><div class="wrapx"><table class="t" id="rt"></table></div><button class="b" id="ra" style="margin-top:8px;">＋ 行を足す</button>' +
+let setNow = () => ({});   // 設定の画面に今入っている値（保存前の分も）
+function drawSet(keep) {   // keep：まだ保存していない入力（会社休日だけを保存したときなどに、ほかの欄を戻さない）
+  const c = { ...ST.cfg, ...(keep || {}) }, y0 = yearOf(), w = { ...KY.workYear(y0, KY.offCount(y0, c.offDays)), year: y0 }, mh = Math.round(cfgOf().monthHours * 10) / 10;
+  M.innerHTML = CFG_DEF.map(([h, fs]) => '<div class="card" data-sc="' + (h === '提出のメモ' ? 'memo' : 'kihon') + '"><h2>' + h + '</h2>' + fs.map(f => f[2] === 'memo' ? '<div style="padding:10px 0;border-bottom:1px solid var(--line);"><div style="font-weight:700;">' + f[1] + '</div><div style="font-size:.84rem;color:var(--sub);margin:2px 0 6px;">' + f[3] + '</div><textarea data-c="' + f[0] + '" data-grow="1" style="display:block;width:100%;box-sizing:border-box;min-height:84px;overflow:hidden;resize:none;font:inherit;line-height:1.6;padding:8px 10px;border:1.5px solid var(--kLine);border-radius:10px;background:var(--card);color:var(--ink);">' + esc(c[f[0]] || '') + '</textarea></div>' : f[2] === 'check' ? '<div class="set"><div class="k">' + f[1] + '</div><div><input type="checkbox" data-c="' + f[0] + '"' + (c[f[0]] ? ' checked' : '') + ' style="width:22px;height:22px;"></div><div class="d">' + f[3] + '</div></div>' : '<div class="set"><div class="k">' + f[1] + '</div><div class="row" style="flex-wrap:nowrap;gap:6px;"><input type="number" min="0" step="' + (f[2] === '倍' ? '0.01' : 'any') + '" data-c="' + f[0] + '"' + (f[2] === '倍' ? ' data-rate="1"' : '') + ' value="' + esc(f[2] === '倍' ? Number(c[f[0]]).toFixed(2) : c[f[0]]) + '"><span style="white-space:nowrap;min-width:2em;">' + f[2] + '</span></div><div class="d">' + f[3] + '</div></div>').join('') + (h === '基本の時間' ? '<div class="note" style="margin-top:8px;">' + w.year + '年の所定労働日数：平日 ' + w.weekdays + '日 − 祝日 ' + w.holidays + '日' + (w.companyOff ? ' − 会社休日 ' + w.companyOff + '日' : '') + ' ＝ <b>' + w.days + '日</b><br>月平均所定時間：<b>' + mh + '時間</b>（' + w.days + '日 × ' + c.stdH + '時間 ÷ 12）。時間単価＝基本給 ÷ この時間です。<br>時間外は1か月の合計で丸めます（平日・所定休日・法定休日ごと）。30分未満は切り捨て、30分以上は1時間に切り上げます。</div>' : '') + '</div>').join('') +
+    '<div class="card" data-sc="ritsu"><h2>保険料率（適用月ごと）</h2><div class="note">変わるときは行を足します。健康保険・介護保険・支援金・厚生年金は「保険の月」、雇用保険は「給与の月」で使います。社会保険は前月分を今月の給与から引くので、3月分の率は4月の給与から効きます。</div><div class="wrapx"><table class="t" id="rt"></table></div><button class="b" id="ra" style="margin-top:8px;">＋ 行を足す</button>' +
     '<div class="set" style="border:0;"><div class="k">健康保険</div><div></div><div class="d">協会けんぽ兵庫の率（全体）です。本人はこの半分です。毎年3月分から変わります。</div><div class="k">介護保険</div><div></div><div class="d">40〜64歳の人だけにかかります（全体の率）。全国共通です。</div><div class="k">支援金</div><div></div><div class="d">子ども・子育て支援金です（全体の率）。明細では健康保険料に含めます。</div><div class="k">厚生年金</div><div></div><div class="d">全体の率です。本人はこの半分です。</div><div class="k">雇用保険</div><div></div><div class="d">本人負担の率です（建設の事業）。毎年4月に変わります。</div></div></div>' +
-    '<div class="card"><div class="row"><button class="b dark" id="sv">設定を保存</button><span id="sm" class="note"></span></div></div>' +
+    '<div class="card" data-sc="kihon ritsu memo"><div class="row"><button class="b dark" id="sv">設定を保存</button><span id="sm" class="note"></span></div></div>' +
     offDaysHtml() + leaveSwitchHtml() + appStartHtml();
   // メモの欄は中の文の長さに合わせて高くする（スクロールさせず全文を見せる。ユーザー指示 2026-11-04）
   M.querySelectorAll('textarea[data-grow]').forEach(t => { const g = () => { t.style.height = 'auto'; t.style.height = (t.scrollHeight + 2) + 'px'; }; t.oninput = g; g(); });
@@ -925,13 +932,13 @@ function drawSet() {
     $('rt').querySelectorAll('input').forEach(x => { x.onchange = () => { rates[x.dataset.i][x.dataset.k] = x.type === 'month' ? x.value : Number(x.value); }; });
   };
   drawR();
-  $('ver').onclick = () => { $('ver').textContent = '入れ替えています…'; refreshApp(); };
   $('ra').onclick = () => { rates.push({ ...(rates[rates.length - 1] || {}), from: '' }); drawR(); };
   offDaysWire();
   leaveSwitchWire();
   appStartWire();
+  const now = setNow = () => { const d = { rates }; M.querySelectorAll('[data-c]').forEach(i => { d[i.dataset.c] = i.tagName === 'TEXTAREA' ? i.value : i.type === 'checkbox' ? i.checked : i.dataset.rate ? Math.round(Number(i.value) * 100) / 100 : Number(i.value); }); return d; };   // 掛率は小数点第2位まで
   $('sv').onclick = async () => {
-    const d = { rates }; M.querySelectorAll('[data-c]').forEach(i => { d[i.dataset.c] = i.tagName === 'TEXTAREA' ? i.value : i.type === 'checkbox' ? i.checked : i.dataset.rate ? Math.round(Number(i.value) * 100) / 100 : Number(i.value); });   // 掛率は小数点第2位まで
+    const d = now();
     try { await pay('saveCfg', d); Object.assign(ST.cfg, d); drawSet(); $('sm').textContent = '保存しました'; } catch (x) { $('sm').textContent = x.message; }
   };
 }
@@ -941,7 +948,7 @@ function drawSet() {
 function offDaysHtml() {
   const c = ST.cfg, names = c.offNames || {}, rows = (c.offDays || []).slice().sort().map(d => ({ d, n: names[d] || '' }));
   const years = [...new Set(rows.map(r => r.d.slice(0, 4)))].sort();
-  return '<div class="card"><details id="offd"><summary style="cursor:pointer;font-weight:800;font-size:1.05rem;">会社休日（' + (rows.length ? years.map(y => y + '年 ' + KY.offCount(Number(y), c.offDays) + '日').join('、') : 'まだ入れていません') + '）　押すと開きます</summary>' +
+  return '<div class="card" data-sc="yasumi"><details id="offd"><summary style="cursor:pointer;font-weight:800;font-size:1.05rem;">会社休日（' + (rows.length ? years.map(y => y + '年 ' + KY.offCount(Number(y), c.offDays) + '日').join('、') : 'まだ入れていません') + '）　押すと開きます</summary>' +
     '<div class="note" style="margin-top:8px;">土日・祝日のほかに会社が休みにする日（年末年始・お盆など）を、1日ずつ入れます。平日で祝日でない日だけが、時給の計算の所定労働日から引かれます（土日・祝日に重ねても数えません）。入社・退職の月の日割り、出勤率の目安、支給日（休みなら前の平日）にも使います。</div>' +
     '<div class="wrapx"><table class="t" id="oft" style="margin-top:8px;"></table></div><div class="msg" id="ofw" style="display:none;"></div>' +
     '<div class="row" style="margin-top:8px;"><button class="b" id="ofa">＋ 行を足す</button><span class="sp"></span><button class="b dark" id="ofs">会社休日を保存</button><span id="ofm" class="note"></span></div></details></div>';
@@ -956,8 +963,8 @@ function offDaysWire() {
   const draw = () => {
     const dd = dup(), bd = bad(), h = {};
     $('oft').innerHTML = '<tr><th>日付</th><th>曜日など</th><th>名前</th><th></th></tr>' + rows.map((r, i) => {
-      let info = ''; if (r.d) { const x = new Date(r.d + 'T00:00:00'), y = x.getFullYear(); h[y] = h[y] || KY.jpHolidays(y); info = wd[x.getDay()] + (h[y][r.d] ? '・祝日（' + h[y][r.d] + '）' : '') + ((x.getDay() === 0 || x.getDay() === 6 || h[y][r.d]) ? '　<b style="color:#b71c1c;">もともと休みの日です。入れられません</b>' : ''); }
-      return '<tr' + (dd.includes(r.d) || bd.includes(r.d) ? ' style="background:#fdecea;"' : '') + '><td><input type="date" data-od="' + i + '" value="' + esc(r.d) + '"></td><td>' + info + '</td><td><input type="text" data-on="' + i + '" value="' + esc(r.n) + '" placeholder="年末年始" style="width:180px;"></td><td><button class="b" data-ox="' + i + '">この行を消す</button></td></tr>';
+      let info = ''; if (r.d) { const x = new Date(r.d + 'T00:00:00'), y = x.getFullYear(); h[y] = h[y] || KY.jpHolidays(y); info = wd[x.getDay()] + (h[y][r.d] ? '・祝日（' + h[y][r.d] + '）' : '') + ((x.getDay() === 0 || x.getDay() === 6 || h[y][r.d]) ? '　<b style="color:var(--warn);">もともと休みの日です。入れられません</b>' : ''); }
+      return '<tr' + (dd.includes(r.d) || bd.includes(r.d) ? ' style="background:var(--kNgB);"' : '') + '><td><input type="date" data-od="' + i + '" value="' + esc(r.d) + '"></td><td>' + info + '</td><td><input type="text" data-on="' + i + '" value="' + esc(r.n) + '" placeholder="年末年始" style="width:180px;"></td><td><button class="b" data-ox="' + i + '">この行を消す</button></td></tr>';
     }).join('');
     const msg = [];
     if (dd.length) msg.push('同じ日付が2つあります（' + dd.map(d => d.replace(/-/g, '/')).join('、') + '）。1つにしてから保存してください。');
@@ -973,7 +980,7 @@ function offDaysWire() {
   $('ofs').onclick = async () => {
     if (dup().length || bad().length) { $('ofm').textContent = '赤い行を直してから保存してください（保存していません）。'; return; }
     const ok = rows.filter(r => r.d), offDays = ok.map(r => r.d).sort(), offNames = {}; ok.forEach(r => { offNames[r.d] = r.n.trim(); });
-    try { $('ofs').disabled = true; await pay('saveCfg', { offDays, offNames }); ST.cfg.offDays = offDays; ST.cfg.offNames = offNames; drawSet(); $('offd').open = true; $('ofm').textContent = '保存しました'; } catch (x) { $('ofm').textContent = x.message; } finally { if ($('ofs')) $('ofs').disabled = false; }
+    try { $('ofs').disabled = true; await pay('saveCfg', { offDays, offNames }); ST.cfg.offDays = offDays; ST.cfg.offNames = offNames; const k = setNow(); drawSet(k); $('offd').open = true; $('ofm').textContent = '保存しました'; } catch (x) { $('ofm').textContent = x.message; } finally { if ($('ofs')) $('ofs').disabled = false; }
   };
 }
 
@@ -982,7 +989,7 @@ function offDaysWire() {
 /* アプリで計算を始める日（切替日。ユーザー決定 2026-11-13 案B：会社全体で1つ）。その日より前の日報は入れないので、締め日がその日より前の月は給与を作らない */
 function appStartHtml() {
   const s = ST.cfg.appStart || '', f = KY.firstYm(cfgOf());
-  return '<div class="card"><h2>アプリで計算を始める日（切替日）</h2><div class="note">この日からの日報で、給与を計算します。この日より前の日報は入れないので、締め日がこの日より前の月は、給与を作りません（日報が無い月を「基本給の満額」として自動で計算しません）。賞与も、月末がこの日より前の月は作りません。空欄のときは、どの月も今までどおり計算します。<br>有給の数え始めは、上の「有給の切り替え」で別に入れます。最初の賞与の所得税は、従業員の「切り替え前の前月の給与」を使います。</div>' +
+  return '<div class="card" data-sc="memo"><h2>アプリで計算を始める日（切替日）</h2><div class="note">この日からの日報で、給与を計算します。この日より前の日報は入れないので、締め日がこの日より前の月は、給与を作りません（日報が無い月を「基本給の満額」として自動で計算しません）。賞与も、月末がこの日より前の月は作りません。空欄のときは、どの月も今までどおり計算します。<br>有給の数え始めは、設定の「休日・有給」で別に入れます。最初の賞与の所得税は、従業員の「切り替え前の前月の給与」を使います。</div>' +
     '<div class="row" style="margin-top:8px;"><label class="f">始める日<br><input type="date" id="asd" value="' + esc(s) + '"></label><div class="note" id="asf">' + (f ? '最初の給与：' + esc(ymLabel(f)) + '分' : '入っていません') + '</div></div>' +
     '<div class="row" style="margin-top:8px;"><button class="b dark" id="asv">始める日を保存</button><span id="asm" class="note"></span></div></div>';
 }
@@ -997,7 +1004,7 @@ function appStartWire() {
 }
 function leaveSwitchHtml() {
   const sw = ST.cfg.leaveSwitch || '', list = ST.emps.filter(x => !x.left);   // 有給の切り替えは在籍している全員（月で絞らない）
-  return '<div class="card"><h2>有給の切り替え</h2><div class="note">アプリで有給を数え始める日と、その日の時点で一人ずつ残っている日数を入れます（その日に取った分は引いた後の日数）。「うち繰り越し」は、前の年から繰り越した分です。次に有給が付く日に消えます。分からなければ空欄にします。0.5日も入れられます。切り替えの日より後に入社した人は入れません（入社した日から数えます）。</div>' +
+  return '<div class="card" data-sc="yasumi"><h2>有給の切り替え</h2><div class="note">アプリで有給を数え始める日と、その日の時点で一人ずつ残っている日数を入れます（その日に取った分は引いた後の日数）。「うち繰り越し」は、前の年から繰り越した分です。次に有給が付く日に消えます。分からなければ空欄にします。0.5日も入れられます。切り替えの日より後に入社した人は入れません（入社した日から数えます）。</div>' +
     '<div class="row" style="margin-top:8px;"><label class="f">切り替えの日<br><input type="date" id="lsw" value="' + esc(sw) + '"></label></div>' +
     '<div class="wrapx"><table class="t" id="lst" style="margin-top:8px;"><tr><th>氏名</th><th>入社日</th><th class="n">残日数</th><th class="n">うち繰り越し</th></tr>' + list.map(e => '<tr><td>' + esc(e.name) + '</td><td>' + esc(e.joined || '（空欄）') + '</td><td class="n"><input type="number" step="0.5" min="0" data-lb="' + esc(e.id) + '" value="' + esc(e.leaveBase == null ? '' : e.leaveBase) + '" style="width:90px;text-align:right;"></td><td class="n"><input type="number" step="0.5" min="0" data-lc="' + esc(e.id) + '" value="' + esc(e.leaveCarry == null ? '' : e.leaveCarry) + '" style="width:90px;text-align:right;"></td></tr>').join('') + '</table></div>' +
     '<div class="row" style="margin-top:8px;"><button class="b dark" id="lsv">有給の切り替えを保存</button><span id="lsm" class="note"></span></div></div>';
@@ -1023,7 +1030,7 @@ function leaveSwitchWire() {
 
 /* ---------- ログイン ---------- */
 function login(msg) {
-  $('hd').style.display = 'none';
+  $('hd').style.display = 'none'; window.KANRI.show(false);
   M.innerHTML = '<div class="card" id="login"><h2>給与管理</h2><label class="f">メールアドレス</label><input type="email" id="em" autocomplete="username"><label class="f">パスワード</label><input type="password" id="pw" autocomplete="current-password"><button class="b dark" id="go" style="width:100%;">ログイン</button><div class="msg" id="lm">' + esc(msg || '') + '</div><div class="note">現場管理ポータルと同じアカウントです。権限のある人だけ入れます。</div></div>';
   $('go').onclick = async () => { try { await signInWithEmailAndPassword(auth, $('em').value.trim(), $('pw').value); } catch (e) { $('lm').textContent = 'ログインできませんでした。'; } };
 }
@@ -1034,7 +1041,7 @@ onAuthStateChanged(auth, async u => {
   try {
     const r = await pay('boot');
     ST.me = r.me; ST.cfg = { ...DEF, ...r.cfg }; ST.emps = sortEmps(r.emps);
-    $('who').textContent = r.me.name; $('hd').style.display = ''; showReadAt(); draw();
+    $('who').textContent = r.me.name; $('hd').style.display = ''; window.KANRI.show(true); showReadAt(); draw();
   } catch (e) { await signOut(auth).catch(() => {}); login(e.message); }
 });
 </script>

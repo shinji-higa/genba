@@ -1,0 +1,52 @@
+/* 給与管理・請求管理の枠（2026-12-26 ユーザー指示：給与と請求も同じデザインに）。kyotsu.css・kyotsu_icon.css のあとに読む。kanri.js と組
+   ・PC・iPad は左の帯、760px 以下は下の帯。上は題と、読んだ時刻など
+   ・紙（明細・請求書・承認の印の欄）は .kami を付ける。暗い画面でも白い紙のまま */
+body { margin: 0; background: var(--kBg); color: var(--kInk); font-family: var(--kFont); }
+#hd { position: sticky; top: 0; z-index: 20; box-sizing: border-box; min-height: var(--kTopH); display: flex; align-items: center; flex-wrap: wrap; gap: 4px 14px; padding: 6px 16px; background: var(--kCard); color: var(--kInk); border-bottom: 1px solid var(--kLine2); }
+#hd .kT { flex: 1; min-width: 0; font-size: 18px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#hd .kT small { margin-right: 10px; font-size: 13px; font-weight: 700; color: var(--kInk2); }
+#hd .who { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 14px; font-size: 13px; color: var(--kInk2); }
+#hd .who a { color: var(--kInk); }
+#hd .kRe { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; box-sizing: border-box; padding: 0 12px; border: 1px solid var(--kLine); border-radius: var(--kRm); background: var(--kCard); font-weight: 700; text-decoration: none; }
+#hd #apvB { text-decoration: none; }
+#hd .kRe:hover { background: var(--kSoft); }
+#nav { display: none; }
+html.kIn #nav { display: flex; }
+#nav button { font-family: var(--kFont); }
+#nav button span { word-break: keep-all; text-align: center; }
+#nav.k-rail br { display: none; }
+#nav button:disabled { opacity: .35; cursor: not-allowed; }
+#nav.k-rail .k-logo { background-image: url(icon192.png); background-size: cover; }
+@media (min-width: 761px) { html.kIn body { padding-left: var(--kRailW); } }
+@media (max-width: 760px) {
+  html.kIn body { padding-bottom: calc(var(--kTabH) + env(safe-area-inset-bottom) + 64px); }
+  #hd { position: static; padding: 6px 12px; }   /* 上は2行まで：題、読んだ時刻と読み込み直す（絵だけ）。名前は「設定」の一覧に出る */
+  #hd .kT { flex-basis: 100%; }
+  #hd .who { width: 100%; flex-wrap: nowrap; gap: 8px; }
+  #hd #who { display: none; }
+  #hd .kRe { margin-left: auto; width: 40px; padding: 0; justify-content: center; font-size: 0; }
+  #nav.k-tabbar { padding-left: 2px; padding-right: 2px; }
+  #nav.k-tabbar button { min-width: 0; padding: 4px 0 3px; gap: 2px; }
+  #nav.k-tabbar .k-ic { width: 21px; height: 21px; }
+}
+/* 「設定」を押すと出る一覧 */
+#kSet { position: fixed; z-index: 60; box-sizing: border-box; display: flex; flex-direction: column; gap: 4px; width: 250px; max-width: calc(100vw - 12px); max-height: calc(100dvh - 12px); overflow-y: auto; padding: 8px; background: var(--kCard); color: var(--kInk); border: 1px solid var(--kLine); border-radius: 14px; box-shadow: var(--kShadowPop); font-family: var(--kFont); }
+#kSet[hidden] { display: none; }
+#kSet > button { flex: none; display: block; width: 100%; min-height: 44px; box-sizing: border-box; padding: 10px 12px; text-align: left; font: 700 15px/1.4 var(--kFont); color: var(--kInk); background: var(--kCard); border: 1px solid var(--kLine2); border-radius: 10px; cursor: pointer; }
+#kSet > button:hover { background: var(--kSoft); }
+#kSet > button.on { background: var(--kInk); border-color: var(--kInk); color: var(--kCard); }
+#kSet > button.out { background: var(--kBg); }
+#kSet .thm { flex: none; padding: 2px 4px 0; font-size: 13px; font-weight: 700; color: var(--kInk2); }
+#kSet .k-seg { flex: none; margin-top: 4px; }
+#kSet .k-seg button { min-height: 40px; justify-content: center; font-size: 13px; }
+html[data-theme=dark] #kSet .k-seg button.on { background: #fff; color: #111827; }
+#kSet .mVer { flex: none; padding: 6px 4px 0; margin-top: 2px; border-top: 1px solid var(--kLine2); font-size: 13px; color: var(--kInk2); }
+@media (max-width: 760px) { #kSet { max-height: calc(100dvh - var(--kTabH) - env(safe-area-inset-bottom) - 20px); } }
+/* 紙は、暗い画面でも明るいまま */
+@media screen { html[data-theme=dark] .kami {
+  --kBg: #eef0f3; --kCard: #fff; --kInk: #111827; --kInk2: #374151; --kLine: #9ca3af; --kLine2: #d1d5db; --kSoft: #f3f4f6; --kTrough: #e5e7eb; --kAcL: #ccfbf1; --kLink: #1d4ed8;
+  --kOkB: #dcfce7; --kOkT: #166534; --kWarnB: #fef3c7; --kWarnT: #92400e; --kNgB: #fee2e2; --kNgT: #991b1b; --kInfoB: #dbeafe; --kInfoT: #1e40af; --kPurB: #ede9fe; --kPurT: #5b21b6;
+  color-scheme: light;
+} }
+@media print { #nav, #kSet { display: none !important; } }
+#nav.k-tabbar .k-logo, #nav.k-tabbar .k-sp { display: none; }
