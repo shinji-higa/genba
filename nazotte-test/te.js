@@ -76,7 +76,7 @@
       '<p><label>サイズの入れ方 <select id="hjNhST">' + op(C.SIZE_TYPES, 'text', { FG: 1, WHLD: 1 }) + '</select></label></p>' +
       '<p><label>数え方 <select id="hjNhC">' + op(C.CALCS, 'count') + '</select></label></p>' +
       '<p><label>単位 <input id="hjNhU" type="text" value="' + (tab === 'kiki' ? '台' : '個') + '" style="width:70px"></label></p>' +
-      '<p class="hint">次の物件でも使うときは、拾いの「登録」の「★ ひな形に保存」を押してください。</p>', function () {
+      '<p class="hint">次の物件でも使うときは、拾いの「登録」の「ひな形に保存」を押してください。</p>', function () {
       var name = $('hjNhName').value.trim(), unit = $('hjNhU').value.trim();
       if (!name) { UI.toast('名前を入れてください', true); return false; }
       if (hinL(tab).some(function (x) { return x.name === name; })) { UI.toast('「' + name + '」はもうあります', true); return false; }

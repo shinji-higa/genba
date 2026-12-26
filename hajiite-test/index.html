@@ -12,10 +12,11 @@
 <link rel="icon" href="hajiite192.png">
 <link rel="apple-touch-icon" href="hajiite180.png">
 <link rel="manifest" href="manifest.json">
-<link id="appcss" rel="stylesheet" href="app.css?v=20261224-01t12240708">
-<link rel="stylesheet" href="hajiite.css?v=20261224-01t12240708">
-<link rel="stylesheet" href="ui_icon.css?v=20261224-01t12240708">
-<link rel="stylesheet" href="ui.css?v=20261224-01t12240708">
+<link rel="stylesheet" href="kyotsu.css?v=20261226-01t12261147">
+<link id="appcss" rel="stylesheet" href="app.css?v=20261226-01t12261147">
+<link rel="stylesheet" href="hajiite.css?v=20261226-01t12261147">
+<link rel="stylesheet" href="kyotsu_icon.css?v=20261226-01t12261147">
+<link rel="stylesheet" href="ui.css?v=20261226-01t12261147">
 </head>
 <body>
 <header id="top">
@@ -110,7 +111,7 @@
     <div id="rbar" class="rbar" title="つまんで動かす／右はしに置くと元の右メニューにもどる">
       <span class="rgrip">⠿</span>
       <span id="rInfo" class="rinfo">拾う資材</span>
-      <button id="rDock" class="rdock" hidden>▣ 右にもどす</button>
+      <button id="rDock" class="rdock" hidden>右にもどす</button>
     </div>
     <!-- 拾う資材の分け方（2026-12-11 ユーザー指示）：上の段がカテゴリ、ダクトのときだけ下の段に種類 -->
     <div class="cats" id="cats">
@@ -168,8 +169,8 @@
       <span id="masterProj" class="mtplname"></span>
       <span class="mtplsp"></span>
       <label class="mtpllib">保存した登録 <select id="masterLib"></select></label>
-      <button id="masterRecall" title="選んだ登録を、この現場に呼び出す">▼ 呼び出す</button>
-      <button id="masterToTemplate" title="今の登録を、新しい現場のきほんにする">★ ひな形に保存</button>
+      <button id="masterRecall" title="選んだ登録を、この現場に呼び出す">呼び出す</button>
+      <button id="masterToTemplate" title="今の登録を、新しい現場のきほんにする">ひな形に保存</button>
     </div>
     <p class="hint" style="margin:6px 0 2px">登録は<b>この現場（物件）ごと</b>です。現場を保存すると<b>現場名で自動で覚え</b>、上の「保存した登録」から呼び出せます。よく使う内容は「ひな形に保存」すると、新しい現場がそれで始まります。</p>
     <div id="masterTabs" class="tabs"><button data-tab="rect" class="on">角ダクトの仕様</button><button data-tab="round">丸ダクトの仕様</button><button data-tab="hin">品目（ダンパー・器具・機器など）</button><button data-tab="kouji">工事区分</button></div>
@@ -266,11 +267,11 @@
 <script src="lib/xlsx.full.min.js"></script>
 <script>
 /* 版番号。公開するとき（公開.js）は、下の ?v= もこの番号にそろえる */
-var APP_VER = 'Ver.20261224-01（試し 12/24 07:08）';   // なぞって君 Ver.20261224-01 の写し
+var APP_VER = 'Ver.20261226-01（試し 12/26 11:47）';   // なぞって君 Ver.20261226-01 の写し
 /* 新しい版の知らせ（ポータルと同じ）：表に出たときと10分ごとに、公開中の版番号を確かめる。押すと端末の控えを入れ替えて開き直す */
 (function () {
   var CACHE = location.pathname.split('/').filter(Boolean)[0] + '-shell-v1';   // nazotte-shell-v1（試し用は nazotte-test-shell-v1）。sw.js と同じ名前
-  var FILES = ['./', 'app.css', 'app.js', 'calc.js', 'login.js', 'manifest.json', 'ui_icon.css', 'ui.css', 'shukei.js', 'ui.js', 'tanka.js', 'ate.js', 'hyo.js', 'yobina.js', 'mitsu.js', 'yosan.js', 'kiki.js', 'gamen.js', 'settei.js', 'sho.js', 'yosan_gamen.js', 'kyaku.js', 'hajiite.css'];
+  var FILES = ['./', 'app.css', 'app.js', 'calc.js', 'login.js', 'manifest.json', 'kyotsu.css', 'kyotsu_icon.css', 'ui.css', 'shukei.js', 'ui.js', 'tanka.js', 'ate.js', 'hyo.js', 'yobina.js', 'mitsu.js', 'yosan.js', 'kiki.js', 'gamen.js', 'settei.js', 'sho.js', 'yosan_gamen.js', 'kyaku.js', 'hajiite.css'];
   async function refreshShell() {
     if (!window.caches) return;
     var c = await caches.open(CACHE);
@@ -296,31 +297,31 @@ var APP_VER = 'Ver.20261224-01（試し 12/24 07:08）';   // なぞって君 Ve
   window.NTSM_VER = { refresh: async function () { try { await refreshShell(); } catch (e) { } location.reload(); }, check: function () { checkVer(true); } };
   document.addEventListener('visibilitychange', function () { checkVer(); });
   setInterval(function () { checkVer(); }, 600000);
-  setTimeout(function () { var h = window.HJ_HAN || {}; if (["calc.js","app.js","tanka.js","ate.js","hyo.js","yobina.js","mitsu.js","yosan.js","kiki.js","gamen.js","settei.js","sho.js","yosan_gamen.js","kyaku.js"].some(function (f) { return h[f] !== '20261224-01t12240708'; })) showUpdate(); checkVer(); }, 3000);
+  setTimeout(function () { var h = window.HJ_HAN || {}; if (["calc.js","app.js","tanka.js","ate.js","hyo.js","yobina.js","mitsu.js","yosan.js","kiki.js","gamen.js","settei.js","sho.js","yosan_gamen.js","kyaku.js"].some(function (f) { return h[f] !== '20261226-01t12261147'; })) showUpdate(); checkVer(); }, 3000);
   if ('serviceWorker' in navigator && location.protocol === 'https:') {
     navigator.serviceWorker.register('sw.js').catch(function () { });
     navigator.serviceWorker.addEventListener('message', function (e) { if (e.data && e.data.type === 'nazotte-update') checkVer(true); });
   }
 })();
 </script>
-<script src="calc.js?v=20261224-01t12240708"></script>
-<script src="shukei.js?v=20261224-01t12240708"></script>
-<script src="app.js?v=20261224-01t12240708"></script>
-<script src="tanka.js?v=20261224-01t12240708"></script>
-<script src="ate.js?v=20261224-01t12240708"></script>
-<script src="hyo.js?v=20261224-01t12240708"></script>
-<script src="yobina.js?v=20261224-01t12240708"></script>
-<script src="mitsu.js?v=20261224-01t12240708"></script>
-<script src="yosan.js?v=20261224-01t12240708"></script>
-<script src="kiki.js?v=20261224-01t12240708"></script>
-<script src="gamen.js?v=20261224-01t12240708"></script>
-<script src="settei.js?v=20261224-01t12240708"></script>
-<script src="sho.js?v=20261224-01t12240708"></script>
-<script src="yosan_gamen.js?v=20261224-01t12240708"></script>
-<script src="kyaku.js?v=20261224-01t12240708"></script>
-<script src="ui.js?v=20261224-01t12240708"></script>
-<script type="module" src="login.js?v=20261224-01t12240708"></script>
-<div id="ntestLabel" style="position:fixed;bottom:8px;left:50%;transform:translateX(-50%);z-index:99999;pointer-events:none;background:#c00;color:#fff;font-weight:800;font-size:12px;padding:2px 10px;border-radius:10px;white-space:nowrap">試し用（本番ではありません）12/24 07:08</div>
+<script src="calc.js?v=20261226-01t12261147"></script>
+<script src="shukei.js?v=20261226-01t12261147"></script>
+<script src="app.js?v=20261226-01t12261147"></script>
+<script src="tanka.js?v=20261226-01t12261147"></script>
+<script src="ate.js?v=20261226-01t12261147"></script>
+<script src="hyo.js?v=20261226-01t12261147"></script>
+<script src="yobina.js?v=20261226-01t12261147"></script>
+<script src="mitsu.js?v=20261226-01t12261147"></script>
+<script src="yosan.js?v=20261226-01t12261147"></script>
+<script src="kiki.js?v=20261226-01t12261147"></script>
+<script src="gamen.js?v=20261226-01t12261147"></script>
+<script src="settei.js?v=20261226-01t12261147"></script>
+<script src="sho.js?v=20261226-01t12261147"></script>
+<script src="yosan_gamen.js?v=20261226-01t12261147"></script>
+<script src="kyaku.js?v=20261226-01t12261147"></script>
+<script src="ui.js?v=20261226-01t12261147"></script>
+<script type="module" src="login.js?v=20261226-01t12261147"></script>
+<div id="ntestLabel" style="position:fixed;bottom:8px;left:50%;transform:translateX(-50%);z-index:99999;pointer-events:none;background:#c00;color:#fff;font-weight:800;font-size:12px;padding:2px 10px;border-radius:10px;white-space:nowrap">試し用（本番ではありません）12/26 11:47</div>
 <script>setTimeout(function () { var l = document.getElementById('ntestLabel'); if (l) l.remove(); }, 4000);</script>
 </body>
 </html>
