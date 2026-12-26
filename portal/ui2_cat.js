@@ -1,0 +1,245 @@
+/* 消耗品・フレキを画像と使い道で選ぶ（2026-12-25 ユーザー決定。新しい見た目のときだけ動く）
+   ・消耗品：使い道のタイル → 写真と一言の一覧 → 入力欄（大きい写真・使い方・カタログのリンク）。名前・型式の検索もそのまま
+   ・丸ダクト注文のフレキ：種類を写真のカードで選ぶ
+   ・写真はフカガワ総合カタログ vol.19 から。使う許可はもらっている（2026-12-25 ユーザー）が、売る商材に入れるのは NG。社外に配る・売るときは外すか許可を取り直す
+   ・一言はカタログに書いてある事だけ。品を増やすときは ITEMS に「品名」を足す（写真は 試し用URL/消耗品の画像_pack.cjs でまとめ直す） */
+(function () {
+  if (!document.documentElement.classList.contains('ui2')) return;
+  var U = [["fh","フレキを吊る","ワイドバンド・パッチン","p235_441_165"],["ft","フレキを締める","ワンウェイバンド","p237-2"],["sp","丸ダクトを吊る・止める","ツイスト・D・Uバンド","p233-1"],["tp","テープを貼る","アルミ・ブチル・養生","p251-0"],["bs","ビス・リベットで留める","ワンタッチビス","p249-0"],["bt","ボルト・ナット・全ネジ","長ナット・座金も","p248-4"],["an","コンクリートに打つ","アンカー","p239-0"],["hg","鉄骨・デッキから吊る","吊金具・チャンネル","p228-1"],["yr","振れ・振動を止める","クロスロック・防振","p231-2"],["sl","すき間をふさぐ","シーラー・コーク","p224-0"],["gk","フランジのガスケット","空調・排煙・厨房","p221-2"],["fl","角ダクトの継ぎ目・補強","コーナー・クリップ","p207-2"],["ck","点検口・測定口","ダクトアイも","p210-0"],["sy","スプレー・養生","錆止め・塗装","p254_42_127"],["hd","厨房フードの部品","グリスフィルター","p148_42_136"]];
+  var G = {"ダクト用吊バンド・縦バンド（スパイラル）":"sp","フレキ用バンド・吊り":"fh","テープ":"tp","ビス":"bs","リベット":"bs","ボルト・ナット・全ネジ":"bt","シーリング材":"sl","ガスケット":"gk","吊金具・アンカー":"hg","切断刃・スプレー・養生":"sy","ダクトパーツ":"fl","点検口":"ck","風量測定口":"ck","チャンネル・アングル":"hg","ボルト吊り金具":"hg","振れ止め金具":"yr","フード付帯品":"hd"};
+  var ITEMS = {
+    "ツイストバンド": {"i":"p233-0","p":233,"d":"スパイラルを吊る。下でボルトを締めるので、高い所・大口径に便利"},
+    "Dバンド": {"i":"p233-1","p":233,"d":"スパイラルを吊る"},
+    "2点式吊バンド": {"i":"p233-2","p":233,"d":"大口径のスパイラルを2点で吊る"},
+    "Uバンド": {"i":"p233-3","p":233,"d":"スパイラルの縦管をブラケットに止める"},
+    "穴あき吊バンド": {"i":"p234-2","p":234,"d":"スパイラル・フレキを吊る","u":"fh sp"},
+    "ハトメバンド HTBS（ハトメ2個）": {"i":"p234-0","p":234,"d":"保温フレキを吊る。幅50で食い込みが少ない"},
+    "ハトメバンド HTBT（ハトメ4個）": {"i":"p234-1","p":234,"d":"保温フレキを吊る。幅50で食い込みが少ない"},
+    "ワイドバンド WB-50": {"i":"p235-0","p":235,"x":[["p235_441_165","吊ったところ"]],"d":"フレキを吊る帯。幅50で食い込みにくい"},
+    "パッチンロック": {"i":"p235_60_408","p":235,"x":[["p235_315_357","① 穴に通す"],["p235_426_357","② 折り曲げて差す"],["p235_315_458","③ できあがり"]],"d":"ワイドバンドを留める。ボルト・ナットの代わり"},
+    "パッチンピンク": {"i":"p235_60_604","p":235,"x":[["p235_59_730","① 通す"],["p235_173_730","② 折り曲げる"],["p235_287_730","③ できあがり"]],"d":"ワイドバンドを留める。ハトメ金具・保温フレキにも使える"},
+    "パッチンフック": {"i":"p248-5","p":248,"d":"全ネジ（W3/8）にワイドバンドを掛ける。保温フレキ専用"},
+    "ワンウェイバンド": {"i":"p237-2","p":237,"x":[["p237-6","締めているところ"]],"d":"保温フレキ・丸キャンバスを締めて固定。緩み止め付き","u":"ft"},
+    "ワンウェイバンド（本体のみ）": {"i":"p237-5","p":237,"d":"ワンウェイバンドの金具だけ","u":"ft"},
+    "アルミテープ": {"i":"p251-0","p":251,"d":"空調ダクトのシール、保温の目地"},
+    "キッチンテープ": {"i":"p252-0","p":252,"d":"厨房・外部のスパイラル用。油と水に強い"},
+    "ブチルシーリングテープ": {"i":"p252-1","p":252,"d":"マンションの厨房、ガスレンジの排気ダクト用"},
+    "ブチルテープ（黒）": {"i":"p252-2","p":252,"d":"マンションなどの給排気ダクト用"},
+    "防食テープ": {"i":"p252-3","p":252,"d":"埋設管、実管スリーブの防食"},
+    "養生テープ": {"i":"p254_303_689","p":254,"d":"内装工事の養生シートの固定","u":"tp sy"},
+    "アルミガラスクロステープ": {"i":"p257-5","p":257,"d":"保温の仕上げ"},
+    "黒アルミテープ": {"i":"p259-4","p":259,"d":"アルミ箔の表面が黒いテープ。保温材用"},
+    "ワンタッチビス": {"i":"p249-0","p":249,"d":"先がキリ。下穴なしで鉄板にねじ込む"},
+    "シンワッシャー": {"i":"p249-1","p":249,"x":[["p249-3","使ったところ"]],"d":"丸座金付きのビス。フレキの固定によく使う","u":"bs ft"},
+    "六角ビス": {"i":"p249-2","p":249,"d":"頭が六角。厚物用"},
+    "平リベット": {"i":"p250-1","p":250,"d":"アングルフランジとダクト・キャンバスを固定"},
+    "ブラインドリベット": {"i":"p250-2","p":250,"d":"径・型番を入れてください"},
+    "ボルト": {"i":"p247-0","p":247},
+    "ナット": {"i":"p247-1","p":247},
+    "長ナット": {"i":"p247-2","p":247,"d":"全ネジどうしをつなぐ"},
+    "袋ナット": {"i":"p247-3","p":247,"d":"全ネジの先の化粧など"},
+    "全ネジ": {"i":"p248-4","p":248,"d":"頭のないネジ（寸切ボルト）"},
+    "丸座金": {"i":"p248-6","p":248},
+    "タイロット用テラー": {"i":"p248-7","p":248},
+    "FKダクトシーラー": {"i":"p224-0","p":224,"d":"ダクト用シール。ニトリルゴム系・国交省仕様"},
+    "ボンドハイパーコーク（防カビ剤入り）": {"i":"p224-1","p":224,"d":"シリコン系。カビに強い"},
+    "ボンド変成シリコンコーク": {"i":"p224-2","p":224,"d":"変成シリコン系。防カビ剤入り"},
+    "FK変成シリコン（ノズル付）": {"i":"p225-0","p":225,"d":"チューブ式。上から塗装できる"},
+    "ボンド耐火目地用シーラント": {"i":"p225_60_272","p":225,"d":"耐火構造の目地（PC板・ALC板など）"},
+    "ボンドウレタンコーク ノンブリード": {"i":"p225-2","p":225,"d":"ウレタン系。上から塗装できる"},
+    "FKシリコンラミネート": {},
+    "FGK-103 エスコ（一般空調）": {"i":"p221-2","p":221,"d":"一般空調・換気用"},
+    "FGK-201 サンシールリボン AS-87（排煙）": {"i":"p222-2","p":222,"d":"排煙ダクト用。ロックウール"},
+    "FGK-302 ブチルゴム系（厨房・屋外）": {"i":"p223-0","p":223,"d":"水分の多い空調・換気、屋外用。油には弱い"},
+    "FGK-306 キッチン（厨房・屋外）": {"i":"p223-3","p":223,"d":"厨房・外部用。油と水に強い"},
+    "FGK-401 フッ素樹脂（薬品・クリーンルーム）": {"i":"p223-6","p":223,"d":"病院・クリーンルームなど、溶剤・ガスの排気用"},
+    "ハンガーアングル 両穴": {"i":"p226-0","p":226},
+    "ハンガーアングル 片穴": {"i":"p226-1","p":226},
+    "ハンガーチャンネル ADLHW": {"i":"p226-2","p":226},
+    "スーパーつよし君（FHB-4N・H-4N）": {"i":"p228-1","p":228,"x":[["p228-1","FHB-4N"],["p228-2","H-4N"]],"d":"一般形鋼（H鋼など）に付ける吊金具"},
+    "エイムS": {"i":"p228-3","p":228,"d":"一般形鋼（H鋼など）に付ける吊金具"},
+    "吊金具用耐震フック": {"i":"p228-6","p":228,"d":"H鋼の幅に合わせて切って使う（W3/8）","u":"hg"},
+    "デッキ用吊金具": {"i":"p229-0","p":229,"x":[["p229-0","F-N"],["p229-6","H-SF"],["p229-4","I-U"],["p229-3","L"]],"d":"フラットデッキに押し込み、吊りボルト（W3/8）をねじ込む"},
+    "C金具": {"i":"p230-2","p":230,"d":"軽量フレキ・小径スパイラル・冷媒管を吊る","u":"hg sp fh"},
+    "LGハンガー": {"i":"p230-1","p":230,"d":"C型チャンネル・リップ溝に使う"},
+    "ねじ込みT足": {"i":"p230-0","p":230,"d":"木造用。ビスで木材に固定"},
+    "ハンガーピース": {"i":"p231-0","p":231,"d":"チャンバーボックスなどに付けて吊る"},
+    "防振ハンガー": {"i":"p231-5","p":231,"d":"全ネジの途中や端に付けて、ファンの振動を伝えにくくする","u":"yr"},
+    "振れ止め金具": {"i":"p231-2","p":231,"x":[["p231-4","NF-1"],["p231-2","NT1-S"],["p231-3","NT1-W"]],"d":"吊ボルト・丸鋼の振れ止め","u":"yr"},
+    "ユニコンアンカー": {"i":"p239-0","p":239,"d":"めねじ。内部コーンを打ち込む","u":"an"},
+    "ルーティアンカー": {"i":"p241-0","p":241,"d":"おねじ。芯棒を打ち込む","u":"an"},
+    "ビッグワン": {"i":"p243-0","p":243,"d":"ウェッジ式。締め付けて固定","u":"an"},
+    "クイックワン R-NUT": {"i":"p245-3","p":245,"d":"懸垂物用。R-NUTの短いタイプ","u":"an"},
+    "QCアンカー": {"i":"p246-0","p":246,"d":"インパクトで締めるだけ","u":"an"},
+    "ラッカースプレーJ": {"i":"p254_42_127","p":254,"d":"つや消し黒＝ダクト内部、シルバー＝外部の仕上げ"},
+    "マザックススプレー": {"i":"p254_303_127","p":254,"d":"設備・鉄骨・配管などの補修、塗り替えの下塗り"},
+    "ライフ錆止21": {"i":"p254_42_280","p":254,"d":"鉄骨の補修塗り。ラッカー系の上塗りはできない"},
+    "リムーバースプレー 2WAY": {"i":"p254_303_280","p":254,"d":"ロール成型機に付いた亜鉛カスを取る"},
+    "ラスタージンクスプレー（亜鉛めっき補修）": {"i":"p254_42_450","p":254,"d":"亜鉛めっきの溶接跡・切断面・キズの錆止め"},
+    "養生フィルム TF-200B": {"i":"p254_42_689","p":254,"d":"ステンレスのキズ防止、クリーンルームのダクトのほこり防止"},
+    "イージーコーナー": {"i":"p207-2","p":207,"d":"共板フランジの四隅。長穴で穴合わせが簡単"},
+    "内共コーナー": {"i":"p207-8","p":207,"d":"内共板フランジ用"},
+    "シャープコーナー Bタイプ": {"i":"p207-3","p":207,"d":"共板フランジの四隅。スタンダード（シノ穴付）"},
+    "穴なしコーナー": {"i":"p207-7","p":207,"d":"補強フランジ用"},
+    "短尺コーナー": {"i":"p207-4","p":207,"d":"150角以下の小さい共板ダクト用"},
+    "ダンパーコーナー": {"i":"p207-5","p":207,"d":"共板式ダンパー、t1.6の厚物ダクト用"},
+    "Lクリップ（S）": {"i":"p208_42_156","p":208,"d":"共板フランジをつなぐ。板厚 t0.5〜0.6"},
+    "Lクリップ（M）": {"i":"p208_212_156","p":208,"d":"共板フランジをつなぐ。板厚 t0.8〜1.0"},
+    "ニュークリップ": {},
+    "Lクリップ（L）": {"i":"p208_382_156","p":208,"d":"共板フランジをつなぐ。板厚 t1.2"},
+    "Lクリップ（補強付）": {"i":"p208_42_305","p":208,"d":"共板フランジをつなぐ。補強付き"},
+    "Cクリップ": {"i":"p208_296_305","p":208,"d":"共板フランジをつなぐ"},
+    "ボルトクリップⅡ": {"i":"p208_424_331","p":208,"d":"Lクリップより強く締めたいとき"},
+    "TFD補強フランジ": {"i":"p209-5","p":209,"d":"ダクトの中間の補強"},
+    "ワンタッチフランジ": {},
+    "補強板": {"i":"p209-2","p":209,"d":"共板フランジの内側に付けて補強"},
+    "ガイドベーン": {"i":"p209-7","p":209,"d":"エルボの中の案内羽根"},
+    "ガイド枠": {"i":"p209-7","p":209,"d":"ガイドベーンを付ける枠"},
+    "点検口 ゼットドア FADタイプ": {"i":"p210-0","p":210,"d":"ダクト・空調機の点検口。亜鉛めっき鋼板"},
+    "FAD用 保温枠": {"i":"p211-0","p":211},
+    "点検口 Sタイプ（ダクト型）": {"i":"p213-1","p":213},
+    "キッチンチェック（厨房排気ダクト用）": {"i":"p214-0","p":214,"d":"厨房排気ダクトの点検口。屋内専用・保温不要"},
+    "丸ダクト用点検口 FADB503 フランジ付": {"i":"p215-1","p":215},
+    "丸ダクト用点検口 QAD": {"i":"p215-0","p":215,"d":"丸ダクト用。レバーで着脱"},
+    "QAD専用ニップル": {"i":"p215-2","p":215},
+    "METU 丸ダクト用点検窓": {"i":"p215-4","p":215,"d":"丸ダクト用。2枚の板で挟む"},
+    "ダクトアイ（直立型）": {"i":"p216-2","p":216,"d":"風量・風速・温度などの測定口"},
+    "ダクトアイ（円錐型）": {"i":"p216-0","p":216,"d":"測定口。ビスが打ちやすい円錐形"},
+    "ダクトアイ用アダプター": {"i":"p217-0","p":217,"d":"ダクトアイに付けるアダプター"},
+    "ダクトアイベース DEB-1": {"i":"p217-1","p":217},
+    "マウントアングル MA-60Z": {},
+    "スーパーチャンネルY型": {},
+    "スーパーアングルY型": {},
+    "アングルコーナー LAK": {},
+    "チャンネル吊り金具（ワンタッチ）SCK": {"i":"p227-1","p":227,"d":"C型チャンネルを吊る。ワンタッチで仮止め"},
+    "チャンネル交差固定金具 SCX": {"i":"p227-3","p":227,"d":"チャンネルどうしを交差して固定"},
+    "アングル吊り金具 SCA": {"i":"p227-0","p":227,"d":"アングルを吊る。ワンタッチで仮止め"},
+    "チャンネル中間吊り金具 SCC": {"i":"p227-2","p":227,"d":"チャンネルの途中を吊りボルトに固定"},
+    "チャンネル吊り金具 SCK-W": {},
+    "チャンネルガイド SCK-L": {},
+    "中ナット SCN": {},
+    "ボルト吊り金具（コンパクト）SHBN-S": {},
+    "ボルト吊り金具 SHBN-1L": {},
+    "ボルト吊り金具（振り金具付）SHBN": {},
+    "SHB補強金具 HL": {},
+    "SHB補強金具 HN": {},
+    "SHB補強金具 ML（溝形鋼・等辺山形鋼用）": {},
+    "クロスロック Vタイプ": {"i":"p231-1","p":231},
+    "クロスロック Dタイプ": {"i":"p231-11","p":231},
+    "クロスロック ボルト固定式キット": {},
+    "クロスロック ボルト固定式Cタイプ": {},
+    "クロスロック ボルト固定式Cタイプ（2方向）": {},
+    "クロスロック ボルト固定式Eタイプ": {},
+    "室内機揺れ軽減部材": {},
+    "クロスロック Aタイプ": {},
+    "クロスロック Bタイプ": {},
+    "クロスロック Xタイプ": {},
+    "クロスロック Wタイプ": {},
+    "振れ軽減機能付き防振吊り金具 BGK": {},
+    "グリスフィルター": {"i":"p148_42_136","p":148,"d":"写真はフカガワ S型（片面）"},
+    "ハイガード": {}
+  };
+  var FLEX = {
+    "ACフレキ（保温消音フレキ）": {"d":"保温・消音。外はポリエチレンフィルム、中はグラスウール","i":"p82-0","p":82},
+    "SLフレキ（保温消音フレキ・内面ポリ）": {"d":"保温・消音。内面ポリ"},
+    "アルミフレキ2重": {"d":"アルミ2重。ネオフレキの3倍以上の強度。伸縮する","i":"p70-1","p":70},
+    "マイルズフレキ（鉄）": {"d":"鉄（電気亜鉛めっき）。熱に強い。伸縮する","i":"p70-2","p":70},
+    "ステンレスフレキ": {"d":"ステンレス。熱に強い。伸び縮みしない","i":"p70-3","p":70},
+    "STフレキ": {"d":"樹脂＋鋼線。高耐圧。空調・集塵の排気","i":"p74-0","p":74},
+    "硬質フレキ": {"d":"樹脂。P型＝標準（スポット用）、BR型＝断熱付き（結露防止）","i":"p75-0","p":75,"x":[["p75-0","P型"],["p75-1","BR型"],["p76-0","化粧リング"],["p76-3","シャッター"],["p76-2","ルーバー"]]}
+  };
+
+  var CATALOG = 'https://www.ductnet.com/catalog/vol19/HTML5/index.html#page=';
+  var $ = function (id) { return document.getElementById(id); };
+  var e = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return '&#' + c.charCodeAt(0) + ';'; }); };
+  // 探すとき：全角半角・大文字小文字・ひらがなカタカナの違いを気にしない
+  var norm = function (s) { return String(s || '').normalize('NFKC').toLowerCase().replace(/[\u3041-\u3096]/g, function (c) { return String.fromCharCode(c.charCodeAt(0) + 96); }).replace(/[\s\-・]/g, ''); };
+  // 写真はログインした人だけが受け取れる置き場（Cloud Storage の catalog/）にまとめて1つ（小・大）で置いてある。受け取りはポータルの画面（index.html の catPack）がする（2026-12-25 ユーザー「ログインした人だけが見られる形に変えて」）
+  var MAP = {}, asked = {};
+  function fill() { [].forEach.call(document.querySelectorAll('img[data-ck]'), function (i) { var m = MAP[i.dataset.big ? 1 : 0]; if (!m) return; i.src = m[i.dataset.ck] || ''; i.removeAttribute('data-ck'); }); }
+  function ask(big) {
+    var b = big ? 1 : 0; if (MAP[b] || asked[b]) return; asked[b] = true;
+    var f = null; try { f = window.parent.catPack; } catch (x) {}
+    (f ? f(!!big) : Promise.reject()).then(function (m) { MAP[b] = m; fill(); }).catch(function () { asked[b] = false; [].forEach.call(document.querySelectorAll('img[data-ck]'), function (i) { if ((i.dataset.big ? 1 : 0) === b) i.classList.add('ng'); }); });
+  }
+  function img(k, big, cls) {
+    var m = MAP[big ? 1 : 0]; if (!m) ask(big);
+    return '<img class="' + (cls || '') + '" ' + (m ? 'src="' + (m[k] || '') + '"' : 'data-ck="' + k + '"' + (big ? ' data-big="1"' : '')) + ' alt="" decoding="async" onerror="this.classList.add(\'ng\')">';
+  }
+  function photo(c, text) {   // 入力欄の上に出す大きい写真
+    return '<div class="cat-ph">' + (c.i ? img(c.i, true, 'cat-big') : '<div class="cat-none">写真はありません</div>') + (text ? '<p>' + e(text) + '</p>' : '') +
+      (c.x ? '<div class="cat-x">' + c.x.map(function (x) { return '<figure>' + img(x[0]) + '<figcaption>' + e(x[1]) + '</figcaption></figure>'; }).join('') + '</div>' : '') +
+      (c.p ? '<a href="' + CATALOG + c.p + '" target="_blank" rel="noopener">カタログ p.' + c.p + ' を開く</a>' : '') + '</div>';
+  }
+
+  /* ===== 消耗品 ===== */
+  if (window.CONS && window.renderPick) {
+    var use = '', oldOpen = window.openPicker, oldEd = window.openEditor, oldPick = window.renderPick;
+    var usesOf = function (g, p) { var c = ITEMS[p.n]; return c && c.u ? c.u.split(' ') : [G[g.g] || '']; };
+    var row = function (x) {
+      var c = ITEMS[x.p.n] || {}, sub = c.d || x.p.d || '';
+      return '<button type="button" class="cat-row" onclick="pickCons(' + x.gi + ',' + x.pi + ')">' + (c.i ? img(c.i) : '<span class="cat-none">写真なし</span>') + '<span class="b"><b>' + e(x.p.n) + '</b>' + (sub ? '<small>' + e(sub) + '</small>' : '') + '</span></button>';
+    };
+    window.catUse = function (u) { use = u; $('consFind').value = ''; window.renderPick(); document.querySelector('#pickerBg .sheet-b').scrollTop = 0; };
+    window.catFree = function () { var gi = CONS.findIndex(function (g) { return g.g === 'フリー入力'; }); pickCons(gi, 0); };
+    window.catOther = function () { use = '*'; PICK_G = 'その他'; PICK_S = ''; window.renderSub(); window.renderPick(); document.querySelector('#pickerBg .sheet-b').scrollTop = 0; };
+    window.renderPick = function () {
+      var q = norm($('consFind').value), back = '<div class="cat-h"><button type="button" class="btn btn-sub" onclick="catUse(\'\')">← 使い道へ戻る</button>';
+      $('consTabs').style.display = 'none';
+      if (use === '*') {   // ふだん出していない品（今までの「その他」）。検索の文字は今までと同じに効く
+        PICK_G = 'その他'; oldPick(); $('consPick').insertAdjacentHTML('afterbegin', back + '<b>ふだん出していない品</b></div>'); return;
+      }
+      PICK_G = ''; $('consSub').style.display = 'none';
+      if (!q && !use) {
+        $('consPick').innerHTML = '<div class="cat-t">何に使いますか？</div><div class="cat-g">' + U.map(function (u) { return '<button type="button" onclick="catUse(\'' + u[0] + '\')">' + img(u[3]) + '<b>' + e(u[1]) + '</b><small>' + e(u[2]) + '</small></button>'; }).join('') + '</div>' +
+          '<div class="cat-f"><button type="button" class="btn btn-sub" onclick="catFree()">自由に入力する</button><button type="button" class="btn btn-sub" onclick="catOther()">ふだん出していない品</button></div>';
+        return;
+      }
+      var hit = [];
+      CONS.forEach(function (g, gi) {
+        if (g.g === 'フリー入力') return;
+        g.list.forEach(function (p, pi) {
+          if (HIDE.indexOf(p.n) >= 0) return;
+          var us = usesOf(g, p), at = q ? 0 : us.indexOf(use), c = ITEMS[p.n] || {};
+          if (at < 0) return;
+          if (q && norm(g.g + p.n + (p.d || '') + (c.d || '') + U.filter(function (u) { return us.indexOf(u[0]) >= 0; }).map(function (u) { return u[1]; }).join('') + (p.s || []).join(' ') + (p.mats || []).map(function (m) { return m.m + m.s.join(' '); }).join(' ')).indexOf(q) < 0) return;
+          hit.push({ p: p, gi: gi, pi: pi, o: (q ? (norm(p.n).indexOf(q) >= 0 ? 0 : 1) : at) * 2 + (c.i ? 0 : 1) });
+        });
+      });
+      hit = hit.map(function (x, i) { x.k = i; return x; }).sort(function (a, b) { return a.o - b.o || a.k - b.k; });
+      var name = (U.filter(function (u) { return u[0] === use; })[0] || [])[1];
+      $('consPick').innerHTML = back + '<b>' + (q ? '見つかった品　' + hit.length : e(name)) + '</b></div>' + (hit.length ? '<div class="cat-l">' + hit.map(row).join('') + '</div>' :
+        '<div class="empty">見つかりません。<br><button type="button" class="btn btn-sub" style="margin-top:10px;" onclick="catFree()">自由に入力する</button></div>');
+    };
+    window.openPicker = function () { use = ''; PICK_G = ''; oldOpen(); };
+    window.backToPicker = function () { var u = use, q = $('consFind').value, st = document.querySelector('#pickerBg .sheet-b').scrollTop; closeSheet('editorBg'); oldOpen(); use = u; $('consFind').value = q; if (u === '*') { PICK_G = 'その他'; window.renderSub(); } window.renderPick(); document.querySelector('#pickerBg .sheet-b').scrollTop = st; };   // 見ていた所へ戻る
+    window.openEditor = function () {
+      oldEd();
+      var it = ED.it, c = ITEMS[it.n]; if (it.free || !c || (!c.i && !c.d)) return;
+      var p = consProd(it.g, it.n) || {};
+      $('edForm').insertAdjacentHTML('afterbegin', photo(c, c.d || p.d || ''));
+    };
+    $('consFind').placeholder = '名前・型式でも探せます（例：バンド、WB-50）';
+  }
+
+  /* ===== 丸ダクト注文のフレキ ===== */
+  if (window.PRODUCTS && window.kindsHtml) {
+    var oldKinds = window.kindsHtml, oldFig = window.edFigure;
+    window.kindsHtml = function (it, chip) {
+      var h = oldKinds(it, chip); if (!TYPES[it.type].flex) return h;
+      var d = document.createElement('div'); d.innerHTML = h;
+      var box = d.querySelector('.fg .chips'), now = prodOf(it).n;
+      d.querySelector('.fg .lbl').textContent = '種類（写真で選ぶ）';
+      box.className = 'cat-l cat-fx';
+      box.innerHTML = PRODUCTS[it.type].map(function (p) {
+        var c = FLEX[p.n] || {}, len = p.fixLen || '';
+        return '<button type="button" class="cat-row' + (p.n === now ? ' on' : '') + '" aria-pressed="' + (p.n === now) + '" onclick="edSet(\'prod\',\'' + e(p.n) + '\')">' + (c.i ? img(c.i) : '<span class="cat-none">' + (p.free ? '自由入力' : '写真なし') + '</span>') + '<span class="b"><b>' + e(p.n) + (len ? '　' + e(len) : '') + '</b>' + (c.d || p.free ? '<small>' + e(c.d || 'メーカー名・型式を文字で入れる') + '</small>' : '') + '</span></button>';
+      }).join('');
+      return d.innerHTML;
+    };
+    window.edFigure = function (it) {
+      var c = TYPES[it.type].flex && FLEX[prodOf(it).n]; if (!c || !c.i) return oldFig(it);
+      return photo({ i: c.i, p: c.p, x: c.x }, sizeText(it));
+    };
+  }
+})();

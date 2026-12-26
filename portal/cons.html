@@ -201,6 +201,9 @@
     .dp-cs col.n { width: 56mm; }
     .dp-cs td.q { font-size: 10.5pt; }
   </style>
+<script>/* 新しい見た目（2026-12-24 案A・進め方1）：ポータルが新しい見た目（html.ui2）のときだけ、同じ形（kyotsu.css・ui2_order.css）を読む。印刷・PDF の紙（.dp）は変えない */
+(function () { var UI2_HAJIME = true; var on = UI2_HAJIME; try { var k = localStorage.getItem('portalUi2'); on = k === '1' || (k !== '0' && (UI2_HAJIME || /\/portal-test2?\//.test(location.pathname))); } catch (e) {} try { if (window.parent !== window) on = window.parent.document.documentElement.classList.contains('ui2'); } catch (e) {}
+  if (on) { document.documentElement.classList.add('ui2'); try { var th = localStorage.getItem('portalTheme') || 'auto'; if (th === 'dark' || (th !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches)) document.documentElement.dataset.theme = 'dark'; } catch (e) {} document.documentElement.dataset.pg = (location.pathname.match(/([\w-]+)\.html/) || [])[1] || ''; document.write('<link rel="stylesheet" href="kyotsu_icon.css?v=3"><link rel="stylesheet" href="kyotsu.css?v=4"><link rel="stylesheet" href="ui2_order.css?v=8"><link rel="stylesheet" href="ui2_dark_cons.css?v=3"><script src="ui2_order.js?v=7" defer><\/script><script src="ui2_cat.js?v=2" defer><\/script>'); } })();</script>
 </head>
 <body>
   <div id="app">

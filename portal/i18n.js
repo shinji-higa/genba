@@ -28,6 +28,8 @@
       '全て表示': 'Todos', '作業前': 'Antes de iniciar', '進行中': 'En curso', '完了調整中': 'Ajustes finales', '完了': 'Terminado', 'EXD管理': 'Gestión EXD',
       '着手': 'Inicio', '完成': 'Fin', '現場名で検索...': 'Buscar obra...', '再読み込み': 'Recargar',
       '現場情報を読み込んでいます...': 'Cargando obras...', '該当する現場がありません。': 'No hay obras.',
+      // 新しい見た目 第3版（2026-12-25）
+      '全部': 'Todos', '現場の情報': 'Datos', '写真を撮る': 'Tomar foto', '報告を書く': 'Escribir', '電話': 'Llamar', '電話する': 'Llamar', '地図': 'Mapa', 'まだありません': 'Todavía no hay', 'この現場を複製': 'Duplicar esta obra', '打合': 'Reunión', '品質安全': 'Calidad / seguridad', '下書き': 'Borrador', '送信する': 'Enviar', '写真や資料は、ここに落としても付けられます': 'También puede arrastrar y soltar aquí fotos y documentos', '付けた写真・資料は下書きに残りません。閉じますか？': 'Las fotos y documentos adjuntos no se guardan en el borrador. ¿Cerrar?', '全部読んだ': 'Marcar todo', '現場でしぼる': 'Por obra', 'フォルダの操作': 'Opciones de la carpeta', '画面を出すのにかかった時間：': 'Tiempo que tardó en mostrarse: ', '保存しました': 'Guardado',
       // 現場詳細
       '現場詳細': 'Detalle', '報告': 'Informes', '写真': 'Fotos', '資料': 'Documentos', '注文': 'Pedidos', '担当': 'Personal',
       '丸ダクト注文': 'Ducto redondo', '角ダクト注文': 'Ducto rectangular', '消耗品注文': 'Consumibles', '金物注文': 'Herrajes', '準備中': 'Próximamente', '製作伝票の入力': 'Hoja de fabricación', '日報': 'Diario',
@@ -37,7 +39,7 @@
       '工期 着手': 'Inicio de obra', '工期 完成': 'Fin de obra', '工事内容': 'Trabajo a realizar',
       'EXD案件担当者 / 連絡先': 'Encargado EXD / Contacto', '現場代理人 / 連絡先': 'Residente de obra / Contacto',
       '現場担当者1 / 連絡先': 'Encargado de obra 1 / Contacto', '現場担当者2 / 連絡先': 'Encargado de obra 2 / Contacto',
-      '外観画像1 なし': 'Sin foto de fachada 1', '外観画像2 なし': 'Sin foto de fachada 2', '備考': 'Observaciones',
+      '外観・ルート図1 なし': 'Sin fachada / ruta 1', '外観・ルート図2 なし': 'Sin fachada / ruta 2', '備考': 'Observaciones',
       '未設定': 'Sin datos', '特になし': 'Nada en particular', '現場情報を読み込み中...': 'Cargando datos de la obra...',
       'この現場の最新情報を再読み込み': 'Recargar datos de la obra', '最新データを取得しています...': 'Obteniendo datos...',
       '最新情報に更新しました。': 'Datos actualizados.', '更新しました。': 'Actualizado.',
@@ -105,7 +107,7 @@
       '基本情報': 'Información básica', '現場を削除': 'Eliminar obra', '現場名': 'Nombre de la obra', '現場住所': 'Dirección de la obra', '案件フロー': 'Estado',
       '工期': 'Plazo de obra', '未定': 'Por definir', '担当者情報': 'Responsables', 'EXD案件担当者': 'Encargado EXD', '連絡先': 'Contacto',
       '現場代理人': 'Residente de obra', '現場担当者1': 'Encargado de obra 1', '現場担当者2': 'Encargado de obra 2',
-      '外観画像': 'Fotos de fachada', '外観画像1': 'Foto de fachada 1', '外観画像2': 'Foto de fachada 2', '写真を撮影 / 端末から選択': 'Tomar foto / Elegir del dispositivo',
+      '外観・ルート図': 'Fachada y ruta', '外観・ルート図1': 'Fachada / ruta 1', '外観・ルート図2': 'Fachada / ruta 2', '写真を撮影 / 端末から選択': 'Tomar foto / Elegir del dispositivo',
       'この内容で現場を登録': 'Registrar obra', 'この内容で現場情報を編集する': 'Guardar cambios', 'この現場を複製する': 'Duplicar esta obra',
       'キャンセルして現場選択へ戻る': 'Cancelar y volver', '未定（タップして選択）': 'Por definir (toque para elegir)',
       '工事内容を記入': 'Escriba el trabajo', '現場独自ルール等を記入': 'Escriba las reglas propias de la obra', '補足事項等': 'Notas adicionales',
@@ -209,8 +211,35 @@
         var r = I18N_ES_RE[i];
         if (r[0].test(s)) { var o = s.replace(r[0], r[1]); if (o !== s) return o; }   // 変わらなかったら、ほかの決まりと先頭の記号（• など）を外した形も試す
       }
+      // 新しい見た目（ui2）は見出しの先の絵文字を外してアイコンにする。「📱 アプリの版」の形でしか無い言葉も、絵文字なしで引けるようにする（2026-12-24）
+      if (I18N_EMO.test(s)) return null;   // 記号の付いたままの文字には使わない（先の記号を外す形は i18nTranslate が別に試す）
+      if (!i18nNoEmo) {
+        i18nNoEmo = {};
+        for (var k in I18N_ES) { if (I18N_EMO.test(k)) { var kk = k.replace(I18N_EMO, ''); if (!Object.prototype.hasOwnProperty.call(i18nNoEmo, kk)) i18nNoEmo[kk] = String(I18N_ES[k]).replace(I18N_EMO, ''); } }
+      }
+      if (Object.prototype.hasOwnProperty.call(i18nNoEmo, s)) return i18nNoEmo[s];
+      // 決まり（I18N_ES_RE）も同じ：「📷 添付写真を開く（3枚）」の決まりで「添付写真を開く（3枚）」も引けるように、先の記号を外した決まりを作っておく（2026-12-25）
+      if (!i18nNoEmoRe) {
+        i18nNoEmoRe = [];
+        I18N_ES_RE.forEach(function(r) {
+          var src = r[0].source, m = src.match(I18N_EMO_SRC);
+          if (!m) return;
+          var rest = src.slice(m[0].length);
+          if (/^\(\./.test(rest)) return;   // 「📄 (.+)を開く」のように外すと何にでも当たる決まりは作らない
+          var re = new RegExp(m[1] + rest, r[0].flags);
+          var to = typeof r[1] === 'function' ? (function(f) { return function() { return String(f.apply(null, arguments)).replace(I18N_EMO, ''); }; })(r[1]) : String(r[1]).replace(I18N_EMO, '');
+          i18nNoEmoRe.push([re, to]);
+        });
+      }
+      for (var j = 0; j < i18nNoEmoRe.length; j++) {
+        var q = i18nNoEmoRe[j];
+        if (q[0].test(s)) { var o2 = s.replace(q[0], q[1]); if (o2 !== s) return o2; }
+      }
       return null;
     }
+    // 外す記号：絵文字と、ボタンの先の ✓ ✕ ＋ ▼ ▲ ⬇（新しい見た目はこれも線のアイコンにする）
+    var i18nNoEmo = null, i18nNoEmoRe = null, I18N_EMO = /^(?:\p{Extended_Pictographic}|[⚠☀✏✓✕＋▼▲⬇])\uFE0F?\s*/u;
+    var I18N_EMO_SRC = /^(\^?)(?:\p{Extended_Pictographic}|[⚠☀✏✓✕＋▼▲⬇])(?:\uFE0F|\\uFE0F)?(?: |\\s\*|\\s\+|\\s\?|\\s)?/u;
     // 日本語 → 今の言語（見つからなければ null）
     function i18nTranslate(ja) {
       var s = String(ja);
@@ -285,7 +314,7 @@
 
 /* ---------- ここからポータルで増えた文 ---------- */
 Object.assign(I18N_ES, {
-  '現場管理ポータル': 'Portal de obras', 'ログイン': 'Iniciar sesión', 'メールアドレス': 'Correo electrónico',
+  '現場管理ポータル': 'Portal de obras', '画面の明るさ': 'Brillo de la pantalla', 'トップの背景': 'Fondo de la lista de obras', '追加済み': 'Ya subidos', '追加済みから選ぶ': 'Elegir de los ya subidos', '報告を直す': 'Editar reporte', '保存する': 'Guardar', '直した内容は保存されていません。閉じますか？': 'Los cambios no se han guardado. ¿Cerrar?', '書いている途中の報告があります。先に送信するか、閉じてください。': 'Hay un reporte sin terminar. Envíelo o ciérrelo primero.', '中のフォルダを選んでください。': 'Elija una carpeta interior.', '写真がありません。': 'No hay fotos.', '資料がありません。': 'No hay archivos.', '新しく付けた写真・資料は下書きに残りません。': 'Las fotos y archivos nuevos no se guardan en el borrador.', '1つの報告に付けられるのは、写真20枚・資料10件までです。': 'Cada reporte admite hasta 20 fotos y 10 archivos.', '自動': 'Automático', '明るい': 'Claro', '暗い': 'Oscuro', '自動は、スマホ・パソコンの設定（夜は暗く など）に合わせて変わります。この端末だけの設定です。': 'En automático cambia según el ajuste del celular o PC (oscuro de noche, etc.). Solo se aplica a este dispositivo.', '現場の報告・写真・資料・注文をひとつに': 'Reportes, fotos, documentos y pedidos de la obra en un solo lugar', 'ログイン': 'Iniciar sesión', 'メールアドレス': 'Correo electrónico',
   'アカウントIDとパスワードを入力してください。': 'Ingrese su ID de cuenta y contraseña.', 'アカウントID': 'ID de cuenta',
   'メールアドレスとパスワードを入力してください。': 'Ingrese su correo y contraseña.',
   '初めての方・パスワードを忘れた方': 'Primera vez / Olvidé mi contraseña', '確認しています…': 'Verificando...',
@@ -580,7 +609,7 @@ Object.assign(I18N_ES, {
     [/^1つ200MBを超えるファイルは追加できません：\n([\s\S]*)$/, 'No se pueden agregar archivos de más de 200 MB:\n$1'],
     [/^次のファイルは保存できませんでした（電波を確かめて、もう一度押してください）：\n([\s\S]*)$/, 'No se pudieron guardar estos archivos (revise la señal y toque de nuevo):\n$1'],
     [/^この(写真|資料|報告)は削除されています。$/, function(m, k) { return k === '報告' ? 'Este informe fue eliminado.' : k === '写真' ? 'Esta foto fue eliminada.' : 'Este documento fue eliminado.'; }],
-    [/^外観画像(\d)$/, 'Foto de fachada $1'], [/^外観画像(\d) なし$/, 'Sin foto de fachada $1'], [/^外観画像(\d)をここにドラッグ＆ドロップしてください（1枚）$/, 'Arrastre y suelte aquí la foto de fachada $1 (una)'],
+    [/^外観・ルート図(\d)$/, 'Fachada / ruta $1'], [/^外観・ルート図(\d) なし$/, 'Sin fachada / ruta $1'], [/^外観・ルート図(\d)をここにドラッグ＆ドロップしてください（1枚）$/, 'Arrastre y suelte aquí la fachada / ruta $1 (una)'],
     [/^安全書類の届の現場名に入ります。マスター・新規現場追加者だけが直せます。$/, 'Sale como nombre de la obra en los avisos de seguridad. Solo pueden corregirlo el maestro y quienes agregan obras.'],
     [/^届の宛先（所長・一次企業・すぐ上の会社）に入ります。マスター・新規現場追加者だけが直せます。$/, 'Sale como destinatario en los avisos. Solo pueden corregirlo el maestro y quienes agregan obras.'],
     [/^(元請|\d+次)（見るだけ）$/, function(m, k) { return L(k) + ' (solo ver)'; }],
