@@ -324,3 +324,41 @@ html[data-theme=dark] :is(.hjT, #hjEnt) table.hjKiT { background: #111827; } htm
 }
 @media screen and (min-width: 621px) and (max-width: 790px) { #hjJik .jkT .j2 { width: 62px; }
 }
+
+/* ---------------- 見積書の書式と色（2026-12-26 ユーザー決定。形は settei.js の SHIKI、色は --koi・--usu。文字は黒、色の上の文字だけ自動で白か黒） ---------------- */
+.pg.sk .band, .pg.sk .hd, .pg.sk .amt .l { color: #111; }
+.pg.sk table.t th, .pg.sk tr.tot td { background: var(--usu); color: var(--usuM); border-color: var(--koi) !important; }
+.pg.sk .sec, .pg.sk .notes h3 { border-color: var(--koi); }
+/* 今のデザイン */
+.sk-ima .band, .sk-ima .hd, .sk-ima .hf, .sk-ima .fl, .sk-ima .amt .l { background: var(--koi); } .pg.sk-ima .band, .pg.sk-ima .hd, .pg.sk-ima .amt .l { color: var(--koiM); } .sk-ima .amt { border-color: var(--koi); }
+.sk-ima tr.g td { background: var(--usu2); color: var(--usu2M); }
+/* 案1・案2・案7・案8 に共通：数字の列の見出しは、数字と同じ右寄せ */
+.pg.sk:not(.sk-ima) table.t:not(.u) th:nth-child(n+3):not(:nth-child(5)), .pg.sk:not(.sk-ima) table.u th:nth-child(4), .pg.sk:not(.sk-ima) table.u th:nth-child(6) { text-align: right; letter-spacing: 0; } .pg.sk:not(.sk-ima) table.t:not(.u) th:nth-child(2) { text-align: left; }
+.pg.sk:not(.sk-ima) .amt .l { background: none; color: var(--usuM); } .pg.sk:not(.sk-ima) .amt .v { color: var(--usuM); } .pg.sk:not(.sk-ima) .amt { background: var(--usu); } .pg.sk:not(.sk-ima) .amt small { color: inherit; }
+/* 案1・案7：白地に細い線、題は真ん中 */
+:is(.sk-an1, .sk-an7) .band { background: none; padding: 54px 62px 0; display: block; text-align: center; } :is(.sk-an1, .sk-an7) .band h1 { font-size: 34px; letter-spacing: 22px; text-indent: 22px; padding-bottom: 12px; border-bottom: 3px double var(--koi); } :is(.sk-an1, .sk-an7) .band .r { padding-top: 8px; font-size: 12.5px; line-height: 1.55; }
+:is(.sk-an1, .sk-an7) .hf { display: none; } :is(.sk-an1, .sk-an7) .hb { padding-top: 28px; }
+:is(.sk-an1, .sk-an7) .amt { border: 0; border-top: 1.5px solid var(--koi); border-bottom: 3px double var(--koi); margin: 34px 0 20px; } :is(.sk-an1, .sk-an7) .amt .l { padding: 0 8px; font-size: 18px; } :is(.sk-an1, .sk-an7) .amt .v { justify-content: flex-end; padding: 14px 8px; }
+.sk-iro:is(.sk-an1, .sk-an7) .amt .l { padding-left: 20px; } .sk-iro:is(.sk-an1, .sk-an7) .amt .v { padding-right: 20px; }
+:is(.sk-an1, .sk-an7) table.info th, :is(.sk-an1, .sk-an7) table.info td { border-bottom: 1px solid #9ca3af; } :is(.sk-an1, .sk-an7) .note { border: 1px solid #555; }
+:is(.sk-an1, .sk-an7) .hd { background: none; padding: 26px 0 8px; margin: 0 40px; border-bottom: 3px double var(--koi); } :is(.sk-an1, .sk-an7) .fl { height: 0; } :is(.sk-an1, .sk-an7) .ft { margin: 0 40px; padding: 6px 0 18px; border-top: 1px solid #555; }
+:is(.sk-an1, .sk-an7) table.t th { border-top-width: 1.5px; border-bottom-width: 1px; } .pg:is(.sk-an1, .sk-an7) .sec { border-left: 0; padding-left: 0; } .pg:is(.sk-an1, .sk-an7) tr.g td { background: none; border-bottom: 1px solid var(--koi) !important; } .pg:is(.sk-an1, .sk-an7) tr.tot td { border-top-width: 1.5px; border-bottom: 3px double var(--koi) !important; }
+.sk-an7 .band h1, .sk-an7 .hd, .sk-an7 .amt { border-bottom: 2px solid var(--koi); } .pg.sk-an7 tr.tot td { border-bottom: 2px solid var(--koi) !important; }
+/* 案2：色を差し色に */
+.sk-an2 .band { background: none; padding: 46px 62px 14px; border-top: 12px solid var(--koi); } .pg.sk-an2 h1, .pg.sk-an2 .to { font-family: "Yu Gothic","游ゴシック","Hiragino Sans","Meiryo",sans-serif; } .sk-an2 .band h1 { font-size: 34px; letter-spacing: 12px; font-weight: 800; }
+.sk-an2 .hf { height: 6px; background: var(--koi); } .sk-an2 .hb { padding-top: 36px; } .hy.sk-an2 .to { border-bottom-color: var(--koi); } .sk-an2 .amt { border: 0; border-left: 10px solid var(--koi); margin-top: 62px; } .sk-an2 .amt .v { justify-content: flex-end; }
+.sk-an2 table.info th, .sk-an2 table.info td { border-bottom: 1px solid #9ca3af; } .sk-an2 .note { border: 0; border-top: 2px solid var(--koi); background: var(--usu2); color: var(--usu2M); }
+.sk-an2 .hd { background: none; border-top: 8px solid var(--koi); border-bottom: 1px solid var(--koi); padding: 14px 40px 8px; } .sk-an2 .hd h1 { letter-spacing: 8px; font-weight: 800; } .sk-an2 .fl { height: 5px; background: var(--koi); }
+.pg.sk-an2 table.t th { background: var(--koi); color: var(--koiM); } .pg.sk-an2 tr.g td { background: var(--usu); color: var(--usuM); border-bottom: 1px solid var(--koi) !important; }
+/* 案8：すっきり今風 */
+.sk-an8 .band { background: none; padding: 54px 62px 0; align-items: flex-start; height: 104px; box-sizing: content-box; } .pg.sk-an8 h1, .pg.sk-an8 .to { font-family: "Yu Gothic","游ゴシック","Hiragino Sans","Meiryo",sans-serif; } .sk-an8 .band h1 { font-size: 42px; letter-spacing: 6px; font-weight: 800; line-height: 1; } .sk-an8 .band .r { padding-top: 6px; font-weight: 600; }
+.sk-an8 .hb { padding-top: 20px; padding-bottom: 50px; } .sk-an8 .hf { height: 8px; background: var(--koi); } .hy.sk-an8 .to { border: 0; font-size: 25px; width: 420px; } .hy.sk-an8 .lead { margin-top: 10px; }
+.sk-an8 .amt { border: 0; border-top: 3px solid var(--koi); display: block; margin: 62px 0 30px; padding-top: 14px; } .sk-an8.sk-iro .amt { padding: 14px 18px 10px; } .sk-an8 .amt .l { padding: 0; font-size: 16px; font-weight: 800; } .sk-an8 .amt .v { font-size: 58px; padding: 0; line-height: 1.15; letter-spacing: -1px; white-space: nowrap; } .sk-an8 .amt small { font-size: 13px; letter-spacing: 0; margin-left: auto; }
+.sk-an8 table.info { display: block; } .sk-an8 table.info tbody { display: grid; grid-template-columns: 1fr 1fr; column-gap: 36px; row-gap: 22px; } .sk-an8 table.info tr { display: block; border-top: 1px solid #8a94a3; padding-top: 7px; } .sk-an8 table.info tr:first-child { grid-column: 1 / -1; }
+.hy.sk-an8 table.info th, .hy.sk-an8 table.info td { display: block; width: auto; border: 0; padding: 0; } .hy.sk-an8 table.info th { font-size: 12.5px; color: #333; letter-spacing: 1px; } .hy.sk-an8 table.info td { font-size: 16px; font-weight: 700; padding-top: 3px; } .hy.sk-an8 table.info tr:first-child td { font-size: 20px; }
+.sk-an8 .note { border: 0; border-top: 1px solid #8a94a3; padding: 8px 0 0; } .sk-an8 .hd { background: none; padding: 22px 40px 6px; } .sk-an8 .hd h1 { font-size: 24px; letter-spacing: 4px; font-weight: 800; } .sk-an8 .fl { height: 5px; background: var(--koi); }
+.sk-an8 table.t th { border-top-width: 2.5px; border-bottom-width: 1px; } .pg.sk-an8 .sec { border-left: 0; padding-left: 0; } .sk-an8 .sec .n { font-size: 16px; } .pg.sk-an8 tr.g td { background: none; border-bottom: 1px solid var(--koi) !important; } .pg.sk-an8 tr.tot td { border-top-width: 2.5px; border-bottom: 0 !important; font-size: 14px; } .pg.sk-an8 .leadU .to { border: 0; padding-left: 0; }
+/* 会社の設定の、書式と色の欄 */
+.stSk { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; } .stSk button { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 6px 10px; border: 1.5px solid var(--line2); border-radius: 10px; background: var(--panel); color: var(--ink); font-size: 14px; font-weight: 700; text-align: left; cursor: pointer; } .stSk button[aria-pressed=true] { border-color: var(--ink); box-shadow: inset 0 0 0 1.5px var(--ink); } .stSk i { flex: none; width: 24px; height: 30px; border: 1px solid #64748b; border-radius: 3px; }
+#stF .stIro { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin: 12px 0; } #stF .stIro b { flex: 0 0 100%; font-size: 13.5px; } #stF .stIro label { display: flex; align-items: center; gap: 4px; margin: 0; } #stF .stIro label input:not([type=checkbox]):not([type=file]) { width: 64px; margin: 0; padding: 7px 4px; text-align: center; } #stF .stIro input[type=color]:not([type=checkbox]):not([type=file]) { flex: none; width: 64px; height: 38px; margin: 0; padding: 2px; cursor: pointer; }
+#stPv .pw + .pw { margin-top: 14px; } #hjForm select { display: block; width: 100%; margin-top: 3px; font: inherit; font-size: 14px; font-weight: 400; padding: 6px 8px; border: 1.5px solid var(--line2); border-radius: 7px; background: var(--panel); color: var(--ink); }
