@@ -332,7 +332,7 @@ auth.languageCode = 'ja';   // パスワード再設定のメールと画面を�
 // 端末の控え（電波なしでも見られる）は1つのタブだけが持つ。2つ目からのタブは、開いている間だけの控えでサーバーと直接やりとりする。
 // 前は全部のタブで控えを分け合っていて、サーバーとやりとりするタブが裏にあると、ほかのタブに最新が届くまで約28秒待っていた（2026-11-05 確認）
 const db = initializeFirestore(app, { localCache: persistentLocalCache({ tabManager: persistentSingleTabManager() }) });
-const APP_VER = 'Ver.20261226-01（試し2 12/26 13:46）';
+const APP_VER = 'Ver.20261226-02（試し2 12/26 14:09）';
 /* 更新の内容（2026-11-16 ユーザー指示）。新しい Ver に入れ替わったあと最初に開いたとき、まだ見ていない Ver の分を窓で出す。設定の「更新履歴を見る」でも全部見られる。
    載せるもの（2026-11-16 ユーザー決定）：増えた機能／使う人が気づく不具合の直し（困っていた・報告が来たもの。裏の直しは載せない）／押す場所や使い方が変わる見た目の変更（色や大きさだけの変更は載せない）。
    1項目は短い1〜2文、です・ます、日本語と es（スペイン語）。who：all＝全員、mgr＝現場管理者とマスターだけ（この2つだけ）。
@@ -342,6 +342,10 @@ const APP_VER = 'Ver.20261226-01（試し2 12/26 13:46）';
    画像（img）：押す場所が変わったもの・新しいボタンができたものだけ、その所に赤い枠を付けた画面の画像を rel/ に置いて付ける（名前・電話番号は見本にする。ユーザー決定 2026-11-16）。
    本番に入れるときは、いちばん上の ver: 'NEXT' を本当の Ver（APP_VER と同じ）に、date をその日に書きかえる */
 const RELEASES = [
+  { ver: 'Ver.20261226-02', date: '2026/12/26', items: [
+    { who: 'all', k: 'change', ja: '消耗品とフレキは、材質とサイズをボタンで選べるようにしました。', es: 'Ahora puede elegir el material y la medida de los consumibles y ductos flexibles con botones.' },
+    { who: 'all', k: 'new', ja: 'フレキに「FKワイヤーフレキ」と「SL-Aフレキ」を足し、「SLフレキ」にφ450・φ500を足しました。', es: 'Se agregaron los ductos flexibles «FKワイヤーフレキ» y «SL-Aフレキ», y las medidas φ450 y φ500 en «SLフレキ».' },
+    { who: 'all', k: 'change', ja: '使い方の説明書を、新しい画面に合わせて直しました。', es: 'El manual de uso se actualizó según las pantallas nuevas.' } ] },
   { ver: 'Ver.20261226-01', date: '2026/12/26', items: [
     { who: 'all', k: 'change', ja: '画面の見た目を新しくしました。下の帯（PC・タブレットは左の帯）の「現場・日報・体調・お知らせ・設定」を押すと、どの画面からでも移れます。', es: 'La pantalla tiene un nuevo diseño. Con la barra de abajo (a la izquierda en PC y tableta) puede ir desde cualquier pantalla a obras, registro diario, salud, avisos y configuración.' },
     { who: 'all', k: 'new', ja: '現場を開くと、いちばん上のボタンから「写真を撮る」「報告を書く」「電話」「地図」をすぐ使えます。', es: 'Al abrir una obra, los botones de arriba permiten tomar fotos, escribir un informe, llamar y ver el mapa enseguida.' },
@@ -3340,10 +3344,10 @@ function oClose() {
   document.body.style.overflow = '';
   checkVer();
 }
-/* 消耗品・フレキの写真（注文の画面の ui2_cat.js が呼ぶ）：ログインした人だけが受け取れる catalog/ から、まとめた1つを受け取って1枚ずつに分ける。受け取った物は保存係（sw.js）が端末に残す。写真を足したら版（v1）を上げる（2026-12-25） */
+/* 消耗品・フレキの写真（注文の画面の ui2_cat.js が呼ぶ）：ログインした人だけが受け取れる catalog/ から、まとめた1つを受け取って1枚ずつに分ける。受け取った物は保存係（sw.js）が端末に残す。写真を足したら版（今は v2）を上げる（2026-12-25） */
 const catGot = {};
 window.catPack = big => {
-  const n = 'catalog/cat_' + (big ? 'l' : 's') + '_v1.bin';
+  const n = 'catalog/cat_' + (big ? 'l' : 's') + '_v2.bin';
   if (!me) return Promise.reject(new Error('ログインしていません'));
   return catGot[n] = catGot[n] || getBlob(stRef(storage, n)).then(async b => {
     const h = new DataView(await b.slice(0, 4).arrayBuffer()).getUint32(0, true), ix = JSON.parse(await b.slice(4, 4 + h).text()), o = {};
@@ -5677,7 +5681,7 @@ document.getElementById('ptestNotify').onclick = async function () {
 };
 </script>
 <div style="position:fixed;top:0;left:0;right:0;height:3px;background:#c00;z-index:99999;pointer-events:none;"></div>
-<div id="ptestLabel" style="position:fixed;top:calc(env(safe-area-inset-top) + 6px);left:50%;transform:translateX(-50%);z-index:99999;pointer-events:none;background:#c00;color:#fff;font-weight:800;font-size:12px;padding:2px 10px;border-radius:10px;white-space:nowrap;transition:opacity .5s;">試し用2（新しい見た目）（本番ではありません）12/26 13:46</div>
+<div id="ptestLabel" style="position:fixed;top:calc(env(safe-area-inset-top) + 6px);left:50%;transform:translateX(-50%);z-index:99999;pointer-events:none;background:#c00;color:#fff;font-weight:800;font-size:12px;padding:2px 10px;border-radius:10px;white-space:nowrap;transition:opacity .5s;">試し用2（新しい見た目）（本番ではありません）12/26 14:09</div>
 <script>setTimeout(function () { var l = document.getElementById('ptestLabel'); if (l) { l.style.opacity = '0'; setTimeout(function () { l.remove(); }, 600); } }, 4000);</script>
 </body>
 </html>
