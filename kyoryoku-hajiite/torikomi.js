@@ -291,4 +291,4 @@
   if (node) module.exports = api; else root.HajiiteTorikomi = api;
 })(typeof window !== 'undefined' ? window : this);
 
-;(window.HJ_HAN = window.HJ_HAN || {})['torikomi.js'] = '20261226-12';
+;(window.HJ_HAN = window.HJ_HAN || {})['torikomi.js'] = '20261226-14';

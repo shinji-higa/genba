@@ -253,6 +253,14 @@ html[data-theme=dark] :is(.hjT, #hjEnt) table.hjKiT { background: #111827; } htm
 
 /* 選んだ行は、マウスを乗せても青のまま（少し濃く）。2026-12-22 チェックの列を左にしたので、押したあとも行の上にマウスが残る */
 .hjTeT tr.i.sel:hover td, .hjTeT tr.oya.sel:hover td, .hjTeT tr.fzr.sel:hover td { background: #c7dbfa; }
+/* 暗い画面：手拾い入力の行の色（足したばかり・選んだ・機器と付帯品）。明るい色のままで白い字が読めなかった（2026-12-26 本番のテスト会社で発見） */
+@media screen {
+  html[data-theme=dark] .hjTeT tr.oya td, html[data-theme=dark] .hjTeT tr.fzr td { background: #17302f; border-bottom-color: #3a5a57; }
+  html[data-theme=dark] .hjTeT tr.oya:hover td, html[data-theme=dark] .hjTeT tr.fzr:hover td { background: #1d3d3b; }
+  html[data-theme=dark] .hjTeT tr:is(.i, .oya, .fzr).sel td { background: #1e3a5f; } html[data-theme=dark] .hjTeT tr:is(.i, .oya, .fzr).sel:hover td { background: #26497a; }
+  html[data-theme=dark] .hjTeT tr:is(.i, .oya, .fzr).new td, html[data-theme=dark] .hjTeT tr:is(.i, .oya, .fzr).new:hover td { background: var(--hjEr); }
+  html[data-theme=dark] .hjTeT .fzT { color: #99f6e4; border-color: #2dd4bf; } html[data-theme=dark] :is(.hjTeSel .hint, #hjTe .hjTeH) { color: var(--ink2); }
+}
 
 /* 見積で選んで複製・消す（2026-12-22） */
 .hjT input.mck { width: 17px; height: 17px; margin: 0 6px 0 0; vertical-align: -3px; cursor: pointer; accent-color: #1d4ed8; }
