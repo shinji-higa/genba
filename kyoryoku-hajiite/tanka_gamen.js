@@ -102,4 +102,4 @@
   root.HajiiteTankaGamen = { hiraku: hiraku, K: K };
 })(typeof window !== 'undefined' ? window : this);
 
-;(window.HJ_HAN = window.HJ_HAN || {})['tanka_gamen.js'] = '20261226-09';
+;(window.HJ_HAN = window.HJ_HAN || {})['tanka_gamen.js'] = '20261226-11';

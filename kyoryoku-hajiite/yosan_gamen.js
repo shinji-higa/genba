@@ -66,7 +66,8 @@
     });
     return h + '<tr class="jt"><td colspan="4">合計</td><td class="w1"></td><td class="r">' + yen(g.kin) + '</td><td></td><td></td>' + tt + '<td class="r">' + yen(g.gen) + '</td><td class="r">' + kin(g.eki) + '</td><td class="r w1">' + pc(g.ritsu) + '</td></tr></tbody></table>';
   }
-  function mTan(x) { return x.jido && x.jido.how !== 'dai' ? (x.teK || x.jido.r == null ? '' : x.jido.r + '%') : x.moji || x.sei == null && x.tori == null ? '' : yen((x.sei || 0) + (x.tori || 0)); }
+  function ritsuJi(j) { return j.how === 'tsugi' ? '×' + j.r : j.r + '%'; }   // 同上継手類は％ではなく倍（×1.2。2026-12-26 ユーザー）
+  function mTan(x) { return x.jido && x.jido.how !== 'dai' ? (x.teK || x.jido.r == null ? '' : ritsuJi(x.jido)) : x.moji || x.sei == null && x.tori == null ? '' : yen((x.sei || 0) + (x.tori || 0)); }
   function gyo(y, t) {
     var x = y.x, c, k, two = t ? ' colspan="2"' : '', kara = '<td class="r q"></td><td class="r ss"></td>' + (t ? '<td class="r tt"></td>' : '');
     if (y.mi) { c = kara; k = '—'; }
@@ -188,7 +189,7 @@
   }
   // 紙と Excel の1行：見積 数量・単価・金額、原価 数量・単価・金額、利益、率
   function atai(y) {
-    var x = y.x, j = x.jido, mt = j && j.how !== 'dai' ? (x.teK || j.r == null ? '' : j.r + '%') : x.moji || x.sei == null && x.tori == null ? '' : (x.sei || 0) + (x.tori || 0);
+    var x = y.x, j = x.jido, mt = j && j.how !== 'dai' ? (x.teK || j.r == null ? '' : ritsuJi(j)) : x.moji || x.sei == null && x.tori == null ? '' : (x.sei || 0) + (x.tori || 0);
     if (y.mi) return [x.qty, '', '未定', '', '', '', '', ''];
     var gt = y.how === 'ritsu' ? (y.teK || y.r == null ? '' : y.r + '%') : y.how === 'dai' ? (y.tan == null ? '' : y.tan) : y.how === 'kin' || y.soto || y.nai ? '' : (y.gS || 0) + (y.gT || 0);
     return [x.qty, mt, x.moji || y.kin, y.how === 'gyo' ? (y.soto ? '' : y.q) : y.how === 'dai' ? x.qty : '', gt, y.nai ? '原価なし' : y.gen, y.eki == null ? '' : y.eki, y.eki == null ? '' : pc(Yo.ritsu(y.eki, y.kin))];
@@ -228,4 +229,4 @@
   window.HAJIITE_YOSAN = { dasu: dasu, pages: pages, book: book };
 })();
 
-;(window.HJ_HAN = window.HJ_HAN || {})['yosan_gamen.js'] = '20261226-09';
+;(window.HJ_HAN = window.HJ_HAN || {})['yosan_gamen.js'] = '20261226-11';

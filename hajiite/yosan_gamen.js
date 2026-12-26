@@ -66,11 +66,12 @@
     });
     return h + '<tr class="jt"><td colspan="4">合計</td><td class="w1"></td><td class="r">' + yen(g.kin) + '</td><td></td><td></td>' + tt + '<td class="r">' + yen(g.gen) + '</td><td class="r">' + kin(g.eki) + '</td><td class="r w1">' + pc(g.ritsu) + '</td></tr></tbody></table>';
   }
-  function mTan(x) { return x.jido && x.jido.how !== 'dai' ? (x.teK ? '' : x.jido.r + '%') : x.moji || x.sei == null && x.tori == null ? '' : yen((x.sei || 0) + (x.tori || 0)); }
+  function ritsuJi(j) { return j.how === 'tsugi' ? '×' + j.r : j.r + '%'; }   // 同上継手類は％ではなく倍（×1.2。2026-12-26 ユーザー）
+  function mTan(x) { return x.jido && x.jido.how !== 'dai' ? (x.teK || x.jido.r == null ? '' : ritsuJi(x.jido)) : x.moji || x.sei == null && x.tori == null ? '' : yen((x.sei || 0) + (x.tori || 0)); }
   function gyo(y, t) {
     var x = y.x, c, k, two = t ? ' colspan="2"' : '', kara = '<td class="r q"></td><td class="r ss"></td>' + (t ? '<td class="r tt"></td>' : '');
     if (y.mi) { c = kara; k = '—'; }
-    else if (y.how === 'ritsu') { c = '<td class="r q"></td><td class="r ss rr"' + two + '><label>' + I('r', y.teK ? '手入力' : y.r, y.teK, false, 64) + ' %</label></td>'; k = I('k', yen(y.gen), y.teK); }
+    else if (y.how === 'ritsu') { c = '<td class="r q"></td><td class="r ss rr"' + two + '><label>' + I('r', y.teK ? '手入力' : y.r == null ? '' : y.r, y.teK, y.nai, 64) + ' %</label></td>'; k = I('k', y.r == null && !y.teK ? '' : yen(y.gen), y.teK); }
     else if (y.how === 'dai') { c = '<td class="r q">' + kazu(x.qty) + '</td><td class="r ss rr"' + two + '><label>1台 ' + I('tan', y.tan == null ? '' : yen(y.tan), false, y.nai, 78) + ' 円</label></td>'; k = y.nai ? '<span class="na">原価なし</span>' : yen(y.gen); }
     else if (y.how === 'kin') { c = kara; k = I('k', y.teK ? yen(y.gen) : '', y.teK, y.nai); }
     else {
@@ -128,9 +129,11 @@
     }, '読み直す');
   }
   function hajime() {
-    var d = Yo.ritsuOf(G.M.jikko), l = Mi.KEIHI.map(function (n) { return esc(n) + ' ' + d.r[n] + '％'; }).concat('製作の運賃の原価 ' + (d.tan == null ? '（空）' : '1台 ' + yen(d.tan) + '円'));
+    var d = Yo.ritsuOf(G.M.jikko), l = Mi.KEIHI.map(function (n) { return esc(n) + ' ' + (d.r[n] == null ? '（空）' : d.r[n] + '％'); }).concat('製作の運賃の原価 ' + (d.tan == null ? '（空）' : '1台 ' + yen(d.tan) + '円'));
     UI.modal('<p>次からの新しい見積の実行予算を、この率で始めます。<br>もう作ってある見積は変わりません。</p><p>' + l.join('<br>') + '</p>', function () {
       if (!G.keihi) return UI.toast('経費の初めの率を読めていないので、保存できません。開き直してください', true);
+      Object.keys(d.r).forEach(function (n) { if (d.r[n] == null) delete d.r[n]; });   // 空の率は送らない（サーバーは空を 0 にするため）
+      if (Mi.KEIHI.every(function (n) { return G.keihi.r[n] == null; })) return UI.toast('先に「見積」の経費の率を入れて、見積の画面で「初めの値にする」を押してください', true);
       H.srv('keihiSave', { dake: 'gen', d: { r: G.keihi.r, un: G.keihi.un, gen: d } }).then(function (x) {
         if (!x.d.gen) throw new Error('サーバーが古い版です'); G.genR = Yo.ritsuOf(x.d.gen); UI.toast('次からの新しい見積は、この原価用の率で始まります');
       }).catch(function (e) { UI.toast('初めの率を保存できませんでした：' + e.message, true); });
@@ -186,9 +189,9 @@
   }
   // 紙と Excel の1行：見積 数量・単価・金額、原価 数量・単価・金額、利益、率
   function atai(y) {
-    var x = y.x, j = x.jido, mt = j && j.how !== 'dai' ? (x.teK ? '' : j.r + '%') : x.moji || x.sei == null && x.tori == null ? '' : (x.sei || 0) + (x.tori || 0);
+    var x = y.x, j = x.jido, mt = j && j.how !== 'dai' ? (x.teK || j.r == null ? '' : ritsuJi(j)) : x.moji || x.sei == null && x.tori == null ? '' : (x.sei || 0) + (x.tori || 0);
     if (y.mi) return [x.qty, '', '未定', '', '', '', '', ''];
-    var gt = y.how === 'ritsu' ? (y.teK ? '' : y.r + '%') : y.how === 'dai' ? (y.tan == null ? '' : y.tan) : y.how === 'kin' || y.soto || y.nai ? '' : (y.gS || 0) + (y.gT || 0);
+    var gt = y.how === 'ritsu' ? (y.teK || y.r == null ? '' : y.r + '%') : y.how === 'dai' ? (y.tan == null ? '' : y.tan) : y.how === 'kin' || y.soto || y.nai ? '' : (y.gS || 0) + (y.gT || 0);
     return [x.qty, mt, x.moji || y.kin, y.how === 'gyo' ? (y.soto ? '' : y.q) : y.how === 'dai' ? x.qty : '', gt, y.nai ? '原価なし' : y.gen, y.eki == null ? '' : y.eki, y.eki == null ? '' : pc(Yo.ritsu(y.eki, y.kin))];
   }
   function namae() { var n = naka(); return ('実行予算書_社内用_' + n.no + '_' + n.mei).replace(/[\\\/:*?"<>|]/g, '_'); }
@@ -226,4 +229,4 @@
   window.HAJIITE_YOSAN = { dasu: dasu, pages: pages, book: book };
 })();
 
-;(window.HJ_HAN = window.HJ_HAN || {})['yosan_gamen.js'] = '20261226-07';
+;(window.HJ_HAN = window.HJ_HAN || {})['yosan_gamen.js'] = '20261226-11';
