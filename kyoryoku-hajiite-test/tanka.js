@@ -214,7 +214,7 @@
   Tanka.prototype.find = function (q) {
     var o = this.find0(q);
     if (o.found && o.fkInfo) {   // 板厚の表の行：原価（製作）は表の仕切値。無い・確認中なら前の原価表の数字
-      var x = o.fkInfo, mm = x.moto === 'fuka' ? '原価はフカガワの仕切値（' + x.tei + '×' + x.kake + '）' : x.moto === 'mae' ? '原価は前の原価表の数字です（' + (x.kaku ? 'フカガワの仕切値は確認中' : 'フカガワの表にこの板厚が無い') + '）' : x.kaku ? '原価がありません（フカガワの仕切値は確認中）' : '';
+      var x = o.fkInfo, mm = x.moto === 'fuka' ? x.tei == null ? '' : '原価はフカガワの仕切値（' + x.tei + '×' + x.kake + '）' : x.moto === 'mae' ? '原価は前の原価表の数字です（' + (x.kaku ? 'フカガワの仕切値は確認中' : 'フカガワの表にこの板厚が無い') + '）' : x.kaku ? '原価がありません（フカガワの仕切値は確認中）' : '';
       if (x.moto === 'fuka') o.fuka = { v: o.genka.seisaku, tei: x.tei, kake: x.kake, sheet: '単価表' };
       if (mm) o.memo = [o.memo, mm].filter(Boolean).join('／');
       delete o.fkInfo; return o;
@@ -282,4 +282,4 @@
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.HajiiteTanka = api;
 })(typeof window !== 'undefined' ? window : this);
 
-;(window.HJ_HAN = window.HJ_HAN || {})['tanka.js'] = '20261226-07t12261519';
+;(window.HJ_HAN = window.HJ_HAN || {})['tanka.js'] = '20261226-08t12261603';

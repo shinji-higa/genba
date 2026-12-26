@@ -5,7 +5,7 @@
 const BASE = new URL('./', self.location.href).pathname;            // /nazotte/ など
 const P = BASE.split('/').filter(Boolean)[0] || 'nazotte';          // nazotte（試し用は nazotte-test）
 const SHELL = P + '-shell-v1', LIB = P + '-lib-v1';
-const SHELL_FILES = ['./', 'app.css', 'app.js', 'calc.js', 'login.js', 'manifest.json', 'icon.png', 'kyotsu.css', 'kyotsu_icon.css', 'ui.css', 'shukei.js', 'ui.js', 'tanka.js', 'ate.js', 'hyo.js', 'yobina.js', 'mitsu.js', 'yosan.js', 'kiki.js', 'gamen.js', 'settei.js', 'sho.js', 'yosan_gamen.js', 'kyaku.js', 'tanka_gamen.js', 'hajiite.css', 'hajiite512.png', 'hajiite192.png', 'hajiite180.png'];
+const SHELL_FILES = ['./', 'app.css', 'app.js', 'calc.js', 'login.js', 'manifest.json', 'icon.png', 'kyotsu.css', 'kyotsu_icon.css', 'ui.css', 'shukei.js', 'ui.js', 'tanka.js', 'ate.js', 'hyo.js', 'yobina.js', 'mitsu.js', 'yosan.js', 'kiki.js', 'torikomi.js', 'karaxl.js', 'gamen.js', 'settei.js', 'sho.js', 'yosan_gamen.js', 'kyaku.js', 'tanka_gamen.js', 'hajiite.css', 'hajiite512.png', 'hajiite192.png', 'hajiite180.png'];
 const LIB_FILES = ['lib/pdf.min.js', 'lib/pdf.worker.min.js', 'lib/xlsx.full.min.js'];
 
 self.addEventListener('install', e => {
