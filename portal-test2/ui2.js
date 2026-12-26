@@ -60,7 +60,7 @@
   function thCard() {
     var ps = document.getElementById('panelSettings'); if (!ps || document.getElementById('u2Theme')) return;
     var lang = ps.querySelector('[data-lang-btn]'); lang = lang && lang.closest('.info-card'); if (!lang) return;
-    var c = document.createElement('div'); c.className = 'info-card'; c.id = 'u2Theme';
+    var c = document.createElement('div'); c.className = 'info-card'; c.id = 'u2Theme'; c.dataset.sc = 'gamen';
     c.innerHTML = '<div class="card-header-row" style="margin-bottom: 0;"><span style="font-weight: 700;"><i class="u2-hi" data-e="🌗"></i>画面の明るさ</span>' +
       '<span class="lang-switch u2-theme-sw"><button type="button" data-th="auto">自動</button><button type="button" data-th="light">明るい</button><button type="button" data-th="dark">暗い</button></span></div>' +
       '<div class="set-note" style="margin-top: 8px;">自動は、スマホ・パソコンの設定（夜は暗く など）に合わせて変わります。この端末だけの設定です。</div>' +
@@ -84,8 +84,37 @@
       if (k === 'daily') $('btnGoDaily').click();
       if (k === 'health') $('btnGoHealth').click();
       if (k === 'notice') $('btnFooterNotices').click();
-      if (k === 'set') $('admin').click();
+      if (k === 'set') { if (sm.hidden) smOpen(b); else smClose(); }
     });
+
+    // 「設定」を押すと出るカテゴリの一覧（2026-12-26 ユーザー指示：はじいて君と同じ形。新しい版にする は 不具合の報告 の上）
+    var sm = document.createElement('div'); sm.id = 'u2SetMenu'; sm.hidden = true;
+    var setB = nav.querySelector('[data-k=set]'); setB.setAttribute('aria-haspopup', 'true'); setB.setAttribute('aria-expanded', 'false');
+    function smClose() { if (sm.hidden) return; sm.hidden = true; setB.setAttribute('aria-expanded', 'false'); }
+    function smOpen(b) {
+      var h = window.uiHook, who = h && h.me(); if (!who) return;
+      sm.innerHTML = '<button type="button" data-c="gamen">画面・言葉</button><button type="button" data-c="tsuchi">お知らせ通知設定</button><button type="button" data-c="acct">アカウント設定</button>' +
+        (who.isMaster ? '<button type="button" data-c="master">マスターの設定</button>' : '') +
+        '<a target="_blank" rel="noopener">使い方の説明書</a><button type="button" data-a="refresh">新しい版にする</button><button type="button" data-a="bug">不具合を報告する</button>' +
+        '<button type="button" data-a="logout" class="out"><span data-i18n-skip></span><span>ログアウト</span></button>' +
+        '<div class="mVer"><span data-i18n-skip></span><button type="button" data-a="rel">更新履歴</button></div>';
+      sm.querySelector('a').href = h.manual(); sm.querySelector('.out span').textContent = who.name; sm.querySelector('.mVer span').textContent = h.ver();
+      sm.hidden = false; setB.setAttribute('aria-expanded', 'true');
+      var r = b.getBoundingClientRect(), w = sm.offsetWidth, t = sm.offsetHeight;   // PC・iPad は帯の右、スマホは帯の上
+      if (nav.className === 'k-rail') { sm.style.left = (r.right + 8) + 'px'; sm.style.top = Math.max(6, Math.min(r.bottom - t, innerHeight - t - 6)) + 'px'; }
+      else { sm.style.left = Math.max(6, innerWidth - w - 6) + 'px'; sm.style.top = Math.max(6, nav.getBoundingClientRect().top - t - 8) + 'px'; }
+    }
+    document.body.appendChild(sm);
+    sm.addEventListener('click', function (e) {
+      var b = e.target.closest('button, a'); if (!b) return;
+      var h = window.uiHook, a = b.dataset.a;
+      if (a === 'refresh') { b.disabled = true; b.textContent = '入れ替えています…'; h.refresh(); return; }
+      smClose();
+      if (b.dataset.c) h.setOpen(b.dataset.c); else if (a) h[a]();
+    });
+    document.addEventListener('click', function (e) { if (!sm.contains(e.target) && !setB.contains(e.target)) smClose(); }, true);
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape') smClose(); });
+    window.addEventListener('resize', smClose);
     var mq = window.matchMedia('(min-width: 700px)');
     var lay = function () { nav.className = mq.matches ? 'k-rail' : 'k-tabbar'; H.dataset.ui2W = mq.matches ? 'wide' : 'phone'; };
     mq.addEventListener ? mq.addEventListener('change', lay) : mq.addListener(lay); lay();
@@ -116,7 +145,7 @@
       if (txt) H.u2Speed = txt;
       if (sp.classList.contains('u2-show') !== (off && !!txt)) sp.classList.toggle('u2-show', off && !!txt);
       var ps = $('panelSettings'), th = $('u2Theme');
-      if (act === 'panelSettings' && th && H.u2Speed && !$('u2Speed')) { var d = document.createElement('div'); d.id = 'u2Speed'; d.className = 'set-note'; d.innerHTML = '<span>画面を出すのにかかった時間：</span><span data-i18n-skip></span>'; d.lastChild.textContent = H.u2Speed; ps.appendChild(d); }
+      if (act === 'panelSettings' && th && H.u2Speed && !$('u2Speed')) { var d = document.createElement('div'); d.id = 'u2Speed'; d.className = 'set-note'; d.innerHTML = '<span>画面を出すのにかかった時間：</span><span data-i18n-skip></span>'; d.dataset.sc = 'gamen'; d.lastChild.textContent = H.u2Speed; ps.appendChild(d); }
     };
     var busy = false;
     var sync = function () {
