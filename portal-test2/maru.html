@@ -187,7 +187,7 @@
   </style>
 <script>/* 新しい見た目（2026-12-24 案A・進め方1）：ポータルが新しい見た目（html.ui2）のときだけ、同じ形（kyotsu.css・ui2_order.css）を読む。印刷・PDF の紙（.dp）は変えない */
 (function () { var UI2_HAJIME = true; var on = UI2_HAJIME; try { var k = localStorage.getItem('portalUi2'); on = k === '1' || (k !== '0' && (UI2_HAJIME || /\/portal-test2?\//.test(location.pathname))); } catch (e) {} try { if (window.parent !== window) on = window.parent.document.documentElement.classList.contains('ui2'); } catch (e) {}
-  if (on) { document.documentElement.classList.add('ui2'); try { var th = localStorage.getItem('portalTheme') || 'auto'; if (th === 'dark' || (th !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches)) document.documentElement.dataset.theme = 'dark'; } catch (e) {} document.documentElement.dataset.pg = (location.pathname.match(/([\w-]+)\.html/) || [])[1] || ''; document.write('<link rel="stylesheet" href="kyotsu_icon.css?v=3"><link rel="stylesheet" href="kyotsu.css?v=4"><link rel="stylesheet" href="ui2_order.css?v=9"><link rel="stylesheet" href="ui2_dark_maru.css?v=4"><script src="ui2_order.js?v=7" defer><\/script><script src="ui2_cat.js?v=3" defer><\/script>'); } })();</script>
+  if (on) { document.documentElement.classList.add('ui2'); try { var th = localStorage.getItem('portalTheme') || 'auto'; if (th === 'dark' || (th !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches)) document.documentElement.dataset.theme = 'dark'; } catch (e) {} document.documentElement.dataset.pg = (location.pathname.match(/([\w-]+)\.html/) || [])[1] || ''; document.write('<link rel="stylesheet" href="kyotsu_icon.css?v=3"><link rel="stylesheet" href="kyotsu.css?v=4"><link rel="stylesheet" href="ui2_order.css?v=9"><link rel="stylesheet" href="ui2_dark_maru.css?v=4"><script src="ui2_order.js?v=7" defer><\/script><script src="ui2_cat.js?v=4" defer><\/script>'); } })();</script>
 </head>
 <body>
   <div id="app">
@@ -351,6 +351,7 @@
        フレキはフカガワの納入仕様図のサイズ：ハイホース AC φ100〜φ400（25刻み）、DEC-M φ100〜φ250・φ300・φ350・φ400 */
     var SIZES = (function () { var a = []; for (var d = 100; d <= 400; d += 25) a.push(d); for (d = 450; d <= 1000; d += 50) a.push(d); return a; })();
     var SIZES_AC = [100, 125, 150, 175, 200, 225, 250, 275, 300, 325, 350, 375, 400];
+    var SIZES_FKW = [50, 75, 100, 125, 150, 175, 200, 225, 250, 275, 300, 350, 400, 450];   // FKワイヤーフレキのサイズ表（フカガワのチラシ 2026.6。325・375 は無い）
     var SIZES_DEC = [100, 125, 150, 175, 200, 225, 250, 300, 350, 400];
     // 表（直管・継手の数）に並べる部材。列の順番は今の注文書と同じ
     var MX = ['sp', 'e90', 'e45', 'ni', 'nec', 'cap', 'mesh'];
@@ -413,7 +414,7 @@
             { n: 'SLフレキ（保温消音フレキ・内面ポリ）', sizes: SIZES_AC, lens: ['0.5', '1', '1.5', '2', '10'], def: '1', endc: true },
             { n: 'その他', free: true }],
       dec: [{ n: 'アルミフレキ2重', sizes: SIZES_AC, fixLen: '3m' }, { n: 'マイルズフレキ（鉄）', sizes: SIZES_AC, fixLen: '3m' },
-            { n: 'ステンレスフレキ', sizes: SIZES_AC, fixLen: '3m' }, { n: 'FKワイヤーフレキ', sizes: SIZES_AC, fixLen: '10m' },
+            { n: 'ステンレスフレキ', sizes: SIZES_AC, fixLen: '3m' }, { n: 'FKワイヤーフレキ', sizes: SIZES_FKW, fixLen: '10m' },
             { n: 'STフレキ', sizes: SIZES_AC, fixLen: '10m' },
             { n: '硬質フレキ', sizes: SIZES_AC, lenSel: true, opts: [['kata', '型', ['P型', 'BR型']], ['end', '片側の端部', ['化粧リング付', 'シャッター付', 'ルーバー付']]] },
             { n: 'その他', free: true }],
@@ -897,7 +898,8 @@
         return h + '<div class="g2">' + tx('maker', 'メーカー名') + tx('model', '型式') + tx('size', 'サイズ', '例：φ200') + tx('len', '長さ', t.flex ? '例：2m' : '例：300') + '</div>' +
           '<div class="fg"><label>メモ</label><textarea rows="3" oninput="fxSet(\'memo\', this.value)">' + esc(fx.memo || '') + '</textarea></div>';   // 長いメモも折り返して全部見える
       }
-      h += sizeSel('d1', p.sizes || SIZES, 'サイズ');
+      var zs = p.sizes || SIZES; if (+it.d1 && zs.indexOf(+it.d1) < 0) zs = zs.concat(+it.d1).sort(function (a, b) { return a - b; });   // 前の注文書にある、今は無いサイズも消さずに見せる
+      h += sizeSel('d1', zs, 'サイズ');
       if (t.spOff) h += '<div class="fg"><span class="lbl">NIサイズ・SPサイズ</span><div class="chips"><span class="chip on">NIサイズ</span><span class="chip dis">SPサイズ</span></div></div>';
       (p.opts || []).forEach(function (o) {
         var cur = (it.po || {})[o[0]] || o[2][0];
@@ -938,7 +940,7 @@
       }
       if (k === 'endc') v = !!v;
       ED.it[k] = v;
-      if (k === 'prod') { var p = prodOf(ED.it); if (p.sizes && p.sizes.indexOf(+ED.it.d1) < 0) ED.it.d1 = p.sizes[0]; ED.it.flen = p.def || ''; ED.it.flenm = ''; ED.it.endc = !!p.endc; ED.it.po = poDef(p); if (!ED.it.fx) ED.it.fx = {}; }
+      if (k === 'prod') { var p = prodOf(ED.it); if (p.sizes && p.sizes.indexOf(+ED.it.d1) < 0) ED.it.d1 = p.sizes.filter(function (z) { return z >= +ED.it.d1; })[0] || p.sizes[p.sizes.length - 1]; /* 無いサイズなら1つ上、無ければ一番大きい物 */ ED.it.flen = p.def || ''; ED.it.flenm = ''; ED.it.endc = !!p.endc; ED.it.po = poDef(p); if (!ED.it.fx) ED.it.fx = {}; }
       if (k === 'd1' && ED.it.type === 's' && num(ED.it.L) < sMin(ED.it)) ED.it.L = sMin(ED.it);   // S管：最小より短くなったら最小に
       if (k === 'flen' && v === '10') ED.it.endc = false;   // 10m は加工なしが標準
       // ①を変えたら、①より大きくなった口（小さい口・枝）を選べる中でいちばん大きいサイズに直す
