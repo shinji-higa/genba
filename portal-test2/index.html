@@ -249,8 +249,8 @@
   .hl-work-note { margin-top: 3px; font-size: 0.8rem; color: #333; line-height: 1.5; }
   html[lang="es"] [style*="break-all"] { word-break: normal !important; overflow-wrap: anywhere; }   /* スペイン語は単語の途中で改行しない（2026-12-14） */
 </style>
-<script>/* 見た目の作り直し（2026-12-24 ユーザー決定：案A・進め方1）。試し用URL（/portal-test/）と ?ui2=1 のときだけ新しい見た目（ui2.css・ui2.js・共通の kyotsu.css）。?ui2=0 で戻す。本番に入れるときは on を true にする */
-(function () { var on = false; try { var q = location.search; if (/[?&]ui2=1/.test(q)) localStorage.setItem('portalUi2', '1'); if (/[?&]ui2=0/.test(q)) localStorage.removeItem('portalUi2'); on = /\/portal-test2?\//.test(location.pathname) || localStorage.getItem('portalUi2') === '1'; } catch (e) {}
+<script>/* 見た目の作り直し（2026-12-24 ユーザー決定：案A・進め方1）。試し用URL（/portal-test/）と ?ui2=1 のときだけ新しい見た目（ui2.css・ui2.js・共通の kyotsu.css）。?ui2=0 で戻す。本番に入れる・前に戻すときは 試し用URL/make-honban.js */
+(function () { var UI2_HAJIME = true; /* 全員の初めの見た目。make-honban.js が書きかえる（true＝新しい、false＝前）*/ var on = UI2_HAJIME; try { var q = location.search; if (/[?&]ui2=1/.test(q)) localStorage.setItem('portalUi2', '1'); if (/[?&]ui2=0/.test(q)) localStorage.setItem('portalUi2', '0'); var k = localStorage.getItem('portalUi2'); on = k === '1' || (k !== '0' && (UI2_HAJIME || /\/portal-test2?\//.test(location.pathname))); } catch (e) {}
   if (on) { document.documentElement.classList.add('ui2'); /* 暗い画面（2026-12-25）：設定の「画面の明るさ」（portalTheme＝auto・light・dark）か端末の設定 */ try { var th = localStorage.getItem('portalTheme') || 'auto'; if (th === 'dark' || (th !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches)) document.documentElement.dataset.theme = 'dark'; } catch (e) {} document.write('<link rel="stylesheet" href="kyotsu_icon.css?v=3"><link rel="stylesheet" href="kyotsu.css?v=4"><link rel="stylesheet" href="ui2.css?v=14"><link rel="stylesheet" href="ui2_dark.css?v=5"><script src="ui2.js?v=9" defer><\/script>'); } })();</script>
 <style>@media (min-width: 700px) { html.ui2 #ptestNotify { left: auto !important; bottom: auto !important; right: 92px; top: calc(env(safe-area-inset-top) + 13px); } } html.ui2:not([data-ui2-p=panelSettings]) #ptestNotify { display: none; }</style>
 </head>
@@ -332,7 +332,7 @@ auth.languageCode = 'ja';   // パスワード再設定のメールと画面を�
 // 端末の控え（電波なしでも見られる）は1つのタブだけが持つ。2つ目からのタブは、開いている間だけの控えでサーバーと直接やりとりする。
 // 前は全部のタブで控えを分け合っていて、サーバーとやりとりするタブが裏にあると、ほかのタブに最新が届くまで約28秒待っていた（2026-11-05 確認）
 const db = initializeFirestore(app, { localCache: persistentLocalCache({ tabManager: persistentSingleTabManager() }) });
-const APP_VER = 'Ver.20261225-02（試し2 12/25 17:34）';
+const APP_VER = 'Ver.20261226-01（試し2 12/26 13:16）';
 /* 更新の内容（2026-11-16 ユーザー指示）。新しい Ver に入れ替わったあと最初に開いたとき、まだ見ていない Ver の分を窓で出す。設定の「更新履歴を見る」でも全部見られる。
    載せるもの（2026-11-16 ユーザー決定）：増えた機能／使う人が気づく不具合の直し（困っていた・報告が来たもの。裏の直しは載せない）／押す場所や使い方が変わる見た目の変更（色や大きさだけの変更は載せない）。
    1項目は短い1〜2文、です・ます、日本語と es（スペイン語）。who：all＝全員、mgr＝現場管理者とマスターだけ（この2つだけ）。
@@ -342,6 +342,13 @@ const APP_VER = 'Ver.20261225-02（試し2 12/25 17:34）';
    画像（img）：押す場所が変わったもの・新しいボタンができたものだけ、その所に赤い枠を付けた画面の画像を rel/ に置いて付ける（名前・電話番号は見本にする。ユーザー決定 2026-11-16）。
    本番に入れるときは、いちばん上の ver: 'NEXT' を本当の Ver（APP_VER と同じ）に、date をその日に書きかえる */
 const RELEASES = [
+  { ver: 'Ver.20261226-01', date: '2026/12/26', items: [
+    { who: 'all', k: 'change', ja: '画面の見た目を新しくしました。下の帯（PC・タブレットは左の帯）の「現場・日報・体調・お知らせ・設定」を押すと、どの画面からでも移れます。', es: 'La pantalla tiene un nuevo diseño. Con la barra de abajo (a la izquierda en PC y tableta) puede ir desde cualquier pantalla a obras, registro diario, salud, avisos y configuración.' },
+    { who: 'all', k: 'new', ja: '現場を開くと、いちばん上のボタンから「写真を撮る」「報告を書く」「電話」「地図」をすぐ使えます。', es: 'Al abrir una obra, los botones de arriba permiten tomar fotos, escribir un informe, llamar y ver el mapa enseguida.' },
+    { who: 'all', k: 'new', ja: '報告に、追加済みの写真・資料を選んで付けられるようにしました。報告の「編集」でも、写真・資料を足したり外したりできます。', es: 'Ahora puede adjuntar a un informe fotos y documentos ya subidos. También puede agregarlos o quitarlos al editar el informe.' },
+    { who: 'all', k: 'new', ja: '消耗品とフレキを、写真と使い道を見ながら選べるようにしました。', es: 'Ahora puede elegir consumibles y ductos flexibles viendo la foto y el uso.' },
+    { who: 'all', k: 'new', ja: '設定の「画面の明るさ」で、明るい画面と暗い画面を選べます。', es: 'En «Brillo de la pantalla», en Configuración, puede elegir pantalla clara u oscura.' },
+    { who: 'mgr', k: 'change', ja: '「外観画像」の名前を「外観・ルート図」に変えました。使っていなかった工程「完了」は外しました。', es: 'El nombre «Fotos de fachada» cambió a «Fachada y ruta». Se quitó el estado «Terminado», que no se usaba.' } ] },
   { ver: 'Ver.20261225-02', date: '2026/12/25', items: [
     { who: 'all', k: 'fix', ja: 'メモや追加変更報告などで「写真タブから選ぶ」を押したとき、写真を読み込めないことがあったのを直しました。', es: 'Se corrigió un error por el que a veces no se podía cargar la foto al elegirla desde la pestaña de fotos (en notas, reportes de cambios, etc.).' } ] },
   { ver: 'Ver.20261221-01', date: '2026/12/21', items: [
@@ -5670,7 +5677,7 @@ document.getElementById('ptestNotify').onclick = async function () {
 };
 </script>
 <div style="position:fixed;top:0;left:0;right:0;height:3px;background:#c00;z-index:99999;pointer-events:none;"></div>
-<div id="ptestLabel" style="position:fixed;top:calc(env(safe-area-inset-top) + 6px);left:50%;transform:translateX(-50%);z-index:99999;pointer-events:none;background:#c00;color:#fff;font-weight:800;font-size:12px;padding:2px 10px;border-radius:10px;white-space:nowrap;transition:opacity .5s;">試し用2（新しい見た目）（本番ではありません）12/25 17:34</div>
+<div id="ptestLabel" style="position:fixed;top:calc(env(safe-area-inset-top) + 6px);left:50%;transform:translateX(-50%);z-index:99999;pointer-events:none;background:#c00;color:#fff;font-weight:800;font-size:12px;padding:2px 10px;border-radius:10px;white-space:nowrap;transition:opacity .5s;">試し用2（新しい見た目）（本番ではありません）12/26 13:16</div>
 <script>setTimeout(function () { var l = document.getElementById('ptestLabel'); if (l) { l.style.opacity = '0'; setTimeout(function () { l.remove(); }, 600); } }, 4000);</script>
 </body>
 </html>
