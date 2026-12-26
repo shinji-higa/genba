@@ -330,7 +330,7 @@ auth.languageCode = 'ja';   // パスワード再設定のメールと画面を�
 // 端末の控え（電波なしでも見られる）は1つのタブだけが持つ。2つ目からのタブは、開いている間だけの控えでサーバーと直接やりとりする。
 // 前は全部のタブで控えを分け合っていて、サーバーとやりとりするタブが裏にあると、ほかのタブに最新が届くまで約28秒待っていた（2026-11-05 確認）
 const db = initializeFirestore(app, { localCache: persistentLocalCache({ tabManager: persistentSingleTabManager() }) });
-const APP_VER = 'Ver.20261226-03';
+const APP_VER = 'Ver.20261226-04';
 /* 更新の内容（2026-11-16 ユーザー指示）。新しい Ver に入れ替わったあと最初に開いたとき、まだ見ていない Ver の分を窓で出す。設定の「更新履歴を見る」でも全部見られる。
    載せるもの（2026-11-16 ユーザー決定）：増えた機能／使う人が気づく不具合の直し（困っていた・報告が来たもの。裏の直しは載せない）／押す場所や使い方が変わる見た目の変更（色や大きさだけの変更は載せない）。
    1項目は短い1〜2文、です・ます、日本語と es（スペイン語）。who：all＝全員、mgr＝現場管理者とマスターだけ（この2つだけ）。
@@ -682,6 +682,7 @@ function show(panel, title, back, backLabel) {
     $(p).classList.toggle('active', p === panel);
     if (p !== panel && p !== 'panelPortal') $(p).innerHTML = '';   // 同じ名前の入力欄が残らないように消す
   });
+  $('panelSettings').dataset.cat = '';   // 設定のカテゴリ（setOpen が入れる）。人の管理・不具合報告の一覧も同じ場所を使うので、毎回消す
   $('title').textContent = title;
   backTo = back || null;
   $('back').style.display = back ? 'inline-flex' : 'none';
@@ -1194,7 +1195,12 @@ function showList() {
     if (!hChecked && (allSites.length || server)) { hChecked = true; hPortal(); }
   }, e => { $('siteCardsContainer').innerHTML = banner('読み込めませんでした：' + e.message, true); });
 }
-window.uiHook = { showList: () => showList(), site: () => uiSiteId, me: () => me ? { name: me.name || '' } : null };   // 新しい見た目（ui2.js）の帯の「現場」から一覧に戻る入口（2026-12-24）
+window.uiHook = { showList: () => showList(), site: () => uiSiteId, me: () => me ? { name: me.name || '', isMaster: !!me.isMaster } : null,
+  // 設定のカテゴリの一覧（ui2.js の #u2SetMenu）から使う入口（2026-12-26）
+  ver: () => APP_VER, setOpen: c => setOpen(c), bug: () => bugOpen(false), rel: () => relShow(RELEASES.filter(r => relVer(r) <= APP_VER && relRecent(r) && relItems(r).length), '更新履歴'),
+  manual: () => 'https://genba.excureduct.com/setsumei/' + (me && me.group === 'エクスケア社員' ? 'exd/' : ''),
+  refresh: async () => { try { await refreshShell(); } catch (e) {} location.reload(); },
+  logout: async () => { if (await uiConfirm('ログアウトしますか？', 'ログアウト')) $('out').click(); } };   // 新しい見た目（ui2.js）の帯の「現場」から一覧に戻る入口（2026-12-24）
 /* ---------- 新しい見た目の第3版（2026-12-25 ユーザー決定：案3 すっきり一覧＋使いやすさ①〜⑥）の道具 ---------- */
 const U2 = () => document.documentElement.classList.contains('ui2');
 const u2Date = v => { const m = String(v || '').match(/(\d{4})\D+(\d{1,2})\D+(\d{1,2})/); return m ? new Date(+m[1], m[2] - 1, +m[3]) : null; };   // 2026/11/14・2026-11-14・2026年11月14日
@@ -4980,7 +4986,7 @@ async function bugOpen(shot) {
 /* 不具合報告の一覧（マスター）。未対応が上の見方が基本 */
 async function bugList(view) {
   view = view || 'open';
-  show('panelSettings', '不具合報告の一覧', setOpen, '← 設定へ');
+  show('panelSettings', '不具合報告の一覧', () => setOpen(document.documentElement.classList.contains('ui2') ? 'master' : ''), '← 設定へ');
   const P = $('panelSettings');
   P.innerHTML = '<div class="info-card" style="text-align:center; color:var(--muted);">読み込んでいます…</div>';
   let all = [];
@@ -5101,9 +5107,13 @@ function pushWire(id) {
   };
   pushBox(id);
 }
-async function setOpen() {
+/* 設定の分け方（2026-12-26 ユーザー指示：はじいて君と同じく、「設定」を押すとカテゴリが出る。一覧は ui2.js の #u2SetMenu）。
+   中身は全部ここで作り、カードの印 data-sc が選んだカテゴリ（panelSettings の data-cat）と同じ物だけを ui2.css で見せる。cat が無いとき（前の見た目）は全部見せる */
+const SET_CAT = { gamen: '画面・言葉', tsuchi: 'お知らせ通知設定', acct: 'アカウント設定', master: 'マスターの設定' };
+async function setOpen(cat) {
+  if (!SET_CAT[cat]) cat = '';   // ボタンから直に呼ばれたとき（押した印が入る）も全部
   stopWatch();
-  show('panelSettings', '設定', showList);
+  show('panelSettings', cat ? SET_CAT[cat] : '設定', showList);
   $('speed').textContent = '';
   const P = $('panelSettings');
   const sw = (id, label, on) => '<label class="switch-row"><span>' + esc(label) + '</span><input type="checkbox" id="' + id + '"' + (on ? ' checked' : '') + '></label>';
@@ -5121,14 +5131,15 @@ async function setOpen() {
   const tOn = key => !oldOff && t[key] !== false;
   const q = pf.quiet || {}, qDays = Array.isArray(q.days) ? q.days : [0, 1, 2, 3, 4, 5, 6];
   const tOpts = v => Array.from({ length: 48 }, (_, i) => { const s = Math.floor(i / 2) + ':' + (i % 2 ? '30' : '00'); return '<option value="' + s + '"' + (s === v ? ' selected' : '') + '>' + s + '</option>'; }).join('');
+  P.dataset.cat = cat;
   P.innerHTML =
     '<div class="info-card"><div class="card-header-row"><span style="font-weight: 700;">📱 アプリの版</span></div><div style="font-size: 0.95rem; margin-bottom: 10px;">今の版：<b>' + APP_VER + '</b></div><button type="button" id="verBtn" class="btn btn-dark">最新の版にする</button><div class="set-note">新しい版が出ているときは、押すと入れ替わります。</div><button type="button" id="relBtn" class="btn btn-outline" style="margin-top: 10px;">更新履歴を見る</button></div>' +
     // Web説明書（2026-12-21 ユーザー指示：版と表示言語の間。EXD社員は社員用、ほかのグループ（協力業者）は協力業者用。言葉は説明書がポータルの表示言語に合わせる）
     (() => { const staff = (u.group || me.group) === 'エクスケア社員', url = 'https://genba.excureduct.com/setsumei/' + (staff ? 'exd/' : '');
       return '<div class="info-card"><div class="card-header-row"><span style="font-weight: 700;">📖 使い方の説明書</span></div><a href="' + url + '" target="_blank" rel="noopener" class="btn btn-outline">' + (staff ? '社員用の説明書を開く' : '協力業者用の説明書を開く') + '</a>' +
         '<div class="set-note">分からないときは、ここから説明書を開いてください。言葉で探すこともできます。</div><div class="set-note" data-i18n-skip style="word-break: break-all;">' + url + '</div></div>'; })() +
-    '<div class="info-card"><div class="card-header-row" style="margin-bottom: 0;"><span style="font-weight: 700;">🌐 表示言語</span>' + LANG_SW + '</div></div>' +
-    '<div class="info-card"><div class="card-header-row"><span style="font-weight: 700;">🔔 お知らせ通知設定</span></div>' + pushBoxHtml('setPush') +
+    '<div class="info-card" data-sc="gamen"><div class="card-header-row" style="margin-bottom: 0;"><span style="font-weight: 700;">🌐 表示言語</span>' + LANG_SW + '</div></div>' +
+    '<div class="info-card" data-sc="tsuchi"><div class="card-header-row"><span style="font-weight: 700;">🔔 お知らせ通知設定</span></div>' + pushBoxHtml('setPush') +
     '<div class="must-note">⚠️ 体調の知らせ（要確認・作業不可・体調へのコメント）は、下の設定に関係なく必ず届きます。全体をオフにしても、鳴らさない時間でも届きます。</div>' +
     '<div class="set-sub-title">通知する内容</div>' + sw('pfAll', '全部通知する', allOn) +
     '<div class="set-note" style="margin-top: 2px;">オンのときは下の内容が全部届きます。オフにすると、1つずつ選べます。</div>' +
@@ -5143,7 +5154,7 @@ async function setOpen() {
     '<div class="set-note" style="margin-top: 2px;">選んだ曜日の、この時間は鳴らしません。夜をまたぐとき（20:00〜7:00 など）は、始まりの曜日で決まります。</div>' +
     '<div class="set-note">鳴らさない時間でも、お知らせの一覧には全部出ます。</div>' +
     '<button type="button" id="pfSave" class="btn btn-dark" style="margin-top: 14px;">お知らせ通知設定を保存</button></div>' +
-    '<div class="info-card"><div class="card-header-row"><span style="font-weight: 700;">👤 アカウント設定</span></div>' +
+    '<div class="info-card" data-sc="acct"><div class="card-header-row"><span style="font-weight: 700;">👤 アカウント設定</span></div>' +
     '<div class="form-group"><label>名前</label><div style="font-weight:700;">' + esc(u.name || me.name || '') + '</div></div><div class="form-group"><label>アカウントID</label><div>' + esc(me.uid) + '</div></div>' +
     '<div class="form-group"><label>グループ（マスターが決めます）</label><div style="font-weight:700;">' + esc(gLabel(u.group || 'エクスケア')) + '</div></div>' +
     (u.group === 'Other' || coGroup(u.group) ? '<button type="button" id="coEdit" class="btn btn-sub" style="width: 100%; margin-bottom: 12px;">🏢 会社情報（注文書の右上に出ます）</button>' : '') +
@@ -5151,14 +5162,15 @@ async function setOpen() {
     '<div class="form-group"><label for="acGo">googleアカウント</label><input type="text" id="acGo" value="' + esc(u.google) + '" placeholder="例: taro@gmail.com" autocomplete="off"></div>' +
     '<button type="button" id="acSave" class="btn btn-dark">アカウント設定を保存</button><button type="button" id="acPass" class="btn btn-sub" style="margin-top: 8px; width: 100%;">パスワードを変える（メールでご案内します）</button><div id="acMsg" class="set-note"></div></div>' +
     '<div class="info-card"><div class="card-header-row"><span style="font-weight: 700;">🛠 不具合の報告</span></div><button type="button" id="bugGo" class="btn btn-dark">不具合を報告する</button><div class="set-note">おかしな所を見つけたら、説明と画面の写真を送ってください。</div>' +
-    (me.isMaster ? '<div class="set-sub-title">マスター</div><label class="switch-row"><span>各画面に不具合修正ボタンを出す（テスト運用の間）</span><input type="checkbox" id="bugSw"' + (bugShow ? ' checked' : '') + '></label><button type="button" id="bugAll" class="btn btn-outline" style="margin-top: 8px;">不具合報告の一覧</button>' : '') + '</div>' +
-    (me.isMaster ? '<div class="info-card"><button type="button" id="goUsers" class="btn btn-outline">人の管理</button></div>' +
+    '</div>' +
+    (me.isMaster ? '<div class="info-card" data-sc="master"><div class="card-header-row"><span style="font-weight: 700;">🛠 不具合の報告（マスター）</span></div><label class="switch-row"><span>各画面に不具合修正ボタンを出す（テスト運用の間）</span><input type="checkbox" id="bugSw"' + (bugShow ? ' checked' : '') + '></label><button type="button" id="bugAll" class="btn btn-outline" style="margin-top: 8px;">不具合報告の一覧</button></div>' : '') +
+    (me.isMaster ? '<div class="info-card" data-sc="master"><button type="button" id="goUsers" class="btn btn-outline">人の管理</button></div>' +
       // 安全書類の届のPDFの書き換え禁止パスワード（2026-12-07 ユーザー指示：マスターの設定で入れて覚えておく）。サーバーにだけ置き、画面には出さない
-      '<div class="info-card"><div class="card-header-row"><span style="font-weight: 700;">🔒 安全書類の届のPDF</span></div>' +
+      '<div class="info-card" data-sc="master"><div class="card-header-row"><span style="font-weight: 700;">🔒 安全書類の届のPDF</span></div>' +
       '<div class="form-group"><label for="tdPw">書き換え禁止のパスワード</label><input type="password" id="tdPw" autocomplete="new-password" placeholder="入れ直すときだけ入れてください"></div>' +
       '<button type="button" id="tdPwSave" class="btn btn-dark">パスワードを保存</button><div id="tdPwInfo" class="set-note" style="font-weight:700;">読み込んでいます…</div>' +
       '<div class="set-note">届のPDFを書き換えできないようにするパスワードです。PDFを開く・印刷するのにパスワードはいりません。入れたパスワードはサーバーにだけ置き、この画面には出しません。</div></div>' +
-      '<div class="info-card"><div style="font-weight:700; margin-bottom:8px;">担当者の丸の並び（マスターだけ・この端末だけ）</div>' +
+      '<div class="info-card" data-sc="master"><div style="font-weight:700; margin-bottom:8px;">担当者の丸の並び（マスターだけ・この端末だけ）</div>' +
       '<label class="check-row"><input type="radio" name="avOrd" value="reg"' + (avOrder() === 'reg' ? ' checked' : '') + '>登録順（担当に付けた順）</label>' +
       '<label class="check-row"><input type="radio" name="avOrd" value="group"' + (avOrder() === 'group' ? ' checked' : '') + '>現場管理者 → グループ順</label>' +
       '<div class="set-note">見比べるための切り替えです。ほかの人の画面は登録順のままです。</div></div>' : '');

@@ -426,6 +426,7 @@ Object.assign(I18N_ES, {
   'この報告は削除されています。': 'Este informe fue eliminado.', 'この写真は削除されています。': 'Esta foto fue eliminada.', 'この資料は削除されています。': 'Este documento fue eliminado.',
   '印刷': 'Imprimir', 'ページ一覧': 'Páginas', '↻ このページ': '↻ Esta página', '↻ 全ページ': '↻ Todas', '↻ 回転': '↻ Girar',
   '印刷の準備ができませんでした。': 'No se pudo preparar la impresión.', 'そのページはまだ読み込み中です。少し待ってから押してください。': 'Esa página aún se está cargando. Espere un momento.',
+  '画面・言葉': 'Pantalla e idioma', 'マスターの設定': 'Ajustes del administrador', '使い方の説明書': 'Manual de uso', '新しい版にする': 'Actualizar la app', 'ログアウトしますか？': '¿Desea cerrar sesión?', '🛠 不具合の報告（マスター）': '🛠 Reportes de fallos (administrador)',
   '更新のお知らせ': 'Novedades', '更新履歴': 'Historial de actualizaciones', '更新履歴を見る': 'Ver historial de actualizaciones',
   '気温': 'Temperatura', '湿度': 'Humedad', '地点': 'Lugar', '気温と湿度': 'Temperatura y humedad', '最高気温': 'Temp. máxima', '最低気温': 'Temp. mínima',
   '左の目盛りは血圧・脈拍、右の目盛りは気温（℃）と湿度（%）です。': 'La escala izquierda es presión y pulso; la derecha, temperatura (℃) y humedad (%).',
