@@ -433,8 +433,8 @@
     return out;
   };
 
-  var api = { HAN: HAN, kawaru: kawaru, Ate: Ate, matomeru: matomeru, kingaku: kingaku, yomu: yomu, zaishitsu: zaishitsu, hakoM2: hakoM2, kakumaruM2: kakumaruM2, kakumaruAtsu: kakumaruAtsu, ranName: ranName, hoodM2: hoodM2 };
+  var api = { HAN: HAN, kawaru: kawaru, Ate: Ate, matomeru: matomeru, kingaku: kingaku, yomu: yomu, zaishitsu: zaishitsu, hakoM2: hakoM2, kakumaruM2: kakumaruM2, kakumaruAtsu: kakumaruAtsu, ranName: ranName, hoodM2: hoodM2, TORI_DAMPER: TORI_DAMPER, toriKigu: toriKigu };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.HajiiteAte = api;
 })(typeof window !== 'undefined' ? window : this);
 
-;(window.HJ_HAN = window.HJ_HAN || {})['ate.js'] = '20261226-16';
+;(window.HJ_HAN = window.HJ_HAN || {})['ate.js'] = '20261226-17';

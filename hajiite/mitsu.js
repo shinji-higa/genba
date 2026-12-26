@@ -150,7 +150,7 @@
     }
     function ikko(k) {   // 単価を当てた1つの物を、見積の行にする
       var l = by[k], a = l[0], g = gm[k] || null, hb = hanbaiOf(M, a.kubun), t = l.find(function (o) { return o.sub === '取付'; }), bad = l.filter(function (o) { return o.status !== 'ok' && !(hb && o !== a && o.sub === '取付'); });
-      var q = a.q || (g && g.q), sec = q && TSEC[q.table] || (g ? (g.table && TSEC[g.table] ? TSEC[g.table] : g.kind === 'rect' ? '角ダクト工事' : g.kind === 'round' ? 'スパイラルダクト工事' : g.kind === 'flex' ? 'フレキ工事' : TAB[g.tab] || 'ダクト附帯工事') : '角ダクト工事');
+      var q = a.q || (g && g.q), sec = q && (TSEC[q.table] || T.JSEC && q.table === '自社の品物' && T.JSEC[norm(q.kj)]) || (g ? (g.table && TSEC[g.table] ? TSEC[g.table] : g.kind === 'rect' ? '角ダクト工事' : g.kind === 'round' ? 'スパイラルダクト工事' : g.kind === 'flex' ? 'フレキ工事' : TAB[g.tab] || 'ダクト附帯工事') : '角ダクト工事');
       var h = a.hyoji || [], yb = g ? yobi(g) : [a.name, ''], nm = moji(h[0]), sp = moji(h[1]);
       if (!nm) { nm = yb[0]; sp = yb[1]; }
       else if (!sp && q) sp = (q.s || []).filter(function (v) { return v != null && v !== ''; }).join('×') || (q.inn ? q.inn + 't' : '');   // 規格の文字が無い物は、サイズか板厚を出す（サイズちがいが1行にまとまらないように）
@@ -363,4 +363,4 @@
   if (node) module.exports = api; else root.HajiiteMitsu = api;
 })(typeof window !== 'undefined' ? window : this);
 
-;(window.HJ_HAN = window.HJ_HAN || {})['mitsu.js'] = '20261226-16';
+;(window.HJ_HAN = window.HJ_HAN || {})['mitsu.js'] = '20261226-17';
