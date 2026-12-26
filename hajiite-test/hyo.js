@@ -411,8 +411,60 @@
     return { book: book, komatta: komatta };
   }
 
-  var api = { HYO: HYO, kumu: kumu, hodoku: hodoku, yomuIta: yomuIta };
+  // ---------------- 協力会社の自社の単価表（2026-12-26 ユーザー決定） ----------------
+  /* 表を1つずつ取り出す。形の分からない表・メモ・表の外の字は出さない（弊社の金額が混ざらないように、分かる物だけ通す）
+     返り：[{ tab, mei（題の行）, nh（見出しの段）, nk（左の見出しの列）, hd（見出し。左の空きは続き）, cols（金額の列）, rows（左の見出し）}] */
+  function toridasu(tabs) {
+    var ids = {}, out = []; HYO.forEach(function (h) { ids[N(h.id)] = h; });
+    Object.keys(tabs).forEach(function (tab) {
+      var g = tabs[tab] || [], i, moji = function (v) { return String(v == null ? '' : v).trim(); };
+      for (i = 0; i < g.length; i++) {
+        var a = moji(g[i][0]), m = a.charAt(0), ita = m === '◆', h = m === '■' && ids[N(a.slice(1).trim().split('｜')[0])]; if (!ita && !h) continue;
+        var nh = ita ? 2 : h.masu ? 1 : h.hd.length, nk = ita || h.masu ? 1 : h.tate.length, hd = [], cols = [], rows = [], c, q, w = 0;
+        for (q = 1; q <= nh; q++) w = Math.max(w, (g[i + q] || []).length);
+        for (q = 1; q <= nh; q++) { var sr = g[i + q] || [], l = [], pv = ''; for (c = 0; c < w; c++) { var v = moji(sr[c]); if (c >= nk) { if (v) pv = v; else if (q < nh) v = pv; } l[c] = v; } hd.push(l); }
+        for (c = nk; c < w; c++) {
+          var last = hd[nh - 1][c], at = ita || h.masu ? -1 : h.hd.indexOf('@');
+          if (ita ? /^(売値|仕切値)$/.test(last) && num(String(hd[0][c]).replace(/t$/i, '')) != null || (hd[0][c] === '取付' && !last) : h.masu ? num(last) : has(last) && kind(hd[at][c]) >= 0) cols.push(c);
+        }
+        for (var y = i + nh + 1; y < g.length; y++) { var k0 = moji((g[y] || [])[0]).charAt(0); if (k0 === '■' || k0 === '◆' || !(g[y] || []).some(has)) break; if (moji(g[y][0])) rows.push(g[y].slice(0, nk)); }
+        out.push({ tab: tab, mei: a, ita: ita, nh: nh, nk: nk, hd: hd, cols: cols, rows: rows }); i = y - 1;
+      }
+    });
+    return out;
+  }
+  // 金額を全部抜いた形。協力会社に渡すひな形（1回だけ弊社の画面で作る）
+  function kara(tabs) {
+    var o = {}; toridasu(tabs).forEach(function (t) {
+      if (t.tab === 'フカガワ') return; var g = o[t.tab] = o[t.tab] || []; if (g.length) g.push(['']); g.push([t.mei]);
+      t.hd.forEach(function (l) { g.push(l.slice(0, t.nk).concat(t.cols.map(function (c) { return l[c]; }))); });
+      t.rows.forEach(function (r) { g.push(r.concat(t.cols.map(function () { return ''; }))); });
+    });
+    return o;
+  }
+  /* 金額を入れるマスの一覧（単価を入れる画面が使う）。b＝'t' 単価表・'g' 原価表
+     鍵＝表・行・列の名前。表の行や列が増えても、入れた金額は同じ所に付いたままになる */
+  function masuZen(tabs, b) {
+    return toridasu(tabs).map(function (t) {
+      var hd = t.hd.map(function (l) { return t.cols.map(function (c) { return l[c]; }); }), atta = {};
+      return { b: b, tab: t.tab, na: t.mei.slice(1).trim(), hidari: t.hd[t.nh - 1].slice(0, t.nk), hd: hd, cols: t.cols, gyo: t.rows.map(function (r) {
+        return { t: r, k: t.cols.map(function (c, x) { var k = [b, N(t.tab), N(t.mei), r.map(N).join('/'), hd.map(function (l) { return N(l[x]); }).join('/')].join('|'); if (atta[k]) return ''; atta[k] = 1; return k; }) };
+      }) };
+    });
+  }
+  // ひな形に、その会社の金額を重ねる
+  function kasaneru(tabs, b, v) {
+    var o = {}, l = toridasu(tabs), m = masuZen(tabs, b);
+    l.forEach(function (t, i) {
+      var g = o[t.tab] = o[t.tab] || []; if (g.length) g.push(['']); g.push([t.mei]);
+      m[i].hd.forEach(function (h, q) { g.push(t.hd[q].slice(0, t.nk).concat(h)); });
+      m[i].gyo.forEach(function (r) { g.push(r.t.concat(r.k.map(function (k) { return k && v[k] != null ? v[k] : ''; }))); });
+    });
+    return o;
+  }
+
+  var api = { HYO: HYO, kumu: kumu, hodoku: hodoku, yomuIta: yomuIta, toridasu: toridasu, kara: kara, masuZen: masuZen, kasaneru: kasaneru };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.HajiiteHyo = api;
 })(typeof window !== 'undefined' ? window : this);
 
-;(window.HJ_HAN = window.HJ_HAN || {})['hyo.js'] = '20261226-06t12261442';
+;(window.HJ_HAN = window.HJ_HAN || {})['hyo.js'] = '20261226-07t12261519';

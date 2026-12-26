@@ -58,6 +58,7 @@
   // まだ設定が無いとき：前の見積書（会社.js）の社名・ロゴ、住所は 5丁目10-16（2026-12-23 ユーザー「請求管理と同じ」）
   function hajime(moto) {
     moto = moto || {};
+    if (root.HJ_KAI) return { name: moto.name || '', zip: '', addr: '', tel: '', fax: '', hoka: '', logo: '', kaku: '', inban: [inban0(), inban0(), inban0()], hai: JSON.parse(JSON.stringify(HAI0)), shiki: 'ima', iro: {} };   // 協力会社用は空から（弊社の住所・ロゴを出さない。2026-12-26）
     return { name: moto.name || 'エクスケアダクト株式会社', zip: '661-0961', addr: '兵庫県尼崎市戸ノ内町5丁目10-16', tel: '06-6420-4045', fax: '06-6420-4046', hoka: '', logo: moto.logo || '', kaku: '', inban: [inban0(), inban0(), inban0()], hai: JSON.parse(JSON.stringify(HAI0)), shiki: 'ima', iro: {} };
   }
   // 足りない所を埋める（前の形・壊れた値でも描けるように）
@@ -145,10 +146,10 @@
   }
   function form() {
     var e = UI.esc, I = function (k, lb, ph) { return '<label>' + lb + '<input data-w="' + k + '" value="' + e(W[k]) + '"' + (ph ? ' placeholder="' + ph + '"' : '') + '></label>'; };
-    $('stF').innerHTML = (ST.hajime ? '<p class="stHj">まだ保存していません。前の見積書の社名・ロゴと、請求管理と同じ住所で始めています。</p>' : '') +
+    $('stF').innerHTML = (ST.hajime ? '<p class="stHj">まだ保存していません。' + (root.HJ_KAI ? '自分の会社の住所・電話・ロゴ・印を入れてください。' : '前の見積書の社名・ロゴと、請求管理と同じ住所で始めています。') + '</p>' : '') +
       '<h2>見積書の書式と色</h2><div class="stSk">' + SHIKI.map(function (s) { var c = iroOf(W, s.k), on = W.shiki === s.k; return '<button type="button" data-sk="' + s.k + '" aria-pressed="' + on + '"><i data-kj="' + s.k + '" style="background:linear-gradient(' + c.koi + ' 55%,' + c.usu + ' 55%)"></i>' + s.na + '</button>'; }).join('') + '</div>' + iroRan() +
       '<p class="hint">表紙・工事内訳書・内訳明細書に効きます。右の見本を下に送ると、3枚とも見られます。見積書ごとに書式を変えるときは、見積書の画面の左の欄で選びます。色は書式ごとに覚えます。</p>' +
-      '<h2>会社の情報</h2>' + I('name', '社名') + '<div class="stRow">' + I('zip', '〒', '661-0961') + I('tel', 'TEL') + I('fax', 'FAX') + '</div>' + I('addr', '住所') +
+      '<h2>会社の情報</h2>' + I('name', '社名') + '<div class="stRow">' + I('zip', '〒', root.HJ_KAI ? '530-0001' : '661-0961') + I('tel', 'TEL') + I('fax', 'FAX') + '</div>' + I('addr', '住所') +
       '<label>ほかの行（1行ずつ。例：登録番号）<textarea data-w="hoka" rows="2">' + e(W.hoka) + '</textarea></label>' +
       '<h2>ロゴ・角印</h2><div class="stGs">' + gz('logo', W.logo, 'ロゴなし', 'ロゴ（PNG か JPEG）') + gz('kaku', W.kaku, '角印なし', '角印（背景が透明な PNG）', mmOf(W.hai.kaku.w)) + '</div>' +
       '<h2>印鑑（3人まで。表紙に枠付きで出ます）</h2><p class="hint">枠の名前を入れた所だけ、枠が出ます。左から 1・2・3 の順。見積書ごとに、左の欄で押す・押さないを選べます。</p>' +
@@ -329,4 +330,4 @@
   api.hiraku = hiraku;
 })(typeof window !== 'undefined' ? window : this);
 
-;(window.HJ_HAN = window.HJ_HAN || {})['settei.js'] = '20261226-06t12261442';
+;(window.HJ_HAN = window.HJ_HAN || {})['settei.js'] = '20261226-07t12261519';
