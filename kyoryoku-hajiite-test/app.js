@@ -2181,7 +2181,7 @@
     $('bkOpen').disabled = !BK_SEL;
   }
   $('bkClients').onclick = function (e) { var b = e.target.closest('[data-cl]'); if (!b) return; BK_CLIENT = b.getAttribute('data-cl'); renderBk(); };
-  $('bkRows').onclick = function (e) { var tr = e.target.closest('tr[data-id]'); if (!tr) return; BK_SEL = tr.getAttribute('data-id'); Array.from($('bkRows').children).forEach(function (r) { r.classList.toggle('on', r === tr); }); $('bkOpen').disabled = false; };
+  $('bkRows').onclick = function (e) { var tr = e.target.closest('tr[data-id]'); if (!tr) return; BK_SEL = tr.getAttribute('data-id'); Array.from($('bkRows').children).forEach(function (r) { r.classList.toggle('on', r === tr); }); $('bkOpen').disabled = false; };   // 一覧を作り直すと「2回押した」が届かず開かないので、色だけ変える（2026-12-26）
   $('bkRows').ondblclick = function (e) { var tr = e.target.closest('tr[data-id]'); if (tr) openBukken(tr.getAttribute('data-id')); };
   $('bkSearch').oninput = renderBk;
   $('bkOpen').onclick = function () { if (BK_SEL) openBukken(BK_SEL); };
@@ -2810,4 +2810,4 @@
   var ready = window.NTSM_READY = init();
 })();
 
-;(window.HJ_HAN = window.HJ_HAN || {})['app.js'] = '20261226-17t12261707';
+;(window.HJ_HAN = window.HJ_HAN || {})['app.js'] = '20261226-18t12261740';
