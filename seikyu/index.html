@@ -6,52 +6,50 @@
 <meta name="robots" content="noindex,nofollow">
 <title>請求管理</title>
 <link rel="manifest" href="manifest.json"><link rel="icon" href="icon192.png?v=2">
+<link rel="stylesheet" href="kyotsu.css?v=Ver.請求20261226-01"><link rel="stylesheet" href="kyotsu_icon.css?v=Ver.請求20261226-01"><link rel="stylesheet" href="kanri.css?v=Ver.請求20261226-01"><script src="kanri.js?v=Ver.請求20261226-01"></script>
 <style>
-  /* 給与アプリの色違い（ユーザー指示 2026-11-05：アプリ内は給与の色違い風、アイコンは緑の地に白） */
-  :root { --ink: #16271d; --head: #17462c; --sub: #46594d; --line: #c3d3c8; --bg: #f0f5f1; --card: #fff; --accent: #1a6b3c; --accent2: #e4f1e8; --warn: #b3261e; --ok: #1a6b3c; --amber: #8a5a00; }
+  /* 色は共通の見た目（kyotsu.css）。ここの名前は前のまま、中身だけ共通の色を指す（2026-12-26 ユーザー指示：給与と請求も同じデザインに） */
+  :root { --ink: var(--kInk); --head: #111827; --sub: var(--kInk2); --line: var(--kLine2); --bg: var(--kBg); --card: var(--kCard); --accent: var(--kAc); --th: var(--kSoft); --thl: var(--kLine); --warn: var(--kNgT); --ok: var(--kOkT); --amber: var(--kWarnT); }
+  /* 紙・PDF・承認の印の欄は前の色のまま。暗い画面でも白い紙 */
+  .kami { --ink: #16271d; --head: #17462c; --sub: #46594d; --line: #c3d3c8; --card: #fff; --accent: #1a6b3c; --th: #e4f1e8; --thl: #1a6b3c; --warn: #b3261e; --ok: #1a6b3c; --amber: #8a5a00; color: #16271d; font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Yu Gothic UI", Meiryo, sans-serif; font-size: 15px; line-height: 1.55; }
   * { box-sizing: border-box; }
-  body { margin: 0; background: var(--bg); color: var(--ink); font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Yu Gothic UI", Meiryo, sans-serif; font-size: 15px; line-height: 1.55; }
-  header { background: var(--head); color: #fff; padding: 10px 16px; display: flex; align-items: center; gap: 14px; flex-wrap: wrap; position: sticky; top: 0; z-index: 20; }
-  @media (max-width: 760px) { header { position: static; } }   /* スマホ（もしものとき見る）では上の帯を止めず、表を広く見せる（2026-11-06） */
-  header b { font-size: 1.1rem; letter-spacing: .08em; }
-  nav { display: flex; gap: 4px; flex-wrap: wrap; flex: 1; }
-  nav button { background: transparent; color: #d3e6da; border: 0; padding: 7px 12px; border-radius: 6px; font: inherit; font-weight: 700; cursor: pointer; }
-  nav button.on { background: #fff; color: var(--head); }
-  .who { font-size: .82rem; color: #d3e6da; }
-  .who a { color: #fff; white-space: nowrap; }
+  body { font-size: 15px; line-height: 1.55; }
   main { max-width: none; margin: 0 auto; padding: 16px clamp(10px, 2.5vw, 56px); }   /* 画面（窓）の幅に合わせて広げ、左右に少し余白（ユーザー指示 2026-11-06：PCのモニターに合わせる。スマホでも見られる） */
-  .card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; margin-bottom: 14px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--kR); padding: 14px 16px; margin-bottom: 14px; }
   .card h2 { margin: 0 0 10px; font-size: 1rem; }
   .row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
   .sp { flex: 1; }
-  button.b, a.b { font: inherit; font-weight: 700; padding: 8px 13px; border-radius: 6px; border: 1.5px solid var(--ink); background: #fff; color: var(--ink); cursor: pointer; text-decoration: none; display: inline-block; }
-  button.b.dark { background: var(--head); border-color: var(--head); color: #fff; }
+  button.b, a.b { font: inherit; font-weight: 700; padding: 8px 13px; border-radius: var(--kRm); border: 1.5px solid var(--ink); background: var(--card); color: var(--ink); cursor: pointer; text-decoration: none; display: inline-block; }
+  button.b.dark { background: var(--ink); border-color: var(--ink); color: var(--card); }
+  main a { color: var(--kLink); }
+  a.b { color: var(--ink) !important; }
   button.b.danger { border-color: var(--warn); color: var(--warn); }
   button.b.sm { padding: 4px 9px; font-size: .85rem; }
   button.b:disabled { opacity: .5; cursor: default; }
-  table.ed input[readonly] { background: #f1f3f2; color: #333; }
-  input, select, textarea { font: inherit; padding: 6px 8px; border: 1.5px solid #7f8f85; border-radius: 5px; background: #fff; color: var(--ink); min-width: 0; }
+  table.ed input[readonly] { background: var(--kSoft); color: var(--sub); }
+  input, select, textarea { font: inherit; padding: 6px 8px; border: 1.5px solid var(--kLine); border-radius: 8px; background: var(--card); color: var(--ink); min-width: 0; }
   textarea { width: 100%; min-height: 60px; }
-  input:disabled, select:disabled, textarea:disabled { background: #dfe3e0; border-style: dashed; color: var(--ink); -webkit-text-fill-color: var(--ink); opacity: 1; cursor: not-allowed; }   /* 直せない欄は灰色にして見て分かるように。字は濃いまま（2026-11-08） */
+  input:disabled, select:disabled, textarea:disabled { background: var(--kTrough); border-style: dashed; color: var(--ink); -webkit-text-fill-color: var(--ink); opacity: 1; cursor: not-allowed; }   /* 直せない欄は灰色にして見て分かるように。字は濃いまま（2026-11-08） */
   textarea.grow { field-sizing: content; min-height: 2.6em; resize: vertical; }   /* 但し書きなど：長くなったら折り返して全部見える（2026-11-07） */
   textarea.paperw { font-size: 15px; line-height: 1.7; padding: 6px 10px; font-family: 'BIZ UDMincho Medium','BIZ UD明朝 Medium','BIZ UDMincho','Yu Mincho','YuMincho','Hiragino Mincho ProN','Noto Serif JP',serif; box-sizing: content-box; }   /* 1em＝全角1字。紙と同じ字数で折り返す */
   label.f { display: block; font-size: .84rem; font-weight: 700; color: var(--sub); margin-bottom: 2px; }
   table.t { border-collapse: collapse; width: 100%; font-size: .9rem; }
-  table.t th { background: var(--accent2); text-align: left; padding: 7px 8px; border-bottom: 2px solid var(--accent); white-space: nowrap; }
+  table.t th { background: var(--th); text-align: left; padding: 7px 8px; border-bottom: 2px solid var(--thl); white-space: nowrap; }
   table.t td { padding: 6px 8px; border-bottom: 1px solid var(--line); vertical-align: middle; }
   table.t td.n, table.t th.n { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
   table.t tr.link { cursor: pointer; }
-  table.t tr.link:hover { background: #f4f9f5; }
-  table.t tfoot td { font-weight: 800; border-top: 2px solid var(--accent); }
+  table.t tr.link:hover { background: var(--kSoft); }
+  table.t tfoot td { font-weight: 800; border-top: 2px solid var(--thl); }
   .wrapx { overflow-x: auto; }
-  .tag { display: inline-block; padding: 1px 8px; border-radius: 10px; font-size: .78rem; font-weight: 800; background: #e4e9e6; color: var(--sub); white-space: nowrap; }
-  .tag.ok { background: #dcefe3; color: var(--ok); }
-  .tag.pre { background: #e6e9f2; color: #3d4a6b; }   /* 切替前（特例） */
-  .tag.ng { background: #fdeaea; color: var(--warn); }
-  .tag.mid { background: #fff1d6; color: var(--amber); }
-  .tag.blue { background: #e3edf8; color: #1f4f86; }
-  .tag.org { background: #ffe2c7; color: #9a4200; }   /* 未承認（ユーザー指示 2026-11-06：緑は完了の色） */
-  tr.mh td { background: #eef4f0; border-top: 2px solid var(--accent); border-bottom: 1px solid var(--line); padding: 9px 8px 7px; font-size: .98rem; }
+  .tag { display: inline-block; padding: 1px 8px; border-radius: 10px; font-size: .78rem; font-weight: 800; background: var(--kTrough); color: var(--sub); white-space: nowrap; }
+  .tag.ok { background: var(--kOkB); color: var(--kOkT); }
+  .tag.pre { background: var(--kPurB); color: var(--kPurT); }   /* 切替前（特例） */
+  .tag.ng { background: var(--kNgB); color: var(--kNgT); }
+  .tag.mid { background: var(--kWarnB); color: var(--kWarnT); }
+  .tag.blue { background: var(--kInfoB); color: var(--kInfoT); }
+  .tag.org { background: #ffe2c7; color: #9a4200; }
+  html[data-theme=dark] .tag.org { background: #5a2c0c; color: #fed7aa; }   /* 未承認（ユーザー指示 2026-11-06：緑は完了の色） */
+  tr.mh td { background: var(--kSoft); border-top: 2px solid var(--thl); border-bottom: 1px solid var(--line); padding: 9px 8px 7px; font-size: .98rem; }
   tr.mh .mhn { margin-left: 14px; font-size: .86rem; color: var(--sub); font-weight: 700; }
   tr.mh + tr td { border-top: 0; }
   .msg { font-weight: 700; color: var(--warn); margin: 6px 0; }
@@ -61,25 +59,28 @@
   .grid2 input, .grid2 select, .grid3 input, .grid3 select { width: 100%; }
   @media (max-width: 760px) { .grid2, .grid3 { grid-template-columns: 1fr; } }
   /* 設定：項目の横に説明（給与と同じ） */
-  .set { display: grid; grid-template-columns: minmax(170px, 230px) 260px 1fr; gap: 6px 14px; align-items: center; padding: 8px 0; border-bottom: 1px solid #e3ebe5; }
+  .set { display: grid; grid-template-columns: minmax(170px, 230px) 260px 1fr; gap: 6px 14px; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--line); }
   .set .k { font-weight: 700; }
+  .set input[type=checkbox] { width: auto; }
   .set input, .set select, .set textarea { width: 100%; max-width: 100%; }
   .set .d { font-size: .84rem; color: var(--sub); }
   @media (max-width: 760px) { .set { grid-template-columns: 1fr; } }
   /* 請求書の明細の入力 */
   table.ed { border-collapse: collapse; width: 100%; font-size: .88rem; }
-  table.ed th { background: var(--accent2); padding: 5px 4px; border-bottom: 2px solid var(--accent); white-space: nowrap; font-size: .8rem; }
-  table.ed td { padding: 3px 3px; border-bottom: 1px solid #e3ebe5; }
+  table.ed th { background: var(--th); padding: 5px 4px; border-bottom: 2px solid var(--thl); white-space: nowrap; font-size: .8rem; }
+  table.ed td { padding: 3px 3px; border-bottom: 1px solid var(--line); }
   table.ed input, table.ed select { width: 100%; padding: 4px 5px; }
   table.ed input.n { text-align: right; }
-  table.ed tr.txt td { background: #fafcfa; }
+  table.ed tr.txt td { background: var(--kSoft); }
   .tot { margin-left: auto; min-width: 360px; }
-  .tot div { display: flex; justify-content: space-between; gap: 20px; padding: 3px 0; border-bottom: 1px solid #e3ebe5; font-variant-numeric: tabular-nums; }
+  .tot div { display: flex; justify-content: space-between; gap: 20px; padding: 3px 0; border-bottom: 1px solid var(--line); font-variant-numeric: tabular-nums; }
   .tot div.sum { font-weight: 800; font-size: 1.1rem; border-bottom: 0; }
   .big { font-size: 1.5rem; font-weight: 800; font-variant-numeric: tabular-nums; }
-  .stat { flex: 1; min-width: 180px; border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; background: #fff; }
+  .stat { flex: 1; min-width: 180px; border: 1px solid var(--line); border-radius: var(--kRm); padding: 10px 12px; background: var(--card); }
   .stat b { display: block; font-size: 1.25rem; font-variant-numeric: tabular-nums; }
-  .stat.red { border-color: #e5a9a5; background: #fff6f5; }
+  .stat.red { border-color: var(--kNgT); background: color-mix(in srgb, var(--kNgB) 50%, var(--kCard)); color: var(--kNgT); }
+  tr.late td { background: color-mix(in srgb, var(--kNgB) 40%, var(--kCard)); }
+  .stat.red .note { color: inherit; }
   #login { max-width: 360px; margin: 60px auto; }
   #login input { width: 100%; margin: 4px 0 10px; }
   #ask { position: fixed; inset: 0; z-index: 70; background: rgba(22,39,29,.45); display: flex; align-items: center; justify-content: center; padding: 16px; }
@@ -94,14 +95,15 @@
   /* 一覧の「＋ 新しい〜」は右上についてくる（ユーザー指示 2026-11-07） */
   .newfloat { position: sticky; top: calc(var(--hdH, 0px) + 8px); height: 0; z-index: 16; display: flex; justify-content: flex-end; align-items: flex-start; pointer-events: none; }   /* align-items: flex-start が無いとボタンの高さが潰れる（2026-11-07 左モニターで見切れ） */
   .newfloat { gap: 8px; }
+  @media (min-width: 761px) { .fprow { padding-right: var(--fw, 0px); min-height: 60px; } .fprow .fph { display: none !important; } }
   .pon { display: none; }   /* スマホの幅だけで出す */
   .newfloat button { pointer-events: auto; box-shadow: 0 4px 14px rgba(0,0,0,.3); margin: 15px 0 0 0; }
   .newfloat button:last-child { margin-right: 17px; }
   @media (max-width: 760px) {   /* スマホの幅（2026-11-08）：ボタンは右下の隅に小さく、元の所の空きは詰める。一覧は番号・会社名・金額・状態だけ */
-    .newfloat { position: fixed; top: auto; bottom: 12px; right: 12px; height: auto; }
+    .newfloat { position: fixed; top: auto; bottom: calc(var(--kTabH) + env(safe-area-inset-bottom) + 12px); right: 12px; height: auto; }
     .newfloat button, .newfloat button.b.mid { margin: 0 !important; font-size: .95rem; padding: 8px 12px; }
     .fph { display: none !important; }
-    body { padding-bottom: 64px; }
+    #m > .savebar { bottom: calc(var(--kTabH) + env(safe-area-inset-bottom) + 10px); }
     table.invl thead th:nth-child(2), table.invl thead th:nth-child(4), table.invl thead th:nth-child(n+6):not(:nth-child(7)),
     table.invl tr.link td:nth-child(2), table.invl tr.link td:nth-child(4), table.invl tr.link td:nth-child(n+6):not(:nth-child(7)) { display: none; }
     table.invl tfoot td:not(:first-child) { display: none; }
@@ -137,8 +139,8 @@
     .headcard .row > b:first-of-type { flex-basis: 100%; order: -1; font-size: .9rem !important; }
     .headcard .row > .sp { display: none; }
     .headcard button.b, .headcard button.b.big { font-size: .85rem !important; padding: 5px 8px !important; min-height: 0 !important; }
-    .headcard .tag { font-size: .72rem; padding: 1px 5px; }
-    .headcard .note { font-size: .74rem; margin-top: 3px !important; }
+    .headcard .tag { font-size: .76rem; padding: 1px 5px; }
+    .headcard .note { font-size: .76rem; margin-top: 3px !important; }
     .headcard .ltl, .headcard input { font-size: .85rem; }
     .headcard input { padding: 3px 5px; }
     /* まとめて入金：入金予定日の列を外して、打つ欄を手前に */
@@ -151,14 +153,14 @@
     #ask .savebar button, #ask .savebar button.b.big { font-size: .9rem !important; padding: 7px 10px !important; min-height: 0 !important; white-space: nowrap; }
     /* はみ出し：合計の欄・承認の欄を画面の幅に。それでも広い物はその欄の中で横にずらす（画面全体はずれない） */
     .tot { min-width: 0; width: 100%; }
-    .apv .bx { width: auto; flex: 1 1 0; min-width: 0; }
+    #m .apv .bx { width: auto; flex: 1 1 0; min-width: 0; }
     #m > .card { overflow-x: auto; }
     #m .note { overflow-wrap: anywhere; }
     .pon { display: inline !important; }
   }
   button.b.subw { min-width: 14em; text-align: center; }   /* 提出データのボタンは同じ大きさ（2026-11-07） */
   #ask .card { width: 100%; max-width: 520px; margin: 0; max-height: 92vh; overflow: auto; }
-  #upd { position: fixed; left: 50%; transform: translateX(-50%); top: 8px; z-index: 60; border: 0; border-radius: 18px; padding: 9px 16px; background: var(--accent); color: #fff; font: 700 13px inherit; box-shadow: 0 2px 8px rgba(0,0,0,.3); white-space: nowrap; cursor: pointer; }
+  #upd { position: fixed; left: 50%; transform: translateX(-50%); top: 8px; z-index: 65; min-height: 40px; border: 0; border-radius: 20px; padding: 9px 16px; background: var(--kAc); color: #fff; font: 700 13px inherit; box-shadow: 0 2px 8px rgba(0,0,0,.3); white-space: nowrap; cursor: pointer; }
   /* 保存しています・エラーは画面の真ん中に大きく出す（ユーザー指示 2026-11-06：どこかわからなかった） */
   #busy { position: fixed; inset: 0; z-index: 90; background: rgba(22,39,29,.35); display: none; align-items: center; justify-content: center; }
   #busy span { background: var(--head); color: #fff; padding: 22px 36px; border-radius: 12px; font-size: 1.35rem; font-weight: 800; box-shadow: 0 4px 18px rgba(0,0,0,.35); }
@@ -172,17 +174,17 @@
   .stk.g, .stkbox.g { background: #d9f1d4; border-color: #3a9a3a; color: #173d17; }
   .stk.b, .stkbox.b { background: #d8e7fb; border-color: #3b74c4; color: #12305a; }
   .stk.r, .stkbox.r { background: #fbdad6; border-color: #c8372d; color: #5c1410; }
-  .stkbox.stk0 { background: #fff; border: 1.5px dashed #9aa79f; border-left-width: 1.5px; color: var(--sub); font-weight: 700; }
+  .stkbox.stk0 { background: var(--card); border: 1.5px dashed var(--kLine); border-left-width: 1.5px; color: var(--sub); font-weight: 700; }
   td.stkc { cursor: pointer; min-width: 60px; }
-  td.stkc:hover { background: #fffbe0; }
-  .stk0s { color: #b9c4bd; font-weight: 800; padding: 0 6px; }
+  td.stkc:hover { background: var(--kWarnB); }
+  .stk0s { color: var(--kInk2); font-weight: 800; padding: 0 6px; }
   .stk.p, .stkbox.p { background: #e9dcf7; border-color: #7b4bb7; color: #36175c; }
   .stk.k, .stkbox.k { background: #fbdcec; border-color: #d4508f; color: #5e1438; }
   /* 承認の欄 */
   .apv { display: flex; gap: 0; }
   .apv .bx { border: 1.5px solid var(--ink); width: 130px; text-align: center; background: #fff; display: flex; flex-direction: column; }
   .apv .bx + .bx { border-left: 0; }
-  .apv .bx .h { background: var(--accent2); border-bottom: 1.5px solid var(--ink); font-weight: 700; padding: 2px 0; }
+  .apv .bx .h { background: var(--th); border-bottom: 1.5px solid var(--ink); font-weight: 700; padding: 2px 0; }
   .apv .bx .s { flex: 1; min-height: 104px; padding: 6px 4px; box-sizing: border-box; display: flex; align-items: center; justify-content: flex-start; flex-direction: column; gap: 3px; font-size: .84rem; }   /* 印・日付・ボタンが欄からはみ出さないように（2026-11-06） */
   .apv .bx .s img { width: 54px; height: 54px; object-fit: contain; display: block; margin-top: 2px; }
   .apv .bx .s > .note:only-child { margin: auto 0; }   /* 印がない欄の名前は真ん中 */
@@ -194,24 +196,27 @@
   table.ed textarea { height: auto; min-height: 34px; resize: vertical; }
   table.ed td:last-child { white-space: nowrap; }
   .paperView { background: #8a9a90; padding: 14px; border-radius: 8px; overflow: auto; }
+  .paperView.kami { font-size: inherit; }
   .paperView .pg { margin: 0 auto 14px; box-shadow: 0 2px 10px rgba(0,0,0,.35); }
+  /* 設定：「設定」を押して選んだ分だけ見せる。中身は全部あるので、保存は全部の欄を読む（2026-12-26） */
+  #m[data-cat=kaisha] > [data-sc]:not([data-sc~=kaisha]), #m[data-cat=shonin] > [data-sc]:not([data-sc~=shonin]), #m[data-cat=zei] > [data-sc]:not([data-sc~=zei]), #m[data-cat=okuri] > [data-sc]:not([data-sc~=okuri]), #m[data-cat=memo] > [data-sc]:not([data-sc~=memo]) { display: none; }
 </style>
 </head>
 <body>
 <header id="hd" style="display:none;">
-  <b>請求管理</b>
-  <nav id="nav"></nav>
-  <span class="who"><span id="loadAt"></span>　<a href="#" id="reload">読み込み直す</a>　<span id="who"></span>　<a href="#" id="out">ログアウト</a></span>
+  <div class="kT" id="kT"></div>
+  <span class="who"><span id="loadAt"></span><a href="#" id="reload" class="kRe" title="読み込み直す" aria-label="読み込み直す"><i class="k-ic s" style="--ic:var(--i-refresh-cw)"></i>読み込み直す</a><b id="who"></b><a href="#" id="out" hidden>ログアウト</a></span>
 </header>
+<nav id="nav"></nav>
 <main id="m"></main>
 <div id="busy"></div>
 
-<script src="calc.js?v=Ver.請求20261220-08"></script>
+<script src="calc.js?v=Ver.請求20261226-01"></script>
 <script type="module">
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
 import { getFirestore, collection, doc, getDoc, getDocs, setDoc, deleteDoc, writeBatch, runTransaction, onSnapshot, deleteField, query, where } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
-const APP_VER = 'Ver.請求20261220-08';   // 版の名前は「Ver.請求YYYYMMDD-NN」（ユーザー指示 2026-11-06）
+const APP_VER = 'Ver.請求20261226-01';   // 版の名前は「Ver.請求YYYYMMDD-NN」（ユーザー指示 2026-11-06）
 const API = 'https://script.google.com/macros/s/AKfycbzpJgqJOqQz5180PQF2S3kVN7TWg0c1dnyUUUNuCZtzy5_pmKEhAkw5w3gqSj31EEA1/exec';   // Apps Script「請求管理」（ポータル・給与とは別）
 /* ログインは給与アプリと同じ（ユーザー指示 2026-11-05）：ポータルの Firebase、メールとパスワード。入れるのはマスターと「請求管理」の権限（users.canInvoice）がある人 */
 const app = initializeApp({ apiKey: 'AIzaSyDVR4p4DO4s9h70uPlXUVlhNcMP9-YkQ5Q', authDomain: 'genba-portal-9077b.firebaseapp.com', projectId: 'genba-portal-9077b' });
@@ -250,7 +255,7 @@ const alert = m => { okBox(String(m), 'OK', true); };
 function toast(t) {
   const o = $('toastN'); if (o) o.remove();
   const e = document.createElement('div'); e.id = 'toastN'; e.textContent = t;
-  e.style.cssText = 'position:fixed;left:50%;top:40%;transform:translate(-50%,-50%);z-index:9999;background:#173f2c;color:#fff;font-weight:700;font-size:1.2rem;padding:18px 30px;border-radius:10px;box-shadow:0 6px 24px rgba(0,0,0,.35);max-width:90vw;text-align:center;pointer-events:none;';
+  e.style.cssText = 'position:fixed;left:50%;top:40%;transform:translate(-50%,-50%);z-index:9999;background:#111827;color:#fff;font-weight:700;font-size:1.2rem;padding:18px 30px;border-radius:10px;box-shadow:0 6px 24px rgba(0,0,0,.35);max-width:90vw;text-align:center;pointer-events:none;';
   document.body.appendChild(e); setTimeout(() => e.remove(), 2000);
 }
 /* 入力欄つきの小さな画面。fields は [{ k, label, type, value, opts }]。OK で値のまとまり、やめたら null */
@@ -424,6 +429,7 @@ function floatNew(...btns) {
     card = card || ph.closest('#m > .card'); h.appendChild(btn);
   });
   if (card) card.before(h); else M.prepend(h);   // ボタンのある欄の上から右上についてくる
+  const row = card && card.querySelector('.row'); if (row && row.contains(card.querySelector('.fph'))) { row.classList.add('fprow'); row.style.setProperty('--fw', (btns.reduce((n, b) => n + b.offsetWidth + 8, 0) + 8) + 'px'); }   // 欄が折れても、ついてくるボタンと重ならないように右を空ける（2026-12-26 iPad の横）
 }
 function saveBar(host, list) {
   if (!host) return; const old = host.querySelector(':scope > .savebar'); if (old) old.remove();
@@ -620,7 +626,7 @@ async function boot() {
     ST.rcps = rs.filter(x => !(x.expireAt && x.expireAt < now));
     old.forEach(x => store.del(C.inv, x.id).catch(() => {}));   // 期限が過ぎた写しを消す（スプレッドシートには残っている）
     rs.filter(x => x.expireAt && x.expireAt < now).forEach(x => store.del(C.rcp, x.id).catch(() => {}));
-    $('hd').style.display = ''; $('who').textContent = ST.me.name + (LOCAL ? '（試し・端末の中だけ）' : '');
+    $('hd').style.display = ''; window.KANRI.show(true); $('who').textContent = ST.me.name + (LOCAL ? '（試し・端末の中だけ）' : '');
     ST.loadAt = new Date(); $('loadAt').textContent = '最終読み込み ' + dShort(SK.ymd(ST.loadAt)) + ' ' + pad(ST.loadAt.getHours()) + ':' + pad(ST.loadAt.getMinutes());   // アプリ内の最終読み込み日時（ユーザー指示 2026-11-06）
     $('reload').onclick = async e => { e.preventDefault(); if (ST.dirty && !(await okBox('保存していない変更があります。捨てて読み込み直しますか？', '読み込み直す'))) return; ST.dirty = false; ST.yearData = {}; boot(); };
     if (!ST.hasCfg && !ST.custs.length) ST.tab = 'cfg';
@@ -691,12 +697,19 @@ function apvBadge() {
   e.onclick = async ev => { ev.preventDefault(); if (ST.dirty && !(await okBox('保存していない変更があります。捨てて移りますか？', '捨てて移る'))) return; ST.dirty = false; const P = lt('invPer', ''); P.per = 'range'; P.from = KIRIKAE; P.to = '2099-12-31'; ST.filt = 'mine'; ST.q = ''; ST.tab = 'inv'; draw(); };
 }
 const OFF_ON = true;   // 相殺伝票を使うか（2026-11-06 止めた → 12-20 外した・止めた → 12-20 試し用の画面で確かめて、ユーザー「グレーアウト外して本番に入れて」で使う）
-const TABS = [['inv', '請求書'], ['pay', '入金'], ['rcp', '領収書'], ['cov', '送り状'], ['off', '相殺伝票'], ['cust', '得意先'], ['sub', '提出データ'], ['cfg', '設定']];
+const TABS = [['inv', '請求書', 'receipt'], ['pay', '入金', 'wallet'], ['rcp', '領収書', 'file-text'], ['cov', '送り状', 'send'], ['off', '相殺|伝票', 'scissors'], ['cust', '得意先', 'building-2'], ['sub', '提出|データ', 'file-spreadsheet'], ['cfg', '設定', 'settings']];
+/* 設定の分け方（2026-12-26 ユーザー指示：設定を押すとカテゴリの一覧）。左の帯（スマホは下）と一覧は kanri.js（給与と同じ物） */
+const CATS = [['kaisha', '会社・印鑑'], ['shonin', '承認・PDF'], ['zei', '消費税・番号'], ['okuri', '送り状'], ['memo', '付箋・メモ']];
+const leaveOk = async () => { if (ST.dirty && !(await okBox('保存していない変更があります。捨てて移りますか？', '捨てて移る'))) return false; ST.dirty = false; return true; };
+function setCat(c) { ST.cat = c || ST.cat || CATS[0][0]; if (ST.tab === 'cfg') M.dataset.cat = ST.cat; else delete M.dataset.cat; window.KANRI.nav(ST.tab, ST.cat); }   // 設定の中で移るときは描き直さない（入力の途中が消えない）
+window.KANRI.init({ app: '請求管理', tabs: OFF_ON ? TABS : TABS.filter(t => t[0] !== 'off'), cats: CATS, set: 'cfg', ver: APP_VER, newVer: () => ST.newVer, ask: okBox, out: () => $('out').click(),
+  refresh: () => refreshApp(), extra: [['印刷の注意', () => printTip()]],
+  go: async t => { if (!(await leaveOk())) return; ST.tab = t; ST.rcpOpen = null; draw(); },
+  cat: async c => { if (ST.tab === 'cfg') { setCat(c); window.scrollTo(0, 0); return; } if (!(await leaveOk())) return; ST.tab = 'cfg'; ST.rcpOpen = null; ST.cat = c; draw(); } });
 function draw() {
   ST.payBatch = false;
   if (ST.tab === 'off' && !OFF_ON) ST.tab = 'inv';
-  $('nav').innerHTML = TABS.map(t => '<button data-t="' + t[0] + '" class="' + (ST.tab === t[0] ? 'on' : '') + '"' + (t[0] === 'off' && !OFF_ON ? ' disabled title="相殺伝票は今は使いません" style="opacity:.35;cursor:not-allowed;"' : '') + '>' + t[1] + '</button>').join('');
-  $('nav').querySelectorAll('button').forEach(b => b.onclick = async () => { if (ST.dirty && !(await okBox('保存していない変更があります。捨てて移りますか？', '捨てて移る'))) return; ST.dirty = false; ST.tab = b.dataset.t; ST.rcpOpen = null; draw(); });
+  setCat();
   ({ inv: drawInvList, pay: drawPay, rcp: drawRcp, cov: drawCov, off: drawOff, cust: drawCust, sub: drawSub, cfg: drawCfg })[ST.tab]();
   window.scrollTo(0, 0);
 }
@@ -968,7 +981,7 @@ const totHtml = c => c.groups.map(g => '<div><span>' + esc(SK.groupLabel(g)) + '
 function apvCard(inv) {
   if (!needApv(inv) || inv.isNew) return inv.isNew ? '<div class="card"><div class="note">保存すると番号が付き、承認（' + apvNeed().map(k => ST.cfg.approvers[k].name).join('・') + '）を受けられます。印刷・PDFは承認が全部済んでからです。</div></div>' : '';
   const A = ST.cfg.approvers || [], ap = inv.approvals || {};
-  return '<div class="card"><div class="row" style="align-items:flex-start;"><div><b>承認</b><div class="note" style="margin-top:4px;">' + (approved(inv) ? '<span class="tag ok">承認済み。印刷・PDFができます</span>' : '<span class="tag org">未承認：' + esc(apvLeft(inv).join('・')) + '</span><br>全部済むと印刷・PDFができます') + '</div></div><span class="sp"></span><div class="apv">' +
+  return '<div class="card"><div class="row" style="align-items:flex-start;"><div><b>承認</b><div class="note" style="margin-top:4px;">' + (approved(inv) ? '<span class="tag ok">承認済み。印刷・PDFができます</span>' : '<span class="tag org">未承認：' + esc(apvLeft(inv).join('・')) + '</span><br>全部済むと印刷・PDFができます') + '</div></div><span class="sp"></span><div class="apv kami">' +
     A.map((a, k) => { const r = ap[k], img = r && ST.stamps[r.stamp || a.stamp], mine = a.uid && a.uid === ST.me.uid;
       return '<div class="bx"><div class="h">' + esc(a.label || '承認') + '</div><div class="s">' + (r ? (img ? '<img src="' + img + '"' + ((r.stamp || a.stamp) === 'higa' ? ' class="higa"' : '') + '>' : '<b>' + esc(r.name) + '</b>') + '<span class="note">' + esc(String(r.at || '').slice(5, 16)) + '</span>' : '<span class="note">' + esc(a.name || '（人を決めていない）') + '</span>') +
         (mine ? (r ? '<button class="b sm" data-apv="' + k + '" data-on="0">取り消す</button>' : '<button class="b sm dark" data-apv="' + k + '" data-on="1">承認する</button>') : '') + '</div></div>'; }).join('') + '</div></div></div>';
@@ -1003,7 +1016,7 @@ function drawInvEdit() {
     '</div><details style="margin-top:10px;"' + (inv.isNew ? '' : '') + '><summary style="cursor:pointer;font-weight:700;">宛名（' + esc([to.name, to.dept, to.person].filter(Boolean).join('　') || '未入力') + '　' + esc(to.honor || '') + '）を直す</summary><div class="grid3" style="margin-top:8px;">' +
     [['name', '会社名'], ['dept', '部署'], ['person', '担当者'], ['zip', '郵便番号'], ['addr1', '住所1'], ['addr2', '住所2（ビル名など）']].map(f => '<div><label class="f">' + f[1] + '</label><input data-to="' + f[0] + '" value="' + esc(to[f[0]] || '') + '"' + (ro ? ' disabled' : '') + '></div>').join('') +
     '<div><label class="f">敬称</label><select data-to="honor"' + (ro ? ' disabled' : '') + '>' + ['様', '御中', '殿'].map(o => '<option' + (o === (to.honor || '様') ? ' selected' : '') + '>' + o + '</option>').join('') + '</select></div></div><div class="note">ここを直しても、この請求書だけが変わります（得意先の台帳は変わりません）。</div></details></div>' +
-    '<div class="card"><h2>明細</h2><div class="note" style="margin:-4px 0 8px;padding:6px 10px;background:#fff8e1;border-left:4px solid #e0b100;border-radius:4px;font-size:.92rem;"><b>月ごとにまとめた請求のときは、品名の右の「備考」に「○月分」「○月分出来高」のように書いてください。</b>（インボイスの決まりの「取引年月日」を示すため）</div><div class="wrapx"><table class="ed"><thead><tr><th>品名</th><th style="width:70px;">数量</th><th style="width:64px;">単位</th><th style="width:110px;">単価</th><th style="width:120px;">金額</th><th style="width:110px;">税</th><th style="width:170px;">備考</th><th style="width:110px;"></th></tr></thead><tbody id="ln">' +
+    '<div class="card"><h2>明細</h2><div class="note" style="margin:-4px 0 8px;padding:6px 10px;background:var(--kWarnB);color:var(--kWarnT);border-radius:8px;font-size:.92rem;"><b>月ごとにまとめた請求のときは、品名の右の「備考」に「○月分」「○月分出来高」のように書いてください。</b>（インボイスの決まりの「取引年月日」を示すため）</div><div class="wrapx"><table class="ed"><thead><tr><th>品名</th><th style="width:70px;">数量</th><th style="width:64px;">単位</th><th style="width:110px;">単価</th><th style="width:120px;">金額</th><th style="width:110px;">税</th><th style="width:170px;">備考</th><th style="width:110px;"></th></tr></thead><tbody id="ln">' +
     (inv.lines || []).map(lineRow).join('') + '</tbody></table></div><datalist id="units">' + ['式', '一式', 'm', '㎡', '台', '箇所', '本', '個', '枚', '人工', '時間', '日', 'kg', 'セット'].map(u => '<option value="' + u + '">').join('') + '</datalist>' +
     (ro ? '' : '<div class="row" style="margin-top:8px;"><button class="b sm" id="addL">＋ 行を足す</button><button class="b sm" id="addT">＋ 文字だけの行</button></div>') +
     '<div class="row" style="margin-top:12px;align-items:flex-start;"><div style="flex:1;min-width:260px;"><label class="f">備考（請求書の下に出ます）</label><textarea id="nt"' + (ro ? ' disabled' : '') + '>' + esc(inv.note || '') + '</textarea></div><div class="tot" id="tot">' + totHtml(c) + '</div></div></div>' +
@@ -1495,7 +1508,7 @@ async function coverEdit(c) {
 function showPaper(pages, opt) {
   opt = opt || {};
   const w = document.createElement('div'); w.id = 'ask';
-  w.innerHTML = '<div class="card" style="max-width:880px;padding-top:0;"><div class="row" style="position:sticky;top:0;z-index:5;background:#fff;padding:12px 0 10px;border-bottom:1px solid var(--line);"><b>紙の見え方（' + esc(opt.title || pages.length + 'ページ') + '）</b><span class="sp"></span><button class="b dark" id="pvX">閉じる</button></div>' + (opt.onNote ? '<div class="note" style="margin-top:6px;">請求書のいちばん下の備考は、紙の上で押すと書けます。</div>' : '') + '<div class="paperView" style="margin-top:10px;">' + pages.join('') + '</div></div>';
+  w.innerHTML = '<div class="card" style="max-width:880px;padding-top:0;"><div class="row" style="position:sticky;top:0;z-index:5;background:var(--card);padding:12px 0 10px;border-bottom:1px solid var(--line);"><b>紙の見え方（' + esc(opt.title || pages.length + 'ページ') + '）</b><span class="sp"></span><button class="b dark" id="pvX">閉じる</button></div>' + (opt.onNote ? '<div class="note" style="margin-top:6px;">請求書のいちばん下の備考は、紙の上で押すと書けます。</div>' : '') + '<div class="paperView kami" style="margin-top:10px;">' + pages.join('') + '</div></div>';
   document.body.appendChild(w); w.querySelector('#pvX').onclick = () => w.remove();
   if (opt.onNote) w.querySelectorAll('[data-note]').forEach(e => e.onclick = () => opt.onNote(w));
 }
@@ -1533,7 +1546,7 @@ async function pdfOf(pages, name, opt) {
   if (typeof pages === 'function') pages = await pages();
   if (!pages.length) throw new Error('入れる物がありません。');
   busy('PDFを作っています…（' + pages.length + 'ページ）');
-  const box = document.createElement('div'); box.style.cssText = 'position:fixed;left:-6000px;top:0;background:#fff;'; document.body.appendChild(box);
+  const box = document.createElement('div'); box.className = 'kami'; box.style.cssText = 'position:fixed;left:-6000px;top:0;background:#fff;'; document.body.appendChild(box);
   try {
     // 取引先に渡す請求書の PDF は書き換え禁止にする（ユーザー指示 2026-11-06。パスワードは設定でオーナーが入れる。開くのにパスワードはいらない）
     const pw = opt && opt.lock ? String((ST.secret || {}).pdfPw || '') : '';
@@ -1603,7 +1616,7 @@ function drawPay() {
   let shown = [];
   function fill() {
     const rows = shown = ltApply('pay', base.filter(x => perOk('pay', x.mon))), tot = a => a.reduce((s, x) => s + x.amt, 0);
-    const row = x => '<tr' + (late(x) ? ' style="background:#fff6f5;"' : '') + '><td>' + stTag(x.st) + '</td><td>' + (x.i.due ? dShort(x.i.due) : '<span class="tag ng">予定日なし</span>') + (late(x) ? ' <span class="note" style="color:var(--warn);font-weight:700;">' + Math.round((SK.parse(t0) - SK.parse(x.i.due)) / 86400000) + '日過ぎ</span>' : '') + '</td><td><a href="#" data-o="' + esc(x.i.id) + '"><b>' + esc(x.i.no) + '</b></a></td><td>' + dShort(x.i.date) + '</td><td>' + esc(x.name) + '</td><td class="n">' + yen(x.c.total) + '</td><td class="n">' + yen(SK.paid(x.i)) + '</td><td class="n"><b>' + yen(x.amt) + '</b></td>' + stkCell(x.i, 'pay') + '<td style="white-space:nowrap;"><button class="b sm dark" data-p="' + esc(x.i.id) + '">入金を入れる</button></td></tr>';
+    const row = x => '<tr' + (late(x) ? ' class="late"' : '') + '><td>' + stTag(x.st) + '</td><td>' + (x.i.due ? dShort(x.i.due) : '<span class="tag ng">予定日なし</span>') + (late(x) ? ' <span class="note" style="color:var(--warn);font-weight:700;">' + Math.round((SK.parse(t0) - SK.parse(x.i.due)) / 86400000) + '日過ぎ</span>' : '') + '</td><td><a href="#" data-o="' + esc(x.i.id) + '"><b>' + esc(x.i.no) + '</b></a></td><td>' + dShort(x.i.date) + '</td><td>' + esc(x.name) + '</td><td class="n">' + yen(x.c.total) + '</td><td class="n">' + yen(SK.paid(x.i)) + '</td><td class="n"><b>' + yen(x.amt) + '</b></td>' + stkCell(x.i, 'pay') + '<td style="white-space:nowrap;"><button class="b sm dark" data-p="' + esc(x.i.id) + '">入金を入れる</button></td></tr>';
     $('pl').innerHTML = rows.length ? '<div class="wrapx"><table class="t payl"><thead><tr><th>状態</th><th>入金予定日</th><th>番号</th><th>発行日</th><th>得意先</th><th class="n">請求額</th><th class="n">入金済み</th><th class="n">残り</th><th>付箋メモ</th><th></th></tr></thead><tbody>' +
       ltGroups('pay', rows).map(g => monRow(g, 10, '残り ' + yen(tot(g.rows)) + ' 円') + g.rows.map(row).join('')).join('') +
       '</tbody><tfoot><tr><td colspan="7">' + rows.length + ' 枚<span class="pon">　残り ' + yen(tot(rows)) + ' 円</span></td><td class="n">' + yen(tot(rows)) + '</td><td colspan="2"></td></tr></tfoot></table></div>' : '<div class="note">当てはまる請求書はありません。</div>';
@@ -1846,7 +1859,7 @@ function drawCust() {
   const sel = ST.cSel;   // 選ぶ形のとき { ids: Set }
   const list = ST.custs.filter(c => !c.deleted && (!only || c.termsCheck) && custHit(c, q));
   M.innerHTML = '<div class="card"><div class="row"><b>得意先</b><input id="cq" placeholder="さがす" value="' + esc(q) + '" style="width:220px;"><label><input type="checkbox" id="co"' + (only ? ' checked' : '') + '> 要確認だけ</label><span class="note">要確認 ' + ST.custs.filter(c => c.termsCheck).length + ' 社</span><span class="sp"></span><button class="b' + (sel ? ' dark' : '') + '" id="cSelB">' + (sel ? '選ぶのをやめる' : '選んで Excel・削除') + '</button><button class="b dark" id="nc">＋ 新しい得意先</button></div>' +
-    (sel ? '<div class="row" style="margin-top:8px;padding:8px 10px;background:#eef4f0;border-radius:6px;"><b>選んだ得意先：<span id="cSelN">' + sel.ids.size + '</span> 社</b><button class="b sm" id="cAll">見えている物を全部選ぶ</button><button class="b sm" id="cNone">選ぶのを外す</button><span class="sp"></span><button class="b dark" id="cXls">Excel に出す</button><button class="b danger" id="cDel">削除</button></div>' : '') +
+    (sel ? '<div class="row" style="margin-top:8px;padding:8px 10px;background:var(--kSoft);border-radius:10px;"><b>選んだ得意先：<span id="cSelN">' + sel.ids.size + '</span> 社</b><button class="b sm" id="cAll">見えている物を全部選ぶ</button><button class="b sm" id="cNone">選ぶのを外す</button><span class="sp"></span><button class="b dark" id="cXls">Excel に出す</button><button class="b danger" id="cDel">削除</button></div>' : '') +
     '<div class="note" style="margin-top:6px;">「要確認」は販売らくだに支払いの決まりが入っていなかった（または締め日だけだった）ので、仮に「月末締め・翌月末払い」などを入れた得意先です。確かめて保存すると消えます。</div></div>' +
     '<div class="card"><div class="wrapx"><table class="t ' + (sel ? 'custs' : 'custl') + '"><thead><tr>' + (sel ? '<th style="width:34px;"></th>' : '') + '<th>コード</th><th>会社名</th><th>部署・担当</th><th>支払いの決まり</th><th>送り方</th><th>付箋メモ</th><th></th></tr></thead><tbody>' +
     list.map(c => '<tr class="link" data-id="' + esc(c.id) + '"' + (c.active === false ? ' style="opacity:.55;"' : '') + '>' + (sel ? '<td data-ck="1"><input type="checkbox" data-cs="' + esc(c.id) + '"' + (sel.ids.has(c.id) ? ' checked' : '') + ' style="width:20px;height:20px;"></td>' : '') + '<td>' + esc(c.code) + '</td><td>' + esc(c.name) + '</td><td>' + esc([c.dept, c.person].filter(Boolean).join('　')) + '</td><td>' + esc(SK.termsLabel(c.terms)) + (c.termsCheck ? ' <span class="tag mid">要確認</span>' : '') + '</td><td>' + esc(c.sendBy || '') + '</td>' + stkCell(c, 'cust') + '<td>' + (c.active === false ? '<span class="tag">使わない</span>' : '') + '</td></tr>').join('') + '</tbody></table></div></div>';
@@ -2007,8 +2020,9 @@ async function drawSub() {
 }
 
 /* ===== 設定（項目の横に説明。給与と同じ） ===== */
-function drawCfg() {
-  const g = ST.cfg, co = g.company;
+function printTip() { localStorage.removeItem('skPrintTip'); okBox('印刷の画面で、次の3つを確かめてから印刷してください（窓付き封筒の位置がずれないように）。\n・倍率：100（「既定」のままでよい）\n・余白：なし\n・用紙サイズ：A4', 'わかった', true).then(() => localStorage.setItem('skPrintTip', '1')); }   // 「設定」の一覧の「印刷の注意」
+function drawCfg(keep) {   // keep：まだ保存していない入力（行を足す・印を入れるときに、ほかの欄を戻さない）
+  const g = Object.assign({}, ST.cfg, keep || {}), co = g.company;
   const S = (k, input, d) => '<div class="set"><span class="k">' + k + '</span><span>' + input + '</span><span class="d">' + d + '</span></div>';
   // 長い文の欄は広く（紙の1行と同じ字数で折り返す。改行が見て分かるように。ユーザー指示 2026-11-06）
   const SW = (k, input, d) => '<div class="set" style="grid-template-columns:minmax(170px,230px) 1fr;"><span class="k">' + k + '</span><span>' + input + '<div class="d" style="margin-top:4px;">' + d + '</div></span></div>';
@@ -2017,44 +2031,41 @@ function drawCfg() {
   const rateRows = (g.rates || []).map((r, k) => '<tr data-k="' + k + '"><td><select data-r="kind"><option value="std"' + (r.kind === 'std' ? ' selected' : '') + '>標準税率</option><option value="red"' + (r.kind === 'red' ? ' selected' : '') + '>軽減税率</option></select></td><td><input data-r="rate" value="' + esc(r.rate) + '" style="width:70px;text-align:right;"> %</td><td><input data-r="from" type="date" value="' + esc(r.from) + '"></td><td><button class="b sm danger" data-rm="' + k + '">消す</button></td></tr>').join('');
   const empty = !ST.hasCfg && !ST.custs.length;
   M.innerHTML = (empty ? '<div class="card" style="border-color:var(--accent);"><h2>はじめに：販売らくだのデータを読み込む</h2><div class="note">PC で販売らくだの写しから作った「seikyu_import.json」（請求システム／移行）を読み込み、スプレッドシート（請求管理DB）と画面の写しを作ります。販売らくだには触りません。</div><div class="row" style="margin-top:10px;"><button class="b dark" id="imp">読み込む</button></div></div>' : '') +
-    '<div class="card" style="border-color:var(--accent);"><div class="row"><span>アプリの版：<b>' + APP_VER + '</b>' + (ST.newVer ? '　<span class="tag mid">新しい版があります：' + esc(ST.newVer) + '</span>' : '') + '</span><span class="sp"></span><button class="b" id="ptip">印刷の注意</button><button class="b dark" id="rf">最新の版にする</button></div><div class="note" style="margin-top:4px;">新しい版が出ると、画面の上に知らせが出ます。入力の途中でなければ自動で入れ替わります。このボタンでも入れ替えられます。</div></div>' +
-    '<div class="card"><div class="row"><h2 style="margin:0;">設定</h2><span class="sp"></span><button class="b dark" id="sv">保存</button></div>' +
+    '<div class="card" data-sc="kaisha"><div class="row"><h2 style="margin:0;">会社・印鑑</h2><span class="sp"></span><button class="b dark" id="sv">保存</button></div>' +
     S('会社名', I('c_name', co.name), 'これから作る請求書・領収書と送り状に出ます。前に作った請求書・領収書は、作ったときの会社名・住所・振込先のままです。') + S('郵便番号', I('c_zip', co.zip), '') + S('住所', I('c_addr', co.addr), '2026-11-05 ユーザー決定：戸ノ内町5丁目10-16。') +
     S('TEL', I('c_tel', co.tel), '') + S('FAX', I('c_fax', co.fax), '') + S('登録番号', I('c_reg', co.regNo), '適格請求書発行事業者の登録番号（T＋13けた）。請求書に必ず出します。') +
     SW('振込先', '<textarea id="bank" class="paperw" style="width:24.9em;max-width:calc(100% - 22px);min-height:5.4em;">' + esc(g.bank) + '</textarea>', '請求書の下の「お振込先」に出ます。この欄で改行した所は、紙でも改行します。') +
     S('あいさつ文', I('greet', g.greeting), '請求書の「今回ご請求額」の上に出ます。') +
     S('印鑑を押す', '<label><input type="checkbox" id="stp"' + (g.stamps ? ' checked' : '') + '> 押す</label>', '請求書・領収書の会社名の横に角印、請求書の承認の欄に承認した人の印を押します。') +
     S('印鑑の画像', '<div class="row">' + STAMP_NAMES.filter(x => x[0]).map(x => ST.stamps[x[0]] ? '<span style="text-align:center;"><img src="' + ST.stamps[x[0]] + '" style="height:44px;display:block;margin:auto;"><span class="note">' + x[1] + '</span></span>' : '<span class="tag ng">' + x[1] + 'なし</span>').join('') + '</div><label class="f">角印</label><input type="file" id="stK" accept="image/png"><label class="f">代表者印（丸印）</label><input type="file" id="stM" accept="image/png"><label class="f">比嘉の印</label><input type="file" id="stH" accept="image/png">', 'PNG（背景が透明な物）。OneDrive「電子印鑑【EX】」の朱。公開のサイトには置かず、請求の権限がある人だけが読める所に入れます。選ぶとすぐ入ります。') +
-    '</div><div class="card"><h2>承認の欄（請求書の右上に3つ）</h2><div class="note">人を決めた欄の承認が全部済むと、請求書を印刷・PDFにできます。直して保存すると承認はやり直しです（ユーザー指示 2026-11-06：担当者が作り、比嘉 伸治・比嘉 美紀が承認）。</div>' +
+    '</div><div class="card" data-sc="shonin"><h2>承認の欄（請求書の右上に3つ）</h2><div class="note">人を決めた欄の承認が全部済むと、請求書を印刷・PDFにできます。直して保存すると承認はやり直しです（ユーザー指示 2026-11-06：担当者が作り、比嘉 伸治・比嘉 美紀が承認）。</div>' +
     '<table class="t" style="margin-top:8px;max-width:760px;"><thead><tr><th>欄</th><th>欄の名前</th><th>承認する人</th><th>押す印</th></tr></thead><tbody>' + (g.approvers || []).map((a, k) => '<tr data-apk="' + k + '"><td>' + (k + 1) + '</td><td><input data-ap="label" value="' + esc(a.label) + '" style="width:120px;"></td><td><select data-ap="uid" style="width:200px;"><option value="' + esc(a.uid) + '" selected>' + esc(a.name || (a.uid ? a.uid : '（決めていない）')) + '</option></select></td><td><select data-ap="stamp">' + STAMP_NAMES.map(x => '<option value="' + x[0] + '"' + (x[0] === (a.stamp || '') ? ' selected' : '') + '>' + x[1] + '</option>').join('') + '</select></td></tr>').join('') + '</tbody></table>' +
-    '</div>' + (isOwner() ? '<div class="card" style="border-color:#b3261e;"><h2>請求書PDFの書き換え禁止（オーナーだけに見える欄）</h2><div class="note">請求書の画面の「PDFで保存」で作る PDF（取引先に渡す物）に、このパスワードで書き換え禁止をかけます。開く・印刷・コピーはパスワードなしでできます。空にすると、かけません。スプレッドシートには書きません。</div>' +
+    '</div>' + (isOwner() ? '<div class="card" data-sc="shonin" style="border-color:var(--warn);"><h2>請求書PDFの書き換え禁止（オーナーだけに見える欄）</h2><div class="note">請求書の画面の「PDFで保存」で作る PDF（取引先に渡す物）に、このパスワードで書き換え禁止をかけます。開く・印刷・コピーはパスワードなしでできます。空にすると、かけません。スプレッドシートには書きません。</div>' +
       '<div class="row" style="margin-top:8px;"><input id="pdfPw" type="password" autocomplete="new-password" value="' + esc((ST.secret || {}).pdfPw || '') + '" style="width:280px;" placeholder="書き換え禁止のパスワード"><label class="ltl"><input type="checkbox" id="pdfPwShow"> 見せる</label><button class="b dark" id="pdfPwSv">パスワードを保存</button><span class="note" id="pdfPwSt">' + ((ST.secret || {}).pdfPw ? '今：かけている' : '今：かけていない') + '</span></div></div>' : '') +
-    '<div class="card"><h2>消費税</h2>' +
+    '<div class="card" data-sc="zei"><h2>消費税</h2>' +
     '<div class="note">税率が変わったら、新しい税率と「いつから」を1行足してください。発行日がその日より前の請求書は、前の税率のままです。行の区分ごとに、発行日にいちばん近い（その日まで）の行を使います。</div>' +
     '<table class="t" style="margin:8px 0;max-width:620px;"><thead><tr><th>区分</th><th>税率</th><th>いつから</th><th></th></tr></thead><tbody id="rt">' + rateRows + '</tbody></table><button class="b sm" id="addR">＋ 行を足す</button>' +
     S('消費税の端数', R('tr', g.taxRound), '税率ごとに合計してから1回だけ丸めます（インボイスの決まり）。') +
     S('金額の端数', R('ar', g.amtRound), '数量×単価に1円未満が出たときの丸め方。') +
-    '</div><div class="card"><h2>番号・初めの値</h2>' +
+    '</div><div class="card" data-sc="zei"><h2>番号・初めの値</h2>' +
     S('請求書の番号', '<span class="row" style="gap:4px;flex-wrap:nowrap;">' + I('in_p', g.invNo.prefix) + I('in_d', g.invNo.digits, 1) + I('in_n', g.invNo.next, 1) + '</span>', '頭の字・けた数・次の番号。次に保存する新しい請求書は「' + esc(g.invNo.prefix + String(g.invNo.next).padStart(g.invNo.digits, '0')) + '」。') +
     S('領収書の番号', '<span class="row" style="gap:4px;flex-wrap:nowrap;">' + I('rn_p', g.rcpNo.prefix) + I('rn_d', g.rcpNo.digits, 1) + I('rn_n', g.rcpNo.next, 1) + '</span>', '次は「' + esc(g.rcpNo.prefix + String(g.rcpNo.next).padStart(g.rcpNo.digits, '0')) + '」。') +
-    S('自社の締め（決算）', '<select id="oc">' + Array.from({ length: 12 }, (_, k) => k + 1).map(m => '<option value="' + m + '"' + (fyEnd() === m ? ' selected' : '') + '>' + m + '月末で締める（' + (m % 12 + 1) + '/1〜' + m + '月末）</option>').join('') + '</select>', '1年の締め。請求書・入金・領収書の一覧と提出データで「年度ごと」を選べます（2026-11-06 ユーザー：3/1〜2月末）。') +
+    S('自社の締め（決算）', '<select id="oc">' + Array.from({ length: 12 }, (_, k) => k + 1).map(m => '<option value="' + m + '"' + ((Number(g.fyEnd) || 2) === m ? ' selected' : '') + '>' + m + '月末で締める（' + (m % 12 + 1) + '/1〜' + m + '月末）</option>').join('') + '</select>', '1年の締め。請求書・入金・領収書の一覧と提出データで「年度ごと」を選べます（2026-11-06 ユーザー：3/1〜2月末）。') +
     S('支払いの決まりの初め', '<span class="row" style="gap:4px;flex-wrap:nowrap;"><select id="dc">' + CLOSES.map(o => '<option value="' + o[0] + '"' + (String(Math.min(31, g.defTerms.close)) === o[0] ? ' selected' : '') + '>' + o[1] + '</option>').join('') + '</select><select id="dm">' + PMS.map(o => '<option value="' + o[0] + '"' + (String(g.defTerms.months) === o[0] ? ' selected' : '') + '>' + o[1] + '</option>').join('') + '</select><select id="dd">' + PDAYS.map(o => '<option value="' + o[0] + '"' + (String(Math.min(31, g.defTerms.day)) === o[0] ? ' selected' : '') + '>' + o[1] + '</option>').join('') + '</select></span>', '新しい得意先の初めの値。') +
     S('領収書の但し書き', I('rp', g.rcpPurpose), '新しい領収書の初めの値。') +
     S('領収書・相殺伝票のPDF', '<select id="rpm"><option value="1"' + (g.rcpPdfMail !== false ? ' selected' : '') + '>メールで送る形（A5横・本紙だけ・切り取り線なし）</option><option value="0"' + (g.rcpPdfMail === false ? ' selected' : '') + '>紙と同じ形（下半分に控え・切り取り線）</option></select>', '「PDFで保存」の形です。印刷はいつも紙の形（A4縦に本紙と控え・切り取り線つき）です。') +
     S('相殺伝票の番号', '<span class="row" style="gap:4px;flex-wrap:nowrap;">' + I('on_p', g.offNo.prefix) + I('on_d', g.offNo.digits, 1) + I('on_n', g.offNo.next, 1) + '</span>', '次は「' + esc(g.offNo.prefix + String(g.offNo.next).padStart(g.offNo.digits, '0')) + '」。') +
     S('相殺伝票の内容', I('op', g.offPurpose), '新しい相殺伝票の「内容」の初めの値。') +
-    '</div><div class="card"><h2>付箋の色の決まり</h2><div class="note">色ごとに、何に使うかを書いておけます。付箋を貼る画面の色の選び方と、請求書の一覧の上に出ます。空の色は出しません。</div>' +
+    '</div><div class="card" data-sc="memo"><h2>付箋の色の決まり</h2><div class="note">色ごとに、何に使うかを書いておけます。付箋を貼る画面の色の選び方と、請求書の一覧の上に出ます。空の色は出しません。</div>' +
     STK.map(x => S('<span class="stk ' + x[0] + '">' + x[1] + '</span>', '<input data-sr="' + x[0] + '" value="' + esc(((g.stkRules || {})[x[0]]) || '') + '" placeholder="例：入金の確認がいる">', '')).join('') +
-    '</div><div class="card"><h2>送り状（請求書に付ける物）</h2>' +
+    '</div><div class="card" data-sc="okuri"><h2>送り状（請求書に付ける物）</h2>' +
     S('担当', I('cp', g.coverPerson), '送り状の画面の「担当（送り主）」の初めの値です。印刷のたびに変えられます。') +
     SW('本文', '<textarea id="ct" class="paperw" style="width:44.8em;max-width:calc(100% - 22px);min-height:9em;">' + esc(g.coverText) + '</textarea>', '送り状の画面の「送り文」の初めの値です。印刷のたびに変えられます。欄の幅は紙の1行（' + CV_TEXT_W + ' 字）と同じです。改行した所は紙でも改行します。') +
-    '</div><div class="card"><h2>送り状（送り状タブ）</h2><div class="note">上の「送り状」は請求書に付ける物、こちらは送り状タブで送り状だけを作るときの初めの値です（別々に持ちます）。</div>' +
+    '</div><div class="card" data-sc="okuri"><h2>送り状（送り状タブ）</h2><div class="note">上の「送り状」は請求書に付ける物、こちらは送り状タブで送り状だけを作るときの初めの値です（別々に持ちます）。</div>' +
     S('送り主', I('c2p', g.cov2Person), '送り状タブの「送り主」の初めの値。') + S('表題', I('c2t', g.cov2Title), '') +
     SW('本文', '<textarea id="c2x" class="paperw" style="width:44.8em;max-width:calc(100% - 22px);min-height:9em;">' + esc(g.cov2Text) + '</textarea>', '欄の幅は紙の1行（' + CV_TEXT_W + ' 字）と同じです。') +
-    '</div><div class="card"><h2>税理士さんへのメモ</h2><textarea id="mt" style="min-height:90px;">' + esc(g.memoTax) + '</textarea><div class="note">提出データの画面のボタンで見られます（送り方・締め切りなど）。</div></div>' +
+    '</div><div class="card" data-sc="memo"><h2>税理士さんへのメモ</h2><textarea id="mt" style="min-height:90px;">' + esc(g.memoTax) + '</textarea><div class="note">提出データの画面のボタンで見られます（送り方・締め切りなど）。</div></div>' +
     '';
-  $('rf').onclick = refreshApp;
-  $('ptip').onclick = () => { localStorage.removeItem('skPrintTip'); okBox('印刷の画面で、次の3つを確かめてから印刷してください（窓付き封筒の位置がずれないように）。\n・倍率：100（「既定」のままでよい）\n・余白：なし\n・用紙サイズ：A4', 'わかった', true).then(() => localStorage.setItem('skPrintTip', '1')); };
   if ($('pdfPw')) {
     $('pdfPwShow').onchange = () => { $('pdfPw').type = $('pdfPwShow').checked ? 'text' : 'password'; };
     $('pdfPwSv').onclick = async () => {
@@ -2067,8 +2078,8 @@ function drawCfg() {
     };
   }
   const readRates = () => [...$('rt').querySelectorAll('tr')].map(tr => ({ kind: tr.querySelector('[data-r="kind"]').value, rate: num(tr.querySelector('[data-r="rate"]').value), from: tr.querySelector('[data-r="from"]').value }));
-  $('addR').onclick = () => { g.rates = readRates().concat([{ kind: 'std', rate: 10, from: '' }]); const keep = readAll(); drawCfg(); Object.assign(ST.cfg, keep, { rates: g.rates }); ST.dirty = true; };
-  M.querySelectorAll('[data-rm]').forEach(b => b.onclick = () => { const r = readRates(); r.splice(+b.dataset.rm, 1); g.rates = r; drawCfg(); ST.dirty = true; });
+  $('addR').onclick = () => { const k = readAll(); k.rates = k.rates.concat([{ kind: 'std', rate: 10, from: '' }]); drawCfg(k); ST.dirty = true; };
+  M.querySelectorAll('[data-rm]').forEach(b => b.onclick = () => { const k = readAll(); k.rates.splice(+b.dataset.rm, 1); drawCfg(k); ST.dirty = true; });
   M.querySelectorAll('input,select,textarea').forEach(e => e.addEventListener('input', () => { ST.dirty = true; }));
   function readAll() {
     return {
@@ -2082,8 +2093,8 @@ function drawCfg() {
   saveBar(M, [[$('sv'), '保存', 1]]);
   $('sv').onclick = async () => {
     const v = readAll();
-    if (v.rates.some(r => r.rate == null || !r.from)) return alert('税率の表に、税率か「いつから」が空の行があります。');
-    if (v.company.regNo && !/^T\d{13}$/.test(v.company.regNo)) return alert('登録番号は T と13けたの数字です。');
+    if (v.rates.some(r => r.rate == null || !r.from)) return setCat('zei'), alert('税率の表に、税率か「いつから」が空の行があります。');
+    if (v.company.regNo && !/^T\d{13}$/.test(v.company.regNo)) return setCat('kaisha'), alert('登録番号は T と13けたの数字です。');
     const used = [...ST.invs, ...Object.values(ST.yearData).flat()].map(i => i.no);
     const nextNoTxt = v.invNo.prefix + String(v.invNo.next).padStart(v.invNo.digits, '0');
     if (used.includes(nextNoTxt) && !(await okBox('次の請求書の番号 ' + nextNoTxt + ' は、もう使われています。このまま保存しますか？', '保存する'))) return;
@@ -2092,7 +2103,7 @@ function drawCfg() {
     catch (e) { alert('保存できませんでした：' + e.message); } finally { busy(''); }
   };
   if ($('imp')) $('imp').onclick = importRaku;
-  const upStamp = (id, key) => $(id).onchange = async () => { const fl = $(id).files[0]; if (!fl) return; if (fl.size > 300000) return alert('画像が大きすぎます（300KBまで）。'); const url = await new Promise(ok => { const r = new FileReader(); r.onload = () => ok(r.result); r.readAsDataURL(fl); }); const v = Object.assign({}, ST.stamps, { [key]: url }); try { await store.put(C.cfg, 'stamps', v); ST.stamps = v; gas('log', { what: '印鑑の画像を入れた', detail: key }).catch(() => {}); drawCfg(); } catch (e) { alert('入れられませんでした：' + e.message); } };
+  const upStamp = (id, key) => $(id).onchange = async () => { const fl = $(id).files[0]; if (!fl) return; if (fl.size > 300000) return alert('画像が大きすぎます（300KBまで）。'); const url = await new Promise(ok => { const r = new FileReader(); r.onload = () => ok(r.result); r.readAsDataURL(fl); }); const v = Object.assign({}, ST.stamps, { [key]: url }); try { await store.put(C.cfg, 'stamps', v); ST.stamps = v; gas('log', { what: '印鑑の画像を入れた', detail: key }).catch(() => {}); drawCfg(readAll()); } catch (e) { alert('入れられませんでした：' + e.message); } };
   upStamp('stK', 'kaku'); upStamp('stH', 'higa'); upStamp('stM', 'maru');
   loadPeople().then(() => { const P = ST.people || []; M.querySelectorAll('[data-ap="uid"]').forEach(e => { const v = e.value; e.innerHTML = '<option value="">（決めていない）</option>' + P.map(p => '<option value="' + esc(p.uid) + '"' + (p.uid === v ? ' selected' : '') + '>' + esc(p.name) + '</option>').join('') + (v && !P.some(p => p.uid === v) ? '<option value="' + esc(v) + '" selected>' + esc(v) + '</option>' : ''); }); });
 }
@@ -2124,7 +2135,7 @@ async function importRaku() {
 
 /* ログイン（給与アプリと同じ） */
 function drawLogin() {
-  $('hd').style.display = 'none';
+  $('hd').style.display = 'none'; window.KANRI.show(false);
   M.innerHTML = '<div class="card" id="login"><h2>請求管理 ログイン</h2><label class="f">アカウントID（メールアドレス）</label><input id="em" type="email" autocomplete="username"><label class="f">パスワード</label><input id="pw" type="password" autocomplete="current-password"><button class="b dark" id="go" style="width:100%;">ログイン</button><div class="msg" id="lm"></div><div class="note">ポータル・給与管理と同じアカウントです。</div></div>';
   $('go').onclick = async () => { try { await signInWithEmailAndPassword(auth, $('em').value.trim(), $('pw').value); } catch (e) { $('lm').textContent = 'ログインできませんでした。'; } };
   $('pw').onkeydown = e => { if (e.key === 'Enter') $('go').click(); };
