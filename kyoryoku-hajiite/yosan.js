@@ -14,7 +14,7 @@
 (function (root) {
   'use strict';
   var node = typeof module !== 'undefined' && module.exports, Mi = node ? require('./mitsu.js') : root.HajiiteMitsu, num = Mi.num;
-  var GRITSU = { '消耗品雑材料費': 0, '現場調査費': 0, '場内小運搬費': 2, '交通費': 0, '運搬交通費': 3, '諸経費': 0, '法定福利費': 0 }, HOU = '法定福利費', SOTO = '別途見積';
+  var GRITSU = { '消耗品雑材料費': null, '現場調査費': null, '場内小運搬費': null, '交通費': null, '運搬交通費': null, '諸経費': null, '法定福利費': null }, HOU = '法定福利費', SOTO = '別途見積';
   function kz(v) { v = num(v); return v != null && v >= 0 ? v : null; }
   function ritsuOf(d) {   // 保存してある初めの率（無ければ上の数）
     var r = {}; Mi.KEIHI.forEach(function (n) { var v = kz(d && d.r && d.r[n]); r[n] = v != null && v <= 100 ? v : GRITSU[n]; }); return { r: r, tan: kz(d && d.tan) };
@@ -33,8 +33,8 @@
         s.rows.forEach(function (x) {
           var nm = x.name === '社会保険費' ? HOU : x.name, kei = s.name === '経費', y = { x: x, id: x.free ? 'f' + x.free.id : x.id, kin: x.kin, gen: 0, nai: false, mi: x.status !== 'ok', how: 'gyo' };
           if (kei && Mi.KEIHI.indexOf(nm) >= 0) {
-            y.how = 'ritsu'; y.na = nm; y.id = g.key + '|' + nm; y.r = rt.r[nm]; y.hou = nm === HOU; y.base = y.hou ? tori : base; y.moto = y.hou ? maru(tori * y.r / 100) : up4(base * y.r / 100);
-            var k = kz(kin[y.id]); y.teK = k != null; y.gen = y.teK ? k : y.moto;
+            y.how = 'ritsu'; y.na = nm; y.id = g.key + '|' + nm; y.r = rt.r[nm]; y.hou = nm === HOU; y.base = y.hou ? tori : base; y.moto = y.r == null ? null : y.hou ? maru(tori * y.r / 100) : up4(base * y.r / 100);
+            var k = kz(kin[y.id]); y.teK = k != null; y.gen = y.teK ? k : y.moto || 0; y.nai = !y.teK && y.r == null && x.kin > 0;
           } else if (kei && x.jido) {   // 製作の運賃
             y.id = g.key + '|' + x.name; y.how = x.jido.how === 'dai' ? 'dai' : 'kin';
             if (y.how === 'dai') { y.tan = rt.tan; y.nai = y.tan == null && x.qty > 0; y.gen = maru((y.tan || 0) * x.qty); }
@@ -64,4 +64,4 @@
   if (node) module.exports = api; else root.HajiiteYosan = api;
 })(typeof window !== 'undefined' ? window : this);
 
-;(window.HJ_HAN = window.HJ_HAN || {})['yosan.js'] = '20261226-07';
+;(window.HJ_HAN = window.HJ_HAN || {})['yosan.js'] = '20261226-09';
