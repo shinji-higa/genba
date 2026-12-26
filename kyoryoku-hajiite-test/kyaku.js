@@ -319,4 +319,4 @@
   };
 })(typeof window !== 'undefined' ? window : this);
 
-;(window.HJ_HAN = window.HJ_HAN || {})['kyaku.js'] = '20261226-10t12261610';
+;(window.HJ_HAN = window.HJ_HAN || {})['kyaku.js'] = '20261226-13t12261624';
