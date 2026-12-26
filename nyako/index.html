@@ -1,81 +1,596 @@
-<!doctype html>
-<html lang="ja">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="robots" content="noindex,nofollow">
-<title>にゃーこ健康管理</title>
-<meta name="apple-mobile-web-app-title" content="にゃーこ">
-<link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="icon" type="image/png" href="icon.png">
-<script>
-/* 前に入れたアイコンから開いた時（?app=1）は、すぐアプリへ。ふだんは入れ方を出す */
-const APP='https://script.google.com/a/macros/excureduct.com/s/AKfycbw0QbzgcLs-_27xt3QG5ox3H0d-kJWaD_gmPV7bRUMK8STEoZzef0OUW9Mec81gZmcp/exec';
-if(new URLSearchParams(location.search).get('app')==='1')location.replace(APP);
-</script>
+<!DOCTYPE html>
+<html lang="ja"><head><base target="_blank"><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; manifest-src 'self'; connect-src https://script.google.com https://script.googleusercontent.com; form-action 'none'">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer">
+<title>にゃーこ健康管理</title><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="にゃーこ"><meta name="theme-color" content="#ffffff">
+<link rel="apple-touch-icon" href="apple-touch-icon.png"><link rel="icon" type="image/png" href="icon.png"><link rel="manifest" href="manifest.json">
+<script>const WEB={"api":"https://script.google.com/macros/s/AKfycbxn554V8azUC3BiMUZbp1hB_6fo2Bzwydg2k5y811EuGhR1xqFXfUUq9la4RQWBMPB_/exec","door":"https://script.google.com/a/macros/excureduct.com/s/AKfycbzOjR-rVmNxR07dsavusLoPKTdZJVf27sSy8xJ-UN8wW0sbQKJXkYzmEYt-vKBNIzR1/exec","ver":"Ver.20261226-14"};</script>
+
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;800&display=swap">
 <style>
-*{box-sizing:border-box;margin:0}
-body{font-family:"Hiragino Maru Gothic ProN","Hiragino Sans","Yu Gothic UI",Meiryo,sans-serif;background:#fff4ec;color:#4a3730;min-height:100vh;padding:36px 22px;font-size:17px;line-height:1.7}
-main{max-width:440px;margin:auto;text-align:center}
-img{width:150px;height:150px}
-h1{font-size:25px;margin:10px 0 20px}
-a.go{display:block;text-align:center;background:#c73e66;color:#fff;text-decoration:none;font-weight:700;font-size:19px;padding:16px;border-radius:999px}
-h2{font-size:19px;margin:34px 0 8px;text-align:left}
-p{text-align:left;margin:8px 0}
-a.sub{display:block;margin-top:14px;color:#8d2747;font-weight:700}
-.st{margin:34px 0 0;text-align:left}
-.st h3{font-size:19px;line-height:1.5}
-.st h3 b{display:inline-block;width:32px;height:32px;line-height:32px;border-radius:50%;background:#c73e66;color:#fff;text-align:center;margin-right:8px}
-.ph{width:270px;margin:14px auto 0;background:#f2f2f7;border:7px solid #3a3a3c;border-radius:34px;padding:20px 12px;color:#1c1c1e;font:14px/1.45 "Hiragino Sans","Yu Gothic UI",sans-serif;position:relative;overflow:hidden}
-.c{background:#fff;border-radius:14px;padding:12px;margin:8px 0}
-.ph .t{font-weight:700;font-size:20px;margin-bottom:8px}
-.r{outline:4px solid #e02020;outline-offset:2px;border-radius:9px}
-.bl{color:#0a60c8;font-weight:700}
-.two{display:flex;gap:10px;margin-top:12px}.two span{flex:1;text-align:center;padding:8px 0;background:#e9e9ee;border-radius:9px}
-.bar{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;font-weight:700}.bar span{padding:3px 6px}
-.row{display:flex;justify-content:space-between;gap:8px}
-.home{background:#bcd7ea;height:190px;text-align:center}.home img{width:66px;height:66px;border-radius:15px;display:block;margin:0 auto}
-.home div{display:inline-block;margin-top:26px;padding:7px}
-.n{font-size:15px;color:#5f4a42}
-</style>
-</head>
-<body><main>
-<img src="icon.png" alt="">
-<h1>にゃーこ健康管理</h1>
-<a class="go" id="go" href="#">アプリを開く</a>
-<a class="sub" href="#ire">ホーム画面にアイコンを入れる ↓</a>
-<h2 id="ire">ホーム画面に入れる（iPhone・iPad）</h2>
-<p>Safari で開いてください。やることは5つです。<b>1 のあと、8分以内に 4 まで</b>進めてください（過ぎたら 1 から）。</p>
-<p class="n">絵は見本です。iPhone の版によって、言葉や並びが少し違います。</p>
+:root{--ink:#1f2328;--sub:#444;--line:#9e9e9e;--soft:#d5d9d8;--bg:#eef1f0;--card:#fff;--ac:#0f5c5c;--acs:#dcebea;--hi:#b3261e;--lo:#1f5fae;--warn:#8a4b00;--warns:#fff3dc;color-scheme:light}
+*{box-sizing:border-box}html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Hiragino Sans","Noto Sans JP","Yu Gothic UI",Meiryo,sans-serif;padding-bottom:calc(76px + env(safe-area-inset-bottom))}
+button,input,textarea,select{font:inherit;color:inherit}
+button{cursor:pointer;-webkit-tap-highlight-color:transparent}
+:focus-visible{outline:3px solid #2b8a8a;outline-offset:2px}
+header{position:sticky;top:0;z-index:20;background:var(--card);border-bottom:1px solid var(--line);padding:8px 16px}
+.hrow{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+h1{font-size:18px;margin:0;font-weight:700;white-space:nowrap}
+.cats{display:flex;gap:6px;overflow-x:auto;padding:2px}
+.cat{display:flex;align-items:center;gap:6px;border:1px solid var(--line);background:#fff;border-radius:99px;padding:3px 12px 3px 4px;min-height:42px;white-space:nowrap}
+.cat.all{padding-left:12px}.cat img{width:34px;height:34px;border-radius:50%;object-fit:cover}
+.cat[aria-pressed=true]{background:var(--ac);color:#fff;border-color:var(--ac);font-weight:700}
+nav{position:fixed;left:0;right:0;bottom:0;z-index:30;background:#fff;border-top:1px solid var(--line);display:flex;padding:4px 4px calc(4px + env(safe-area-inset-bottom))}
+nav button{flex:1;border:0;background:none;border-radius:8px;min-height:56px;font-size:12.5px;padding:4px 0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;line-height:1.2}
+nav svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+nav button[aria-current=page]{background:var(--acs);color:var(--ac);font-weight:700}
+main{padding:14px 16px 24px}
+h2{font-size:18px;margin:0 0 10px}h3{font-size:15.5px;margin:18px 0 6px}
+.card{background:var(--card);border:1px solid var(--soft);border-radius:12px;padding:14px 16px;margin-bottom:14px}
+.grid3{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));align-items:start}
+.grid3>.card{margin:0}
+.who{display:flex;gap:12px;align-items:center}.who img{width:76px;height:76px;border-radius:14px;object-fit:cover}
+.who h2{margin:0;font-size:21px}.sub{color:var(--sub);font-size:14px}
+.btn{border:1px solid var(--ac);background:#fff;color:var(--ac);border-radius:9px;min-height:44px;padding:6px 16px;font-weight:700;text-decoration:none;display:inline-flex;align-items:center;justify-content:center}
+.btn.p{background:var(--ac);color:#fff}.btn.s{min-height:36px;padding:2px 12px;font-size:14px;font-weight:400;border-color:var(--line);color:var(--ink)}
+.btn:disabled{opacity:.55}.btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.st{display:inline-block;font-size:13px;border:1px solid var(--line);border-radius:6px;padding:0 7px;white-space:nowrap;background:#fff}
+.st.a{background:var(--warns);border-color:#c58a2a;color:#6b3a00;font-weight:700}.st.b{background:var(--acs);border-color:#6fa5a2}
+.list{list-style:none;margin:0;padding:0}.list>li{padding:9px 0;border-top:1px solid var(--soft)}.list>li:first-child{border-top:0}
+.todo{padding:0;margin:0;list-style:none}.todo li{display:flex;gap:10px;align-items:flex-start;padding:4px 0}
+.todo input{width:22px;height:22px;margin:3px 0 0;accent-color:var(--ac);flex:none}
+.hi{color:var(--hi);font-weight:700}.lo{color:var(--lo);font-weight:700}
+.vals{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:15px}
+.pre{white-space:pre-line;overflow-wrap:anywhere}
+label.f{display:block}.f>span{display:block;font-size:14px;color:var(--sub);margin-bottom:2px}
+input[type=text],input[type=number],input[type=date],input[type=datetime-local],input[type=tel],textarea,select{width:100%;border:1px solid #6e6e6e;border-radius:8px;background:#fff;padding:8px 10px;min-height:44px;font-size:16px}
+textarea{min-height:76px;resize:vertical}
+.fields{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}.wide{grid-column:1/-1}
+fieldset{border:0;padding:0;margin:0;min-width:0}legend{font-size:14px;color:var(--sub);padding:0;margin-bottom:4px}
+.chips{display:flex;flex-wrap:wrap;gap:7px}.chip{border:1px solid #6e6e6e;background:#fff;border-radius:99px;min-height:40px;padding:4px 14px;font-size:15px}
+.chip[aria-pressed=true]{background:var(--ac);border-color:var(--ac);color:#fff;font-weight:700}
+.two{display:grid;gap:14px}.two>*{min-width:0}
+.save{position:sticky;bottom:calc(70px + env(safe-area-inset-bottom));background:#fffffff2;padding:10px 0;margin-top:14px;border-top:1px solid var(--soft)}
+.save .btn{width:100%;min-height:50px;font-size:17px}
+.tw{overflow:auto;border:1px solid var(--line);border-radius:10px;background:#fff;max-height:calc(100vh - 250px)}
+table{border-collapse:separate;border-spacing:0;font-size:14.5px;width:100%}
+th,td{padding:7px 9px;border-bottom:1px solid var(--soft);text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+thead th{position:sticky;top:0;background:#e3e8e7;z-index:2;font-size:13.5px;border-bottom:1px solid var(--line)}
+th:first-child,td:first-child{position:sticky;left:0;background:#fff;text-align:left;z-index:1;border-right:1px solid var(--line)}
+thead th:first-child{z-index:3;background:#e3e8e7}
+tr.g th{background:var(--acs)!important;text-align:left;font-size:14px}
+td:first-child button{border:0;background:none;text-align:left;padding:4px 0;color:var(--ac);text-decoration:underline;text-underline-offset:3px;font-weight:700;white-space:normal}
+.warn{background:var(--warns);color:#5c3200;border-radius:10px;padding:10px 14px;margin:10px 0;font-weight:700}
+.thumbs{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}.thumbs img{height:96px;border-radius:8px;border:1px solid var(--soft)}
+dialog{border:0;border-radius:14px;padding:0;width:min(760px,calc(100vw - 20px));max-height:calc(100dvh - 24px);color:inherit}
+dialog::backdrop{background:#0008}.dh{position:sticky;top:0;background:#fff;display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 16px;border-bottom:1px solid var(--soft);z-index:5}.dh h2{margin:0}
+.db{padding:14px 16px}
+details summary{cursor:pointer;padding:6px 0;color:var(--ac);font-weight:700}
+.chart{position:relative}.chart svg{display:block;width:100%;height:auto}
+.tip{position:absolute;pointer-events:none;background:#1f2328;color:#fff;border-radius:8px;padding:5px 10px;font-size:13.5px;transform:translate(-50%,-115%);white-space:nowrap}
+#toast{position:fixed;left:50%;bottom:calc(92px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#1f2328;color:#fff;border-radius:10px;padding:11px 16px;z-index:99;display:flex;gap:14px;align-items:center;max-width:calc(100vw - 24px)}
+#toast[hidden]{display:none}#toast button{background:none;border:0;color:#9fe3df;font-weight:700;text-decoration:underline;white-space:nowrap}
+.lab-in{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px 14px}
+.lab-in label{display:grid;grid-template-columns:1fr 92px;gap:8px;align-items:center;font-size:14px}.lab-in small{color:var(--sub);display:block}
+@media(min-width:900px){
+ body{padding:0 0 0 118px}nav{top:0;right:auto;width:118px;flex-direction:column;border-top:0;border-right:1px solid var(--line);padding:12px 6px;gap:4px}
+ nav button{flex:none;min-height:66px;font-size:14px}main{padding:18px 24px}header{padding:9px 24px}
+ .two{grid-template-columns:minmax(420px,5fr) minmax(0,6fr);align-items:start}.save{bottom:0}#toast{bottom:28px}.tw{max-height:calc(100vh - 210px)}
+}
+.cats{scrollbar-width:none}.cats::-webkit-scrollbar{display:none}.fields input[type=datetime-local]{min-width:0}.f:has([type=datetime-local]){grid-column:1/-1}
+td:first-child{min-width:128px}
+@media(max-width:899px){.hrow h1{order:1}#ver{order:2}.cats{order:3;width:100%;gap:5px}header .cat{flex:1 1 auto;justify-content:center;padding:2px 8px 2px 3px;font-size:14.5px;min-height:40px;gap:4px}header .cat.all{padding-left:8px}header .cat img{width:30px;height:30px}header .hrow{gap:6px}}
+@media(min-width:900px){td:first-child{min-width:215px}.f:has([type=datetime-local]){grid-column:auto/span 2}.two .grid3{grid-template-columns:repeat(auto-fit,minmax(290px,1fr))}}
+#toast{pointer-events:none}#toast button{pointer-events:auto}
 
-<div class="st"><h3><b>1</b>下のボタンを押す</h3>
-<a class="go" id="dl" href="nyako.mobileconfig" style="margin-top:12px">アイコンの設定をダウンロード</a>
-<p>こう聞かれたら「<b>許可</b>」。次に出る知らせは「閉じる」。</p>
-<div class="ph"><div class="c">このWebサイトは構成プロファイルをダウンロードしようとしています。許可しますか？<div class="two"><span>無視</span><span class="bl r">許可</span></div></div></div></div>
+/* ===== かわいい見た目（色は猫ごと） ===== */
+:root{--ink:#3b2f2a;--sub:#5f514a;--line:#b9a79c;--soft:#efe3da;--bg:#fdf6ee;--ac:#8a5a44;--acs:#f8eadf;--ac2:#e3b698;--hi:#b3261e;--lo:#1f5fae;--sh:0 6px 20px #6b45301a}
+.th1{--ac:#bd3f6a;--acs:#fdeaf0;--ac2:#f4a6bd;--soft:#f5dfe6}.th2{--ac:#6a55b0;--acs:#efebfb;--ac2:#b8a9e8;--soft:#e4dff3}.th3{--ac:#ad530b;--acs:#ffeedb;--ac2:#f6b26b;--soft:#f5e2cd}
+body.th1{--bg:#fff5f8}body.th2{--bg:#f8f6fe}body.th3{--bg:#fff9f0}
+body{font-family:"Hiragino Maru Gothic ProN","M PLUS Rounded 1c","Hiragino Sans","Yu Gothic UI",Meiryo,sans-serif;font-weight:500;background:var(--bg) url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22150%22%20height%3D%22150%22%20viewBox%3D%220%200%20150%20150%22%3E%3Cg%20fill%3D%22%23000%22%20fill-opacity%3D%22.028%22%3E%3Cg%20transform%3D%22translate(18%2020)%20rotate(-18%2014%2014)%20scale(1.35)%22%3E%3Cellipse%20cx%3D%2212%22%20cy%3D%2216%22%20rx%3D%225.200%22%20ry%3D%224.200%22%2F%3E%3Cellipse%20cx%3D%225.200%22%20cy%3D%2211.200%22%20rx%3D%222%22%20ry%3D%222.700%22%2F%3E%3Cellipse%20cx%3D%229.300%22%20cy%3D%226.700%22%20rx%3D%222.100%22%20ry%3D%222.900%22%2F%3E%3Cellipse%20cx%3D%2214.700%22%20cy%3D%226.700%22%20rx%3D%222.100%22%20ry%3D%222.900%22%2F%3E%3Cellipse%20cx%3D%2218.800%22%20cy%3D%2211.200%22%20rx%3D%222%22%20ry%3D%222.700%22%2F%3E%3C%2Fg%3E%3Cg%20transform%3D%22translate(92%2088)%20rotate(20%2014%2014)%20scale(1.35)%22%3E%3Cellipse%20cx%3D%2212%22%20cy%3D%2216%22%20rx%3D%225.200%22%20ry%3D%224.200%22%2F%3E%3Cellipse%20cx%3D%225.200%22%20cy%3D%2211.200%22%20rx%3D%222%22%20ry%3D%222.700%22%2F%3E%3Cellipse%20cx%3D%229.300%22%20cy%3D%226.700%22%20rx%3D%222.100%22%20ry%3D%222.900%22%2F%3E%3Cellipse%20cx%3D%2214.700%22%20cy%3D%226.700%22%20rx%3D%222.100%22%20ry%3D%222.900%22%2F%3E%3Cellipse%20cx%3D%2218.800%22%20cy%3D%2211.200%22%20rx%3D%222%22%20ry%3D%222.700%22%2F%3E%3C%2Fg%3E%3C%2Fg%3E%3C%2Fsvg%3E")}
+b,h1,h2,h3{font-weight:800}
+header{background:#fff;border:0;box-shadow:0 2px 14px #6b453014}
+h1{color:var(--ac);display:flex;align-items:center;gap:5px;font-size:19px}h1 svg{width:24px;height:24px}
+.cat{border:2px solid var(--soft);background:#fff}.cat[aria-pressed=true]{background:var(--ac);border-color:var(--ac)}.cat img{border:2px solid #fff;background:#fff}
+.card{border:0;border-radius:26px;box-shadow:var(--sh);padding:18px}
+.card h2{font-size:18px}.card h2 small{font-size:13.5px;font-weight:500;color:var(--sub);margin-left:8px}
+.card h3{font-size:15.5px;color:var(--ac)}
+nav{border:0;border-radius:26px 26px 0 0;box-shadow:0 -4px 20px #6b45301f;padding:6px 6px calc(6px + env(safe-area-inset-bottom))}
+nav button{border-radius:18px;color:var(--sub);transition:transform .12s}nav button:active,.btn:active,.quick button:active,.chip:active,.cat:active{transform:scale(.95)}
+nav button[aria-current=page]{background:var(--acs);color:var(--ac);font-weight:800}
+nav svg{stroke-width:2}nav .n-rec svg{width:38px;height:38px;padding:7px;margin:-6px 0 -2px;border-radius:50%;background:var(--ac);color:#fff}
+.btn{border-radius:99px;border:2px solid var(--ac);transition:transform .12s;font-weight:800}.btn.p{box-shadow:0 4px 0 color-mix(in srgb,var(--ac) 70%,#000)}.btn.p:active{box-shadow:none;transform:translateY(3px)}
+.btn.s{border:1.5px solid var(--line);font-weight:500;background:#fff}
+.chip{border:1.5px solid var(--line);transition:transform .12s}.chip[aria-pressed=true]{font-weight:800}
+input[type=text],input[type=number],input[type=date],input[type=datetime-local],input[type=tel],textarea,select{border:1.5px solid #9c877b;border-radius:14px}
+:focus-visible{outline-color:var(--ac2)}
+.ava{position:relative;display:inline-block;flex:none;--s:92px;width:var(--s);height:var(--s);margin-top:calc(var(--s)*.16)}
+.ava>svg{position:absolute;left:0;top:calc(var(--s)*-.2);width:100%}.ava>img,.who .ava>img{position:relative;display:block;width:100%;height:100%;border-radius:50%;object-fit:cover;border:4px solid var(--ac2);background:#fff}
+.hero .who{position:relative;align-items:center;gap:16px;margin:-18px -18px 0;padding:16px 18px;background:var(--acs);border-radius:26px 26px 0 0}.hero .who h2{font-size:26px;line-height:1.3;color:var(--ac)}.hero .who .info{position:absolute;right:14px;top:14px;white-space:nowrap}
+.mini{margin-bottom:8px}.mini .ava{--s:58px}.mini .ava>img{border-width:3px}.mini h2{color:var(--ac);font-size:19px}
+.tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:14px}.tiles>div{background:var(--acs);border-radius:18px;padding:9px 6px;text-align:center;line-height:1.35}
+.tiles span,.tiles i{display:block;font-size:12.5px;font-style:normal;color:var(--sub)}.tiles b{font-size:21px;color:var(--ac)}.tiles small{font-size:13px}
+.quick{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.quick button{border:0;background:var(--acs);border-radius:20px;padding:12px 4px 9px;display:flex;flex-direction:column;align-items:center;gap:4px;font-weight:800;font-size:14.5px;transition:transform .12s;box-shadow:0 3px 0 var(--ac2)}
+.qi{fill:currentColor;color:var(--ac);width:30px;height:30px;flex:none}
+.sec{border-top:2px dotted var(--soft);padding:12px 0}.sec h3{display:flex;align-items:center;gap:7px;margin:0 0 8px}.sec .qi{width:25px;height:25px}.when{border-top:2px dotted var(--soft);padding-top:12px}
+#dlg .sec:first-child{border-top:0;padding-top:0}
+.say{background:var(--acs);border-radius:18px;padding:12px 16px}
+.vh{display:flex;align-items:center;gap:12px;color:var(--ac)}.vh .ava{--s:52px}.vh .ava>img{border-width:3px}.vh b{font-size:18px}.vh+.sub{margin-top:4px}
+.wide-b{width:100%}.todo input{appearance:none;width:27px;height:27px;margin:0;border:2.5px solid var(--ac2);border-radius:10px;background:#fff;cursor:pointer}.todo input:checked{background:var(--ac) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 13l5 5 9-11'/%3E%3C/svg%3E") center/80% no-repeat;border-color:var(--ac)}.fields{align-items:end}
+.st{border-radius:99px;padding:1px 10px}.st.b{background:var(--acs);border-color:var(--ac2)}
+.list>li,.save{border-color:var(--soft)}.save{background:#fffffff5}
+.warn{border-radius:18px}.thumbs img{border-radius:16px}.tw{border-radius:20px;border-color:var(--soft)}
+thead th,thead th:first-child{background:var(--acs)}
+dialog{border-radius:28px}.dh{border-bottom:2px dotted var(--soft)}.dh h2{color:var(--ac)}dialog::backdrop{background:#3b2f2a80}
+dialog[open]{animation:pop .2s ease-out}@keyframes pop{from{transform:translateY(24px);opacity:.3}}
+#toast{width:max-content;border-radius:99px;background:#3b2f2a;padding:11px 20px}#toast .paw{width:20px;height:20px;color:var(--ac2);flex:none}#toast button{color:#ffd9b8}
+.wait{text-align:center;padding:22vh 0;font-weight:800;color:var(--ac)}.wait svg{width:34px;height:34px;animation:step 1.2s infinite;opacity:.2}.wait svg:nth-child(2){animation-delay:.25s}.wait svg:nth-child(3){animation-delay:.5s}@keyframes step{30%{opacity:1;transform:translateY(-5px)}}
+@media(max-width:899px){dialog{margin:auto 0 0;width:100%;max-width:100%;border-radius:28px 28px 0 0;max-height:92dvh}#dlg .db{padding-bottom:calc(14px + env(safe-area-inset-bottom))}#dlg .save{bottom:0}header .cat{border-width:2px}}
+@media(min-width:900px){nav{border-radius:0 28px 28px 0;padding:16px 8px;gap:8px}nav .n-rec svg{margin:0}nav button{min-height:70px}.two .quick{grid-template-columns:repeat(6,1fr);gap:8px}}
+.dose{list-style:none;margin:0;padding:0;display:grid;gap:8px}.dose li{display:flex;align-items:center;gap:10px;background:var(--acs);border-radius:18px;padding:10px 12px}.dose li>div{flex:1;min-width:0;overflow-wrap:anywhere}.dose li.full{background:#fff;box-shadow:inset 0 0 0 2px var(--soft)}.dose .btn{white-space:nowrap}
+.dots{display:inline-flex;gap:4px;margin-right:6px;vertical-align:middle}.dots i{width:12px;height:12px;border-radius:50%;border:2px solid var(--ac);background:#fff}.dots i.on{background:var(--ac)}
+.today{margin-top:10px}.dg{margin-top:12px}.dg h3{display:flex;align-items:center;gap:6px;margin:0}.dg .qi{width:22px;height:22px}#perd .chip,.rfs .chip{min-height:38px;padding:2px 13px}.rfs{margin-bottom:8px}
+.cal{margin-top:8px;font-size:13.5px}.cr{display:grid;grid-template-columns:112px 1fr 38px;gap:8px;align-items:center;padding:3px 0}.cr>div{display:grid;grid-template-columns:repeat(30,1fr);gap:2px}.cr>div i{height:18px;border-radius:5px;background:var(--acs)}.cr>div i.on{background:var(--ac)}.cr>b{text-align:right}.ch>div{display:flex!important;justify-content:space-between}.ch>div i{background:none!important;font-style:normal;height:auto;font-size:12.5px;color:var(--sub)}
+.album{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:9px}.ph{border:0;background:none;padding:0;border-radius:16px;font-size:12.5px;color:var(--sub)}.album .ph img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:16px;background:var(--acs);display:block}
+.view figure{margin:0}.view img{width:100%;max-height:58vh;object-fit:contain;border-radius:18px;background:var(--acs);min-height:120px}.view figcaption{padding:6px 2px;overflow-wrap:anywhere}.two2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.re2{border:0;background:var(--acs);color:var(--ac);border-radius:50%;width:36px;height:36px;padding:7px;vertical-align:middle}.re2 svg{display:block;width:100%;fill:none;stroke:currentColor;stroke-width:2.500;stroke-linecap:round;stroke-linejoin:round}.re2.on svg{animation:spin 1s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}
+input[type=date],input[type=datetime-local]{-webkit-appearance:none;appearance:none;max-width:100%;text-align:left}
+@media(min-width:900px){.shp{display:grid;grid-template-columns:3fr 2fr;gap:14px;align-items:start}}.old{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.seg{margin-bottom:12px}.fnd{list-style:none;margin:0;padding:0;display:grid;gap:8px}.fnd button{width:100%;display:flex;align-items:center;justify-content:space-between;gap:12px;text-align:left;border:0;background:none;border-top:1px solid var(--soft);padding:10px 2px;font:inherit;color:inherit;cursor:pointer}.fnd button>span{min-width:0;flex:1}.fnd small{margin-left:4px;font-size:12.5px;color:var(--sub)}.fnd i,.fnd em{display:block;font-style:normal;font-size:14px}.fnd i{color:var(--sub)}.spk{width:128px;height:44px;flex:none}
+.ana1 li>div{font-size:15px}.cp{display:grid;grid-template-columns:1.3fr 1.6fr .8fr;gap:8px;align-items:center}.cp>span:first-child{display:flex;align-items:center;gap:6px}.cp>span:last-child{text-align:right}.cp.big{color:var(--ac)}
+.bars{display:grid;gap:9px}.bars>div{display:grid;grid-template-columns:minmax(0,8.5em) 1fr 3em 5.5em;gap:8px;align-items:center;font-size:15px}.bars small{color:var(--sub);font-size:13px}.br{height:14px;border-radius:7px;background:var(--acs);overflow:hidden}.br i{display:block;height:100%;background:var(--ac);border-radius:0 4px 4px 0}
+.mw{overflow-x:auto}.mon{border-collapse:separate;border-spacing:2px;width:100%;min-width:520px}.mon th,.mon td{position:static;border:0;background:none;box-shadow:none;padding:5px 2px;text-align:center;font-size:13px;min-width:0;border-radius:6px}.mon tbody th{text-align:left;font-weight:500;min-width:96px}.mon .rm{color:var(--sub)}.cmp3 th button{border:0;background:none;font:inherit;color:var(--ac);text-decoration:underline;min-height:40px}.ck{display:flex;align-items:center;gap:10px;margin-top:12px;min-height:44px}.ck input{width:24px;height:24px;accent-color:var(--ac)}
+.mon th{background:none!important}
+@media(max-width:899px){.spk{width:92px;height:auto}.fnd button{gap:8px}.bars>div{grid-template-columns:1fr auto auto;gap:3px 12px}.bars .br{grid-column:1/-1;grid-row:2}.cp{grid-template-columns:1.35fr 1.5fr .8fr;font-size:14.5px;gap:4px}.cp .qi{width:20px;height:20px;flex:none}.cmp3{table-layout:fixed;width:100%;min-width:0}.cmp3 th:first-child,.cmp3 td:first-child{width:37%;min-width:0;white-space:normal;overflow-wrap:anywhere;font-size:14px}.cmp3 td,.cmp3 th{padding-left:6px;padding-right:6px;min-width:0}.cmp3 .ab{display:none}}
+nav:empty{display:none}
+button.vt{border:0;background:none;padding:4px 0;font-size:inherit;color:inherit;min-height:40px;align-items:center}
+.ent{max-width:560px;margin:24px auto;text-align:center;padding:28px 22px}.ent h2{margin:14px 0 6px}.ent ol{text-align:left;font-size:17px;line-height:1.9;padding-left:1.5em;margin:8px 0 18px}.ent .big{display:block;margin:20px auto 8px;max-width:360px;min-height:60px;line-height:46px;font-size:20px;text-decoration:none}.ent details{margin-top:22px;text-align:left}.ent form{display:grid;gap:12px;margin-top:10px}.ent .key{font-size:25px;font-weight:800;letter-spacing:1px;-webkit-user-select:all;user-select:all;margin:12px 0}.shr{width:22px;height:22px;vertical-align:-4px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#ver{display:flex;align-items:center;gap:8px}.vt{display:flex;gap:10px}.nb{display:inline-block}
+@media(max-width:899px){.vt{flex-direction:column;gap:0;text-align:right;line-height:1.3}.hrow{flex-wrap:wrap}}
+@media(max-width:380px){header{padding-left:8px;padding-right:8px}header .hrow{gap:4px}.cats{gap:3px}header .cat{font-size:13px;padding:2px 5px 2px 2px;gap:3px}header .cat.all{padding-left:5px}header .cat img{width:25px;height:25px}nav{padding-left:2px;padding-right:2px}nav button{font-size:11px;white-space:nowrap;min-width:0}}
+@media(min-width:900px) and (max-width:1300px){.two .quick{grid-template-columns:repeat(3,1fr)}}
+.asks{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr))}.asks li{background:var(--acs);border-radius:18px;padding:12px 14px;display:flex;flex-direction:column}.asks .btns{margin-top:auto;padding-top:10px}.qc{color:var(--ac);font-size:16px}.qq{font-weight:800;margin-top:2px}.qa{background:#fff;border-radius:14px;padding:8px 12px;margin-top:8px}.askc details{margin-top:8px}
+/* 猫ごとの絵のアイコン */
+img.ill,.who img.ill{width:30px;height:30px;border-radius:27%;border:0;display:inline-block;vertical-align:-6px;margin-right:7px}.avw{position:relative;flex:none;display:block}.avw .ava{display:block}.hero .who img.ill{position:absolute;right:-9px;bottom:-7px;width:38px;height:38px;margin:0;border:2.5px solid #fff}.vh img.ill{width:24px;height:24px;margin-right:5px}.cmp3 img.ill{display:block;width:40px;height:40px;margin:0 0 3px auto}
+/* ===== かんたんな画面（Ver.20261226-12） ===== */
+.top{display:flex;align-items:center;gap:12px;margin-bottom:14px;flex-wrap:wrap}.top h2{margin:0;font-size:22px;color:var(--ac)}.top .back{min-height:44px;font-size:16px;padding:2px 16px}
+nav button{font-size:15px;font-weight:800;min-height:60px}
+.hm{display:grid;gap:14px;margin-bottom:14px;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));align-items:start}
+.cc{background:var(--acs);border-radius:26px;padding:14px 16px;box-shadow:var(--sh)}.cr1{display:flex;align-items:center;gap:10px}.cm{flex:1;min-width:0;display:flex;align-items:center;gap:13px;border:0;background:none;padding:0;text-align:left}.cm .ava{--s:76px}.cm>span:last-child{min-width:0}.cm b{display:block;font-size:22px;line-height:1.4;color:var(--ac);white-space:nowrap}.cm i,.row i{display:block;font-style:normal;font-size:14.5px;line-height:1.45;color:var(--sub);overflow-wrap:anywhere}.cc .btn.p{white-space:nowrap;min-height:50px;padding:6px 16px}.pn{display:block;width:100%;text-align:left;border:0;background:#fff;border-radius:14px;min-height:44px;padding:6px 14px;margin-top:10px}
+img.ill,.cm img.ill{width:26px;height:26px}
+.rows{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,400px),1fr));align-items:stretch}.one1{grid-template-columns:1fr;align-content:start}
+.row{width:100%;display:flex;align-items:center;gap:12px;text-align:left;border:0;background:#fff;border-radius:22px;box-shadow:var(--sh);padding:15px 18px;min-height:78px}.row>span{flex:1;min-width:0}.row b{display:block;font-size:19px;line-height:1.4}.row i strong{color:var(--ac)}.row em{font-style:normal;font-size:28px;line-height:1;color:var(--ac)}.row:active,.cm:active{transform:scale(.98)}
+.pk{max-width:760px;margin:0 auto}.pk .who{margin-bottom:16px}.pk .who h2{font-size:21px;color:var(--ac)}.pk .quick,.two .pk .quick{grid-template-columns:1fr 1fr;gap:14px;margin-top:14px}.pk .quick button{min-height:124px;justify-content:center;font-size:19px;gap:8px}.pk .qi{width:46px;height:46px}.pk .dose .qi{width:30px;height:30px}.lnk{display:block;margin:20px auto 0;border:0;background:none;min-height:48px;padding:0 16px;font-size:17px;text-decoration:underline;text-underline-offset:5px}
+.more{margin-top:6px}.more>summary{display:inline-block;font-size:14.5px;font-weight:500;color:var(--sub);text-decoration:underline;text-underline-offset:4px;list-style:none;min-height:40px;line-height:28px}.more>summary::-webkit-details-marker{display:none}.more[open]>summary{color:var(--ac)}.more .btns{margin-top:2px}
+.one{max-width:860px;margin-left:auto;margin-right:auto}.top0{align-items:start;margin-bottom:14px}.visit{margin:0}.visit>summary{list-style:none;display:flex;align-items:center;gap:10px;padding:0;color:inherit;font-weight:500}.visit>summary::-webkit-details-marker{display:none}.visit>summary>span{flex:1}.visit>summary b{font-size:18px}.visit>summary i{display:block;font-style:normal;font-size:14.5px;color:var(--sub)}.visit>summary::after{content:"›";font-size:28px;line-height:1;color:var(--ac);transition:transform .15s}.visit[open]>summary::after{transform:rotate(90deg)}.visit[open]>summary{margin-bottom:8px}
+@media(max-width:380px){.cm .ava{--s:60px}.cm{gap:9px}.cm b{font-size:19px}.cc{padding:12px}.cc .btn.p{padding:6px 12px;font-size:15px}.cm img.ill{display:none}nav button{font-size:14px}}
+@media(min-width:900px) and (max-width:1250px){.hm{grid-template-columns:1fr}}
+@media(min-width:900px){.cm .ava{--s:104px}.cm{gap:18px}.cm b{font-size:27px}.cm i{font-size:16px}.cc{padding:20px 22px}.cc .btn.p{min-height:58px;font-size:18px;padding:6px 22px}.pk{max-width:1100px}.pk .quick button{min-height:170px;font-size:22px}.pk .qi{width:60px;height:60px}.row{min-height:92px}
+}
+@media(min-width:900px){.pk .quick{grid-template-columns:repeat(3,1fr)}nav button{font-size:16px;min-height:80px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style></head><body>
+<header><div class="hrow"><h1><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><ellipse cx="12" cy="16" rx="5.200" ry="4.200"/><ellipse cx="5.200" cy="11.200" rx="2" ry="2.700"/><ellipse cx="9.300" cy="6.700" rx="2.100" ry="2.900"/><ellipse cx="14.700" cy="6.700" rx="2.100" ry="2.900"/><ellipse cx="18.800" cy="11.200" rx="2" ry="2.700"/></svg>にゃーこ健康管理</h1><div class="cats" id="cats" role="group" aria-label="猫を選ぶ"></div><span id="ver" class="sub" style="margin-left:auto;font-size:12.5px"></span></div></header>
+<main id="main"><div class="wait"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><ellipse cx="12" cy="16" rx="5.200" ry="4.200"/><ellipse cx="5.200" cy="11.200" rx="2" ry="2.700"/><ellipse cx="9.300" cy="6.700" rx="2.100" ry="2.900"/><ellipse cx="14.700" cy="6.700" rx="2.100" ry="2.900"/><ellipse cx="18.800" cy="11.200" rx="2" ry="2.700"/></svg><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><ellipse cx="12" cy="16" rx="5.200" ry="4.200"/><ellipse cx="5.200" cy="11.200" rx="2" ry="2.700"/><ellipse cx="9.300" cy="6.700" rx="2.100" ry="2.900"/><ellipse cx="14.700" cy="6.700" rx="2.100" ry="2.900"/><ellipse cx="18.800" cy="11.200" rx="2" ry="2.700"/></svg><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><ellipse cx="12" cy="16" rx="5.200" ry="4.200"/><ellipse cx="5.200" cy="11.200" rx="2" ry="2.700"/><ellipse cx="9.300" cy="6.700" rx="2.100" ry="2.900"/><ellipse cx="14.700" cy="6.700" rx="2.100" ry="2.900"/><ellipse cx="18.800" cy="11.200" rx="2" ry="2.700"/></svg><br>読み込んでいます…</div></main>
+<nav id="nav" aria-label="メニュー"></nav>
+<dialog id="dlg"></dialog><div id="toast" role="status" hidden></div>
+<script>
+const ITEMS=[{"key":"CRE","name":"クレアチニン（CRE）","group":"腎臓","unit":"mg/dL","about":"腎臓の働きを見る値","std":[0.8,1.8]},{"key":"BUN","name":"尿素窒素（BUN）","group":"腎臓","unit":"mg/dL","about":"腎臓の働きや脱水などで変わる値","std":[17.6,32.8]},{"key":"SDMA","name":"SDMA","group":"腎臓","unit":"µg/dL","about":"腎臓の働きを見る値"},{"key":"P","name":"リン（P・IP）","group":"腎臓","unit":"mg/dL","about":"腎臓などに関わる値","std":[2.6,6]},{"key":"ALT","name":"ALT（GPT）","group":"肝臓","unit":"U/L","about":"肝臓の細胞が傷むと上がる値","std":[22,84]},{"key":"AST","name":"AST（GOT）","group":"肝臓","unit":"U/L","about":"肝臓や筋肉が傷むと上がる値","std":[18,51]},{"key":"ALP","name":"ALP","group":"肝臓","unit":"U/L","about":"肝臓・胆のうなどに関わる値","std":[null,150]},{"key":"GGT","name":"GGT","group":"肝臓","unit":"U/L","about":"胆のう・胆管に関わる値","std":[null,10]},{"key":"TBIL","name":"総ビリルビン（TBIL）","group":"肝臓","unit":"mg/dL","about":"黄だんに関わる値","std":[0.1,0.4]},{"key":"SAA","name":"SAA","group":"炎症","unit":"µg/mL","about":"体のどこかに炎症があると上がる値","std":[null,5.5]},{"key":"CRP","name":"CRP","group":"炎症","unit":"mg/dL","about":"炎症を見る値（紙に猫の基準値なし）"},{"key":"WBC","name":"白血球（WBC）","group":"血球","unit":"/µL","about":"感染・炎症・興奮などで変わる値","std":[5000,15000]},{"key":"RBC","name":"赤血球（RBC）","group":"血球","unit":"万/µL","about":"貧血や脱水などで変わる値","std":[550,1000]},{"key":"HGB","name":"ヘモグロビン（HGB）","group":"血球","unit":"g/dL","about":"貧血や脱水などで変わる値"},{"key":"HCT","name":"ヘマトクリット（HCT）","group":"血球","unit":"%","about":"貧血や脱水などで変わる値","std":[30,45]},{"key":"MCV","name":"MCV","group":"血球","unit":"fL","about":"赤血球の大きさ"},{"key":"MCH","name":"MCH","group":"血球","unit":"pg","about":"赤血球1個のヘモグロビン量"},{"key":"MCHC","name":"MCHC","group":"血球","unit":"g/dL","about":"赤血球のヘモグロビンの濃さ"},{"key":"RDW","name":"RDW","group":"血球","unit":"%","about":"赤血球の大きさのばらつき"},{"key":"PLT","name":"血小板（PLT）","group":"血球","unit":"万/µL","about":"血を止める働きの細胞の数","std":[20,null]},{"key":"proBNP","name":"proBNP","group":"心臓","unit":"pmol/L","about":"心臓に負担があると上がる値"},{"key":"cTnI","name":"トロポニンI（cTnI）","group":"心臓","unit":"ng/mL","about":"心臓の筋肉が傷むと上がる値"},{"key":"T4","name":"甲状腺ホルモン（T4）","group":"ホルモン・血糖","unit":"µg/dL","about":"甲状腺の働きを見る値","std":[0.9,3.7]},{"key":"GLU","name":"血糖（GLU）","group":"ホルモン・血糖","unit":"mg/dL","about":"糖尿病や興奮などで変わる値","std":[71,148]},{"key":"TP","name":"総蛋白（TP）","group":"栄養・脂質","unit":"g/dL","about":"脱水・炎症などで変わる値","std":[5.7,7.8]},{"key":"ALB","name":"アルブミン（ALB）","group":"栄養・脂質","unit":"g/dL","about":"栄養・肝臓・腎臓などに関わる値","std":[2.3,3.5]},{"key":"GLOB","name":"グロブリン（GLOB）","group":"栄養・脂質","unit":"g/dL","about":"炎症・免疫などに関わる値"},{"key":"AG","name":"A/G比","group":"栄養・脂質","unit":"","about":"アルブミンとグロブリンの割合"},{"key":"TCHO","name":"総コレステロール","group":"栄養・脂質","unit":"mg/dL","about":"脂質の値","std":[89,176]},{"key":"AMYL","name":"アミラーゼ","group":"栄養・脂質","unit":"U/L","about":"すい臓などに関わる値"},{"key":"LIP","name":"リパーゼ","group":"栄養・脂質","unit":"U/L","about":"すい臓などに関わる値","std":[10,160]},{"key":"Na","name":"ナトリウム（Na）","group":"電解質","unit":"mmol/L","about":"体の水分・塩分のバランス","std":[147,156]},{"key":"K","name":"カリウム（K）","group":"電解質","unit":"mmol/L","about":"体の水分・塩分のバランス","std":[3.4,4.6]},{"key":"Cl","name":"クロール（Cl）","group":"電解質","unit":"mmol/L","about":"体の水分・塩分のバランス","std":[107,120]},{"key":"Ca","name":"カルシウム（Ca）","group":"電解質","unit":"mg/dL","about":"カルシウムの値","std":[8.8,11.9]},{"key":"BUNCRE","name":"BUN/CRE比","group":"腎臓","unit":"","about":"BUNとCREの割合"},{"key":"NaK","name":"Na/K比","group":"電解質","unit":"","about":"NaとKの割合"},{"key":"OSM","name":"浸透圧","group":"電解質","unit":"mmol/kg","about":"血液の濃さ"}],GROUPS=["腎臓","肝臓","炎症","血球","心臓","ホルモン・血糖","栄養・脂質","電解質"];
+</script>
+<script>
+// 猫ごとの絵のアイコン（2026-12-26 21・22・23番。元は アイコンの案を描く.js）
+const ILL={'ミーコ':'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA1MTIgNTEyIj48ZGVmcz48bGluZWFyR3JhZGllbnQgaWQ9Imd6MjAiIHgxPSIwIiB5MT0iMCIgeDI9IjAiIHkyPSIxIj48c3RvcCBvZmZzZXQ9IjAiIHN0b3AtY29sb3I9IiNmZjlkYjQiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiNlZTZkOGUiLz48L2xpbmVhckdyYWRpZW50PjwvZGVmcz48cmVjdCB3aWR0aD0iNTEyIiBoZWlnaHQ9IjUxMiIgZmlsbD0idXJsKCNnejIwKSIvPjxnIHRyYW5zZm9ybT0idHJhbnNsYXRlKDI1NiAyNzYpIHJvdGF0ZSgwKSBzY2FsZSgyLjIpIj48ZyB0cmFuc2Zvcm09InRyYW5zbGF0ZSgwIDApIHNjYWxlKDEpIj48Y2xpcFBhdGggaWQ9Img1NCI+PHBhdGggZD0iTS05MiAxMEMtOTYgLTMwIC05MiAtNzggLTgwIC05OEMtNzQgLTEwNiAtNjYgLTEwNCAtNTggLTk3TC0zMiAtNzRDLTEyIC04MCAxMiAtODAgMzIgLTc0TDU4IC05N0M2NiAtMTA0IDc0IC0xMDYgODAgLTk4QzkyIC03OCA5NiAtMzAgOTIgMTBDODggNTggNDggODIgMCA4MkMtNDggODIgLTg4IDU4IC05MiAxMFoiLz48L2NsaXBQYXRoPjxwYXRoIGQ9Ik0tOTIgMTBDLTk2IC0zMCAtOTIgLTc4IC04MCAtOThDLTc0IC0xMDYgLTY2IC0xMDQgLTU4IC05N0wtMzIgLTc0Qy0xMiAtODAgMTIgLTgwIDMyIC03NEw1OCAtOTdDNjYgLTEwNCA3NCAtMTA2IDgwIC05OEM5MiAtNzggOTYgLTMwIDkyIDEwQzg4IDU4IDQ4IDgyIDAgODJDLTQ4IDgyIC04OCA1OCAtOTIgMTBaIiBmaWxsPSIjMzQzMDJmIi8+PHBhdGggZD0iTS03NCAtNzhMLTQ2IC01OEwtNzYgLTM0WiIgZmlsbD0iI2YzYTliOCIgc3Ryb2tlPSIjZjNhOWI4IiBzdHJva2Utd2lkdGg9IjgiIHN0cm9rZS1saW5lam9pbj0icm91bmQiLz48cGF0aCBkPSJNNzQgLTc4TDQ2IC01OEw3NiAtMzRaIiBmaWxsPSIjZjNhOWI4IiBzdHJva2U9IiNmM2E5YjgiIHN0cm9rZS13aWR0aD0iOCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIvPjxnIGNsaXAtcGF0aD0idXJsKCNoNTQpIj48cGF0aCBkPSJNMCAtNjJDMTAgLTMwIDIyIC00IDUwIDE4QzgwIDQwIDcwIDEwMCAwIDEwMEMtNzAgMTAwIC04MCA0MCAtNTAgMThDLTIyIC00IC0xMCAtMzAgMCAtNjJaIiBmaWxsPSIjZmZmIi8+PC9nPjxwYXRoIGQ9Ik0tOTIgMTBDLTk2IC0zMCAtOTIgLTc4IC04MCAtOThDLTc0IC0xMDYgLTY2IC0xMDQgLTU4IC05N0wtMzIgLTc0Qy0xMiAtODAgMTIgLTgwIDMyIC03NEw1OCAtOTdDNjYgLTEwNCA3NCAtMTA2IDgwIC05OEM5MiAtNzggOTYgLTMwIDkyIDEwQzg4IDU4IDQ4IDgyIDAgODJDLTQ4IDgyIC04OCA1OCAtOTIgMTBaIiBmaWxsPSJub25lIiBzdHJva2U9IiMzNDMwMmYiIHN0cm9rZS13aWR0aD0iNiIvPjxnIGZpbGw9IiNkOGQ0NmEiPjxlbGxpcHNlIGN4PSItMzgiIGN5PSI2IiByeD0iMTYiIHJ5PSIxNyIvPjxlbGxpcHNlIGN4PSIzOCIgY3k9IjYiIHJ4PSIxNiIgcnk9IjE3Ii8+PC9nPjxnIGZpbGw9IiMyYTI1MjMiPjxlbGxpcHNlIGN4PSItMzgiIGN5PSI2IiByeD0iMTIiIHJ5PSIxNSIvPjxlbGxpcHNlIGN4PSIzOCIgY3k9IjYiIHJ4PSIxMiIgcnk9IjE1Ii8+PC9nPjxnIGZpbGw9IiNmZmYiPjxjaXJjbGUgY3g9Ii0zNCIgY3k9IjAiIHI9IjQuNTAwIi8+PGNpcmNsZSBjeD0iNDIiIGN5PSIwIiByPSI0LjUwMCIvPjwvZz48ZyBmaWxsPSIjZjZiM2MwIiBvcGFjaXR5PSIuNzUiPjxlbGxpcHNlIGN4PSItNjAiIGN5PSIzMiIgcng9IjE0IiByeT0iOSIvPjxlbGxpcHNlIGN4PSI2MCIgY3k9IjMyIiByeD0iMTQiIHJ5PSI5Ii8+PC9nPjxwYXRoIGQ9Ik0tOCAyNEg4TDAgMzNaIiBmaWxsPSIjZWY4ZmEwIiBzdHJva2U9IiNlZjhmYTAiIHN0cm9rZS13aWR0aD0iNSIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIvPjxwYXRoIGQ9Ik0tMTcgNDFRLTggNTEgMCA0MFE4IDUxIDE3IDQxIiBmaWxsPSJub25lIiBzdHJva2U9IiM1YjRhNDQiIHN0cm9rZS13aWR0aD0iNS41MDAiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPjwvZz48L2c+PC9zdmc+','キキ':'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA1MTIgNTEyIj48ZGVmcz48bGluZWFyR3JhZGllbnQgaWQ9Imd6MjEiIHgxPSIwIiB5MT0iMCIgeDI9IjAiIHkyPSIxIj48c3RvcCBvZmZzZXQ9IjAiIHN0b3AtY29sb3I9IiNiOWE4ZWUiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiM4MDY5Y2IiLz48L2xpbmVhckdyYWRpZW50PjwvZGVmcz48cmVjdCB3aWR0aD0iNTEyIiBoZWlnaHQ9IjUxMiIgZmlsbD0idXJsKCNnejIxKSIvPjxnIHRyYW5zZm9ybT0idHJhbnNsYXRlKDI1NiAyNzYpIHJvdGF0ZSgwKSBzY2FsZSgyLjIpIj48ZyB0cmFuc2Zvcm09InRyYW5zbGF0ZSgwIDApIHNjYWxlKDEpIj48Y2xpcFBhdGggaWQ9Img1NSI+PHBhdGggZD0iTS05MiAxMEMtOTYgLTMwIC05MiAtNzggLTgwIC05OEMtNzQgLTEwNiAtNjYgLTEwNCAtNTggLTk3TC0zMiAtNzRDLTEyIC04MCAxMiAtODAgMzIgLTc0TDU4IC05N0M2NiAtMTA0IDc0IC0xMDYgODAgLTk4QzkyIC03OCA5NiAtMzAgOTIgMTBDODggNTggNDggODIgMCA4MkMtNDggODIgLTg4IDU4IC05MiAxMFoiLz48L2NsaXBQYXRoPjxwYXRoIGQ9Ik0tOTIgMTBDLTk2IC0zMCAtOTIgLTc4IC04MCAtOThDLTc0IC0xMDYgLTY2IC0xMDQgLTU4IC05N0wtMzIgLTc0Qy0xMiAtODAgMTIgLTgwIDMyIC03NEw1OCAtOTdDNjYgLTEwNCA3NCAtMTA2IDgwIC05OEM5MiAtNzggOTYgLTMwIDkyIDEwQzg4IDU4IDQ4IDgyIDAgODJDLTQ4IDgyIC04OCA1OCAtOTIgMTBaIiBmaWxsPSIjM2EzNjM4Ii8+PHBhdGggZD0iTS03NCAtNzhMLTQ2IC01OEwtNzYgLTM0WiIgZmlsbD0iIzhkN2FjOSIgc3Ryb2tlPSIjOGQ3YWM5IiBzdHJva2Utd2lkdGg9IjgiIHN0cm9rZS1saW5lam9pbj0icm91bmQiLz48cGF0aCBkPSJNNzQgLTc4TDQ2IC01OEw3NiAtMzRaIiBmaWxsPSIjOGQ3YWM5IiBzdHJva2U9IiM4ZDdhYzkiIHN0cm9rZS13aWR0aD0iOCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIvPjxnIGZpbGw9IiNmMGM4NTAiPjxlbGxpcHNlIGN4PSItMzgiIGN5PSI2IiByeD0iMTYiIHJ5PSIxNyIvPjxlbGxpcHNlIGN4PSIzOCIgY3k9IjYiIHJ4PSIxNiIgcnk9IjE3Ii8+PC9nPjxnIGZpbGw9IiMxZjFiMWMiPjxlbGxpcHNlIGN4PSItMzgiIGN5PSI2IiByeD0iMTIiIHJ5PSIxNSIvPjxlbGxpcHNlIGN4PSIzOCIgY3k9IjYiIHJ4PSIxMiIgcnk9IjE1Ii8+PC9nPjxnIGZpbGw9IiNmZmYiPjxjaXJjbGUgY3g9Ii0zNCIgY3k9IjAiIHI9IjQuNTAwIi8+PGNpcmNsZSBjeD0iNDIiIGN5PSIwIiByPSI0LjUwMCIvPjwvZz48ZyBmaWxsPSIjYTg4YmQwIiBvcGFjaXR5PSIuNzUiPjxlbGxpcHNlIGN4PSItNjAiIGN5PSIzMiIgcng9IjE0IiByeT0iOSIvPjxlbGxpcHNlIGN4PSI2MCIgY3k9IjMyIiByeD0iMTQiIHJ5PSI5Ii8+PC9nPjxwYXRoIGQ9Ik0tOCAyNEg4TDAgMzNaIiBmaWxsPSIjZWY4ZmEwIiBzdHJva2U9IiNlZjhmYTAiIHN0cm9rZS13aWR0aD0iNSIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIvPjxwYXRoIGQ9Ik0tMTcgNDFRLTggNTEgMCA0MFE4IDUxIDE3IDQxIiBmaWxsPSJub25lIiBzdHJva2U9IiNkOWNmZDAiIHN0cm9rZS13aWR0aD0iNS41MDAiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPjwvZz48L2c+PC9zdmc+','マイケル':'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA1MTIgNTEyIj48ZGVmcz48bGluZWFyR3JhZGllbnQgaWQ9Imd6MjIiIHgxPSIwIiB5MT0iMCIgeDI9IjAiIHkyPSIxIj48c3RvcCBvZmZzZXQ9IjAiIHN0b3AtY29sb3I9IiNmZmUyOGEiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiNmYmJmNGEiLz48L2xpbmVhckdyYWRpZW50PjwvZGVmcz48cmVjdCB3aWR0aD0iNTEyIiBoZWlnaHQ9IjUxMiIgZmlsbD0idXJsKCNnejIyKSIvPjxnIHRyYW5zZm9ybT0idHJhbnNsYXRlKDI1NiAyNzYpIHJvdGF0ZSgwKSBzY2FsZSgyLjIpIj48ZyB0cmFuc2Zvcm09InRyYW5zbGF0ZSgwIDApIHNjYWxlKDEpIj48Y2xpcFBhdGggaWQ9Img1NiI+PHBhdGggZD0iTS05MiAxMEMtOTYgLTMwIC05MiAtNzggLTgwIC05OEMtNzQgLTEwNiAtNjYgLTEwNCAtNTggLTk3TC0zMiAtNzRDLTEyIC04MCAxMiAtODAgMzIgLTc0TDU4IC05N0M2NiAtMTA0IDc0IC0xMDYgODAgLTk4QzkyIC03OCA5NiAtMzAgOTIgMTBDODggNTggNDggODIgMCA4MkMtNDggODIgLTg4IDU4IC05MiAxMFoiLz48L2NsaXBQYXRoPjxwYXRoIGQ9Ik0tOTIgMTBDLTk2IC0zMCAtOTIgLTc4IC04MCAtOThDLTc0IC0xMDYgLTY2IC0xMDQgLTU4IC05N0wtMzIgLTc0Qy0xMiAtODAgMTIgLTgwIDMyIC03NEw1OCAtOTdDNjYgLTEwNCA3NCAtMTA2IDgwIC05OEM5MiAtNzggOTYgLTMwIDkyIDEwQzg4IDU4IDQ4IDgyIDAgODJDLTQ4IDgyIC04OCA1OCAtOTIgMTBaIiBmaWxsPSIjZjRhMjRjIi8+PHBhdGggZD0iTS03NCAtNzhMLTQ2IC01OEwtNzYgLTM0WiIgZmlsbD0iI2ZiZDBiMCIgc3Ryb2tlPSIjZmJkMGIwIiBzdHJva2Utd2lkdGg9IjgiIHN0cm9rZS1saW5lam9pbj0icm91bmQiLz48cGF0aCBkPSJNNzQgLTc4TDQ2IC01OEw3NiAtMzRaIiBmaWxsPSIjZmJkMGIwIiBzdHJva2U9IiNmYmQwYjAiIHN0cm9rZS13aWR0aD0iOCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIvPjxnIGNsaXAtcGF0aD0idXJsKCNoNTYpIj48ZyBzdHJva2U9IiNjZjZmMWMiIHN0cm9rZS13aWR0aD0iMTEiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCI+PHBhdGggZD0iTTAgLTgwVi00Nk0tMjQgLTc4TC0yMCAtNTJNMjQgLTc4TDIwIC01Mk0tMTAwIDIyTC03NCAyMk0xMDAgMjJMNzQgMjJNLTk4IDQ2TC03MiA0Mk05OCA0Nkw3MiA0MiIvPjwvZz48ZWxsaXBzZSBjeD0iMCIgY3k9IjQ2IiByeD0iMzYiIHJ5PSIyNiIgZmlsbD0iI2ZmZjNlMiIvPjwvZz48ZyBmaWxsPSIjM2IyYTFjIj48ZWxsaXBzZSBjeD0iLTM4IiBjeT0iNiIgcng9IjEyIiByeT0iMTUiLz48ZWxsaXBzZSBjeD0iMzgiIGN5PSI2IiByeD0iMTIiIHJ5PSIxNSIvPjwvZz48ZyBmaWxsPSIjZmZmIj48Y2lyY2xlIGN4PSItMzQiIGN5PSIwIiByPSI0LjUwMCIvPjxjaXJjbGUgY3g9IjQyIiBjeT0iMCIgcj0iNC41MDAiLz48L2c+PGcgZmlsbD0iI2Y5OGY3MyIgb3BhY2l0eT0iLjc1Ij48ZWxsaXBzZSBjeD0iLTYwIiBjeT0iMzIiIHJ4PSIxNCIgcnk9IjkiLz48ZWxsaXBzZSBjeD0iNjAiIGN5PSIzMiIgcng9IjE0IiByeT0iOSIvPjwvZz48cGF0aCBkPSJNLTggMjRIOEwwIDMzWiIgZmlsbD0iI2VmOGZhMCIgc3Ryb2tlPSIjZWY4ZmEwIiBzdHJva2Utd2lkdGg9IjUiIHN0cm9rZS1saW5lam9pbj0icm91bmQiLz48cGF0aCBkPSJNLTE3IDQxUS04IDUxIDAgNDBROCA1MSAxNyA0MSIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjN2E0YTIyIiBzdHJva2Utd2lkdGg9IjUuNTAwIiBzdHJva2UtbGluZWNhcD0icm91bmQiLz48L2c+PC9nPjwvc3ZnPg=='};
+</script>
 
-<div class="st"><h3><b>2</b>「設定」アプリを開いて、上のほうを押す</h3>
-<div class="ph"><div class="t">設定</div><div class="c">自分の名前</div><div class="c r row"><span>プロファイルが<br>ダウンロードされました</span><span>›</span></div><div class="c">機内モード</div><div class="c">Wi-Fi</div></div>
-<p class="n">見えない時は「一般」→「VPNとデバイス管理」の中にあります。</p></div>
+<script>
+/* ---------- 分析（README「分析の決まり」） ----------
+   検査の値：検査の機械で基準値が違うので、①その日の基準の中のどこか ②同じ基準の検査どうし の2つだけでくらべる。
+   病気の判断はしない。事実と、くらべた件数を必ず出す。 */
+const med_=a=>{const s=[...a].sort((x,y)=>x-y),n=s.length;return n?(n%2?s[(n-1)/2]:(s[n/2-1]+s[n/2])/2):null};
+const hasRef=l=>l['基準上']!==''&&l['基準上']!=null;
+const pos_=l=>{if(!hasRef(l))return null;const a=l['基準下']===''||l['基準下']==null?0:l['基準下'];return l['基準上']>a?(l['値']-a)/(l['基準上']-a):null};
+function labAna(c){
+ const M={},last=of('検査結果',c).filter(l=>l['主']).map(l=>l['日付']).sort().pop();if(!last)return{last:'',items:[]};
+ of('検査結果',c).filter(l=>l['主']&&l['値']!==''&&ITEMS.some(i=>i.key===l['項目キー'])).forEach(l=>(M[l['項目キー']]=M[l['項目キー']]||[]).push(l));
+ return{last,items:ITEMS.filter(i=>M[i.key]).map(i=>{
+  const a=M[i.key].sort(by('日付')),l=a[a.length-1],o={i,a,l,n:a.length,out:a.filter(x=>x['判定']).length,cur:days(l['日付'],last)<=370};
+  let k=0;for(let j=a.length-1;j>=0&&l['判定']&&a[j]['判定']===l['判定'];j--)k++;o.run=k;
+  const same=a.slice(0,-1).filter(x=>x['基準下']===l['基準下']&&x['基準上']===l['基準上']&&!x['未満']);
+  if(same.length>=4&&!l['未満']){const v=same.map(x=>x['値']);o.lo=Math.min(...v);o.hi=Math.max(...v);o.sn=same.length;o.side=l['値']>o.hi?'高':l['値']<o.lo?'低':''}
+  const P=a.filter(x=>pos_(x)!==null&&!x['未満']),n1=P.filter(x=>days(x['日付'],l['日付'])<=365),n0=P.filter(x=>{const d=days(x['日付'],l['日付']);return d>365&&d<=1095});
+  if(n1.length>=2&&n0.length>=3){o.p1=med_(n1.map(pos_));o.p0=med_(n0.map(pos_));o.c1=n1.length;o.c0=n0.length;o.mv=o.p1-o.p0}
+  let q=0;for(let j=a.length-1;j>=0&&!a[j]['判定'];j--)q++;o.back=q>=3&&a.slice(0,a.length-q).filter(x=>x['判定']).length>=2?q:0;
+  return o}).filter(o=>o.cur)}}
+const AK=[
+ ['run','続けて基準から外れている','2回以上続けて、同じ側に外れている値です。',o=>o.run>=2],
+ ['once','今回だけ外れた','1つ前の検査では外れていなかった値です。',o=>o.run===1],
+ ['side','基準の中だが、この子のいつもと違う','同じ基準で測った前の検査（4回以上）の、どれよりも高いか低い値です。',o=>!o.l['判定']&&o.side],
+ ['mv','この1年で動いた','基準の中での位置が、その前の2年とくらべて大きく（基準の幅の4分の1以上）動いた値です。',o=>!o.l['判定']&&!o.side&&Math.abs(o.mv||0)>=.25],
+ ['back','前は外れていたが、落ち着いている','前に2回以上外れ、いまは3回以上続けて基準の中にある値です。',o=>!o.l['判定']&&!o.side&&!(Math.abs(o.mv||0)>=.25)&&o.back]];
+const sortAna=A=>AK.map(([k,h,s,f])=>({k,h,s,L:A.items.filter(f)}));
+const pct=p=>p<0?'基準より下':p>1?'基準より上':`下から${Math.round(p*100)}%の所`;
+/* 機械の印（L・H）と、病院の表の基準が食い違う時（血小板など。紙に2つの基準がある） */
+const twoRef=l=>l['判定']==='低'&&l['基準下']!==''&&l['値']>=l['基準下']||l['判定']==='高'&&hasRef(l)&&l['値']<=l['基準上'];
+function why(o,k){const t=why0(o,k);return twoRef(o.l)?`${t}。ただし印は検査の機械の物で、病院の表の基準（${ref(o.l)}）では中に入っている`:t}
+function why0(o,k){const l=o.l;
+ if(k==='run')return`${o.run}回続けて${l['判定']==='高'?'高い':'低い'}。これまで${o.n}回のうち${o.out}回が基準の外`;
+ if(k==='once')return`これまで${o.n}回のうち${o.out}回が基準の外`;
+ if(k==='side')return`同じ基準で測った前の${o.sn}回は ${num(o.lo)}～${num(o.hi)}。今回は${o.side==='高'?'いちばん高い':'いちばん低い'}`;
+ if(k==='mv')return`${o.mv>0?'上':'下'}がっている。この1年（${o.c1}回）は${pct(o.p1)}、その前の2年（${o.c0}回）は${pct(o.p0)}`;
+ return`${o.back}回続けて基準の中。前は${o.out}回外れていた`}
+/* 小さなグラフ：帯が基準の中。縦は基準の中での位置 */
+function spark(o){const raw=!hasRef(o.l);if(raw){const lo=o.l['基準下'],V=o.a.slice(-12).map(l=>l['値']);if(V.length<3)return'';const W=128,H=44,a=Math.min(...V,lo===''?1/0:lo),b=Math.max(...V),y=v=>6+(b-v)/((b-a)||1)*(H-12),x=i=>6+i/(V.length-1)*(W-12);return`<svg class="spk" viewBox="0 0 ${W} ${H}" aria-hidden="true">${lo===''?'':`<rect x="0" y="0" width="${W}" height="${y(lo)}" rx="4" fill="var(--acs)"/>`}<polyline fill="none" stroke="var(--ac)" stroke-width="2" stroke-linejoin="round" points="${V.map((v,i)=>x(i).toFixed(1)+','+y(v).toFixed(1)).join(' ')}"/><circle cx="${x(V.length-1)}" cy="${y(V[V.length-1])}" r="4.500" fill="var(--ac)" stroke="#fff" stroke-width="1.500"/></svg>`}
+ const P=o.a.filter(l=>pos_(l)!==null).slice(-12);if(P.length<3)return'';const W=128,H=44,v=P.map(l=>Math.max(-.5,Math.min(1.7,pos_(l)))),y0=Math.min(-.1,...v),y1=Math.max(1.1,...v),t0=+new Date(P[0]['日付']),t1=+new Date(P[P.length-1]['日付']);
+ const x=i=>6+(+new Date(P[i]['日付'])-t0)/((t1-t0)||1)*(W-12),y=p=>5+(y1-p)/(y1-y0)*(H-10),n=P.length-1;
+ return`<svg class="spk" viewBox="0 0 ${W} ${H}" aria-hidden="true"><rect x="0" y="${y(1)}" width="${W}" height="${y(0)-y(1)}" rx="4" fill="var(--acs)"/><polyline fill="none" stroke="var(--ac)" stroke-width="2" stroke-linejoin="round" points="${v.map((p,i)=>x(i).toFixed(1)+','+y(p).toFixed(1)).join(' ')}"/><circle cx="${x(n)}" cy="${y(v[n])}" r="4.500" fill="var(--ac)" stroke="#fff" stroke-width="1.500"/></svg>`}
+const saw=c=>{const v=of('受診',c).sort(by('日付',-1)).find(v=>/血液検査[：:]/.test(v['所見']||''));return v?`${fd(v['日付'])}の${esc(v['種類'])}で、先生は血液検査を「${esc(v['所見'].match(/血液検査[：:]\s*([^\n]*)/)[1])}」としています。`:''};
 
-<div class="st"><h3><b>3</b>右上の「インストール」を押す</h3>
-<div class="ph"><div class="bar"><span>キャンセル</span><span class="bl r">インストール</span></div><div class="c"><b>にゃーこ健康管理のアイコン</b><br>未署名<br><br>内容：Webクリップ</div></div>
-<p>名前が「<b>にゃーこ健康管理のアイコン</b>」なのを見てから押します。そのあと iPhone のパスコードを入れます。</p></div>
+/* ---------- 毎日の記録 ---------- */
+const rate=(a,b)=>b?Math.round(a/b*100):0;
+function dayAna(c,N){
+ const R=recs(c),t=today(),s1=addDay(t,-N),s0=addDay(t,-2*N),D={};
+ R.forEach(r=>{const d=r['日時'].slice(0,10);if(d>t)return;const x=D[d]=D[d]||{sy:new Set(),food:new Set(),med:{}};
+  String(r['症状']||'').split('、').filter(Boolean).forEach(s=>x.sy.add(s));if(/少なめ|食べない/.test(r['食欲']))x.sy.add('食欲がない・少ない');if(r['元気']==='ない')x.sy.add('元気がない');
+  ['おしっこ','うんち'].forEach(k=>String(r[k+'の様子']||'').split('、').filter(y=>y&&y!=='ふつう').forEach(y=>x.sy.add(k+'：'+y)));
+  if(r['ごはん'])x.food.add(r['ごはん']);String(r['薬・目薬']||'').split('、').filter(Boolean).forEach(m=>x.med[m]=(x.med[m]||0)+1)});
+ const K=Object.keys(D).sort(),now=K.filter(d=>d>s1),old=K.filter(d=>d>s0&&d<=s1);
+ const cmp=DAY.map(([k,n,u,f,a])=>{const p=daily(c,f,a).filter(q=>a?q.d<=t:q.d<t),need=a?2:7,x=p.filter(q=>q.d>=s1),y=p.filter(q=>q.d>=s0&&q.d<s1),o={k,n,u,need,cx:x.length,cy:y.length};if(x.length>=need&&y.length>=need){o.x=avgOf(x);o.y=avgOf(y);o.d=o.y?(o.x-o.y)/o.y*100:0;o.big=Math.abs(o.d)>=(k==='weight'?3:20)}return o});
+ const names=[...new Set(now.concat(old).flatMap(d=>[...D[d].sy]))],cnt=(L,s)=>L.filter(d=>D[d].sy.has(s)).length;
+ const sy=names.map(s=>({s,x:cnt(now,s),y:cnt(old,s)})).sort((a,b)=>b.x-a.x||b.y-a.y);
+ /* ごはんと、おなかの様子（同じ日） */
+ const G={};now.forEach(d=>D[d].food.forEach(f=>{const g=G[f]=G[f]||{f,n:0,b:0};g.n++;if(D[d].sy.has('うんち：やわらかい')||D[d].sy.has('うんち：下痢')||D[d].sy.has('吐いた'))g.b++}));
+ const food=Object.values(G).filter(g=>g.n>=7).sort((a,b)=>b.n-a.n);
+ /* 一緒に出る症状：Aの日のうちBもある割合が、Aでない日より2倍以上 */
+ const pair=[];const S=sy.filter(q=>q.x>=5).map(q=>q.s);S.forEach((a,i)=>S.slice(i+1).forEach(b=>{const A=cnt(now,a),B=cnt(now,b),AB=now.filter(d=>D[d].sy.has(a)&&D[d].sy.has(b)).length;if(AB>=3&&now.length>A&&AB/A>=2*((B-AB)/(now.length-A)))pair.push({a,b,A,B,AB})}));
+ /* 月ごと（12か月） */
+ const mon=[];for(let i=11;i>=0;i--){const d=new Date(t.slice(0,7)+'-01T00:00:00Z');d.setUTCMonth(d.getUTCMonth()-i);mon.push(d.toISOString().slice(0,7))}
+ const top=[...new Set(K.filter(d=>d.slice(0,7)>=mon[0]).flatMap(d=>[...D[d].sy]))].map(s=>({s,m:mon.map(m=>K.filter(d=>d.startsWith(m)&&D[d].sy.has(s)).length)})).map(q=>({...q,t:q.m.reduce((a,b)=>a+b,0)})).filter(q=>q.t>=3).sort((a,b)=>b.t-a.t).slice(0,6);
+ const rm=mon.map(m=>K.filter(d=>d.startsWith(m)).length);
+ /* 薬：あげられた日と、始める前後 */
+ const med=of('薬',c).map(m=>{const n=m['名前'],g=K.filter(d=>D[d].med[n]),st=m['開始日']||g[0];if(!st)return null;const e=m['終了日']&&m['終了日']<t?m['終了日']:addDay(t,-1),from=st>s1?st:s1,tot=days(from,e)+1,k=m['1日の回数'];
+  const o={n,tot,given:g.filter(d=>d>=from&&d<=e).length,full:k!==''?g.filter(d=>d>=from&&d<=e&&D[d].med[n]>=k).length:null,k,st};
+  const be=K.filter(d=>d<st&&d>=addDay(st,-30)),af=K.filter(d=>d>=st&&d<addDay(st,30)&&d<=e);if(m['開始日']&&be.length>=7&&af.length>=7){o.be=be.length;o.af=af.length;o.sy=[...new Set(be.concat(af).flatMap(d=>[...D[d].sy]))].map(s=>({s,x:cnt(be,s),y:cnt(af,s)})).filter(q=>q.x+q.y>=3).sort((a,b)=>b.x+b.y-a.x-a.y).slice(0,5)}
+  return o.tot>0?o:null}).filter(Boolean);
+ return{N,all:K.length,now:now.length,old:old.length,cmp,sy,food,pair,mon,top,rm,med}}
 
-<div class="st"><h3><b>4</b>注意が出たら、もう一度「インストール」</h3>
-<div class="ph"><div class="bar"><span>キャンセル</span><span class="bl r">インストール</span></div><div class="c"><b>警告</b><br>未署名のプロファイル<br>このプロファイルは署名されていません。</div></div>
-<p>会社の証明書を付けていないので出る注意です。下にも「インストール」が出たら押して、最後に「完了」。</p></div>
+/* 記録シートと「文でコピー」に使う文 */
+function anaText(c,N){const A=labAna(c),o=[];sortAna(A).forEach(g=>g.L.length&&o.push(`【${g.h}】 `+g.L.map(x=>`${x.i.name} ${x.l['未満']?'<':''}${num(x.l['値'])}（${why(x,g.k)}）`).join('、')));
+ const d=dayAna(c,N);d.cmp.filter(x=>x.big).forEach(x=>o.push(`【ふだんの記録】 ${x.n} この${N}日の平均 ${fx(x.x,x)}${x.u}、その前の${N}日 ${fx(x.y,x)}${x.u}（${sg(x.d)}）`));return o}
+const fx=(v,x)=>num(+v.toFixed(x.k==='weight'?2:1)),sg=d=>(d>0?'+':d<0?'−':'±')+Math.abs(d).toFixed(Math.abs(d)<10?1:0)+'%';
 
-<div class="st"><h3><b>5</b>ホーム画面の「にゃーこ」を押す</h3>
-<div class="ph home"><div class="r"><img src="apple-touch-icon.png" alt="">にゃーこ</div></div>
-<p>はじめの1回は Google のログインが出ることがあります。会社のアカウント（@excureduct.com）で入ります。</p>
-<p>前に入れたアイコンは、新しいほうが開くのを見てから消してください。記録は消えません。</p></div>
+/* ---------- 画面 ---------- */
+function anaView(){
+ if(!cur){const C=T['猫'].map(c=>c['名前']),X=C.map(c=>Object.fromEntries(labAna(c).items.map(o=>[o.i.key,o]))),I=ITEMS.filter(i=>X.some(x=>x[i.key]));
+  return`<section class="card"><p class="sub" style="margin-top:0">それぞれのいちばん新しい値です。検査の機械で基準が違うので、数字の大小より ▲▼ を見てください。名前を押すと、その子の分析が出ます。</p><div class="tw"><table class="cmp3"><thead><tr><th>項目</th>${C.map(c=>`<th>${ill(c)}<button data-go="ana" data-c="${esc(c)}">${esc(c)}</button></th>`).join('')}</tr></thead><tbody>${GROUPS.map(g=>{const q=I.filter(i=>i.group===g);return q.length?`<tr class="g"><th>${esc(g)}</th>${C.map(()=>'<th></th>').join('')}</tr>`+q.map(i=>`<tr><td>${esc(i.name)}<div class="sub ab" style="font-size:12.5px">${esc(i.about)}</div></td>${X.map(x=>`<td>${x[i.key]?mk(x[i.key].l)+`<div class="sub" style="font-size:12px">${fd(x[i.key].l['日付']).slice(2)}</div>`:'—'}</td>`).join('')}</tr>`).join(''):''}).join('')}</tbody></table></div></section>`}
+ const c=cur,A=labAna(c),G=sortAna(A),d=dayAna(c,per),used=new Set(G.flatMap(g=>g.L)),rest=A.items.filter(o=>!used.has(o));
+ const lab=`<section class="card"><h2>検査の値<small>${fd(A.last)} まで</small></h2>${saw(c)?`<div class="say">${saw(c)}</div>`:''}
+ ${G.map(g=>g.L.length?`<h3>${g.h}</h3><p class="sub">${g.s}</p><ul class="fnd">${g.L.map(o=>`<li><button type="button" data-item="${esc(o.i.key)}"><span><b>${esc(o.i.name)}</b> ${mk(o.l)}<small>${esc(o.i.unit)}</small><i>${esc(o.i.about)}</i><em>${esc(why(o,g.k))}</em>${days(o.l['日付'],A.last)>0?`<em>${fd(o.l['日付'])} の値</em>`:''}${o.i.key==='PLT'&&o.l['判定']==='低'?'<em>猫の血小板は、血がくっつくだけで機械が少なく数えることがあります</em>':''}</span>${spark(o)}</button></li>`).join('')}</ul>`:'').join('')||'<p>まだ検査の値がありません</p>'}
+ ${rest.length?`<h3>動きのない値</h3><p>${rest.map(o=>esc(o.i.name)).join('、')}</p>`:''}<p class="sub">小さなグラフの色の帯が基準の中です（帯が無い物は、紙に基準値がありません）。押すと大きなグラフが出ます。</p></section>`;
+ const bar=(a,b)=>`<div class="br"><i style="width:${a}%"></i></div><b>${b}</b>`,H=[];
+ const ok=d.cmp.filter(x=>x.x!==undefined),ng=d.cmp.filter(x=>x.x===undefined);
+ H.push(`<h3>前とくらべる</h3><p class="sub">この${d.N}日と、その前の${d.N}日の、1日の平均です。</p>${ok.length?`<ul class="list">${ok.map(x=>`<li class="cp ${x.big?'big':''}"><span>${qi(x.k)}${x.n}</span><span>${fx(x.y,x)} → <b>${fx(x.x,x)}${x.u}</b></span><span>${sg(x.d)}${x.big?`<br><b>${x.d>0?'増えた':'減った'}</b>`:''}</span></li>`).join('')}</ul>`:''}${ng.length?`<p class="sub">まだくらべられない物：${ng.map(x=>`${x.n}（この${d.N}日に${x.cx}日分、その前に${x.cy}日分。どちらも${x.need}日分で出ます）`).join('、')}</p>`:''}`);
+ if(d.sy.length)H.push(`<h3>症状の出た日</h3><p class="sub">記録した日のうち、何日あったかです（この${d.N}日は${d.now}日、その前は${d.old}日の記録）。</p><div class="bars">${d.sy.slice(0,8).map(q=>`<div><span>${esc(q.s)}</span>${bar(rate(q.x,d.now),`${q.x}日`)}<small>前 ${d.old?q.y+'日':'—'}</small></div>`).join('')}</div>`);
+ if(d.pair.length)H.push(`<h3>一緒に出やすい症状</h3><ul class="list">${d.pair.slice(0,5).map(p=>`<li><b>${esc(p.a)}</b> と <b>${esc(p.b)}</b>　${esc(p.a)}の${p.A}日のうち${p.AB}日</li>`).join('')}</ul>`);
+ if(d.food.length)H.push(`<h3>ごはんと、おなかの様子</h3><p class="sub">そのごはんを食べた日のうち、うんちがやわらかい・下痢・吐いた日です。同じ日に重なっただけで、ごはんが原因とは限りません。</p><div class="bars">${d.food.slice(0,6).map(g=>`<div><span>${esc(g.f)}</span>${bar(rate(g.b,g.n),`${rate(g.b,g.n)}%`)}<small>${g.n}日中${g.b}日</small></div>`).join('')}</div>`);
+ if(d.med.length)H.push(`<h3>薬</h3><ul class="list">${d.med.map(m=>`<li><b>${esc(m.n)}</b><div>${m.full!==null?`決めた回数をあげた日 ${m.full}／${m.tot}日（${rate(m.full,m.tot)}%）`:`あげた日 ${m.given}／${m.tot}日`}</div>${m.sy?`<div class="sub">始める前の30日（記録${m.be}日）と、始めてから30日（記録${m.af}日）</div>${m.sy.map(q=>`<div>${esc(q.s)}　${rate(q.x,m.be)}% → <b>${rate(q.y,m.af)}%</b> の日</div>`).join('')||'<div>症状の記録はほとんどありません</div>'}`:''}</li>`).join('')}</ul>`);
+ if(d.top.length){const mx=Math.max(...d.top.flatMap(q=>q.m));H.push(`<h3>月ごとの症状（12か月）</h3><p class="sub">数字は日数です。季節で増えるかを見られます。</p><div class="mw"><table class="mon"><thead><tr><th></th>${d.mon.map(m=>`<th>${+m.slice(5)}月</th>`).join('')}</tr></thead><tbody>${d.top.map(q=>`<tr><th>${esc(q.s)}</th>${q.m.map(n=>`<td style="background:color-mix(in srgb,var(--ac2) ${Math.round(n/mx*70)}%,#fff)">${n||''}</td>`).join('')}</tr>`).join('')}<tr class="rm"><th>記録した日</th>${d.rm.map(n=>`<td>${n||''}</td>`).join('')}</tr></tbody></table></div>`)}
+ const dayC=`<section class="card"><div class="hrow" style="justify-content:space-between"><h2 style="margin:0">毎日の記録</h2><div class="chips" id="perd">${[[30,'1か月'],[90,'3か月'],[365,'1年']].map(([n,t])=>`<button type="button" class="chip" data-per="${n}" aria-pressed="${per===n}">${t}</button>`).join('')}</div></div>${d.all?H.join(''):'<p>毎日の記録がまだありません。7日分たまると、ごはん・水・トイレの分析がここに出始めます。症状とごはんの関係や、薬の前と後もくらべられます。</p>'}</section>`;
+ return`<div class="two"><div>${lab}</div><div>${dayC}</div></div><p class="sub">数字をくらべた結果で、病気の判断ではありません。気になる所は「病院に見せる紙」で先生に見せてください。</p>`}
+</script>
 
-<h2>よくあること</h2>
-<p><b>何が変わる？</b> アイコンが1つ増えるだけです。iPhone が会社の管理に入ることはありません。</p>
-<p><b>アプリが新しくなったら？</b> 入れ直しは要りません。開けば新しくなっています。</p>
-<p><b>1 で「許可」が出ない時</b> 「ダウンロード」と聞かれたら押して、「ファイル」アプリの「ダウンロード」の中の nyako.mobileconfig を押します。そのあとは 2 から同じです。</p>
-<p><b>インストールできない時</b> 「盗難デバイスの保護」が入っていると、家などのよく知っている場所でないと入れられません。家でやってみてください。</p>
-<p><b>消したい時</b> 「設定」→「一般」→「VPNとデバイス管理」→「にゃーこ健康管理のアイコン」→ 削除。</p>
-</main>
-<script>document.getElementById('go').href=APP</script>
+<script>
+'use strict';
+const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let muts=0;const TK='nyako_t',tok=()=>{try{return localStorage.getItem(TK)||''}catch{return''}};
+async function post(o){let r;try{r=await fetch(WEB.api,{method:'POST',credentials:'omit',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(o)});r=await r.json()}catch{throw new Error('通信できませんでした。電波を見て、もう一度押してください')}return r}
+const call=async(fn,...a)=>{/^(load|thumbs|makeReport)$/.test(fn)||muts++;const r=await post({t:tok(),f:fn,a});if(r.ok)return r.v;if(r.login){localStorage.removeItem(TK);if(!dirty&&!$('#dlg').open)enter('もう一度入ってください');throw new Error('ログインが切れました。書いた物を写してから、開き直してください')}throw new Error(r.e||'うまくいきませんでした。もう一度押してください')};
+let T={},ME='',USERS=[],cur='',last='',view='home',photos=[],labItem='',dirty=false,loadedAt=0,per=30,rf='',rl=60,al=12;const draft={};
+const nid=f=>f.dataset.nid||(f.dataset.nid=Array.from(crypto.getRandomValues(new Uint8Array(12)),b=>b.toString(16).padStart(2,'0')).join(''));
+const jst=d=>new Date((d||new Date()).getTime()+9*3600e3).toISOString();
+const today=()=>jst().slice(0,10),nowMin=()=>jst().slice(0,16);
+const fd=s=>s?String(s).slice(0,10).replace(/-/g,'/'):'',ft=s=>s?fd(s).slice(5)+' '+String(s).slice(11,16):'';
+const by=(k,d=1)=>(a,b)=>(a[k]<b[k]?-1:a[k]>b[k]?1:0)*d;
+const recs=c=>of('毎日の記録',c).sort((a,b)=>(b['日時']+b['作成']).localeCompare(a['日時']+a['作成']));
+const days=(a,b)=>Math.round((new Date(b)-new Date(a))/864e5);
+const catOf=n=>T['猫'].find(c=>c['名前']===n);
+const of=(t,c)=>T[t].filter(r=>r['猫']===c);
+const age=b=>{if(!b)return'';const[y,m,d]=b.split('-').map(Number),[Y,M,D]=today().split('-').map(Number);let n=(Y-y)*12+M-m;if(D<d)n--;return`${Math.floor(n/12)}歳${n%12}か月`};
+const num=n=>Math.abs(n)>=1000?Number(n).toLocaleString('en-US'):String(n);
+const lv=l=>l['値']===''?esc(l['紙の値']):(l['未満']?'&lt;':'')+num(l['値']);
+const mk=l=>l['判定']==='高'?`<span class="hi">${lv(l)} ▲</span>`:l['判定']==='低'?`<span class="lo">${lv(l)} ▼</span>`:lv(l);
+const ref=l=>{const a=l['基準下'],b=l['基準上'];return a===''&&b===''?'':a===''?`${num(b)}以下`:b===''?`${num(a)}以上`:`${num(a)}～${num(b)}`};
+const link=id=>/^[\w-]{20,}$/.test(id)?`https://drive.google.com/file/d/${id}/view`:'';
+let toastT;function toast(msg,act,fn){const t=$('#toast');t.innerHTML=`${PAW}<span>${esc(msg)}</span>`;if(act){const b=document.createElement('button');b.textContent=act;b.onclick=()=>{t.hidden=true;fn()};t.append(b)}t.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>t.hidden=true,act?9000:4500)}
+async function busy(btn,fn){const s=btn.textContent;working++;btn.disabled=true;btn.textContent='保存しています…';try{return await fn()}catch(e){toast(e.message||'うまくいきませんでした。もう一度押してください')}finally{working--;btn.disabled=false;btn.textContent=s}}
+const upsert=(t,o)=>{const i=T[t].findIndex(r=>r['ID']===o['ID']);i<0?T[t].push(o):T[t][i]=o};
+
+const ICON={home:'<path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/>',rec:'<path d="M5 4h10l4 4v12H5zM12 10v6M9 13h6"/>',lab:'<path d="M4 20h16M6 16l4-5 3 3 5-8"/>',visit:'<path d="M4 7h16v13H4zM9 7V4h6v3M12 10v6M9 13h6"/>',med:'<path d="M7 17a4.2 4.2 0 010-6l5-5a4.2 4.2 0 016 6l-5 5a4.2 4.2 0 01-6 0zM9.500 8.500l6 6"/>',sheet:'<path d="M6 3h9l4 4v14H6zM9 11h7M9 15h7M9 7h3"/>'};
+ICON.rec='<g fill="currentColor" stroke="none"><ellipse cx="12" cy="16" rx="5.200" ry="4.200"/><ellipse cx="5.200" cy="11.200" rx="2" ry="2.700"/><ellipse cx="9.300" cy="6.700" rx="2.100" ry="2.900"/><ellipse cx="14.700" cy="6.700" rx="2.100" ry="2.900"/><ellipse cx="18.800" cy="11.200" rx="2" ry="2.700"/></g>';
+const QI={water:'<path d="M4.500 4h15l-1.700 15a2.200 2.200 0 01-2.200 2H8.400a2.200 2.200 0 01-2.200-2z" opacity=".35"/><path d="M5.300 10.500c2.200-1.500 4.400 1.500 6.700 0s4.500 1.500 6.700 0l-.95 8.500a2.200 2.200 0 01-2.200 2h-7.100a2.200 2.200 0 01-2.200-2z"/>',weight:'<rect x="3" y="4" width="18" height="17" rx="5" opacity=".35"/><path d="M6.500 12.500a5.500 5.500 0 0111 0z"/><path d="M12 12l2.500-3.500" stroke="#fff" stroke-width="1.600" stroke-linecap="round"/>',food:'<circle cx="8.500" cy="9" r="2.200" opacity=".45"/><circle cx="12.500" cy="7" r="2.200" opacity=".45"/><circle cx="16" cy="9.300" r="2.200" opacity=".45"/><path d="M2.500 11.500h19l-1.800 6.800a2.300 2.300 0 01-2.200 1.700h-11a2.300 2.300 0 01-2.200-1.700z"/>',pee:'<path d="M12 2.500c4.500 5 6.800 8.400 6.800 11.700a6.800 6.800 0 01-13.600 0c0-3.300 2.300-6.700 6.800-11.700z"/><path d="M8.300 14.500a3.700 3.700 0 003 3.500" fill="none" stroke="#fff" stroke-width="1.500" stroke-linecap="round" opacity=".8"/>',poop:'<path d="M12 2.500c3 1.300 3.700 3.600 2.500 5.200 2.700.3 3.700 2.800 2.300 4.600 4.700.4 5 8.200-.8 8.200H8c-5.800 0-5.500-7.800-.8-8.200-1.600-2-.5-4.500 2-4.700C11.500 7.300 12.700 5.500 12 2.500z"/><circle cx="9.700" cy="15" r="1.100" fill="#fff"/><circle cx="14.300" cy="15" r="1.100" fill="#fff"/>',body:'<path d="M12 20.500C5 15.700 2.500 12 2.500 8.600A5 5 0 0112 6.500a5 5 0 019.500 2.100c0 3.400-2.500 7.100-9.500 11.900z"/>',med:'<path d="M6.300 17.700a4.600 4.600 0 010-6.500l4.900-4.900a4.600 4.600 0 016.500 6.500l-4.900 4.900a4.600 4.600 0 01-6.500 0z" opacity=".4"/><path d="M8.750 8.750l6.500 6.500 2.450-2.450a4.600 4.600 0 00-6.500-6.500z"/>',memo:'<path d="M5 3.500h14a2 2 0 012 2v9l-6 6H5a2 2 0 01-2-2v-13a2 2 0 012-2z" opacity=".4"/><path d="M7 8.500h10M7 12.500h7" stroke="currentColor" stroke-width="1.800" stroke-linecap="round"/>'};
+const qi=k=>`<svg class="qi" viewBox="0 0 24 24" aria-hidden="true">${QI[k]}</svg>`;
+const PAW='<svg class="paw" viewBox="0 0 24 24" aria-hidden="true">'+ICON.rec+'</svg>';
+const theme=c=>{const i=T['猫'].findIndex(x=>x['名前']===c);return i<0?'':'th'+(i%3+1)};
+const ava=(c,alt='')=>`<span class="ava"><svg viewBox="0 0 100 60" aria-hidden="true"><g fill="var(--ac2)" stroke="var(--ac2)" stroke-width="9" stroke-linejoin="round"><path d="M14 52L17 10 50 30z"/><path d="M86 52L83 10 50 30z"/></g><g fill="#fff" opacity=".55"><path d="M21 40L23 19 40 30z"/><path d="M79 40L77 19 60 30z"/></g></svg><img alt="${alt}" src="${esc(catOf(c)['顔写真'])}"></span>`;
+// 絵のアイコン。顔写真はそのまま残し、名前の横に足す
+const ill=c=>{const s=ILL[c];return s?`<img class="ill" alt="" src="${esc(s)}">`:''};
+const NAV=[['home','ホーム'],['cond','ようす'],['hosp','病院']];ICON.cond=ICON.lab;ICON.hosp=ICON.visit;
+// 画面のつながり（もどる先）と題名
+const UP={pick:'home',all:'pick',ask:'home',conc:'cond',graph:'cond',list:'cond',photo:'cond',res:'hosp',lab:'res',ana:'res',visit:'hosp',med:'hosp',ins:'hosp',sheet:'hosp'};
+const NAME={cond:'のようす',hosp:'の病院',all:'の記録をまとめて書く',conc:'の気にかけること',graph:'のグラフ',list:'の記録',photo:'の写真',res:'の検査の結果',lab:'の検査の値の表',ana:'の分析',visit:'の受診の記録',med:'の薬・予定',ins:'の保険',sheet:'　病院に見せる紙'};
+const root=v=>UP[v]?root(UP[v]):v;
+const headHtml=()=>view==='home'?'':`<div class="top">${UP[view]?`<button class="btn s back" data-go="${UP[view]}">‹ もどる</button>`:''}${view==='pick'?'':`<h2>${view==='ask'?'聞くリスト':view==='ana'&&!cur?'3匹をくらべる':esc(cur)+NAME[view]}</h2>`}</div>`;
+const more=h=>`<details class="more"><summary>直す・追記</summary><div class="btns">${h}</div></details>`;
+const row=(v,t,sub,c)=>`<button class="row" data-go="${v}" ${c===undefined?'':`data-c="${esc(c)}"`}><span><b>${t}</b><i>${sub}</i></span><em aria-hidden="true">›</em></button>`;
+function chrome(){document.body.className=theme(cur);
+ $('#nav').innerHTML=NAV.map(([k,n])=>`<button data-v="${k}" ${root(view)===k?'aria-current="page"':''}><svg viewBox="0 0 24 24" aria-hidden="true">${ICON[k]}</svg>${n}</button>`).join('');
+ $('#cats').innerHTML=['home','pick','all','ask'].includes(view)?'':T['猫'].map(c=>`<button class="cat ${theme(c['名前'])}" data-c="${esc(c['名前'])}" aria-pressed="${cur===c['名前']}"><img alt="" src="${esc(c['顔写真'])}">${esc(c['名前'])}</button>`).join('');
+}
+const stash=()=>{const f=$('#main form');if(dirty&&f&&f.dataset.cat){draft[f.dataset.cat]={...read(f),_p:f._ph,_n:nid(f)}}dirty=false};
+const show=()=>{chrome();$('#main').innerHTML=headHtml()+VIEWS[view]();AFTER[view]&&AFTER[view]()};
+function go(v,c){stash();if(c!==undefined&&c!==cur||v!==view){rl=60;al=12}view=v;if(c!==undefined)cur=c;if(v==='home'||v==='ask')cur='';else if(!cur&&v!=='ana')cur=last||T['猫'][0]['名前'];if(cur)last=cur;show();scrollTo(0,0)}
+const redraw=()=>{const y=scrollY,a=$$('#main details').map(d=>d.open);stash();show();const b=$$('#main details');if(a.length===b.length)b.forEach((d,i)=>d.open=a[i]);scrollTo(0,y)};
+
+/* ---------- 気をつける所 ---------- */
+function weightMsg(c){ // ふだんの体重から5%以上の減り（根拠は README）
+ const w=recs(c).filter(r=>r['体重']!=='').reverse();if(w.length<2)return'';
+ const l=w[w.length-1],p=w.slice(0,-1).filter(r=>days(r['日時'].slice(0,10),l['日時'].slice(0,10))<=180).sort(by('体重',-1))[0];if(!p)return'';
+ const d=(l['体重']-p['体重'])/p['体重']*100;return d<=-5?`体重が ${fd(p['日時'])} の ${p['体重']}kg から ${l['体重']}kg に ${Math.abs(d).toFixed(1)}% 減っています。早めに病院に相談してください。`:''}
+const NOPEE='何度も行くが出ない';
+/* 1日ごとの合計。トイレは、回数が空で様子だけの記録を1回と数える（出ていない・何度も行くが出ない は数えない） */
+const toilet=(r,k)=>{if(r[k+'回数']!=='')return r[k+'回数'];return String(r[k+'の様子']||'').split('、').some(x=>x&&x!=='出ていない'&&x!==NOPEE)?1:''};
+const DAY=[['weight','体重','kg',r=>r['体重'],1],['food','ごはん','g',r=>r['ごはんの量']],['water','水','ml',r=>r['水']],['pee','おしっこ','回',r=>toilet(r,'おしっこ')],['poop','うんち','回',r=>toilet(r,'うんち')],['body','寝ている時の呼吸','回/分',r=>r['呼吸数'],1]];
+function daily(c,f,avg){const m={};recs(c).forEach(r=>{const v=f(r);if(v===''||v==null)return;const d=r['日時'].slice(0,10);(m[d]=m[d]||[]).push(v)});return Object.keys(m).sort().map(d=>{const a=m[d],t=a.reduce((x,y)=>x+y,0);return{d,v:+(avg?t/a.length:t).toFixed(2)}})}
+function dayWarn(c){const o=[],R=recs(c),y=addDay(today(),-1),w=R.find(r=>r['体重']!==''),W=daily(c,r=>r['水']).filter(p=>p.d>=y).pop();
+ if(w&&W&&W.v>=60*w['体重'])o.push(`水を ${fd(W.d)} に ${num(W.v)}ml 飲んでいます（体重1kgあたり ${Math.round(W.v/w['体重'])}ml）。60ml以上は多めです。続くなら病院に相談してください。`);
+ const E=R.filter(r=>r['食欲']||r['ごはんの量']!==''),bad=[];for(const r of E){if(r['食欲']==='食べない'&&!(r['ごはんの量']>0))bad.push(r);else break}
+ if(bad.length&&days(bad[0]['日時'].slice(0,10),today())<=1){const h=(new Date(bad[0]['日時'])-new Date(bad[bad.length-1]['日時']))/36e5;o.push(h>=24?`${ft(bad[bad.length-1]['日時'])} から「食べない」が続いています。すぐに病院に相談してください。`:'「食べない」の記録があります。丸1日食べないときは病院に相談してください。')}
+ const P=R.find(r=>toilet(r,'うんち')>0),N=R.find(r=>String(r['うんちの様子']).includes('出ていない'));
+ if(N&&days(N['日時'].slice(0,10),today())<=1&&P&&P['日時']<N['日時']){const h=(new Date(N['日時'])-new Date(P['日時']))/36e5;if(h>=48)o.push(`うんちが ${ft(P['日時'])} から2日以上出ていません。病院に相談してください。`)}
+ return o}
+const addDay=(d,n)=>new Date(+new Date(d+'T00:00:00Z')+n*864e5).toISOString().slice(0,10);
+function recWarn(r){const tel=catOf(r['猫'])['病院の電話'],o=[];
+ if(String(r['おしっこの様子']).includes(NOPEE))o.push(`おしっこが出ないのは命に関わることがあります。すぐに病院に連絡してください。`);
+ if(r['呼吸数']!==''&&r['呼吸数']>30)o.push('じっとしている時の呼吸が1分30回を超えています。何度か数え直して、続くようなら病院に相談してください。');
+ return o.length?o.map(esc).join('<br>')+(tel?`<br>電話 <a href="tel:${esc(tel)}">${esc(tel)}</a>`:''):''}
+
+/* ---------- ホーム ---------- */
+const stc=s=>s==='治療中'||s==='確認したい'?'a':s==='様子見'?'b':'';
+const RANK={'治療中':0,'確認したい':1,'様子見':2,'所見あり':3,'落ち着いた':4};
+const conc=c=>of('気にかけること',c).sort((a,b)=>(RANK[a['状態']]??5)-(RANK[b['状態']]??5));
+const DID=[['体重',r=>r['体重']!==''],['ごはん・水',r=>r['ごはん']||r['ごはんの量']!==''||r['食欲']||r['水']!==''],['おしっこ',r=>r['おしっこ回数']!==''||r['おしっこの様子']],['うんち',r=>r['うんち回数']!==''||r['うんちの様子']],['体調',r=>r['元気']||r['症状']||r['呼吸数']!==''||r['体温']!==''],['薬',r=>r['薬・目薬']],['メモ・写真',r=>r['メモ']||r['写真']]];
+const did=c=>{const R=recs(c).filter(r=>r['日時'].slice(0,10)===today());const L=DID.filter(d=>R.some(d[1])).map(d=>d[0]);return R.length?(L.length>2?L.slice(0,2).join('、')+' ほか'+(L.length-2)+'つ':L.join('、')||'あり'):'まだ'};
+const plans=c=>[...of('予防・予定',c).filter(p=>!p['済み']&&p['日付']).map(p=>[p['日付'],p['内容'],p['ID']]),...of('受診',c).filter(v=>v['次の予定日']>=today()).map(v=>[v['次の予定日'],v['次の予定']||'次の受診'])].sort();
+const warns=c=>{const R=recs(c)[0],w=R&&days(R['日時'].slice(0,10),today())<=1?recWarn(R):'';return[weightMsg(c),...dayWarn(c)].filter(Boolean).map(esc).concat(w||[]).map(x=>`<div class="warn">${x}</div>`).join('')};
+const leftDose=c=>{const R=recs(c).filter(r=>r['日時'].slice(0,10)===today());return meds(c).filter(m=>m['1日の回数']!=='').reduce((n,m)=>n+Math.max(0,m['1日の回数']-R.filter(r=>String(r['薬・目薬']).split('、').includes(m['名前'])).length),0)};
+function catCard(c){const e=esc(c),n=leftDose(c),p=plans(c).filter(p=>p[0]<=addDay(today(),14))[0];
+ return`<section class="cc ${theme(c)}"><div class="cr1"><button class="cm" data-go="cond" data-c="${e}" aria-label="${e}のようすを見る">${ava(c)}<span><b>${ill(c)}${e}</b><i>今日の記録：${did(c)}</i>${n?`<i>薬は、あと${n}回</i>`:''}</span></button><button class="btn p" data-go="pick" data-c="${e}">記録する</button></div>${p?`<button class="pn" data-go="med" data-c="${e}">${fd(p[0]).slice(5)}　${esc(p[1])}${p[0]<today()?'　<span class="hi">過ぎています</span>':''}</button>`:''}${warns(c)}</section>`}
+function askRow(){const L=T['聞くリスト'].filter(q=>!q['済み']),W=L.filter(q=>!answered(q)),n=L.length-W.length,to=[...new Set(W.map(q=>q['だれに']))];
+ return row('ask',W.length&&to.length===1&&to[0]?esc(to[0])+'さんへの質問':'聞くリスト',[W.length?`答え待ち ${W.length}件`:'',n?`<strong>答えが来ています ${n}件</strong>`:''].filter(Boolean).join('　')||'今はありません')}
+const meds=c=>of('薬',c).filter(m=>(!m['開始日']||m['開始日']<=today())&&(!m['終了日']||m['終了日']>=today()));
+function doseHtml(c){const M=meds(c);if(!M.length)return'';const R=recs(c).filter(r=>r['日時'].slice(0,10)===today());
+ return `<h3>今日の薬</h3><ul class="dose">${M.map(m=>{const d=R.filter(r=>String(r['薬・目薬']).split('、').includes(m['名前'])),n=d.length,k=m['1日の回数'],full=k!==''&&n>=k;
+ return`<li class="${full?'full':''}">${qi('med')}<div><b>${esc(m['名前'])}</b>${m['量']?` <span class="nb">${esc(m['量'])}</span>`:''}<div class="sub">${k!==''?`<span class="dots" aria-hidden="true">${Array.from({length:Math.min(k,12)},(_,i)=>`<i class="${i<n?'on':''}"></i>`).join('')}</span>${n}／${k}回`:`今日 ${n}回`}${n?` <span class="nb">最後 ${esc(d[0]['日時'].slice(11,16))} ${esc(d[0]['記録者'])}</span>`:''}</div></div><button class="btn ${full?'s':'p'}" data-dose="${m['ID']}" data-c="${esc(c)}">${full?'今日は済み':'あげた'}</button></li>`}).join('')}</ul>`}
+function dose(id,c,b,force){return busy(b,async()=>{const r=JSON.parse(await call('giveDose',c,id,!!force));(r.recs||[]).forEach(x=>upsert('毎日の記録',x));if(r.rec)upsert('毎日の記録',r.rec);
+ if(r.warn){redraw();open_('二重にあげないように',`<p><b>${esc(r.warn)}</b></p><p>これは別の分ですか。</p><div class="btns"><button class="btn p" data-dose="${esc(id)}" data-c="${esc(c)}" data-force="1">べつの分をあげた</button><button class="btn" data-close>あげていない</button></div>`,c);return}
+ $('#dlg').open&&$('#dlg').close();redraw();toast('記録しました','取り消す',()=>undo('毎日の記録',r.rec['ID']))})}
+async function undo(t,id){try{await call('remove',t,id,false);T[t]=T[t].filter(r=>r['ID']!==id);redraw();toast('取り消しました')}catch(e){toast(e.message)}}
+const todayLine=c=>{const p=DAY.filter(x=>!x[4]).map(([,n,u,f])=>{const d=daily(c,f).find(x=>x.d===today());return d?`<span>${n} <b>${num(d.v)}${u}</b></span>`:''}).filter(Boolean);return p.length?`<div class="vals today"><span>今日</span>${p.join('')}</div>`:''};
+const ago=d=>{const n=days(d,today());return n<=0?'今日':n<31?n+'日前':n<365?Math.floor(n/30.4)+'か月前':(n/365.25).toFixed(1).replace('.0','')+'年前'};
+const QUICK=[['weight','体重'],['food','ごはん・水'],['pee','おしっこ'],['poop','うんち'],['body','体調'],['med','薬・目薬']];
+const costHtml=V=>{const y={};V.forEach(v=>{if(v['費用']!=='')y[v['日付'].slice(0,4)]=(y[v['日付'].slice(0,4)]||0)+v['費用']});const k=Object.keys(y).sort().reverse();return k.length?`<section class="card"><h2>病院の費用</h2><div class="vals">${k.map(x=>`<span>${x}年 <b>${num(y[x])}円</b></span>`).join('')}</div></section>`:''};
+async function done2(id,b){const r=T['予防・予定'].find(x=>x['ID']===id);await busy(b,async()=>{upsert('予防・予定',JSON.parse(await call('save','予防・予定',JSON.stringify({'ID':id,'更新':r['更新'],'済み':'1'}))));redraw();
+ toast('済みにしました',r['日付']?'1年後の予定も入れる':'',async()=>{const d=new Date(r['日付']+'T00:00:00Z');d.setUTCFullYear(d.getUTCFullYear()+1);try{upsert('予防・予定',JSON.parse(await call('save','予防・予定',JSON.stringify({'猫':r['猫'],'日付':d.toISOString().slice(0,10),'内容':r['内容'],'病院':r['病院'],'新ID':nid({dataset:{}})}))));redraw();toast('1年後の予定を入れました')}catch(e){toast(e.message)}})})}
+/* ---------- 聞くリスト（2人のあいだで聞く・答える。答えの紙は「検査の紙」に入る） ---------- */
+const answered=q=>!!(q['答え']||q['紙']);
+function askCard(){const all=T['聞くリスト'].filter(q=>!cur||!q['猫']||q['猫']===cur).sort(by('作成')),L=all.filter(q=>!q['済み']).sort((a,b)=>answered(a)-answered(b)),Z=all.filter(q=>q['済み']).reverse();
+ const li=q=>{const a=answered(q),i=q['ID'],c=q['猫'];return`<li class="${theme(c)}"><div class="sub">${c?ill(c):''}<b class="qc">${esc(c||'みんな')}</b>　${q['だれに']?esc(q['だれに'])+'さんへ　':''}${esc(q['記録者'])}さんから ${fd(q['作成']).slice(5)}</div><div class="pre qq">${esc(q['内容'])}</div>${a?`<div class="qa"><div class="sub">${esc(q['答えた人'])}さんの答え ${fd(q['答えた日']).slice(5)}</div><div class="pre">${esc(q['答え']||'紙を付けました')}</div></div>`:''}${q['追記']?`<div class="pre sub">${esc(q['追記'])}</div>`:''}
+ <div class="btns">${q['済み']?`<button class="btn s" data-askok="${i}">リストに戻す</button>`:a?`<button class="btn p" data-askok="${i}">確かめた</button>`:`<button class="btn p" data-ans="${i}">答える</button>${c&&q['内容'].includes('薬')?`<button class="btn" data-edit="薬" data-c="${esc(c)}">薬を入れる</button>`:''}`}${String(q['紙']).split(',').filter(link).map((p,n)=>`<a class="btn s" href="${link(p)}">付けた紙${n+1}</a>`).join('')}</div>${more(`${q['済み']?'':`<button class="btn s" data-note="聞くリスト" data-id="${i}">追記</button>${a?`<button class="btn s" data-ans="${i}">答えを直す</button>`:`<button class="btn s" data-ask="${i}">直す</button>`}`}<button class="btn s" data-del="聞くリスト" data-id="${i}">消す</button>`)}</li>`};
+ const n=L.filter(q=>!answered(q)).length;
+ return`<section class="card askc"><div class="hrow" style="justify-content:space-between"><h2 style="margin:0">${n?`答え待ち ${n}件`:L.length?'答えが来ています':'今はありません'}</h2><button class="btn s" data-ask="">聞くことを足す</button></div>${L.length?`<ul class="asks">${L.map(li).join('')}</ul>`:''}${Z.length?`<details><summary>済んだ物 ${Z.length}件</summary><ul class="asks">${Z.map(li).join('')}</ul></details>`:''}</section>`}
+function askDlg(id){const r=id?T['聞くリスト'].find(x=>x['ID']===id):{'猫':cur||'みんな','だれに':USERS.find(u=>u!==ME)};
+ open_(id?'聞くことを直す':'聞くことを足す',`<form><div class="fields"><label class="f wide"><span>聞きたいこと</span><textarea name="内容">${esc(r['内容'])}</textarea></label>${chips('猫',['みんな',...T['猫'].map(c=>c['名前'])],r['猫']||'みんな')}${chips('だれに',USERS,r['だれに'])}</div><div class="save" style="bottom:0"><button class="btn p">保存する</button></div></form>`);
+ $('#dlg form').onsubmit=e=>{e.preventDefault();const f=e.target,o=read(f);if(!o['内容']){toast('聞きたいことを入れてください');return}if(o['猫']==='みんな')o['猫']='';if(id){o['ID']=id;o['更新']=r['更新']}else o['新ID']=nid(f);
+  busy($('.save .btn',f),async()=>{upsert('聞くリスト',JSON.parse(await call('save','聞くリスト',JSON.stringify(o))));$('#dlg').close();redraw();toast('保存しました')})}}
+function ansDlg(id){const r=T['聞くリスト'].find(x=>x['ID']===id),files=[],ids=String(r['紙']).split(',').filter(Boolean),c=r['猫'];
+ open_((c||'みんな')+'　答える',`<div class="pre say">${esc(r['内容'])}</div><form style="margin-top:12px"><label class="f"><span>答え</span><textarea name="答え">${esc(r['答え'])}</textarea></label>${c?`<div class="btns"><label class="btn" style="cursor:pointer">写真・PDFを付ける<input type="file" accept="application/pdf,image/*" multiple hidden id="af"></label></div><div class="sub" id="an">${ids.length?'もう付いている紙 '+ids.length+'つ':''}</div>`:''}<div class="save" style="bottom:0"><button class="btn p">答えを保存する</button></div></form>`,c);
+ const F=$('#dlg form');if(c){const add=l=>{for(const f of l){if(f.size>25e6){toast('大きすぎます（25MBまで）');continue}files.push(f)}$('#an').textContent=(ids.length?'もう付いている紙 '+ids.length+'つ　':'')+files.map(f=>f.name).join('、')};$('#af').onchange=e=>{add([...e.target.files]);e.target.value=''};F.ondragover=e=>e.preventDefault();F.ondrop=e=>{e.preventDefault();add([...e.dataTransfer.files])}}
+ F.onsubmit=e=>{e.preventDefault();const o=read(F);if(!o['答え']&&!files.length&&!ids.length){toast(c?'答えを書くか、写真・PDFを付けてください':'答えを書いてください');return}
+  busy($('.save .btn',F),async()=>{while(files.length){const x=files[0],im=x.type.startsWith('image/')||/\.hei[cf]$/i.test(x.name)?await shrink(x).catch(()=>{throw Error('この写真は読めませんでした：'+x.name)}):null,b64=im?im.b64:await new Promise((ok,ng)=>{const q=new FileReader();q.onload=()=>ok(q.result.split(',')[1]);q.onerror=ng;q.readAsDataURL(x)});ids.push(JSON.parse(await call('upload','検査の紙',c,`${today()}_聞くリスト_${x.name.replace(/\.\w+$/,'')}.${im?'jpg':'pdf'}`,im?'image/jpeg':'application/pdf',b64)).id);files.shift()}
+   upsert('聞くリスト',JSON.parse(await call('save','聞くリスト',JSON.stringify({'ID':id,'更新':r['更新'],'答え':o['答え'],'紙':ids.join(','),'答えた人':ME,'答えた日':today()}))));$('#dlg').close();redraw();toast('答えを保存しました')})}}
+const askOk=(id,b)=>busy(b,async()=>{const r=T['聞くリスト'].find(x=>x['ID']===id),z=r['済み']?'':today();upsert('聞くリスト',JSON.parse(await call('save','聞くリスト',JSON.stringify({'ID':id,'更新':r['更新'],'済み':z}))));redraw();toast(z?'済みにしました':'リストに戻しました')});
+const KEYCH=['CRE','SDMA','ALT','SAA','proBNP','WBC'];
+const VIEWS={
+ ana:()=>anaView()+(cur?`<section class="card"><h2>大事な値の動き</h2><div class="grid3">${KEYCH.map(k=>{const i=ITEMS.find(x=>x.key===k);return`<div><h3 style="margin-top:0">${esc(i.name)}</h3><div class="sub">${esc(i.about)}</div><div class="chart" data-ch="${k}"></div></div>`}).join('')}</div></section>`:''),
+ home:()=>`<div class="hm">${T['猫'].map(c=>catCard(c['名前'])).join('')}</div>${askRow()}`,
+ ask:()=>askCard(),
+ pick:()=>`<div class="pk"><div class="who">${ava(cur)}<h2>${esc(cur)}の何を記録する？</h2></div>${doseHtml(cur)}<div class="quick">${QUICK.map(([q,n])=>`<button data-q="${q}" data-c="${esc(cur)}">${qi(q)}<span>${n}</span></button>`).join('')}</div><button class="lnk" data-go="all">${draft[cur]?'書きかけの続きを書く':'まとめて書く・写真を付ける'}</button></div>`,
+ all:()=>`<section class="card one">${recForm(draft[cur]||{})}</section>`,
+ cond(){const c=cur,K=conc(c).filter(x=>x['状態']==='治療中'||x['状態']==='確認したい'),w=recs(c).find(r=>r['体重']!==''),R=recs(c),n=album(c).length;
+  return warns(c)+`<div class="rows">${row('conc','気にかけること',K.map(x=>`${esc(x['部位'])}は${esc(x['状態'])}`).join('、')||'今はありません')}${row('graph','体重・ごはん・トイレのグラフ',w?`体重 ${w['体重']}kg（${fd(w['日時'])}）`:R.length?'体重はまだありません':'まだ記録がありません')}${row('list','前に書いた記録',R.length?'最後は '+ft(R[0]['日時']):'まだ記録がありません')}${row('photo','写真',n?n+'枚':'まだありません')}<button class="row" data-info="${esc(c)}"><span><b>${esc(c)}の情報</b><i>${[catOf(c)['性別'],age(catOf(c)['誕生日'])].filter(Boolean).map(esc).join('　')}</i></span><em aria-hidden="true">›</em></button></div>`},
+ conc(){const c=cur,todo=conc(c).filter(x=>x['やること']&&x['状態']!=='落ち着いた');
+  return`<div class="two">${todo.length?`<section class="card"><h2>やること</h2><ul class="todo">${todo.map(x=>`<li><input type="checkbox" id="t${x['ID']}" data-done="${x['ID']}" ${x['やること済み']?'checked':''}><label for="t${x['ID']}">${esc(x['部位'])}：${esc(x['やること'])}</label></li>`).join('')}</ul></section>`:''}<section class="card"><ul class="list">${conc(c).map(x=>`<li><span class="st ${stc(x['状態'])}">${esc(x['状態'])}</span> <b>${esc(x['部位'])}</b><div>${esc(x['内容'])}</div><details class="more"><summary>くわしく・直す</summary><div class="sub pre">${[x['根拠'],x['メモ'],x['追記']].filter(Boolean).map(esc).join('\n')}</div><div class="btns"><button class="btn s" data-edit="気にかけること" data-id="${x['ID']}">直す</button><button class="btn s" data-note="気にかけること" data-id="${x['ID']}">追記</button></div></details></li>`).join('')||'<li>ありません</li>'}</ul><div class="btns"><button class="btn" data-edit="気にかけること" data-c="${esc(c)}">気にかけることを足す</button></div></section></div>`},
+ graph:()=>dailyCard(cur),
+ list:()=>`<section class="card"><div class="chips rfs">${RF.map(([k])=>`<button type="button" class="chip" data-rf="${k}" aria-pressed="${rf===k}">${k||'すべて'}</button>`).join('')}</div>${recList(cur)}</section>`,
+ photo:()=>albumCard(cur)||'<section class="card"><p>まだ写真がありません。記録する時に「メモ・写真・時刻」から付けると、ここに並びます。</p></section>',
+ hosp(){const c=cur,V=of('受診',c).sort(by('日付',-1)),ld=of('検査結果',c).filter(l=>l['主']&&l['値']!=='').map(l=>l['日付']).sort().pop(),p=plans(c)[0],M=meds(c),q=T['聞くリスト'].find(q=>q['猫']===c&&!q['済み']&&!answered(q)&&q['内容'].includes('薬')),I=of('保険',c).sort(by('終了日',-1))[0];
+  return`<div class="rows">${row('res','検査の結果',ld?'最後は '+fd(ld):'まだありません')}${row('visit','受診の記録',V.length?`先生の言葉と紙（${V.length}回分）`:'まだありません')}${row('med','薬・予定',[M.length?'薬 '+M.map(m=>esc(m['名前'])).join('、'):q?`薬は${esc(q['だれに'])}さんに確認中`:'薬はまだ入っていません',p?`${fd(p[0])} ${esc(p[1])}`:''].filter(Boolean).join('<br>'))}${row('ins','保険',!I?'まだありません':I['終了日']<today()?`<span class="hi">${fd(I['終了日'])} で終わっています</span>`:fd(I['終了日'])+' まで')}${row('sheet','病院に見せる紙を作る','PDF と表')}</div>`},
+ res(){const c=cur,ov=of('受診',c).sort(by('日付',-1)).find(v=>v['先生のコメント']),L=of('検査結果',c).filter(l=>l['主']&&l['値']!==''),ld=L.map(l=>l['日付']).sort().pop(),bad=L.filter(l=>l['日付']===ld&&l['判定']);
+  return`<div class="two"><section class="card">${ov?`<h2>先生のコメント<small>${fd(ov['日付'])} ${esc(ov['種類'])}</small></h2><div class="pre say">${esc(ov['先生のコメント'])}</div>`:''}${ld?`<h3>基準から外れた値<small class="sub">　${fd(ld)}</small></h3>${bad.length?`<ul class="fnd">${bad.map(l=>`<li><button type="button" data-item="${esc(l['項目キー'])}"><span><b>${esc(l['項目'])}</b><i>${esc((ITEMS.find(i=>i.key===l['項目キー'])||{about:''}).about)}</i></span><b>${mk(l)}</b></button></li>`).join('')}</ul><p class="sub">▲は基準より高い、▼は低い値です。押すとグラフが出ます。</p>`:'<p>ありません</p>'}`:'<p>まだ検査の値がありません</p>'}</section><div class="rows one1">${row('ana','分析','前の値とくらべて、動いた所',c)}${row('lab','検査の値の表','今までの全部の値')}${row('ana','3匹をくらべる','いちばん新しい値',"")}<div class="btns"><button class="btn p" data-visit="">検査を入れる</button></div></div></div>`},
+ lab(){
+  const L=of('検査結果',cur).filter(l=>l['主']),D=[...new Set(L.map(l=>l['日付']))].sort().reverse(),ix={};L.forEach(l=>ix[l['項目キー']+l['日付']]=l);
+  const kinds={};of('受診',cur).forEach(v=>kinds[v['日付']]=v['種類']);
+  const row=(k,n,u,r)=>`<tr><td>${ITEMS.some(i=>i.key===k)?`<button data-item="${esc(k)}">${esc(n)}</button>`:esc(n)}${u||r?`<div class="sub" style="font-size:12.5px">${r?r+' ':''}${esc(u)}</div>`:''}</td>${D.map(d=>{const l=ix[k+d];return`<td>${l?mk(l):''}</td>`}).join('')}</tr>`;
+  const body=GROUPS.map(g=>{const its=ITEMS.filter(i=>i.group===g&&L.some(l=>l['項目キー']===i.key));return its.length?`<tr class="g"><th>${esc(g)}</th>${D.map(()=>'<th></th>').join('')}</tr>`+its.map(i=>{const last=D.map(d=>ix[i.key+d]).find(l=>l&&ref(l));return row(i.key,i.name,i.unit,last?ref(last):'')}).join(''):''}).join('');
+  const oth=[...new Map(L.filter(l=>!ITEMS.some(i=>i.key===l['項目キー'])).map(l=>[l['項目キー'],l['項目']]))];
+  return `  <p class="sub" style="margin:0 0 8px"><span class="hi">▲ 高い</span>　<span class="lo">▼ 低い</span>　左が新しい検査です。項目の名前を押すとグラフが出ます。基準値は病院の紙に書いてある物で、検査の機械で少し違います。</p>
+  <div class="tw"><table><thead><tr><th>項目</th>${D.map(d=>`<th>${fd(d).slice(2)}<br><span style="font-weight:400">${esc((kinds[d]||'').replace('春の健康診断','春の健診').replace('去勢前チェック','去勢前'))}</span></th>`).join('')}</tr></thead><tbody>${body}${oth.length?`<tr class="g"><th>そのほか</th>${D.map(()=>'<th></th>').join('')}</tr>`+oth.map(([k,n])=>row(k,n,'','')).join(''):''}</tbody></table></div>`},
+ visit(){const V=of('受診',cur).sort(by('日付',-1));
+  return `<div class="btns" style="margin:0 0 14px"><button class="btn p" data-visit="">受診・検査を入れる</button></div><div class="rows top0">`+V.map(v=>{const L=of('検査結果',v['猫']).filter(l=>l['受診ID']===v['ID']&&l['主']),b=L.filter(l=>l['判定']);
+  return `<details class="card visit"><summary><span><b>${fd(v['日付'])}　${esc(v['種類'])}</b><i>${[v['先生のコメント']?'先生のコメント':'',L.length?`検査 ${L.length}項目`:'',b.length?`外れた値 ${b.length}`:''].filter(Boolean).join('・')}</i></span></summary><div class="sub">${esc(v['病院'])}${v['費用']!==''?`　${num(v['費用'])}円`:''}</div>
+  ${v['先生のコメント']?`<h3>先生のコメント</h3><div class="pre">${esc(v['先生のコメント'])}</div>`:''}${v['所見']?`<h3>所見</h3><div class="pre">${esc(v['所見'])}</div>`:''}
+  ${(v['血圧']&&!v['所見'].includes('血圧'))||v['心拍数']!==''?`<div class="sub">${v['血圧']&&!v['所見'].includes('血圧')?'血圧 '+esc(v['血圧']):''}${v['心拍数']!==''?'　心拍数 '+v['心拍数']:''}</div>`:''}
+  ${L.length?`<h3>検査の値 ${L.length}項目</h3><div class="vals">${b.length?b.map(l=>`<span>${esc(l['項目'])} ${mk(l)}</span>`).join(''):'基準から外れた値はありません'}</div>`:''}
+  ${v['メモ']?`<h3>メモ</h3><div class="pre">${esc(v['メモ'])}</div>`:''}${v['追記']?`<h3>追記</h3><div class="pre">${esc(v['追記'])}</div>`:''}
+  ${v['読み取りの注意']?`<details><summary>紙が読みにくかった所</summary><div class="pre sub">${esc(v['読み取りの注意'])}</div></details>`:''}
+  <div class="btns">${String(v['紙']).split(',').filter(link).map((p,i)=>`<a class="btn s" href="${link(p)}">元の紙を見る${i?i+1:''}${v['紙のページ']?`（${esc(v['紙のページ'])}枚目）`:''}</a>`).join('')}</div>${more(`<button class="btn s" data-visit="${v['ID']}">直す・値を足す</button><button class="btn s" data-note="受診" data-id="${v['ID']}">追記</button><button class="btn s" data-del="受診" data-id="${v['ID']}">消す</button>`)}</details>`}).join('')+'</div>'+costHtml(V)},
+ med(){const c=cur,M=of('薬',c).sort(by('開始日',-1)),P=of('予防・予定',c).sort(by('日付',-1)),V=of('受診',c).sort(by('日付',-1));
+  const tools=(t,r,n=1)=>more(`<button class="btn s" data-edit="${t}" data-id="${r['ID']}">直す</button>${n?`<button class="btn s" data-note="${t}" data-id="${r['ID']}">追記</button>`:''}<button class="btn s" data-del="${t}" data-id="${r['ID']}">消す</button>`);
+  return `<div class="two"><section class="card"><h2>薬・目薬・サプリ</h2><ul class="list">${M.map(m=>`<li><b>${esc(m['名前'])}</b>　${esc(m['種類'])}${m['終了日']&&m['終了日']<today()?'　<span class="st">終わり</span>':''}<div class="sub pre">${[m['量'],m['1日の回数']!==''?`1日${m['1日の回数']}回`:'',m['開始日']||m['終了日']?fd(m['開始日'])+'～'+fd(m['終了日']):'',m['理由'],m['メモ'],m['追記']].filter(Boolean).map(esc).join('\n')}</div>${tools('薬',m)}</li>`).join('')||'<li>まだ入っていません</li>'}</ul><div class="btns"><button class="btn" data-edit="薬" data-c="${esc(c)}">薬を足す</button></div></section><section class="card"><h2>ワクチン・予防・予定</h2><ul class="list">${P.map(p=>`<li>${fd(p['日付'])}　<b>${esc(p['内容'])}</b>${p['済み']?'　<span class="st b">済み</span>':`${p['日付']&&p['日付']<today()?'　<span class="hi">過ぎています</span>':''}　<button class="btn s" data-done2="${p['ID']}">済みにする</button>`}<div class="sub pre">${[p['病院'],p['メモ'],p['追記']].filter(Boolean).map(esc).join('\n')}</div>${tools('予防・予定',p)}</li>`).join('')||'<li>まだ入っていません</li>'}</ul><div class="btns"><button class="btn" data-edit="予防・予定" data-c="${esc(c)}">予定を足す</button></div>${V.filter(v=>v['次の予定日']>=today()).map(v=>`<p>${fd(v['次の予定日'])}　${esc(v['次の予定']||'次の受診')}</p>`).join('')}<p class="sub">${['猫ドック','春の健康診断'].map(n=>V.find(v=>v['種類']===n)).filter(Boolean).map(v=>`前回の${esc(v['種類'])} ${fd(v['日付'])}（${ago(v['日付'])}）`).join('<br>')}</p></section></div>`},
+ ins(){const c=cur,I=of('保険',c).sort(by('終了日',-1));
+  return `<section class="card"><ul class="list">${I.map(i=>`<li><b>${esc(i['商品'])}</b><div>${fd(i['開始日'])}～${fd(i['終了日'])}${i['終了日']<today()?'　<span class="hi">この証券の期間は終わっています</span>':''}</div><div class="sub pre">${[i['保険会社'],i['補償'],i['対象外']?'対象外：'+i['対象外']:'',i['保険料'],i['メモ']].filter(Boolean).map(esc).join('\n')}</div><div class="btns" style="margin-top:4px">${link(i['紙'])?`<a class="btn s" href="${link(i['紙'])}">証券を見る</a>`:''}<button class="btn s" data-edit="保険" data-id="${i['ID']}">直す</button></div></li>`).join('')}</ul><div class="btns"><button class="btn s" data-edit="保険" data-c="${esc(c)}">新しい証券を足す</button></div></section>`},
+ sheet(){const m=n=>{const d=new Date(Date.now()+9*3600e3);d.setUTCMonth(d.getUTCMonth()-n);return d.toISOString().slice(0,10)};
+  return `<div class="shp"><section class="card"><p style="margin-top:0">かかりつけの病院に見せる紙（A4のPDF）と、同じ中身の表を作ります。気にかけること・薬・受診・検査の値・毎日の記録が入ります。</p>
+  <fieldset><legend>いつの分</legend><div class="chips" id="per">${[['1か月',m(1)],['3か月',m(3)],['半年',m(6)],['1年',m(12)],['全部','2020-01-01']].map(([n,d],i)=>`<button class="chip" type="button" data-from="${d}" aria-pressed="${i===1}">${n}</button>`).join('')}</div></fieldset>
+  <div class="fields" style="margin-top:12px"><label class="f"><span>いつから</span><input type="date" id="sf" value="${m(3)}"></label><label class="f"><span>いつまで</span><input type="date" id="st" value="${today()}"></label>
+  <label class="f wide"><span>先生に聞きたいこと・伝えたいこと（空でもいいです）</span><textarea id="ask"></textarea></label></div>
+  <label class="ck"><input type="checkbox" id="wa" checked>分析の結果も入れる</label><div class="btns"><button class="btn p" id="mk">紙を作る</button></div><div id="made"></div></section><section class="card"><h2>前に作った紙</h2><div id="olds"><p class="sub">読み込んでいます…</p></div></section></div>`}
+};
+async function olds(){const c=cur;let h;try{const L=JSON.parse(await call('madeList',c));h=L.length?`<ul class="list">${L.map(f=>{const m=f.name.match(/(\d{4})-(\d\d)-(\d\d)_(\d\d)(\d\d)/);return`<li class="old"><b>${m?`${m[1]}/${m[2]}/${m[3]} ${m[4]}:${m[5]}`:esc(f.name)}</b><a class="btn s" href="${esc(f.url)}">PDFを開く</a></li>`}).join('')}</ul>`:'<p class="sub">まだありません。作ると、ここからいつでも開けます。</p>'}catch(x){h='<p class="sub">読み込めませんでした。右上の丸い矢印を押してください。</p>'}if(cur===c&&$('#olds'))$('#olds').innerHTML=h}
+const AFTER={
+ ana(){$$('[data-ch]').forEach(e=>labChart(e,cur,e.dataset.ch))},graph(){wChart()},list(){loadThumbs($('#main'))},photo(){loadThumbs($('#main'))},
+ all(){bindRec($('#main form'));loadThumbs($('#main'))},
+ sheet(){olds();
+  $('#per').onclick=e=>{const b=e.target.closest('button');if(!b)return;$$('#per button').forEach(x=>x.setAttribute('aria-pressed',x===b));$('#sf').value=b.dataset.from;$('#st').value=today()};
+  $('#mk').onclick=async e=>{const b=e.target,o={cat:cur,from:$('#sf').value,to:$('#st').value,ask:$('#ask').value,ana:$('#wa').checked?anaText(cur,90):[]};if(!o.from||!o.to){toast('期間を入れてください');return}
+   b.disabled=true;b.textContent='作っています（30秒ほど）…';try{const r=JSON.parse(await call('makeReport',JSON.stringify(o)));$('#made').innerHTML=`<h3>できました：${esc(r.name)}</h3><div class="btns"><a class="btn p" href="${esc(r.pdf)}">PDFを開く</a><a class="btn" href="${esc(r.sheet)}">表を開く</a></div>`;if(cur===o.cat)olds()}catch(x){toast(x.message)}b.disabled=false;b.textContent='紙を作る'}}
+};
+
+/* ---------- グラフ ---------- */
+function draw(el,pts,unit,min=0){
+ if(!pts.length){el.innerHTML='<p class="sub">まだ値がありません</p>';return}
+ const W=Math.max(300,el.clientWidth||300),H=W>620?250:170,l=46,r=16,t=12,b=26,X=pts.map(p=>+new Date(p.d)),x0=Math.min(...X),x1=Math.max(...X);
+ const vs=pts.flatMap(p=>[p.v,p.lo,p.hi].filter(v=>v!==''&&v!=null));let y0=Math.min(...vs),y1=Math.max(...vs);const pad=(y1-y0)*.12||Math.abs(y1)*.1||1;y0-=pad;y1+=pad;if(min&&y1-y0<min){const c=(y0+y1)/2;y0=c-min/2;y1=c+min/2}if(unit==='回'){y0=0;y1=Math.max(y1,3.3)}if(y0<0&&Math.min(...vs)>=0){y1=Math.max(y1,min);y0=0}
+ const x=i=>x1===x0?(l+W-r)/2:l+12+(X[i]-x0)/(x1-x0)*(W-l-r-24),y=v=>t+(y1-v)/(y1-y0)*(H-t-b);
+ let band='';pts.forEach((p,i)=>{if((p.lo===''||p.lo==null)&&(p.hi===''||p.hi==null))return;const a=i?(x(i-1)+x(i))/2:l,c=i<pts.length-1?(x(i)+x(i+1))/2:W-r,top=p.hi===''||p.hi==null?t:y(p.hi),bot=p.lo===''||p.lo==null?H-b:y(p.lo);band+=`<rect x="${a}" y="${top}" width="${Math.max(0,c-a)}" height="${Math.max(0,bot-top)}" fill="var(--acs)"/>`});
+ const step=(()=>{const s=(y1-y0)/3,p=10**Math.floor(Math.log10(s));const q=[1,2,2.5,5,10].map(k=>k*p).find(k=>k>=s);return unit==='回'?Math.max(1,Math.ceil(q)):q})();let g='';
+ for(let v=Math.ceil(y0/step)*step;v<=y1;v+=step)g+=`<line x1="${l}" x2="${W-r}" y1="${y(v)}" y2="${y(v)}" stroke="#c9cfcd"/><text x="${l-6}" y="${y(v)+4}" text-anchor="end" font-size="12" fill="#444">${num(+v.toPrecision(6))}</text>`;
+ const yr=[];if(x1>x0){const Y0=new Date(x0).getFullYear(),Y1=new Date(x1).getFullYear();if(Y1-Y0>=1)for(let Y=Y0+1;Y<=Y1;Y++)yr.push([+new Date(Y+'-01-01'),Y]);else yr.push([x0,fd(pts[0].d).slice(5)],[x1,fd(pts[pts.length-1].d).slice(5)])}else yr.push([x0,fd(pts[0].d)]);
+ const xx=v=>x1===x0?(l+W-r)/2:l+12+(v-x0)/(x1-x0)*(W-l-r-24);
+ g+=yr.map(([v,n])=>`<text x="${xx(v)}" y="${H-7}" text-anchor="middle" font-size="12" fill="#444">${n}</text>`).join('');
+ el.innerHTML=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="値の動き">${band}${g}<polyline fill="none" stroke="var(--ac)" stroke-width="2.500" stroke-linejoin="round" points="${pts.map((p,i)=>x(i)+','+y(p.v)).join(' ')}"/>${pts.map((p,i)=>p.m?`<path d="${p.m==='高'?`M${x(i)} ${y(p.v)-7}l7 12h-14z`:`M${x(i)} ${y(p.v)+7}l7-12h-14z`}" fill="${p.m==='高'?'#b3261e':'#1f5fae'}" stroke="#fff" stroke-width="1.5"/>`:pts.length>70?'':`<circle cx="${x(i)}" cy="${y(p.v)}" r="5" fill="var(--ac)" stroke="#fff" stroke-width="1.5"/>`).join('')}</svg><div class="tip" hidden></div>`;
+ const tip=$('.tip',el),svg=$('svg',el);const mv=e=>{const bx=svg.getBoundingClientRect(),px=(e.clientX-bx.left)/bx.width*W;let k=0;pts.forEach((p,i)=>{if(Math.abs(x(i)-px)<Math.abs(x(k)-px))k=i});const p=pts[k];tip.hidden=false;tip.textContent=`${fd(p.d)}　${p.lt?'<':''}${num(p.v)}${unit}${p.m?' '+p.m:''}${p.n||''}`;const s=bx.width/W,tw=tip.offsetWidth/2;tip.style.left=Math.min(Math.max(x(k)*s,tw),bx.width-tw)+'px';tip.style.top=Math.max(y(p.v)*s,34)+'px'};
+ svg.onpointermove=mv;svg.onpointerdown=mv;svg.onpointerleave=e=>{if(e.pointerType==='mouse')tip.hidden=true}}
+const labPts=(c,k)=>of('検査結果',c).filter(l=>l['主']&&l['項目キー']===k&&l['値']!=='').sort(by('日付')).map(l=>({d:l['日付'],v:l['値'],lo:l['基準下'],hi:l['基準上'],m:l['判定'],lt:l['未満']}));
+const labChart=(el,c,k)=>draw(el,labPts(c,k),' '+(ITEMS.find(i=>i.key===k)||{unit:''}).unit);
+const dailyCard=c=>`<section class="card"><div class="hrow" style="justify-content:space-between"><h2 style="margin:0">いつの分</h2><div class="chips" id="perd">${[[30,'1か月'],[90,'3か月'],[365,'1年']].map(([n,t])=>`<button type="button" class="chip" data-per="${n}" aria-pressed="${per===n}">${t}</button>`).join('')}</div></div><div id="daily"></div></section>`;
+const avgOf=a=>a.length?a.reduce((x,p)=>x+p.v,0)/a.length:null;
+function wChart(){const e=$('#daily');if(!e)return;const from=addDay(today(),1-per),L=DAY.map(([k,n,u,f,a])=>({k,n,u,a,all:daily(cur,f,a)})).map(x=>({...x,p:x.all.filter(q=>q.d>=from)})).filter(x=>x.p.length);
+ e.innerHTML=(L.length?`<div class="grid3 dg">${L.map((x,i)=>{const b=x.all.filter(q=>x.a||q.d<today()),w=addDay(today(),-7),r=avgOf(b.filter(q=>q.d>=w)),o=avgOf(b.filter(q=>q.d<w&&q.d>=addDay(today(),-37))),z=v=>num(+v.toFixed(x.k==='weight'?2:1));
+  return`<div><h3>${qi(x.k)}${x.n}</h3><div class="sub">${r===null?(x.p.length+'日分の記録'):`この7日の平均 <b>${z(r)}${x.u}</b>${o===null?'':`　その前の30日 ${z(o)}${x.u}`}`}</div><div class="chart" data-d="${i}"></div></div>`}).join('')}</div>`:'<p class="sub">この期間の記録がまだありません。ホームの「記録する」から付けると、ここに体重・ごはん・水・トイレ・呼吸のグラフが出ます。</p>')+calHtml(cur);
+ $$('[data-d]',e).forEach(q=>{const x=L[q.dataset.d];draw(q,x.p.map(p=>({...p,n:!x.a&&p.d===today()?'（今日の途中）':''})),x.u,{kg:.6,g:20,ml:40,'回/分':10}[x.u]||0)})}
+/* 症状カレンダー：横が日にち（長い期間は何日かずつ）、縦が様子 */
+function calHtml(c){const N=30,b=Math.ceil(per/N),st=addDay(today(),1-N*b),M={};recs(c).forEach(r=>{const d=r['日時'].slice(0,10);if(d<st||d>today())return;const i=Math.floor(days(st,d)/b),put=k=>{(M[k]=M[k]||{});(M[k][i]=M[k][i]||[]).push(d)};
+  String(r['症状']||'').split('、').filter(Boolean).forEach(put);if(/少なめ|食べない/.test(r['食欲']))put('食欲：'+r['食欲']);if(r['元気']==='ない')put('元気がない');['おしっこ','うんち'].forEach(k=>String(r[k+'の様子']||'').split('、').filter(x=>x&&x!=='ふつう').forEach(x=>put(k+'：'+x)))});
+ const K=Object.keys(M).sort((a,z)=>Object.keys(M[z]).length-Object.keys(M[a]).length);if(!K.length)return'';
+ const md=d=>fd(d).slice(5);return`<h3>症状カレンダー</h3><div class="sub">色の付いた日に記録があります${b>1?`（1ますが${b}日分）`:''}。</div><div class="cal"><div class="cr ch"><span></span><div><i>${md(st)}</i><i>${md(addDay(st,Math.floor(N/2)*b))}</i><i>今日</i></div></div>${K.map(k=>`<div class="cr"><span>${esc(k)}</span><div role="img" aria-label="${esc(k)} ${new Set(Object.values(M[k]).flat()).size}日">${Array.from({length:N},(_,i)=>{const v=M[k][i];return`<i class="${v?'on':''}" ${v?`title="${[...new Set(v)].map(md).join('、')}"`:''}></i>`}).join('')}</div><b>${new Set(Object.values(M[k]).flat()).size}日</b></div>`).join('')}</div>`}
+/* 写真の並び：日付順。押すと大きく、2枚を並べてくらべられる */
+const album=c=>recs(c).flatMap(r=>String(r['写真']||'').split(',').filter(Boolean).map(id=>({id,r})));
+const thumb=(p,c)=>`<button type="button" class="ph" data-ph1="${esc(p.id)}" data-c="${esc(c)}"><img alt="${fd(p.r['日時'])} の写真" data-t="${esc(p.id)}"><span>${fd(p.r['日時']).slice(2)}</span></button>`;
+const albumCard=c=>{const A=album(c);return A.length?`<section class="card"><div class="album">${A.slice(0,al).map(p=>thumb(p,c)).join('')}</div>${A.length>al?'<div class="btns"><button class="btn" data-more="al">もっと見る</button></div>':''}</section>`:''};
+const TB={};async function bigImg(im){const id=im.dataset.b;if(!TB[id]){try{TB[id]=JSON.parse(await call('thumbs',[id],true))[id]||''}catch(e){toast(e.message)}}if(im.dataset.b===id&&TB[id])im.src=TB[id];else if(!TB[id])im.alt='写真を読めませんでした'}
+function viewer(c,id,pin){const A=album(c),i=A.findIndex(p=>p.id===id),pi=A.findIndex(p=>p.id===pin),fig=p=>`<figure><img alt="${fd(p.r['日時'])} の写真" data-b="${esc(p.id)}" ${TH[p.id]?`src="${TH[p.id]}"`:''}><figcaption><b>${fd(p.r['日時'])}</b> ${esc([p.r['症状'],p.r['メモ']].filter(Boolean).join('　'))}</figcaption></figure>`;
+ if(i<0)return;const nav=(j,t)=>`<button class="btn" ${A[j]?`data-ph1="${esc(A[j].id)}" data-c="${esc(c)}" ${pin?`data-pin="${esc(pin)}"`:''}`:'disabled'}>${t}</button>`;
+ open_(`${c}　写真 ${i+1}／${A.length}`,`<div class="view ${pi>=0?'two2':''}">${pi>=0?fig(A[pi]):''}${fig(A[i])}</div><div class="btns vb">${nav(i+1,'前の写真')}${nav(i-1,'次の写真')}${pi>=0?`<button class="btn" data-ph1="${esc(id)}" data-c="${esc(c)}">1枚で見る</button>`:A.length>1?`<button class="btn p" data-ph1="${esc(A[i+1]?A[i+1].id:A[i-1].id)}" data-pin="${esc(id)}" data-c="${esc(c)}">ほかの日とくらべる</button>`:''}</div>`,c);$$('[data-b]',$('#dlg')).forEach(bigImg)}
+function itemDlg(k){const i=ITEMS.find(x=>x.key===k),L=of('検査結果',cur).filter(l=>l['項目キー']===k).sort(by('日付',-1));
+ open_(`${cur}　${i.name}`,`<p>${esc(i.about)}　<span class="sub">色の帯が基準値の中です。</span></p><div class="chart" id="big"></div><div class="tw" style="margin-top:12px;max-height:none"><table><thead><tr><th>日付</th><th>値</th><th>紙に書いてある値</th><th>基準値</th><th>判定の元</th><th>測り方</th></tr></thead><tbody>${L.map(l=>`<tr><td>${fd(l['日付'])}</td><td>${mk(l)}</td><td>${esc(l['紙の値'])}</td><td>${ref(l)}</td><td>${l['判定']?(l['判定の元']==='紙'?'紙の印字':'基準値と比べた'):''}</td><td>${esc(l['測り方'])}${l['主']?'':'（参考）'}</td></tr>`).join('')}</tbody></table></div>`);labChart($('#big'),cur,k)}
+
+/* ---------- 毎日の記録 ---------- */
+const CH={'食欲':['よく食べた','ふつう','少なめ','食べない'],'おしっこの様子':['ふつう','多い','少ない','色が濃い','血が混じる',NOPEE],'うんちの様子':['ふつう','かたい','やわらかい','下痢','血が混じる','出ていない'],'元気':['ある','ふつう','ない']};
+const SY=['くしゃみ','鼻水','目やに','涙','目をしょぼしょぼ','せき','吐いた','かゆがる','足をひきずる','水をよく飲む','よだれ'];
+const chips=(k,list,v,multi)=>{const on=String(v||'').split('、').filter(Boolean);return`<fieldset class="wide"><legend>${esc(k)}</legend><div class="chips" data-k="${esc(k)}" ${multi?'data-m':''}>${[...new Set([...list,...on])].map(x=>`<button type="button" class="chip" aria-pressed="${on.includes(x)}">${esc(x)}</button>`).join('')}</div></fieldset>`};
+const inp=(k,v,o={})=>`<label class="f ${o.w?'wide':''}"><span>${esc(o.n||k)}</span><input name="${esc(k)}" type="${o.t||'text'}" value="${esc(v)}" ${o.t==='number'?`inputmode="decimal" step="any" min="0"`:''} ${o.list?`list="${o.list}"`:''}></label>`;
+function recForm(r,only){const g=k=>r[k]??'',c=r['猫']||cur,act=of('薬',c).filter(m=>!m['終了日']||m['終了日']>=today()).map(m=>m['名前']),food=[...new Set(T['毎日の記録'].map(x=>x['ごはん']).filter(Boolean))];photos=r._p||String(g('写真')).split(',').filter(Boolean).map(id=>({id}));if(r._p)setTimeout(()=>dirty=true);const last=[...new Set(recs(c).map(x=>x['ごはん']).filter(Boolean))].slice(0,5);
+ const P={weight:inp('体重',g('体重'),{t:'number',n:'体重（kg）'}),
+ food:`${inp('ごはん',g('ごはん'),{n:'ごはんの種類',list:'foods'})}<datalist id="foods">${food.map(f=>`<option value="${esc(f)}">`).join('')}</datalist>${last.length?`<div class="wide chips">${last.map(f=>`<button type="button" class="chip" data-fill="${esc(f)}">${esc(f)}</button>`).join('')}</div>`:''}${inp('ごはんの量',g('ごはんの量'),{t:'number',n:'食べた量（g）'})}${inp('水',g('水'),{t:'number',n:'飲んだ水（ml）'})}${chips('食欲',CH['食欲'],g('食欲'))}`,
+ pee:`${inp('おしっこ回数',g('おしっこ回数'),{t:'number',n:'おしっこ（回）'})}${chips('おしっこの様子',CH['おしっこの様子'],g('おしっこの様子'),1)}`,
+ poop:`${inp('うんち回数',g('うんち回数'),{t:'number',n:'うんち（回）'})}${chips('うんちの様子',CH['うんちの様子'],g('うんちの様子'),1)}`,
+ body:`${chips('元気',CH['元気'],g('元気'))}${chips('症状',SY,g('症状'),1)}${inp('呼吸数',g('呼吸数'),{t:'number',n:'寝ている時の呼吸（回/分）'})}${inp('体温',g('体温'),{t:'number',n:'体温（℃）'})}`,
+ med:act.length||g('薬・目薬')?chips('薬・目薬',act,g('薬・目薬'),1):`<div class="wide">まだ薬が登録されていません。登録すると、ここに押すだけのボタンが出ます。<div class="btns"><button type="button" class="btn" data-edit="薬" data-c="${esc(c)}">薬を登録する</button></div></div>`};
+ const when=inp('日時',g('日時')||nowMin(),{t:'datetime-local'}),sec=(k,n,b)=>`<div class="sec"><h3>${qi(k)}${n}</h3><div class="fields">${b}</div></div>`;
+ const memo=sec('memo','メモ・写真',`<label class="f wide"><span>メモ</span><textarea name="メモ">${esc(g('メモ'))}</textarea></label><div class="wide"><label class="btn" style="cursor:pointer">写真を付ける<input type="file" accept="image/*" multiple hidden data-ph></label><div class="thumbs" data-pv></div></div>`);
+ return `<form data-nid="${esc(r._n||'')}" data-id="${esc(g('ID'))}" data-u="${esc(g('更新'))}" data-cat="${esc(c)}">${only?'':`<div class="who mini">${ava(c)}<div><div>わかる所だけでいいです。</div></div></div>`}
+ ${only?`<div class="fields">${P[only]}</div><details class="more"><summary>メモ・写真・時刻</summary>${memo}<div class="fields when">${when}</div></details>`:`${QUICK.map(([k,n])=>sec(k,n,P[k])).join('')}${memo}<div class="fields when">${when}</div>`}
+ <div class="save"><button class="btn p">保存する</button></div></form>`}
+function quick(k,c){const n=QUICK.find(q=>q[0]===k)[1];open_(c+'　'+n,recForm({'猫':c},k),c);bindRec($('#dlg form'));if(k==='weight')$('#dlg [name="体重"]').focus()}
+function bindRec(f){if(!f)return;f._ph=photos;const pv=()=>{$('[data-pv]',f).innerHTML=f._ph.map((p,i)=>`<div>${p.url?`<img alt="付ける写真" src="${p.url}">`:`<img alt="写真" data-t="${esc(p.id)}">`}<br><button type="button" class="btn s" data-x="${i}">外す</button></div>`).join('');loadThumbs(f)};pv();
+ const addPh=async l=>{for(const x of [...l]){try{f._ph.push(await shrink(x))}catch(_){toast('この写真は読めませんでした')}}pv()};$('[data-ph]',f).onchange=async e=>{await addPh(e.target.files);e.target.value=''};f.ondragover=e=>e.preventDefault();f.ondrop=e=>{e.preventDefault();addPh(e.dataTransfer.files)};
+ $('[data-pv]',f).onclick=e=>{const b=e.target.closest('[data-x]');if(b){f._ph.splice(+b.dataset.x,1);pv()}};
+ f.onsubmit=e=>{e.preventDefault();busy($('.save .btn',f),async()=>{const o=read(f);o['猫']=f.dataset.cat;if(!o['日時'])o['日時']=nowMin();if(f.dataset.id){o['ID']=f.dataset.id;o['更新']=f.dataset.u}else o['新ID']=nid(f);
+  for(const p of f._ph)if(!p.id)p.id=JSON.parse(await call('upload','写真',o['猫'],`${o['猫']}_${o['日時'].replace(/[-:T]/g,'')}_${f._ph.indexOf(p)+1}.jpg`,'image/jpeg',p.b64)).id;
+  o['写真']=f._ph.map(p=>p.id).join(',');const r=JSON.parse(await call('save','毎日の記録',JSON.stringify(o)));r['日時']=r['日時']||o['日時'];f._ph.forEach(p=>{if(p.url)TH[p.id]=p.url});upsert('毎日の記録',r);const full=!f.closest('dialog');if(full){dirty=false;delete draft[o['猫']]}$('#dlg').open&&$('#dlg').close();if(full&&view==='all'){f.remove();go('pick')}else redraw();const w=[r['体重']===''?'':esc(weightMsg(r['猫'])),...dayWarn(r['猫']).filter(x=>x.includes('水を')?r['水']!=='':x.includes('うんち')?r['うんちの様子']:r['食欲']).map(esc),recWarn(r)].filter(Boolean).join('<br>');if(w)open_('気をつけてください',`<div class="warn">${w}</div>`);else toast('保存しました')})}}
+function read(f){const o={};$$('[name]',f).forEach(i=>{o[i.name]=i.type==='checkbox'?(i.checked?'1':''):i.type==='number'?(i.value===''?'':Number(i.value)):i.value.trim()});$$('[data-k]',f).forEach(c=>o[c.dataset.k]=$$('[aria-pressed=true]',c).map(b=>b.textContent).join('、'));return o}
+function shrink(file){return new Promise((ok,ng)=>{const u=URL.createObjectURL(file),i=new Image();i.onload=()=>{const s=Math.min(1,1600/Math.max(i.width,i.height)),c=document.createElement('canvas');c.width=Math.round(i.width*s);c.height=Math.round(i.height*s);c.getContext('2d').drawImage(i,0,0,c.width,c.height);URL.revokeObjectURL(u);const url=c.toDataURL('image/jpeg',.82);ok({url,b64:url.split(',')[1]})};i.onerror=()=>{URL.revokeObjectURL(u);ng()};i.src=u})}
+const TH={};async function loadThumbs(root){const im=$$('img[data-t]',root).filter(i=>!i.src),put=()=>im.forEach(i=>{if(TH[i.dataset.t])i.src=TH[i.dataset.t]});put();const need=[...new Set(im.map(i=>i.dataset.t))].filter(id=>!TH[id]).slice(0,60);for(let k=0;k<need.length;k+=6){try{Object.assign(TH,JSON.parse(await call('thumbs',need.slice(k,k+6))));put()}catch(e){break}}}
+const RF=[['',()=>1],['体重',r=>r['体重']!==''],['ごはん・水',r=>r['ごはん']||r['ごはんの量']!==''||r['食欲']||r['水']!==''],['トイレ',r=>r['おしっこ回数']!==''||r['おしっこの様子']||r['うんち回数']!==''||r['うんちの様子']],['症状',r=>r['症状']||r['元気']||r['呼吸数']!==''||r['体温']!==''],['薬',r=>r['薬・目薬']],['メモ・写真',r=>r['メモ']||r['追記']||r['写真']]];
+function recList(c){const all=recs(c).filter((RF.find(x=>x[0]===rf)||RF[0])[1]),R=all.slice(0,rl);if(!R.length)return rf?'<p>この種類の記録はありません。</p>':'<p>まだ記録がありません。</p>';const s=(r,k,n,u='')=>r[k]===''||r[k]==null?'':`<span>${n} <b>${esc(r[k])}${u}</b></span>`;
+ return `<ul class="list">${R.map(r=>`<li><b>${fd(r['日時'])} ${esc(r['日時'].slice(11,16))}</b>　<span class="sub">${esc(r['記録者'])}</span><div class="vals">${s(r,'体重','体重','kg')}${s(r,'ごはん','ごはん')}${s(r,'ごはんの量','量','g')}${s(r,'食欲','食欲')}${s(r,'水','水','ml')}${s(r,'おしっこ回数','おしっこ','回')}${s(r,'おしっこの様子','おしっこの様子')}${s(r,'うんち回数','うんち','回')}${s(r,'うんちの様子','うんちの様子')}${s(r,'元気','元気')}${s(r,'症状','症状')}${s(r,'薬・目薬','薬')}${s(r,'呼吸数','呼吸','回/分')}${s(r,'体温','体温','℃')}</div>${r['メモ']?`<div class="pre">${esc(r['メモ'])}</div>`:''}${r['追記']?`<div class="pre sub">${esc(r['追記'])}</div>`:''}${recWarn(r)?`<div class="warn">${recWarn(r)}</div>`:''}
+ ${r['写真']?`<div class="thumbs">${String(r['写真']).split(',').map(p=>`<button type="button" class="ph" data-ph1="${esc(p)}" data-c="${esc(c)}"><img alt="記録の写真" data-t="${esc(p)}"></button>`).join('')}</div>`:''}${more(`<button class="btn s" data-rec="${r['ID']}">直す</button><button class="btn s" data-note="毎日の記録" data-id="${r['ID']}">追記</button><button class="btn s" data-del="毎日の記録" data-id="${r['ID']}">消す</button>`)}</li>`).join('')}</ul>${all.length>rl?`<div class="btns"><button class="btn wide-b" data-more="rl">もっと見る（残り${all.length-rl}件）</button></div>`:''}`}
+
+/* ---------- 入力の窓 ---------- */
+function open_(title,html,c){const d=$('#dlg');d.className=c?theme(c):'';d.innerHTML=`<div class="dh"><h2>${esc(title)}</h2><button class="btn s" data-close>閉じる</button></div><div class="db">${html}</div>`;if(!d.open)d.showModal();d.scrollTop=0}
+const SEL={'気にかけること':{'状態':['治療中','確認したい','様子見','所見あり','落ち着いた']},'薬':{'種類':['飲み薬','目薬','塗り薬','サプリ','療法食','そのほか']}};
+const FORM={'猫':[['性別'],['誕生日','date'],['種類'],['カルテ番号'],['かかりつけ'],['病院の電話','tel'],['飼い主の注意','area','注意すること（アレルギーなど）'],['メモ','area']],
+ '気にかけること':[['部位','','場所（目・膀胱など）'],['状態','chip'],['内容','area'],['根拠','area','根拠（いつの検査・先生の言葉）'],['やること','area'],['最後に確認','date'],['メモ','area']],
+ '薬':[['名前','','薬の名前'],['種類','chip'],['量','','1回の量'],['1日の回数','number'],['開始日','date'],['終了日','date'],['理由','','何の薬か'],['メモ','area']],
+ '予防・予定':[['日付','date'],['内容','','内容（ワクチン・受診など）'],['病院'],['済み','check','終わった'],['メモ','area']],
+ '保険':[['保険会社'],['商品'],['開始日','date'],['終了日','date'],['補償','area'],['対象外','area'],['保険料'],['メモ','area']]};
+function edit(t,id,c){const r=id?T[t].find(x=>x['ID']===id):{'猫':c},name=t==='猫'?r['名前']:r['猫'];
+ open_(`${name}　${t==='猫'?'猫の情報':t}${id?'を直す':'を足す'}`,`<form><div class="fields">${FORM[t].map(([k,ty,n])=>ty==='chip'?chips(k,SEL[t][k],r[k]):ty==='area'?`<label class="f wide"><span>${n||k}</span><textarea name="${k}">${esc(r[k])}</textarea></label>`:ty==='check'?`<label style="display:flex;gap:8px;align-items:center"><input type="checkbox" name="${k}" style="width:24px;height:24px" ${r[k]?'checked':''}>${n}</label>`:inp(k,r[k]??'',{t:ty||'text',n})).join('')}
+ ${t==='猫'?'<div class="wide"><label class="btn" style="cursor:pointer">顔写真を変える<input type="file" accept="image/*" hidden id="face"></label> <span id="fv"></span></div>':''}</div><div class="save" style="bottom:0"><button class="btn p">保存する</button></div></form>`);
+ let face='';if(t==='猫')$('#face').onchange=async e=>{try{const i=new Image();i.src=(await shrink(e.target.files[0])).url;await i.decode();const s=Math.min(i.width,i.height),cv=document.createElement('canvas');cv.width=cv.height=240;cv.getContext('2d').drawImage(i,(i.width-s)/2,(i.height-s)/2,s,s,0,0,240,240);face=cv.toDataURL('image/jpeg',.82);$('#fv').innerHTML=`<img alt="新しい顔写真" src="${face}" style="height:80px;border-radius:12px;vertical-align:middle">`}catch(_){toast('この写真は読めませんでした')}};
+ $('#dlg form').onsubmit=e=>{e.preventDefault();const f=e.target;busy($('.save .btn',f),async()=>{const o=read(f);if(id){o['ID']=id;o['更新']=r['更新']}if(t!=='猫')o['猫']=r['猫'];if(face)o['顔写真']=face;if(!id)o['新ID']=nid(f);upsert(t,JSON.parse(await call('save',t,JSON.stringify(o))));$('#dlg').close();redraw();toast('保存しました')})}}
+function note(t,id){const r=T[t].find(x=>x['ID']===id);open_(`${r['猫']||'みんな'}　追記`,`${r['追記']?`<div class="pre sub">${esc(r['追記'])}</div>`:''}<form><label class="f"><span>追記（日時と名前は自動で付きます。前の文は変わりません）</span><textarea name="n" autofocus></textarea></label><div class="btns"><button class="btn p">追記を保存する</button></div></form>`);
+ $('#dlg form').onsubmit=e=>{e.preventDefault();const v=e.target.n.value.trim();if(!v){toast('追記を入れてください');return}busy($('.btn.p',e.target),async()=>{upsert(t,JSON.parse(await call('addNote',t,id,v)));$('#dlg').close();redraw();toast('追記しました')})}}
+async function del(t,id,b){const o=T[t].find(r=>r['ID']===id),L=t==='受診'?T['検査結果'].filter(l=>l['受診ID']===id):[];await busy(b,async()=>{await call('remove',t,id,false);T[t]=T[t].filter(r=>r!==o);if(L.length)T['検査結果']=T['検査結果'].filter(l=>!L.includes(l));redraw();toast('消しました','元に戻す',async()=>{try{await call('remove',t,id,true);T[t].push(o);T['検査結果'].push(...L);redraw();toast('戻しました')}catch(e){toast(e.message)}})})}
+function visitDlg(id){const v=id?T['受診'].find(x=>x['ID']===id):{'猫':cur||'','日付':today(),'病院':'ネクスト動物医療センター'},g=k=>v[k]??'';let files=[];
+ open_(id?'受診・検査を直す':'受診・検査を入れる',`<form><p class="sub" style="margin-top:0">わかる所だけでいいです。${id?'検査の値は、下に入れた分だけ足されます。':''}</p><div class="fields">${chips('猫',T['猫'].map(c=>c['名前']),g('猫'))}${inp('日付',g('日付'),{t:'date'})}${inp('病院',g('病院'))}${chips('種類',['診察','血液検査','春の健康診断','猫ドック','尿検査','ワクチン','手術'],g('種類'))}
+ <label class="f wide"><span>先生のコメント</span><textarea name="先生のコメント">${esc(g('先生のコメント'))}</textarea></label><label class="f wide"><span>所見（レントゲン・超音波・目など）</span><textarea name="所見">${esc(g('所見'))}</textarea></label>
+ ${inp('血圧',g('血圧'),{n:'血圧（例 149/91）'})}${inp('心拍数',g('心拍数'),{t:'number'})}${inp('費用',g('費用'),{t:'number',n:'費用（円）'})}${inp('次の予定日',g('次の予定日'),{t:'date'})}${inp('次の予定',g('次の予定'),{n:'次の予定の内容'})}<label class="f wide"><span>メモ</span><textarea name="メモ">${esc(g('メモ'))}</textarea></label>
+ <div class="wide" id="drop"><label class="btn" style="cursor:pointer">検査の紙を付ける（PDF・写真）<input type="file" accept="application/pdf,image/*" multiple hidden id="vf"></label> <span id="vn" class="sub"></span></div></div>
+ <details style="margin-top:12px" ${id?'':'open'}><summary>検査の値を入れる（空の所は入りません）</summary>${GROUPS.map(gr=>`<h3>${gr}</h3><div class="lab-in">${ITEMS.filter(i=>i.group===gr).map(i=>`<label><span>${esc(i.name)}<small>${esc(i.unit)}${i.std?'　基準 '+ref({'基準下':i.std[0]??'','基準上':i.std[1]??''}):''}</small></span><input type="text" inputmode="decimal" data-lab="${i.key}"></label>`).join('')}</div>`).join('')}<p class="sub">基準はネクスト動物医療センターの紙の値です。「&lt;3.75」のように書いてもいいです。白血球は 9,900、赤血球は 983（万）、血小板は 15.9（万）のように入れます。</p></details><div class="save" style="bottom:0"><button class="btn p">保存する</button></div></form>`);
+ const add=l=>{for(const f of l){if(f.size>25e6){toast('大きすぎます（25MBまで）');continue}files.push(f)}$('#vn').textContent=files.map(f=>f.name).join('、')};$('#vf').onchange=e=>add(e.target.files);const D=$('#dlg form');D.ondragover=e=>e.preventDefault();D.ondrop=e=>{e.preventDefault();add(e.dataTransfer.files)};
+ D.onsubmit=e=>{e.preventDefault();const f=e.target,o=read(f);if(!o['猫']){toast('猫を選んでください');return}if(!o['日付']){toast('日付を入れてください');return}const labs=[];
+  for(const i of $$('[data-lab]',f)){const raw=i.value.trim().normalize('NFKC').replace(/,/g,'');if(!raw)continue;const m=raw.match(/^(<?)(\d+(?:\.\d+)?)$/);if(!m){i.focus();toast('数字で入れてください');return}const it=ITEMS.find(x=>x.key===i.dataset.lab),n=+m[2],[lo,hi]=it.std||[null,null],mark=!m[1]&&hi!=null&&n>hi?'高':!m[1]&&lo!=null&&n<lo?'低':'';
+   labs.push({'項目キー':it.key,'項目':it.name,'紙の値':raw+(it.unit?' '+it.unit:''),'値':n,'未満':m[1]?'1':'','単位':it.unit,'基準下':lo??'','基準上':hi??'','紙の基準値':'','判定':mark,'判定の元':mark?'基準値':'','測り方':'アプリで入力','主':'1'})}
+  if(id){const dup=labs.find(l=>T['検査結果'].some(x=>x['受診ID']===id&&x['主']&&x['項目キー']===l['項目キー']));if(dup){toast(`${dup['項目']} はもう入っています`);return}o['ID']=id;o['更新']=v['更新']}
+  busy($('.save .btn',f),async()=>{const ids=String(g('紙')).split(',').filter(Boolean);while(files.length){const x=files[0],im=x.type.startsWith('image/')?await shrink(x):null;const b64=im?im.b64:await new Promise((ok,ng)=>{const r=new FileReader();r.onload=()=>ok(r.result.split(',')[1]);r.onerror=ng;r.readAsDataURL(x)});ids.push(JSON.parse(await call('upload','検査の紙',o['猫'],`${o['日付']}_${x.name.replace(/\.\w+$/,'')}.${im?'jpg':'pdf'}`,im?'image/jpeg':'application/pdf',b64)).id);v['紙']=ids.join(',');files.shift()}
+   o['紙']=ids.join(',');if(!id)o['新ID']=nid(f);const r=JSON.parse(await call('saveVisit',JSON.stringify({visit:o,labs})));upsert('受診',r.visit);T['検査結果']=T['検査結果'].filter(l=>l['受診ID']!==r.visit['ID']).concat(r.labs);$('#dlg').close();redraw();toast('保存しました')})}}
+
+/* ---------- 押したとき ---------- */
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+ if(b.classList.contains('chip')&&b.closest('[data-k]')){const g=b.closest('[data-k]'),on=b.getAttribute('aria-pressed')==='true';if(!('m' in g.dataset))$$('.chip',g).forEach(x=>x.setAttribute('aria-pressed','false'));b.setAttribute('aria-pressed',String(!on));if(b.closest('#main form'))dirty=true;return}
+ if(d.v)return go(d.v);if(b.classList.contains('cat')){return go(view,d.c)}
+ if('close' in d)return $('#dlg').close();if(d.go)return go(d.go,d.c);if(d.info)return edit('猫',catOf(d.info)['ID']);if(d.note)return note(d.note,d.id);if(d.edit)return edit(d.edit,d.id,d.c);if(d.del)return del(d.del,d.id,b);
+ if('ask' in d)return askDlg(d.ask);if(d.ans)return ansDlg(d.ans);if(d.askok)return askOk(d.askok,b);if('visit' in d)return visitDlg(d.visit);if(d.item)return itemDlg(d.item);if(d.q)return quick(d.q,d.c);if(d.dose)return dose(d.dose,d.c,b,d.force);if(d.ph1)return viewer(d.c,d.ph1,d.pin);if(d.per){per=+d.per;$$('#perd .chip').forEach(x=>x.setAttribute('aria-pressed',x===b));return view==='ana'?redraw():wChart()}if('rf' in d){rf=d.rf;rl=60;return redraw()}if(d.more){d.more==='al'?al+=24:rl+=100;return redraw()}if('fill' in d){const i=$('[name="ごはん"]',b.closest('form'));i.value=d.fill;if(!b.closest('dialog'))dirty=true;return}if('re2' in d)return refresh(1);if('acc' in d)return acc();if('out' in d)return out_(d.out,b);if(d.done2)return done2(d.done2,b);if(d.rec){const r=T['毎日の記録'].find(x=>x['ID']===d.rec);open_('記録を直す',recForm(r),r['猫']);bindRec($('#dlg form'))}});
+document.addEventListener('change',async e=>{const id=e.target.dataset&&e.target.dataset.done;if(!id)return;const r=T['気にかけること'].find(x=>x['ID']===id),c=e.target.checked;e.target.disabled=true;try{upsert('気にかけること',JSON.parse(await call('save','気にかけること',JSON.stringify({'ID':id,'更新':r['更新'],'やること済み':c?today():''}))));toast(c?'済みにしました':'済みを外しました')}catch(x){e.target.checked=!c;toast(x.message)}e.target.disabled=false});
+let rz;let lastW=innerWidth;addEventListener('resize',()=>{if(innerWidth===lastW)return;lastW=innerWidth;clearTimeout(rz);rz=setTimeout(()=>{$$('[data-ch]').forEach(x=>labChart(x,cur,x.dataset.ch));wChart()},200)});
+async function load(){const r=JSON.parse(await call('load')),n={};for(const t in r.t){const h=r.t[t].h;n[t]=r.t[t].r.map(v=>{const o={'削除':''};h.forEach((k,i)=>o[k]=v[i]);return o})}T=n;ME=r.me;USERS=r.users;loadedAt=Date.now();
+ // 画面のほうが古ければ、新しい画面を読み直す（同じ Ver では1回だけ）
+ if(r.ver!==WEB.ver&&!dirty&&(view==='home')&&sessionStorage.getItem('nyako_v')!==r.ver){sessionStorage.setItem('nyako_v',r.ver);location.replace(location.pathname+'?v='+encodeURIComponent(r.ver));return new Promise(()=>{})}
+ $('#ver').innerHTML=`<button class="vt" data-acc aria-label="ログインのこと"><span>${esc(ME)}さん</span> <span>${esc(r.ver)}</span></button><button class="re2" data-re2 aria-label="新しい記録を読み込む"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 10-2.300 6.300M20 5v6h-6"/></svg></button>`}
+// もう1台で付けた記録を取り込む。入力の窓を開いている間・保存中はしない
+let loading=false,working=0;async function refresh(by){if(loading||working||$('#dlg').open)return;loading=true;const b=$('.re2');b&&b.classList.add('on');const T0=T,at=JSON.stringify(T),mu=muts;try{const t=T;await load();if(working||mu!==muts||$('#dlg').open){T=t}else if(by||JSON.stringify(T)!==at){if(!T['猫'].some(c=>c['名前']===cur)&&cur)cur='';redraw()}if(by)toast('新しくしました')}catch(e){T=T0;if(by)toast(e.message)}loading=false;$$('.re2').forEach(x=>x.classList.remove('on'))}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&loadedAt&&Date.now()-loadedAt>30e3)refresh()});setInterval(()=>{if(!document.hidden&&loadedAt&&Date.now()-loadedAt>300e3)refresh()},30e3);
+document.addEventListener('input',e=>{if(e.target.closest('#main form'))dirty=true});
+/* ---------- ログイン（README「ログイン」） ---------- */
+const IOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(/Mac/.test(navigator.userAgent)&&navigator.maxTouchPoints>1),APPLI=navigator.standalone===true||matchMedia('(display-mode: standalone)').matches;
+const devName=()=>/iPhone/.test(navigator.userAgent)?'iPhone':IOS?'iPad':/Android/.test(navigator.userAgent)?'Android':'パソコン';
+const SHARE='<svg class="shr" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3M8 7l4-4 4 4M7 11H5v10h14V11h-2"/></svg>';
+function enter(msg,key){$('#nav').innerHTML='';$('#cats').innerHTML='';$('#ver').innerHTML='';
+ const g='<a class="btn p big" target="_self" href="'+WEB.door+'">Google で入る</a><p class="sub">会社のアカウントを使います。この端末で最初の1回だけです。</p>';
+ const num='<details '+(msg&&!key?'open':'')+'><summary>番号で入る</summary><form id="kf"><label class="f"><span>「Google で入る」の先に出た番号</span><input type="text" name="k" autocomplete="off" autocapitalize="characters" maxlength="20"></label><button class="btn p">入る</button></form></details>';
+ const home='<h2>ホーム画面に入れる</h2><ol><li>画面の共有ボタン '+SHARE+' を押す（見えない時は「…」の中）</li><li>「ホーム画面に追加」を押す</li><li>「追加」を押す</li><li>できた猫のアイコンから開く</li></ol>';
+ $('#main').innerHTML='<section class="card ent"><img src="icon.png" alt="" width="120" height="120">'+(msg?'<p class="warn">'+esc(msg)+'</p>':'')+(key?'<h2>あと少しです</h2><p>ホーム画面の「にゃーこ」を開いて、「番号で入る」にこの番号を入れてください。</p><p class="key">'+esc(key.replace(/(.{4})(?=.)/g,'$1-'))+'</p><button class="btn" id="cp">番号をコピー</button><details><summary>ここ（Safari）で使う</summary><button class="btn p" id="here">このまま入る</button></details>':IOS&&!APPLI?home+'<details><summary>ホーム画面に入れずに使う</summary>'+g+num+'</details>':g+num)+'</section>';
+ const kf=$('#kf');if(kf)kf.onsubmit=e=>{e.preventDefault();const b=$('button',kf);b.disabled=true;useKey(kf.elements.k.value).catch(x=>{b.disabled=false;toast(x.message)})};
+ if(key){$('#cp').onclick=()=>navigator.clipboard.writeText(key).then(()=>toast('コピーしました'),()=>toast('番号を長く押してコピーしてください'));$('#here').onclick=()=>useKey(key).catch(x=>enter(x.message))}}
+async function useKey(k){const r=await post({f:'login',k,d:devName()});if(!r.ok)throw new Error(r.e);localStorage.setItem(TK,r.v);await begin()}
+function acc(){open_('ログインのこと','<p>'+esc(ME)+'さんで入っています。</p><div class="btns"><button class="btn" data-out="1">この端末からログアウト</button></div><p class="sub" style="margin-top:18px">iPhone をなくした時などは、下を押すと、自分のほかの端末もぜんぶ切れます。</p><div class="btns"><button class="btn" data-out="all">ぜんぶの端末からログアウト</button></div>')}
+async function out_(all,b){b.disabled=true;try{const r=await post({t:tok(),f:'logout',all:all==='all'});if(!r.ok&&!r.login)throw new Error(r.e);localStorage.removeItem(TK);location.reload()}catch(e){b.disabled=false;toast(e.message)}}
+async function begin(){try{await load();go('home','')}catch(e){if(!tok())return;$('#main').innerHTML=`<div class="card"><p>読み込めませんでした：${esc(e.message)}</p><button class="btn p" id="re">もう一度</button></div>`;$('#re').onclick=()=>location.reload()}}
+{const k=(location.hash.match(/^#k=([A-Z0-9]{12})$/)||[])[1];if(k||location.search)history.replaceState(null,'',location.pathname);
+ if(k&&IOS&&!APPLI)enter('',k);else if(k)useKey(k).catch(e=>enter(e.message));else if(tok())begin();else enter()}
+</script>
+
 </body></html>
