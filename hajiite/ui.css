@@ -333,6 +333,15 @@ html[data-theme=dark] #right #form .auto, html[data-theme=dark] #right #form .au
 #viewWrap .vbtns button:hover { background: rgba(255,255,255,.14); }
 #viewWrap .vbtns #btnUndo, #viewWrap .vbtns #btnDelSeg { margin-left: 10px; }
 #viewWrap .vbtns #btnDelSeg { color: #fca5a5; }
+/* 大きさ（設定の「図面の下のボタンの大きさ」。body の data-vb）：l＝上のまま、m＝絵と名前だけで低く（初め）、s＝絵だけ。キーの名前は、ボタンに重ねると出る説明にある */
+body:not([data-vb=l]) #viewWrap .vbtns { bottom: 8px; gap: 0; padding: 3px; border-radius: 11px; }
+body:not([data-vb=l]) #viewWrap .vbtns button { gap: 1px; min-width: 42px; padding: 3px 5px; border-radius: 8px; font-size: 12px; }
+body:not([data-vb=l]) #viewWrap .vbtns button::before { width: 16px; height: 16px; }
+body:not([data-vb=l]) #viewWrap .vbtns button small { display: none; }
+body:not([data-vb=l]) #viewWrap .vbtns #btnUndo, body:not([data-vb=l]) #viewWrap .vbtns #btnDelSeg { margin-left: 6px; }
+body[data-vb=s] #viewWrap .vbtns button { min-width: 34px; padding: 6px 8px; font-size: 0; }
+body[data-vb=s] #viewWrap .vbtns button::before { width: 18px; height: 18px; }
+@media (pointer: coarse) { body[data-vb=s] #viewWrap .vbtns button { min-width: 42px; padding: 10px 11px; } }   /* 指で押す iPad は、小でも押せる大きさ */
 #btnUp { --ic: var(--i-arrow-up); } #btnDown { --ic: var(--i-arrow-down); } #btnBreak { --ic: var(--i-scissors); } #btnStop { --ic: var(--i-square-check); } #btnUndo { --ic: var(--i-undo-2); } #btnRedo { --ic: var(--i-redo-2); } #btnDelSeg { --ic: var(--i-trash-2); }
 #status { background: var(--aCard); border-top: 1px solid var(--aLine2); color: var(--aInk); }
 /* なぞり方（設定の「画面・なぞり方の設定」の中） */

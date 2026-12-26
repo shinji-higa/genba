@@ -36,12 +36,12 @@
   var LSP = IS_TEST ? 'hajiite_test_' : 'hajiite_';   // 試し用は ntsm_test_settings など
 
   // ---------------- 設定（このパソコンに保存） ----------------
-  var SET = { theme: 'auto', uiScale: 1, lineWidth: 1, labelFont: 13, invert: false, floatMode: 'compact', ctx: {}, boxUp: 100 };
+  var SET = { theme: 'auto', uiScale: 1, lineWidth: 1, labelFont: 13, invert: false, floatMode: 'compact', ctx: {}, boxUp: 100, vbSize: 'm' };
   function loadSettings() {
     try {
       var s = JSON.parse(localStorage.getItem(LSP + 'settings') || '{}');
       var fm = (s.floatMode === 'full' || s.floatMode === 'min') ? s.floatMode : 'compact';
-      SET = { theme: s.theme === 'dark' || s.theme === 'light' ? s.theme : 'auto', uiScale: Number(s.uiScale) || 1, lineWidth: Number(s.lineWidth) || 1, labelFont: Number(s.labelFont) || 13, invert: !!s.invert, floatMode: fm, ctx: s.ctx || {}, boxUp: s.boxUp == null ? 100 : Number(s.boxUp) || 0 };
+      SET = { theme: s.theme === 'dark' || s.theme === 'light' ? s.theme : 'auto', uiScale: Number(s.uiScale) || 1, lineWidth: Number(s.lineWidth) || 1, labelFont: Number(s.labelFont) || 13, invert: !!s.invert, floatMode: fm, ctx: s.ctx || {}, boxUp: s.boxUp == null ? 100 : Number(s.boxUp) || 0, vbSize: /^[sl]$/.test(s.vbSize) ? s.vbSize : 'm' };
     } catch (e) { }
   }
   function saveSettings() { try { localStorage.setItem(LSP + 'settings', JSON.stringify(SET)); } catch (e) { } }
@@ -56,6 +56,7 @@
     if (SET.uiScale <= 0.94) document.body.classList.add('ui-s');
     else if (SET.uiScale >= 1.07) document.body.classList.add('ui-l');
     else document.body.classList.add('ui-m');
+    document.body.setAttribute('data-vb', SET.vbSize || 'm');   // 図面の下に浮かぶボタンの大きさ（ui.css）
     var r = document.getElementById('right');
     if (r) { r.classList.remove('fm-full', 'fm-compact', 'fm-min'); r.classList.add('fm-' + (SET.floatMode || 'compact')); }
   }
@@ -2146,6 +2147,8 @@
   $('moreMenu').addEventListener('click', function (e) { if (e.target.closest('button')) setTimeout(moreTojiru, 0); });
   document.addEventListener('click', function (e) { if (!$('moreMenu').hidden && !e.target.closest('#moreMenu') && !e.target.closest('#btnMore')) moreTojiru(); }, true);
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !$('moreMenu').hidden) moreTojiru(); }, true);
+  // 新しい版にする：設定の画面の一番下から、メニューのフィードバックの上へ移した（2026-12-26 ユーザー指示）
+  $('btnUpd').onclick = function () { toast('新しい版に入れ替えています…'); if (window.NTSM_VER) window.NTSM_VER.refresh(); else location.reload(); };
   // 開く：ドライブを使える人は「物件管理」（PLANEST と同じ考え方）。ほかの人は今までどおりPCのファイルを開く
   $('btnOpen').onclick = function () { if (!driveOk()) return $('fileProj').click(); openBk(); };
 
@@ -2638,15 +2641,11 @@
     h += setRow('図面の色', segHtml('inv', SET.invert ? 1 : 0, [[0, 'そのまま'], [1, '白黒反転']]));
     h += setRow('画面の文字の大きさ', segHtml('ui', SET.uiScale, [[0.9, '小'], [1, '中'], [1.3, '大']]));
     h += setRow('切り離した小窓の中身', segHtml('fm', SET.floatMode, [['compact', 'コンパクト'], ['full', '全部'], ['min', '最小']]));
+    h += setRow('図面の下のボタンの大きさ', segHtml('vb', SET.vbSize, [['s', '小（絵だけ）'], ['m', '中'], ['l', '大']]) + '<p class="hint" style="margin:4px 0 0">立上り・立下り・区切る などのボタンです。</p>');   // 2026-12-26 ユーザー「大きさも変えれるようにして、大きすぎて邪魔」
     h += setRow('なぞる線の太さ', '<input id="setLW" type="range" min="0.4" max="2.2" step="0.1" value="' + SET.lineWidth + '"> <b id="setLWv">' + SET.lineWidth.toFixed(1) + '倍</b>');
     h += setRow('制気口ボックスの自動入力', segHtml('bx', SET.boxUp, BOX_UPS) + '<p class="hint" style="margin:4px 0 0">制気口のサイズに足して、ボックスの W・L を入れます（例 300×300 で100アップ → 400×400）。入ったあとも自分で直せます。H は自分で入れます。</p>');
     h += setRow('なぞる線の文字の大きさ', '<input id="setLF" type="range" min="9" max="22" step="1" value="' + SET.labelFont + '"> <b id="setLFv">' + SET.labelFont + 'px</b>');
-    h += '<h3 style="margin-top:16px">アプリの版</h3>';
-    h += '<div class="updrow">今の版：<b>' + esc(VER) + '</b></div>';
-    h += '<div class="updbtns"><button id="updLoad" class="go">最新の版にする</button></div>';
-    h += '<p class="hint" style="margin-top:4px">新しい版が出ているときは、押すと入れ替わります。拾いデータや登録は消えません。</p>';
     $('setBody').innerHTML = h;
-    if ($('updLoad')) $('updLoad').onclick = function () { if (window.NTSM_VER) window.NTSM_VER.refresh(); else location.reload(); };
     Array.prototype.forEach.call($('setBody').querySelectorAll('.segs'), function (g) {
       var name = g.getAttribute('data-seg');
       Array.prototype.forEach.call(g.querySelectorAll('button'), function (b) {
@@ -2657,6 +2656,7 @@
           else if (name === 'ui') SET.uiScale = Number(v);
           else if (name === 'inv') SET.invert = (v === '1');
           else if (name === 'fm') SET.floatMode = v;
+          else if (name === 'vb') SET.vbSize = v;
           else if (name === 'bx') { SET.boxUp = Number(v) || 0; saveApply(); renderForm(); return; }
           saveApply();
         };
@@ -2669,7 +2669,7 @@
   function saveApply() { saveSettings(); applySettings(); draw(); }
   $('btnSettings').onclick = function () { renderSettings(); $('setPane').hidden = false; };
   $('setClose').onclick = function () { $('setPane').hidden = true; };
-  $('setReset').onclick = function () { SET = { theme: 'auto', uiScale: 1, lineWidth: 1, labelFont: 13, invert: false, floatMode: 'compact', ctx: {}, boxUp: 100 }; saveSettings(); applySettings(); renderSettings(); draw(); toast('設定を最初に戻しました'); };
+  $('setReset').onclick = function () { SET = { theme: 'auto', uiScale: 1, lineWidth: 1, labelFont: 13, invert: false, floatMode: 'compact', ctx: {}, boxUp: 100, vbSize: 'm' }; saveSettings(); applySettings(); renderSettings(); draw(); toast('設定を最初に戻しました'); };
 
   // ===== フィードバック（要望・不具合を開発へ送る） =====
   (function () {
@@ -2808,4 +2808,4 @@
   var ready = window.NTSM_READY = init();
 })();
 
-;(window.HJ_HAN = window.HJ_HAN || {})['app.js'] = '20261226-05';
+;(window.HJ_HAN = window.HJ_HAN || {})['app.js'] = '20261226-06';
