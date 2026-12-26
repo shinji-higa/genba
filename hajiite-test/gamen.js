@@ -30,7 +30,7 @@
   }
   // 見積の権限があるか（login.js から。空の文字＝使える）。前に使えた人はすぐ通し、裏でもう一度確かめる
   async function kengen(uid) {
-    var k = 'hajiite_ok:' + uid, NO = '単価を読める人の名簿に入っていないので、はじいて君を使えません。管理者に連絡してください。';
+    var k = 'hajiite_ok:' + uid, NO = '「はじいて君」の権限がありません。使うときは管理者に連絡してください。';
     var ask = srv('ok').then(function () { localStorage.setItem(k, '1'); return ''; }, function (e) { if (e.denied) { localStorage.removeItem(k); return NO; } throw e; });
     if (localStorage.getItem(k) === '1') { ask.then(function (m) { if (m) location.reload(); }, function () { }); yomu(); return ''; }
     var m;
@@ -1209,4 +1209,4 @@
   window.NTSM_READY.then(function () { if (!G.M) load(); });
 })();
 
-;(window.HJ_HAN = window.HJ_HAN || {})['gamen.js'] = '20261226-02t12261203';
+;(window.HJ_HAN = window.HJ_HAN || {})['gamen.js'] = '20261226-03t12261218';
