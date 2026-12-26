@@ -2810,4 +2810,4 @@
   var ready = window.NTSM_READY = init();
 })();
 
-;(window.HJ_HAN = window.HJ_HAN || {})['app.js'] = '20261226-15';
+;(window.HJ_HAN = window.HJ_HAN || {})['app.js'] = '20261226-16';
