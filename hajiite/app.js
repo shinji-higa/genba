@@ -36,18 +36,22 @@
   var LSP = IS_TEST ? 'hajiite_test_' : 'hajiite_';   // 試し用は ntsm_test_settings など
 
   // ---------------- 設定（このパソコンに保存） ----------------
-  var SET = { theme: 'light', uiScale: 1, lineWidth: 1, labelFont: 13, invert: false, floatMode: 'compact', ctx: {}, boxUp: 100 };
+  var SET = { theme: 'auto', uiScale: 1, lineWidth: 1, labelFont: 13, invert: false, floatMode: 'compact', ctx: {}, boxUp: 100 };
   function loadSettings() {
     try {
       var s = JSON.parse(localStorage.getItem(LSP + 'settings') || '{}');
       var fm = (s.floatMode === 'full' || s.floatMode === 'min') ? s.floatMode : 'compact';
-      SET = { theme: s.theme === 'dark' ? 'dark' : 'light', uiScale: Number(s.uiScale) || 1, lineWidth: Number(s.lineWidth) || 1, labelFont: Number(s.labelFont) || 13, invert: !!s.invert, floatMode: fm, ctx: s.ctx || {}, boxUp: s.boxUp == null ? 100 : Number(s.boxUp) || 0 };
+      SET = { theme: s.theme === 'dark' || s.theme === 'light' ? s.theme : 'auto', uiScale: Number(s.uiScale) || 1, lineWidth: Number(s.lineWidth) || 1, labelFont: Number(s.labelFont) || 13, invert: !!s.invert, floatMode: fm, ctx: s.ctx || {}, boxUp: s.boxUp == null ? 100 : Number(s.boxUp) || 0 };
     } catch (e) { }
   }
   function saveSettings() { try { localStorage.setItem(LSP + 'settings', JSON.stringify(SET)); } catch (e) { } }
   function ctxOn(k) { return SET.ctx[k] !== false; }
+  // 画面の明るさ（2026-12-26、ポータルと同じ）：auto＝端末の設定に合わせる・light・dark
+  var MQD = window.matchMedia ? matchMedia('(prefers-color-scheme: dark)') : null;
+  if (MQD && MQD.addEventListener) MQD.addEventListener('change', function () { if (SET.theme === 'auto') applySettings(); });
   function applySettings() {
-    document.documentElement.setAttribute('data-theme', SET.theme === 'dark' ? 'dark' : 'light');
+    var dk = SET.theme === 'dark' || (SET.theme === 'auto' && !!(MQD && MQD.matches));
+    document.documentElement.setAttribute('data-theme', dk ? 'dark' : 'light');
     document.body.classList.remove('ui-s', 'ui-m', 'ui-l');
     if (SET.uiScale <= 0.94) document.body.classList.add('ui-s');
     else if (SET.uiScale >= 1.07) document.body.classList.add('ui-l');
@@ -634,7 +638,7 @@
     var el = $('riseHint'); if (!el || !S.riseG) return;
     var dir = S.riseG.dir;
     el.className = dir === 'up' ? 'up' : (dir === 'down' ? 'down' : '');
-    el.textContent = dir === 'up' ? '⬆ 立上り（はなすと決定）' : dir === 'down' ? '⬇ 立下り（はなすと決定）' : '⬆ 立上り ／ ⬇ 立下り（上下に動かす）';
+    el.textContent = dir === 'up' ? '↑ 立上り（はなすと決定）' : dir === 'down' ? '↓ 立下り（はなすと決定）' : '↑ 立上り ／ ↓ 立下り（上下に動かす）';
     el.style.left = S.riseG.cx + 'px'; el.style.top = S.riseG.cy + 'px';
     el.hidden = false;
   }
@@ -1474,7 +1478,7 @@
       '<p><label>サイズの入れ方 <select id="nhST">' + opt(C.SIZE_TYPES, 'text', { FG: 1, WHLD: 1 }) + '</select></label></p>' +
       '<p><label>数え方 <select id="nhC">' + opt(C.CALCS, 'count') + '</select></label></p>' +
       '<p><label>単位 <input id="nhU" type="text" list="nhUnits" value="個" style="width:70px"></label></p>' + dl('nhUnits', UNITS) +
-      '<p class="hint">次の物件でも使うときは、「登録」の「★ ひな形に保存」を押してください。</p>', function () {
+      '<p class="hint">次の物件でも使うときは、「登録」の「ひな形に保存」を押してください。</p>', function () {
       var name = $('nhName').value.trim(), unit = $('nhU').value.trim();
       if (!name) { toast('名前を入れてください', true); return false; }
       if (hinsOf(tab).some(function (x) { return x.name === name; })) { toast('「' + name + '」はもうあります', true); return false; }
@@ -1594,11 +1598,11 @@
 
   // 縮尺の決まっていない図面を開いたとき（2026-12-16 ユーザー決定「2点を測るだけ」）：押すと窓が閉じ、図面の上で2点を押して長さを入れる
   function askScale(d) {
-    modal('<p class="scAsk"><b>縮尺を合わせてください</b></p><p><b>' + esc(d.name) + '</b>　<span style="color:#b00000;font-weight:bold">縮尺 未設定</span></p><p>寸法のわかる線（通り芯など）の両端を、図面の上で2回押して、本当の長さを入れます。</p>', function () {
+    modal('<p class="scAsk"><b>縮尺を合わせてください</b></p><p><b>' + esc(d.name) + '</b>　<span class="uiNg">縮尺 未設定</span></p><p>寸法のわかる線（通り芯など）の両端を、図面の上で2回押して、本当の長さを入れます。</p>', function () {
       if (S.cur !== d.id || !S.base) return;
       if (S.tracing) stopTracing(true);
       S.calib = {};
-    }, '📏 図面で2点を測る', false, { noText: 'あとで' });
+    }, '図面で2点を測る', false, { noText: 'あとで' });
   }
 
   // ---------------- 左右の一覧 ----------------
@@ -1610,7 +1614,7 @@
     dl.classList.toggle('sel', !!ms);
     dl.innerHTML = S.proj.drawings.map(function (d) {
       var n = S.proj.items.filter(function (i) { return i.drawingId === d.id; }).length, on = ms && ms[d.id];
-      return '<div class="d' + (d.id === S.cur ? ' on' : '') + (on ? ' ck' : '') + '" data-id="' + d.id + '">' + (ms ? '<span class="dck">' + (on ? '✓' : '') + '</span>' : '<button class="x" data-del="' + d.id + '">外す</button>') + '<div class="n">' + esc(d.name) + '</div><div class="s">' + (d.scale ? '縮尺 1/' + d.scale : '<span style="color:#b00000;font-weight:bold">縮尺 未設定</span>') + '　拾い ' + n + '件</div></div>';
+      return '<div class="d' + (d.id === S.cur ? ' on' : '') + (on ? ' ck' : '') + '" data-id="' + d.id + '">' + (ms ? '<span class="dck">' + (on ? '✓' : '') + '</span>' : '<button class="x" data-del="' + d.id + '">外す</button>') + '<div class="n">' + esc(d.name) + '</div><div class="s">' + (d.scale ? '縮尺 1/' + d.scale : '<span class="uiNg">縮尺 未設定</span>') + '　拾い ' + n + '件</div></div>';
     }).join('') || '<div class="hint">まだ図面がありません</div>';
     Array.prototype.forEach.call(dl.querySelectorAll('.d'), function (el) {
       el.onclick = function (e) {
@@ -2405,7 +2409,7 @@
       });
       h += '<button class="go" data-act="addSpec">＋ ' + (mTab === 'rect' ? '角ダクト' : '丸ダクト') + 'の仕様を足す</button>';
     } else if (mTab === 'kouji') {
-      h += '<p class="hint">この物件の<b>工事区分</b>（例：空調ダクト設備工事）。拾うときは左のメニューで選びます。名前を直すと、その工事区分の拾いも全部直ります。よく使う並びは「★ ひな形に保存」すると、新しい物件がそれで始まります。</p>';
+      h += '<p class="hint">この物件の<b>工事区分</b>（例：空調ダクト設備工事）。拾うときは左のメニューで選びます。名前を直すと、その工事区分の拾いも全部直ります。よく使う並びは「ひな形に保存」すると、新しい物件がそれで始まります。</p>';
       h += '<table class="hinT"><tr><th>工事区分</th><th></th></tr>';
       MW.kouji.forEach(function (x, ki) {
         var n = S.proj.items.filter(function (it) { return it.kouji && it.kouji === x.orig; }).length + (window.HAJIITE ? window.HAJIITE.kubunKazu(0, x.orig) : 0);
@@ -2630,7 +2634,7 @@
   function setRow(label, html) { return '<div class="setrow"><div class="setlab">' + label + '</div><div class="setval">' + html + '</div></div>'; }
   function renderSettings() {
     var h = '';
-    h += setRow('画面の見た目', segHtml('th', SET.theme, [['light', '明るい'], ['dark', 'ダーク']]));
+    h += setRow('画面の明るさ', segHtml('th', SET.theme, [['auto', '端末に合わせる'], ['light', '明るい'], ['dark', '暗い']]));
     h += setRow('図面の色', segHtml('inv', SET.invert ? 1 : 0, [[0, 'そのまま'], [1, '白黒反転']]));
     h += setRow('画面の文字の大きさ', segHtml('ui', SET.uiScale, [[0.9, '小'], [1, '中'], [1.3, '大']]));
     h += setRow('切り離した小窓の中身', segHtml('fm', SET.floatMode, [['compact', 'コンパクト'], ['full', '全部'], ['min', '最小']]));
@@ -2639,7 +2643,7 @@
     h += setRow('なぞる線の文字の大きさ', '<input id="setLF" type="range" min="9" max="22" step="1" value="' + SET.labelFont + '"> <b id="setLFv">' + SET.labelFont + 'px</b>');
     h += '<h3 style="margin-top:16px">アプリの版</h3>';
     h += '<div class="updrow">今の版：<b>' + esc(VER) + '</b></div>';
-    h += '<div class="updbtns"><button id="updLoad" class="go">🔄 最新の版にする</button></div>';
+    h += '<div class="updbtns"><button id="updLoad" class="go">最新の版にする</button></div>';
     h += '<p class="hint" style="margin-top:4px">新しい版が出ているときは、押すと入れ替わります。拾いデータや登録は消えません。</p>';
     $('setBody').innerHTML = h;
     if ($('updLoad')) $('updLoad').onclick = function () { if (window.NTSM_VER) window.NTSM_VER.refresh(); else location.reload(); };
@@ -2665,7 +2669,7 @@
   function saveApply() { saveSettings(); applySettings(); draw(); }
   $('btnSettings').onclick = function () { renderSettings(); $('setPane').hidden = false; };
   $('setClose').onclick = function () { $('setPane').hidden = true; };
-  $('setReset').onclick = function () { SET = { theme: 'light', uiScale: 1, lineWidth: 1, labelFont: 13, invert: false, floatMode: 'compact', ctx: {}, boxUp: 100 }; saveSettings(); applySettings(); renderSettings(); draw(); toast('設定を最初に戻しました'); };
+  $('setReset').onclick = function () { SET = { theme: 'auto', uiScale: 1, lineWidth: 1, labelFont: 13, invert: false, floatMode: 'compact', ctx: {}, boxUp: 100 }; saveSettings(); applySettings(); renderSettings(); draw(); toast('設定を最初に戻しました'); };
 
   // ===== フィードバック（要望・不具合を開発へ送る） =====
   (function () {
@@ -2804,4 +2808,4 @@
   var ready = window.NTSM_READY = init();
 })();
 
-;(window.HJ_HAN = window.HJ_HAN || {})['app.js'] = '20261224-01';
+;(window.HJ_HAN = window.HJ_HAN || {})['app.js'] = '20261226-03';

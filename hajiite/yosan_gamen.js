@@ -30,7 +30,7 @@
     var R = H.keisan(), J = G.J, ms = [], tb = $('hjJTbl'), sc = tb.scrollTop, fo = H.ima(box);
     if (SKEY !== G.M.key) { SKEY = G.M.key; SEL = null; }
     if (J && SEL !== '' && !J.groups.some(function (g) { return g.key === SEL; })) SEL = J.groups.length ? J.groups[0].key : null;
-    $('hjJBar').innerHTML = '<b>実行予算（社内用）</b><span class="hjSp"></span><button type="button" data-y="modosu"' + (G.undo.length ? '' : ' disabled') + '>↩ 戻す</button>' +
+    $('hjJBar').innerHTML = '<b>実行予算（社内用）</b><span class="hjSp"></span><button type="button" data-y="modosu"' + (G.undo.length ? '' : ' disabled') + '>戻す</button>' +
       (G.M.opt.tanka === 'genka' ? '' : '<button type="button" data-y="genka" title="原価表を読み直して、今の原価で計算し直します。見積の金額は変わりません">原価を読み直す</button>') +
       '<button type="button" data-y="hajime" title="今この見積に入っている原価用の率を、次からの新しい見積の初めの率にします">原価用の率を次からの初めの値にする</button>';
     if (G.err) ms.push('<span class="na">' + esc(G.err) + '</span> <button type="button" data-y="yomu">もう一度読む</button>');
@@ -58,7 +58,7 @@
       r(J, 'tot' + (SEL === '' ? ' on' : ''), '', '合計', J.groups.length > 1 ? '押すと全部の工事' : '') + '</tbody></table>';
   }
   function uchiwake(g) {
-    var t = !sei(), tt = t ? '<td></td>' : '', h = '<h3>内訳：' + esc(mei(g)) + '</h3><table class="hjT jkT"><colgroup><col><col class="j2"><col class="j3"><col class="j4"><col class="j5 w1"><col class="j6"><col class="j3b"><col class="j7">' + (t ? '<col class="j7">' : '') + '<col class="j6"><col class="j6"><col class="j8 w1"></colgroup>' +
+    var t = !sei(), tt = t ? '<td></td>' : '', h = '<h3>内訳：' + esc(mei(g)) + '</h3><table class="hjT jkT' + (t ? '' : ' sei') + '"><colgroup><col><col class="j2"><col class="j3"><col class="j4"><col class="j5 w1"><col class="j6"><col class="j3b"><col class="j7">' + (t ? '<col class="j7">' : '') + '<col class="j6"><col class="j6"><col class="j8 w1"></colgroup>' +
       '<thead><tr><th>品名</th><th>規格</th><th class="r">数量</th><th>単位</th><th class="r w1">見積 単価</th><th class="r">見積 金額</th><th class="r gk">原価 数量</th><th class="r gk">物 原価</th>' + (t ? '<th class="r gk">取付 原価</th>' : '') + '<th class="r gk">原価 金額</th><th class="r">利益</th><th class="r w1">率</th></tr></thead><tbody>';
     g.secs.forEach(function (s) {
       h += '<tr class="g"><td colspan="4">' + esc(s.name) + '</td><td class="w1"></td><td class="r">' + yen(s.kin) + '</td><td></td><td></td>' + tt + '<td class="r">' + yen(s.gen) + '</td><td class="r">' + kin(s.eki) + '</td><td class="r w1">' + pc(Yo.ritsu(s.eki, s.kin - s.naiKin)) + '</td></tr>';
@@ -226,4 +226,4 @@
   window.HAJIITE_YOSAN = { dasu: dasu, pages: pages, book: book };
 })();
 
-;(window.HJ_HAN = window.HJ_HAN || {})['yosan_gamen.js'] = '20261224-01';
+;(window.HJ_HAN = window.HJ_HAN || {})['yosan_gamen.js'] = '20261226-03';

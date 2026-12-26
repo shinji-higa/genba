@@ -30,11 +30,11 @@
   }
   // 見積の権限があるか（login.js から。空の文字＝使える）。前に使えた人はすぐ通し、裏でもう一度確かめる
   async function kengen(uid) {
-    var k = 'hajiite_ok:' + uid, NO = '「見積」の権限がありません。はじいて君は、見積の権限がある人だけが使えます。';
+    var k = 'hajiite_ok:' + uid, NO = '「はじいて君」の権限がありません。使うときは管理者に連絡してください。';
     var ask = srv('ok').then(function () { localStorage.setItem(k, '1'); return ''; }, function (e) { if (e.denied) { localStorage.removeItem(k); return NO; } throw e; });
     if (localStorage.getItem(k) === '1') { ask.then(function (m) { if (m) location.reload(); }, function () { }); yomu(); return ''; }
     var m;
-    try { m = await ask; } catch (e) { return '見積の権限を確かめられませんでした。ネットにつながっているか確認して、開き直してください。'; }
+    try { m = await ask; } catch (e) { return 'はじいて君を使える人かを確かめられませんでした。ネットにつながっているか確認して、開き直してください。'; }
     if (!m) yomu();
     return m;
   }
@@ -297,14 +297,14 @@
     var sei = M.opt.use === 'sei', KIM = kimRan(M, sei ? ' class="off" title="製作用では使いません"' : '', sei ? ' disabled' : '');
     $('hjBar').innerHTML = '<select id="hjPick">' + (G.sentaku || '') + '</select><div class="hjBr r1"><span class="hjBg">' +
       sg('use', [['koji', '工事用'], ['sei', '製作用']], M.opt.use) + sg('tanka', [['hyo', '今の単価表'], ['genka', '原価×掛率']], M.opt.tanka) + (gm() ? '<button type="button" data-a="kake" class="' + (G.kakeOn ? 'hjOn' : '') + '">' + (G.kakeOn ? '掛率を閉じる' : '掛率') + '</button>' : '') + '</span>' +
-      '<span class="hjBg op"><button type="button" data-a="modosu" title="ひとつ戻す（Ctrl+Z）"' + (G.undo.length ? '' : ' disabled') + '>↩ 戻す</button>' +
-      '<button type="button" data-a="susumu" title="ひとつ進む（Ctrl+Y）"' + (G.redo.length ? '' : ' disabled') + '>進む ↪</button></span></div>' +
+      '<span class="hjBg op"><button type="button" data-a="modosu" title="ひとつ戻す（Ctrl+Z）"' + (G.undo.length ? '' : ' disabled') + '>戻す</button>' +
+      '<button type="button" data-a="susumu" title="ひとつ進む（Ctrl+Y）"' + (G.redo.length ? '' : ' disabled') + '>進む</button></span></div>' +
       '<div class="hjBr r2"><span class="hjBg kim">' + KIM + '</span></div>' +
       '<div class="hjBr r3"><span class="hjBg">' + sg('filter', [['all', '全部 ' + n.all], ['erabu', '<i class="er">●</i> 選ぶ ' + n.erabu], ['nashi', '<i class="na">×</i> ' + (gm() ? '金額なし ' : '単価なし ') + n.nashi]], G.filter).replace('data-v="erabu"', 'data-v="erabu"' + (n.erabu ? ' data-hi="er"' : '')).replace('data-v="nashi"', 'data-v="nashi"' + (n.nashi ? ' data-hi="na"' : '')) + '</span>' +
       (n.erabu || n.nashi ? '<b class="hjHitsu">記入が必要です</b>' : '') +   // 選ぶ・単価なしが0でない時は色を付けて注意書き（2026-12-23 ユーザー）
      
       '<span class="hjBg op"><button type="button" data-a="yominaosu" title="単価表を読み直して、今の単価で計算し直します">単価を読み直す</button>' +
-      '<button type="button" data-a="nara" class="' + (G.nara ? 'hjOn' : '') + '" title="区分・段・品目の並びを、この見積だけ手で変えます">' + (G.nara ? '並べ替えを終わる' : '↕ 並べ替え') + '</button>' +
+      '<button type="button" data-a="nara" class="' + (G.nara ? 'hjOn' : '') + '" title="区分・段・品目の並びを、この見積だけ手で変えます">' + (G.nara ? '並べ替えを終わる' : '並べ替え') + '</button>' +
       '<i class="sep"></i>' + mBtn() + '<i class="sep"></i><button type="button" data-a="teTab" class="go">＋ 手拾い入力で足す</button></span></div>' +
       (M.han < A.HAN && A.kawaru(C, S.proj.items, M.tasu, M.han) ? '<div class="hjMae">この見積は、前の単価の当て方で保存した物です（金額は変えていません）。「単価を読み直す」を押すと、' + kawari(M.han).join('。') + '。</div>' : '');
   }
@@ -648,11 +648,11 @@
           }, '計算し直す'); return;
         case 'khow': naosu(function (M) { var K = M.keihi; K.un = Object.assign(Mi.ritsuOf(K).un, { how: v }); delete (K.kin || {})[kkey(x)]; }); return;
         case 'kmoto': naosu(function (M) { delete M.keihi.kin[kkey(x)]; }); return;
-        case 'kyame': naosu(function (M) { M.keihi.on = false; }); UI.toast('経費の自動をやめました（「↩ 戻す」で戻せます）'); return;
+        case 'kyame': naosu(function (M) { M.keihi.on = false; }); UI.toast('経費の自動をやめました（「戻す」で戻せます）'); return;
         case 'kjido': kjido(); return;
         case 'khajime': khajime(); return;
         case 'nara': G.nara = !G.nara; G.open = null; byoga(); return;
-        case 'naraMoto': naosu(function (M) { M.jun = {}; }); UI.toast('決まりの並びに戻しました（「↩ 戻す」で戻せます）'); return;
+        case 'naraMoto': naosu(function (M) { M.jun = {}; }); UI.toast('決まりの並びに戻しました（「戻す」で戻せます）'); return;
         case 'mFuku': mFuku(); return;
         case 'mKesu': mKesu(); return;
         case 'teTab': tab('te'); return;
@@ -661,9 +661,9 @@
         case 'futai': var fid = a.getAttribute('data-fu'), fk = a.getAttribute('data-fk'), fon = a.checked; naosu(function (M) {   // その段だけ変える（ほかの段は今のまま）
             var f = M.futai, d = {}; if (f && (f.d || f.h)) d = Object.assign({}, f.d); else if (f) G.R.groups.forEach(function (g) { d[g.key] = Object.assign({}, f); });   // 前の形（全部の段に同じ）は、段ごとの形に直す
             d[fk] = Object.assign({}, Mi.futaiOf(M, fk)); if (fon) d[fk][fid] = 1; else delete d[fk][fid]; M.futai = { h: f && (f.d || f.h) ? f.h || {} : {}, d: d }; });
-          UI.toast((fon ? 'この段に「' + fid + '」を自動で出します' : 'この段の「' + fid + '」の自動をやめました') + '（「↩ 戻す」で戻せます）'); return;
+          UI.toast((fon ? 'この段に「' + fid + '」を自動で出します' : 'この段の「' + fid + '」の自動をやめました') + '（「戻す」で戻せます）'); return;
         case 'hanbai': var hk = a.getAttribute('data-hb'), on = a.checked; naosu(function (M) { M.hanbai = Object.assign({}, M.hanbai); if (on) M.hanbai[hk] = true; else delete M.hanbai[hk]; });
-          UI.toast(on ? 'この段を販売のみにしました。取付と経費は出ません（「↩ 戻す」で戻せます）' : '販売のみを外しました'); return;
+          UI.toast(on ? 'この段を販売のみにしました。取付と経費は出ません（「戻す」で戻せます）' : '販売のみを外しました'); return;
         case 'okur': var i = a.previousElementSibling; kotae(x, i.getAttribute('data-n'), null, i.value); return;
         case 'erabinaosu': naosu(function (M) { delete M.all[Mi.onaji(x.g)]; delete M.over[x.g.key]; }, true); tsudzuki(x); return;
         case 'moto': naosu(function (M) { delete M.te[x.id]; }); return;
@@ -676,7 +676,7 @@
         case 'teNaosu': tab('te'); teNaosu(Number(a.getAttribute('data-i'))); return;
         case 'kesu':
           var id = Number(a.getAttribute('data-i')); naosu(function (M) { M.tasu = M.tasu.filter(function (t) { return t.id !== id; }); delete M.over['te:' + id]; });
-          UI.toast('消しました（「↩ 戻す」で戻せます）'); return;
+          UI.toast('消しました（「戻す」で戻せます）'); return;
       }
     }
     var tr = e.target.closest('tr.i'); if (tr && !G.nara && !e.target.closest('input')) { var t = tr.getAttribute('data-id'); G.open = G.open === t ? null : t; byoga(); }
@@ -766,7 +766,7 @@
     };
     if (!il.length) return go();
     var sen = 0, ko = 0, fz = false; il.forEach(function (i) { sen += (i.segs || []).length + (i.rises || []).length; ko += (i.counts || []).length; if (i.fz && Object.keys(i.fz).some(function (k) { var v = i.fz[k]; return Array.isArray(v) ? v.length : v && (v.q == null || Number(v.q) > 0); })) fz = true; });
-    UI.modal('<p>選んだ <b>' + l.length + '行</b> を消します。</p><p>拾いの部材 <b>' + il.length + '件</b>（' + [sen ? '線 ' + sen + '本' : '', ko ? '数 ' + ko + 'か所' : ''].filter(Boolean).join('・') + '）も、拾いの図面から消えます。' + (fz ? '<br>その部材に付けたダンパー・ボックスなどの付属品も消えます。' : '') + (tn ? '<br>手拾い入力の物 ' + tn + '件 も消えます。' : '') + (nk ? '<br>ほかの部材の付属品から来た分は、行に残ります。' : '') + '</p><p>まちがえたときは「↩ 戻す」（Ctrl+Z）で、拾いも見積も戻せます。</p>', function () { setTimeout(go, 0); }, '消す');
+    UI.modal('<p>選んだ <b>' + l.length + '行</b> を消します。</p><p>拾いの部材 <b>' + il.length + '件</b>（' + [sen ? '線 ' + sen + '本' : '', ko ? '数 ' + ko + 'か所' : ''].filter(Boolean).join('・') + '）も、拾いの図面から消えます。' + (fz ? '<br>その部材に付けたダンパー・ボックスなどの付属品も消えます。' : '') + (tn ? '<br>手拾い入力の物 ' + tn + '件 も消えます。' : '') + (nk ? '<br>ほかの部材の付属品から来た分は、行に残ります。' : '') + '</p><p>まちがえたときは「戻す」（Ctrl+Z）で、拾いも見積も戻せます。</p>', function () { setTimeout(go, 0); }, '消す');
   }
   function mFuku() {
     if (mada()) return; var l = Object.keys(G.mSel).map(sagasu).filter(Boolean), te = [], gl = [];
@@ -977,7 +977,7 @@
       '<p><label>サイズの入れ方 <select id="hjNhST">' + op(C.SIZE_TYPES, 'text', { FG: 1, WHLD: 1 }) + '</select></label></p>' +
       '<p><label>数え方 <select id="hjNhC">' + op(C.CALCS, 'count') + '</select></label></p>' +
       '<p><label>単位 <input id="hjNhU" type="text" value="' + (tab === 'kiki' ? '台' : '個') + '" style="width:70px"></label></p>' +
-      '<p class="hint">次の物件でも使うときは、拾いの「登録」の「★ ひな形に保存」を押してください。</p>', function () {
+      '<p class="hint">次の物件でも使うときは、拾いの「登録」の「ひな形に保存」を押してください。</p>', function () {
       var name = $('hjNhName').value.trim(), unit = $('hjNhU').value.trim();
       if (!name) { UI.toast('名前を入れてください', true); return false; }
       if (hinL(tab).some(function (x) { return x.name === name; })) { UI.toast('「' + name + '」はもうあります', true); return false; }
@@ -1209,4 +1209,4 @@
   window.NTSM_READY.then(function () { if (!G.M) load(); });
 })();
 
-;(window.HJ_HAN = window.HJ_HAN || {})['gamen.js'] = '20261224-01';
+;(window.HJ_HAN = window.HJ_HAN || {})['gamen.js'] = '20261226-03';
