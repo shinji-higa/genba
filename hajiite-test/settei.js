@@ -157,18 +157,54 @@
           '<label class="ck"><input type="checkbox" data-i="' + i + '" data-p="hajime"' + (b.hajime ? ' checked' : '') + '>新しい見積書で、初めから押す</label></div>' + gz('in' + i, b.img, '印なし', '印（背景が透明な PNG）', b.mm) + '</div>';
       }).join('') +
       '<p class="hint">印は本当の大きさ（mm）で表紙に出ます。画像に書かれた細かさ（電子印鑑は 300dpi）か、ファイル名の「○mm」から読みます。違うときは大きさの欄を直してください。</p><p class="hint">画像は選ぶか、欄に落とすとすぐ見本に出ます（保存を押すまでは見積書は変わりません）。公開の場所には置かず、はじいて君を使える人だけが読める所に入れます。</p>';
+    var c = iroOf(W, W.shiki); Array.prototype.forEach.call($('stF').querySelectorAll('.stIro'), function (b) { waAwase(b, c[b.getAttribute('data-iro')]); });
   }
   // 色の欄：色を見て選ぶ・RGB の数字（0〜255）。文字の色は変えない
   function iroRan() {
     var c = iroOf(W, W.shiki);
-    return [['koi', '濃い色（帯・太い線）'], ['usu', '薄い色（金額・合計などの下地）']].map(function (r) {
-      return '<div class="stIro" data-iro="' + r[0] + '"><b>' + r[1] + '</b><input type="color" value="' + c[r[0]] + '" aria-label="' + r[1] + '">' + ['R', 'G', 'B'].map(function (n, i) { return '<label>' + n + '<input data-rgb="' + i + '" inputmode="numeric" maxlength="3" value="' + rgb(c[r[0]])[i] + '"></label>'; }).join('') + '</div>';
-    }).join('') + '<button type="button" class="b" data-iromoto="1">この書式の色を初めに戻す</button>';
+    return '<div class="stIros">' + [['koi', '濃い色（帯・太い線）'], ['usu', '薄い色（金額・合計の下地）']].map(function (r) {
+      return '<div class="stIro" data-iro="' + r[0] + '"><b>' + r[1] + '</b><div class="stWa"><canvas width="400" height="400" title="外の輪で色合い、中の三角で濃さ・明るさ（つかんで動かす）"></canvas><i data-tm="wa"></i><i data-tm="san"></i></div><div class="stRgb"><input type="color" value="' + c[r[0]] + '" aria-label="' + r[1] + '" title="今の色">' + ['R', 'G', 'B'].map(function (n, i) { return '<label>' + n + '<input data-rgb="' + i + '" inputmode="numeric" maxlength="3" value="' + rgb(c[r[0]])[i] + '" aria-label="' + r[1] + ' ' + n + '"></label>'; }).join('') + '</div></div>';
+    }).join('') + '</div><p class="hint">外の輪を動かすと色合い、中の△を動かすと濃さと明るさが変わります（上の角＝鮮やか、左下＝黒、右下＝白）。数字でも入れられます。</p><button type="button" class="b" data-iromoto="1">この書式の色を初めに戻す</button>';
   }
-  function iroIreru(box, c, moto) {   // moto＝打っている欄（書きかえない）
+  // 色の輪と三角（2026-12-26 ユーザー「棒じゃなく△内で動かせるほうがいい」）。輪＝色合い（上が赤、右回り）、三角＝鮮やか・黒・白の混ぜ具合。絵は 200px、中の計算も 200px で
+  var WA = { c: 100, so: 98, uti: 80, r: 75 }, SAN = [[100, 25], [100 - 75 * Math.sin(Math.PI / 3), 137.5], [100 + 75 * Math.sin(Math.PI / 3), 137.5]];   // 上＝鮮やか、左下＝黒、右下＝白
+  function azayaka(h) { return [0, 8, 4].map(function (n) { var k = (n + h / 30) % 12; return .5 - .5 * Math.max(-1, Math.min(k - 3, 9 - k, 1)); }); }   // 色合い（度）→ いちばん鮮やかな色（0〜1）
+  function iroai(c) { var a = rgb(c), x = Math.max.apply(null, a), n = Math.min.apply(null, a), d = x - n; if (!d) return null; var h = x === a[0] ? (a[1] - a[2]) / d : x === a[1] ? 2 + (a[2] - a[0]) / d : 4 + (a[0] - a[1]) / d; return (h * 60 + 360) % 360; }
+  function omomi(x, y) { var y0 = SAN[0][1], y1 = SAN[1][1], a = (y1 - y) / (y1 - y0), b = (x - SAN[1][0] - a * (SAN[0][0] - SAN[1][0])) / (SAN[2][0] - SAN[1][0]); return [a, 1 - a - b, b]; }   // 三角の中の場所 → 鮮やか・黒・白の割合
+  function waKaku(box, h) {   // 輪と三角の絵（色合いが変わったときだけ描き直す）
+    var cv = box.querySelector('canvas'), g = cv.getContext('2d'), im = g.createImageData(400, 400), D = im.data, z = azayaka(h), al = function (v) { return Math.max(0, Math.min(1, v + .5)); };
+    for (var j = 0; j < 400; j++) for (var i = 0; i < 400; i++) {
+      var x = (i + .5) / 2, y = (j + .5) / 2, dx = x - WA.c, dy = y - WA.c, r = Math.sqrt(dx * dx + dy * dy), p = (j * 400 + i) * 4, c = null, a = 0;
+      if (r > WA.uti - 1) { a = Math.min(al((WA.so - r) * 2), al((r - WA.uti) * 2)); if (a > 0) c = azayaka((Math.atan2(dx, -dy) * 180 / Math.PI + 360) % 360); }
+      else { var m = omomi(x, y); a = al(Math.min(m[0], m[1], m[2]) * 112.5 * 2); if (a > 0) { var u = Math.max(0, m[0]), w = Math.max(0, m[2]); c = z.map(function (v) { return Math.min(1, u * v + w); }); } }
+      if (c) { D[p] = c[0] * 255; D[p + 1] = c[1] * 255; D[p + 2] = c[2] * 255; D[p + 3] = a * 255; }
+    }
+    g.putImageData(im, 0, 0); box._h = h;
+  }
+  function waAwase(box, c, h) {   // 今の色に、つまみの場所を合わせる。灰色は色合いが無いので、前の色合いのまま
+    if (h == null) h = iroai(c); if (h == null) h = box._h == null ? 215 : box._h; if (box._h !== h) waKaku(box, h);
+    var a = rgb(c), u = (Math.max.apply(null, a) - Math.min.apply(null, a)) / 255, w = Math.min.apply(null, a) / 255, k = 1 - u - w, t = h * Math.PI / 180, R = (WA.so + WA.uti) / 2;
+    var oku1 = function (n, x, y, iro) { var e = box.querySelector('[data-tm=' + n + ']'); e.style.left = x / 2 + '%'; e.style.top = y / 2 + '%'; e.style.background = iro; };
+    oku1('wa', WA.c + R * Math.sin(t), WA.c - R * Math.cos(t), hex(azayaka(h).map(function (v) { return v * 255; })));
+    oku1('san', u * SAN[0][0] + k * SAN[1][0] + w * SAN[2][0], u * SAN[0][1] + k * SAN[1][1] + w * SAN[2][1], c);
+  }
+  function waUgoku(ev, box, dore) {
+    var r = box.querySelector('canvas').getBoundingClientRect(), x = (ev.clientX - r.left) / r.width * 200, y = (ev.clientY - r.top) / r.height * 200, c = iroOf(W, W.shiki)[box.getAttribute('data-iro')], a = rgb(c), h = box._h, m;
+    if (dore === 'wa') { h = (Math.atan2(x - WA.c, WA.c - y) * 180 / Math.PI + 360) % 360; m = box._m || [(Math.max.apply(null, a) - Math.min.apply(null, a)) / 255, 0, Math.min.apply(null, a) / 255]; }
+    else {
+      m = omomi(x, y);
+      if (Math.min.apply(null, m) < 0) {   // 三角の外：いちばん近い辺の上に止める
+        var best = null; [[0, 1], [1, 2], [2, 0]].forEach(function (e) { var p = SAN[e[0]], q = SAN[e[1]], vx = q[0] - p[0], vy = q[1] - p[1], t = Math.max(0, Math.min(1, ((x - p[0]) * vx + (y - p[1]) * vy) / (vx * vx + vy * vy))), px = p[0] + t * vx, py = p[1] + t * vy, d = (px - x) * (px - x) + (py - y) * (py - y); if (!best || d < best.d) best = { d: d, x: px, y: py }; });
+        m = omomi(best.x, best.y);
+      }
+    }
+    iroIreru(box, hex(azayaka(h).map(function (v) { return (Math.max(0, m[0]) * v + Math.max(0, m[2])) * 255; })), null, h);
+  }
+  function iroIreru(box, c, moto, h) {   // moto＝打っている欄（書きかえない）、h＝輪の色合い（輪・三角で動かしているとき）
     var p = box.getAttribute('data-iro'), o = iroOf(W, W.shiki); o[p] = c; W.iro[W.shiki] = o;
     var ci = box.querySelector('input[type=color]'); if (ci !== moto) ci.value = c;
     Array.prototype.forEach.call(box.querySelectorAll('[data-rgb]'), function (t) { if (t !== moto) t.value = rgb(c)[Number(t.getAttribute('data-rgb'))]; });
+    waAwase(box, c, h);
     var ic = $('stF').querySelector('[data-kj="' + W.shiki + '"]'); if (ic) ic.style.background = 'linear-gradient(' + o.koi + ' 55%,' + o.usu + ' 55%)';
     var k = kami(W); Array.prototype.forEach.call($('stPv').querySelectorAll('.pg'), function (g) { g.className = g.className.replace(/\s*\bsk[-\w]*/g, '') + ' ' + k.cls; g.setAttribute('style', k.st); });
     naoshita();
@@ -233,6 +269,15 @@
       }; im.src = url;
     }; r.readAsDataURL(f);
   }
+  // 色の輪・三角をつかむ（マウスでも指でも）
+  var IR = null;
+  $('stF').addEventListener('pointerdown', function (ev) {
+    if (ev.target.tagName !== 'CANVAS') return; ev.preventDefault(); var b = ev.target.closest('.stIro'), r = ev.target.getBoundingClientRect(), x = (ev.clientX - r.left) / r.width * 200 - 100, y = (ev.clientY - r.top) / r.height * 200 - 100, d = Math.sqrt(x * x + y * y);
+    if (d > 104) return; var a = rgb(iroOf(W, W.shiki)[b.getAttribute('data-iro')]), n = Math.min.apply(null, a) / 255; b._m = [Math.max.apply(null, a) / 255 - n, 0, n];
+    IR = { b: b, d: d >= WA.uti - 2 ? 'wa' : 'san', id: ev.pointerId }; try { ev.target.setPointerCapture(ev.pointerId); } catch (e) { } waUgoku(ev, b, IR.d);
+  });
+  $('stF').addEventListener('pointermove', function (ev) { if (IR && ev.pointerId === IR.id) waUgoku(ev, IR.b, IR.d); });
+  ['pointerup', 'pointercancel'].forEach(function (n) { $('stF').addEventListener(n, function (ev) { if (IR && ev.pointerId === IR.id) IR = null; }); });
   // 見本の上でつかむ
   var DR = null;
   $('stPv').addEventListener('pointerdown', function (ev) {
@@ -284,4 +329,4 @@
   api.hiraku = hiraku;
 })(typeof window !== 'undefined' ? window : this);
 
-;(window.HJ_HAN = window.HJ_HAN || {})['settei.js'] = '20261226-04t12261331';
+;(window.HJ_HAN = window.HJ_HAN || {})['settei.js'] = '20261226-05t12261338';
