@@ -330,7 +330,7 @@ auth.languageCode = 'ja';   // パスワード再設定のメールと画面を�
 // 端末の控え（電波なしでも見られる）は1つのタブだけが持つ。2つ目からのタブは、開いている間だけの控えでサーバーと直接やりとりする。
 // 前は全部のタブで控えを分け合っていて、サーバーとやりとりするタブが裏にあると、ほかのタブに最新が届くまで約28秒待っていた（2026-11-05 確認）
 const db = initializeFirestore(app, { localCache: persistentLocalCache({ tabManager: persistentSingleTabManager() }) });
-const APP_VER = 'Ver.20261226-02';
+const APP_VER = 'Ver.20261226-03';
 /* 更新の内容（2026-11-16 ユーザー指示）。新しい Ver に入れ替わったあと最初に開いたとき、まだ見ていない Ver の分を窓で出す。設定の「更新履歴を見る」でも全部見られる。
    載せるもの（2026-11-16 ユーザー決定）：増えた機能／使う人が気づく不具合の直し（困っていた・報告が来たもの。裏の直しは載せない）／押す場所や使い方が変わる見た目の変更（色や大きさだけの変更は載せない）。
    1項目は短い1〜2文、です・ます、日本語と es（スペイン語）。who：all＝全員、mgr＝現場管理者とマスターだけ（この2つだけ）。
@@ -340,6 +340,8 @@ const APP_VER = 'Ver.20261226-02';
    画像（img）：押す場所が変わったもの・新しいボタンができたものだけ、その所に赤い枠を付けた画面の画像を rel/ に置いて付ける（名前・電話番号は見本にする。ユーザー決定 2026-11-16）。
    本番に入れるときは、いちばん上の ver: 'NEXT' を本当の Ver（APP_VER と同じ）に、date をその日に書きかえる */
 const RELEASES = [
+  { ver: 'Ver.20261226-03', date: '2026/12/26', items: [
+    { who: 'all', k: 'new', ja: 'FKワイヤーフレキ・SLフレキ・SL-Aフレキに、写真を付けました。', es: 'Se agregaron fotos a los ductos flexibles «FKワイヤーフレキ», «SLフレキ» y «SL-Aフレキ».' } ] },
   { ver: 'Ver.20261226-02', date: '2026/12/26', items: [
     { who: 'all', k: 'change', ja: '消耗品とフレキは、材質とサイズをボタンで選べるようにしました。', es: 'Ahora puede elegir el material y la medida de los consumibles y ductos flexibles con botones.' },
     { who: 'all', k: 'new', ja: 'フレキに「FKワイヤーフレキ」と「SL-Aフレキ」を足し、「SLフレキ」にφ450・φ500を足しました。', es: 'Se agregaron los ductos flexibles «FKワイヤーフレキ» y «SL-Aフレキ», y las medidas φ450 y φ500 en «SLフレキ».' },
@@ -3342,10 +3344,10 @@ function oClose() {
   document.body.style.overflow = '';
   checkVer();
 }
-/* 消耗品・フレキの写真（注文の画面の ui2_cat.js が呼ぶ）：ログインした人だけが受け取れる catalog/ から、まとめた1つを受け取って1枚ずつに分ける。受け取った物は保存係（sw.js）が端末に残す。写真を足したら版（v1）を上げる（2026-12-25） */
+/* 消耗品・フレキの写真（注文の画面の ui2_cat.js が呼ぶ）：ログインした人だけが受け取れる catalog/ から、まとめた1つを受け取って1枚ずつに分ける。受け取った物は保存係（sw.js）が端末に残す。写真を足したら版（今は v2）を上げる（2026-12-25） */
 const catGot = {};
 window.catPack = big => {
-  const n = 'catalog/cat_' + (big ? 'l' : 's') + '_v1.bin';
+  const n = 'catalog/cat_' + (big ? 'l' : 's') + '_v2.bin';
   if (!me) return Promise.reject(new Error('ログインしていません'));
   return catGot[n] = catGot[n] || getBlob(stRef(storage, n)).then(async b => {
     const h = new DataView(await b.slice(0, 4).arrayBuffer()).getUint32(0, true), ix = JSON.parse(await b.slice(4, 4 + h).text()), o = {};
