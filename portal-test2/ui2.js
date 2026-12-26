@@ -100,9 +100,9 @@
         '<div class="mVer"><span data-i18n-skip></span><button type="button" data-a="rel">更新履歴</button></div>';
       sm.querySelector('a').href = h.manual(); sm.querySelector('.out span').textContent = who.name; sm.querySelector('.mVer span').textContent = h.ver();
       sm.hidden = false; setB.setAttribute('aria-expanded', 'true');
-      var r = b.getBoundingClientRect(), w = sm.offsetWidth, t = sm.offsetHeight;   // PC・iPad は帯の右、スマホは帯の上
-      if (nav.className === 'k-rail') { sm.style.left = (r.right + 8) + 'px'; sm.style.top = Math.max(6, Math.min(r.bottom - t, innerHeight - t - 6)) + 'px'; }
-      else { sm.style.left = Math.max(6, innerWidth - w - 6) + 'px'; sm.style.top = Math.max(6, nav.getBoundingClientRect().top - t - 8) + 'px'; }
+      var r = b.getBoundingClientRect(), w = sm.offsetWidth;   // PC・iPad は帯の右、スマホは帯の上。下の端で止める（スペイン語に替わって高くなっても、帯に重ならない）
+      if (nav.className === 'k-rail') { sm.style.left = (r.right + 8) + 'px'; sm.style.bottom = Math.max(6, innerHeight - r.bottom) + 'px'; }
+      else { sm.style.left = Math.max(6, innerWidth - w - 6) + 'px'; sm.style.bottom = (innerHeight - nav.getBoundingClientRect().top + 8) + 'px'; }
     }
     document.body.appendChild(sm);
     sm.addEventListener('click', function (e) {
