@@ -8,13 +8,10 @@
 <meta name="apple-mobile-web-app-title" content="にゃーこ">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" type="image/png" href="icon.png">
-<link rel="manifest" href="manifest.json">
 <script>
-/* ホーム画面から開いた時（?app=1）は、すぐアプリへ。はじめて開いた時は追加のしかたを出し、
-   URLだけ ?app=1 に変えておく（ホーム画面に入るのはこのURLになる） */
+/* 前に入れたアイコンから開いた時（?app=1）は、すぐアプリへ。ふだんは入れ方を出す */
 const APP='https://script.google.com/a/macros/excureduct.com/s/AKfycbw0QbzgcLs-_27xt3QG5ox3H0d-kJWaD_gmPV7bRUMK8STEoZzef0OUW9Mec81gZmcp/exec';
 if(new URLSearchParams(location.search).get('app')==='1')location.replace(APP);
-else history.replaceState(null,'','?app=1');
 </script>
 <style>
 *{box-sizing:border-box;margin:0}
@@ -22,25 +19,62 @@ body{font-family:"Hiragino Maru Gothic ProN","Hiragino Sans","Yu Gothic UI",Meir
 main{max-width:440px;margin:auto;text-align:center}
 img{width:150px;height:150px}
 h1{font-size:25px;margin:10px 0 20px}
-a.go{display:block;background:#c73e66;color:#fff;text-decoration:none;font-weight:700;font-size:19px;padding:16px;border-radius:999px}
+a.go{display:block;text-align:center;background:#c73e66;color:#fff;text-decoration:none;font-weight:700;font-size:19px;padding:16px;border-radius:999px}
 h2{font-size:19px;margin:34px 0 8px;text-align:left}
-ol{text-align:left;padding-left:1.5em}
-li{margin:8px 0}
-svg{width:21px;height:21px;vertical-align:-4px}
+p{text-align:left;margin:8px 0}
+a.sub{display:block;margin-top:14px;color:#8d2747;font-weight:700}
+.st{margin:34px 0 0;text-align:left}
+.st h3{font-size:19px;line-height:1.5}
+.st h3 b{display:inline-block;width:32px;height:32px;line-height:32px;border-radius:50%;background:#c73e66;color:#fff;text-align:center;margin-right:8px}
+.ph{width:270px;margin:14px auto 0;background:#f2f2f7;border:7px solid #3a3a3c;border-radius:34px;padding:20px 12px;color:#1c1c1e;font:14px/1.45 "Hiragino Sans","Yu Gothic UI",sans-serif;position:relative;overflow:hidden}
+.c{background:#fff;border-radius:14px;padding:12px;margin:8px 0}
+.ph .t{font-weight:700;font-size:20px;margin-bottom:8px}
+.r{outline:4px solid #e02020;outline-offset:2px;border-radius:9px}
+.bl{color:#0a60c8;font-weight:700}
+.two{display:flex;gap:10px;margin-top:12px}.two span{flex:1;text-align:center;padding:8px 0;background:#e9e9ee;border-radius:9px}
+.bar{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;font-weight:700}.bar span{padding:3px 6px}
+.row{display:flex;justify-content:space-between;gap:8px}
+.home{background:#bcd7ea;height:190px;text-align:center}.home img{width:66px;height:66px;border-radius:15px;display:block;margin:0 auto}
+.home div{display:inline-block;margin-top:26px;padding:7px}
+.n{font-size:15px;color:#5f4a42}
 </style>
 </head>
 <body><main>
 <img src="icon.png" alt="">
 <h1>にゃーこ健康管理</h1>
 <a class="go" id="go" href="#">アプリを開く</a>
-<h2>ホーム画面に入れる（iPhone・iPad）</h2>
-<ol>
-<li>Safari でこのページを開く</li>
-<li>共有 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3M8 7l4-4 4 4M7 11H5v10h14V11h-2"/></svg> を押す（見えない時は「…」の中）</li>
-<li>「ホーム画面に追加」を押す</li>
-<li>「Webアプリとして開く」が出たら、オフにする</li>
-<li>「追加」を押す</li>
-</ol>
+<a class="sub" href="#ire">ホーム画面にアイコンを入れる ↓</a>
+<h2 id="ire">ホーム画面に入れる（iPhone・iPad）</h2>
+<p>Safari で開いてください。やることは5つです。<b>1 のあと、8分以内に 4 まで</b>進めてください（過ぎたら 1 から）。</p>
+<p class="n">絵は見本です。iPhone の版によって、言葉や並びが少し違います。</p>
+
+<div class="st"><h3><b>1</b>下のボタンを押す</h3>
+<a class="go" id="dl" href="nyako.mobileconfig" style="margin-top:12px">アイコンの設定をダウンロード</a>
+<p>こう聞かれたら「<b>許可</b>」。次に出る知らせは「閉じる」。</p>
+<div class="ph"><div class="c">このWebサイトは構成プロファイルをダウンロードしようとしています。許可しますか？<div class="two"><span>無視</span><span class="bl r">許可</span></div></div></div></div>
+
+<div class="st"><h3><b>2</b>「設定」アプリを開いて、上のほうを押す</h3>
+<div class="ph"><div class="t">設定</div><div class="c">自分の名前</div><div class="c r row"><span>プロファイルが<br>ダウンロードされました</span><span>›</span></div><div class="c">機内モード</div><div class="c">Wi-Fi</div></div>
+<p class="n">見えない時は「一般」→「VPNとデバイス管理」の中にあります。</p></div>
+
+<div class="st"><h3><b>3</b>右上の「インストール」を押す</h3>
+<div class="ph"><div class="bar"><span>キャンセル</span><span class="bl r">インストール</span></div><div class="c"><b>にゃーこ健康管理のアイコン</b><br>未署名<br><br>内容：Webクリップ</div></div>
+<p>名前が「<b>にゃーこ健康管理のアイコン</b>」なのを見てから押します。そのあと iPhone のパスコードを入れます。</p></div>
+
+<div class="st"><h3><b>4</b>注意が出たら、もう一度「インストール」</h3>
+<div class="ph"><div class="bar"><span>キャンセル</span><span class="bl r">インストール</span></div><div class="c"><b>警告</b><br>未署名のプロファイル<br>このプロファイルは署名されていません。</div></div>
+<p>会社の証明書を付けていないので出る注意です。下にも「インストール」が出たら押して、最後に「完了」。</p></div>
+
+<div class="st"><h3><b>5</b>ホーム画面の「にゃーこ」を押す</h3>
+<div class="ph home"><div class="r"><img src="apple-touch-icon.png" alt="">にゃーこ</div></div>
+<p>はじめの1回は Google のログインが出ることがあります。会社のアカウント（@excureduct.com）で入ります。</p>
+<p>前に入れたアイコンは、新しいほうが開くのを見てから消してください。記録は消えません。</p></div>
+
+<h2>よくあること</h2>
+<p><b>何が変わる？</b> アイコンが1つ増えるだけです。iPhone が会社の管理に入ることはありません。</p>
+<p><b>アプリが新しくなったら？</b> 入れ直しは要りません。開けば新しくなっています。</p>
+<p><b>インストールできない時</b> 「盗難デバイスの保護」が入っていると、家などのよく知っている場所でないと入れられません。家でやってみてください。</p>
+<p><b>消したい時</b> 「設定」→「一般」→「VPNとデバイス管理」→「にゃーこ健康管理のアイコン」→ 削除。</p>
 </main>
 <script>document.getElementById('go').href=APP</script>
 </body></html>
