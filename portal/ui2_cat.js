@@ -141,10 +141,12 @@
   };
   var FLEX = {
     "ACフレキ（保温消音フレキ）": {"d":"保温・消音。外はポリエチレンフィルム、中はグラスウール","i":"p82-0","p":82},
-    "SLフレキ（保温消音フレキ・内面ポリ）": {"d":"保温・消音。内面ポリ"},
+    "SLフレキ（保温消音フレキ・内面ポリ）": {"d":"保温（GW25mm）。外はポリプロピレン、内面フィルムで湿気が入りにくい。高圧1（+1000Pa）まで"},
+    "SL-Aフレキ（保温消音フレキ・外面アルミ）": {"d":"SLの外側がアルミ張り。保温（GW25mm）。高圧1（+1000Pa）まで"},
     "アルミフレキ2重": {"d":"アルミ2重。ネオフレキの3倍以上の強度。伸縮する","i":"p70-1","p":70},
     "マイルズフレキ（鉄）": {"d":"鉄（電気亜鉛めっき）。熱に強い。伸縮する","i":"p70-2","p":70},
     "ステンレスフレキ": {"d":"ステンレス。熱に強い。伸び縮みしない","i":"p70-3","p":70},
+    "FKワイヤーフレキ": {"d":"アルミ箔＋樹脂フィルム、中に鋼線。不燃認定品。一般空調換気用"},
     "STフレキ": {"d":"樹脂＋鋼線。高耐圧。空調・集塵の排気","i":"p74-0","p":74},
     "硬質フレキ": {"d":"樹脂。P型＝標準（スポット用）、BR型＝断熱付き（結露防止）","i":"p75-0","p":75,"x":[["p75-0","P型"],["p75-1","BR型"],["p76-0","化粧リング"],["p76-3","シャッター"],["p76-2","ルーバー"]]}
   };
@@ -170,6 +172,45 @@
     return '<div class="cat-ph">' + (c.i ? img(c.i, true, 'cat-big') : '<div class="cat-none">写真はありません</div>') + (text ? '<p>' + e(text) + '</p>' : '') +
       (c.x ? '<div class="cat-x">' + c.x.map(function (x) { return '<figure>' + img(x[0]) + '<figcaption>' + e(x[1]) + '</figcaption></figure>'; }).join('') + '</div>' : '') +
       (c.p ? '<a href="' + CATALOG + c.p + '" target="_blank" rel="noopener">カタログ p.' + c.p + ' を開く</a>' : '') + '</div>';
+  }
+
+  /* ===== 材質 → 使い方 → サイズ をボタンで選ぶ（2026-12-26 ユーザー決定「案1」） =====
+     注文に入る値（材質・仕様の字）は CONS のまま。ここで変えるのは見せ方だけ */
+  var SUB = { 'ステンレス': 'SUS', 'ドブ': '溶融亜鉛', '溶融亜鉛': 'ドブ' };
+  // 型と材質が1つの字になっている品（アンカー類）。[材質, 使い方, 使い方の小さい字]
+  var TYPE = {
+    'UC Wねじ ユニクロ': ['ユニクロ'], 'UC Mねじ クロメート': ['クロメート'], 'UCS Wねじ ステンレス': ['ステンレス'],
+    'C Mねじ 三価クロメート': ['三価クロメート'], 'C Wねじ 三価クロメート': ['三価クロメート'], 'SC Mねじ ステンレス': ['ステンレス'], 'SC Wねじ ステンレス': ['ステンレス'],
+    'B Mねじ クロメート': ['クロメート'], 'B Wねじ クロメート': ['クロメート'], 'BS Mねじ ステンレス': ['ステンレス'],
+    'BG ユニクロ': ['ユニクロ', 'ふつう', 'BG'], 'BGS ステンレス': ['ステンレス', 'ふつう', 'BGS'], 'BG-D 溶融亜鉛': ['溶融亜鉛', 'ふつう', 'BG-D'],
+    'BGL 懸垂物用 ユニクロ': ['ユニクロ', '吊り用', '懸垂物用 BGL'], 'BGSL 懸垂物用 ステンレス': ['ステンレス', '吊り用', '懸垂物用 BGSL'], 'BGL-D 懸垂物用 溶融亜鉛': ['溶融亜鉛', '吊り用', '懸垂物用 BGL-D'],
+    'BGR R-NUT ユニクロ': ['ユニクロ', 'R-NUT', 'BGR'],
+    'QC ユニクロ': ['ユニクロ'], 'SQC ステンレス': ['ステンレス']
+  };
+  // 材質が仕様の字の中に入っている品。[材質, 大きい字, 小さい字]（カタログ p.234 で確かめた）
+  var SPEC = { '穴あき吊バンド': { l: '厚み・形・長さ', v: {
+    'B5-60C（t0.5 ストレート 60m）': ['亜鉛', 't0.5 まっすぐ', '60m　B5-60C'], 'B5-30M（t0.5 波形 30m）': ['亜鉛', 't0.5 波形', '30m　B5-30M'],
+    'B6-30C（t0.6 ストレート 30m）': ['亜鉛', 't0.6 まっすぐ', '30m　B6-30C'], 'B6-30M（t0.6 波形 30m）': ['亜鉛', 't0.6 波形', '30m　B6-30M'],
+    'B6-30CKN（クギ穴なし 30m）': ['亜鉛', 't0.6 クギ穴なし', '30m　B6-30CKN'], 'B8-30C（t0.8 ストレート 30m）': ['亜鉛', 't0.8 まっすぐ', '30m　B8-30C'],
+    'B8-60（t0.8 60m）': ['亜鉛', 't0.8 まっすぐ', '60m　B8-60'], 'B8-30M（t0.8 波形 30m）': ['亜鉛', 't0.8 波形', '30m　B8-30M'],
+    'B6-30CS（ステンレス 30m）': ['ステンレス', 't0.6 まっすぐ', '30m　B6-30CS'], 'B6-30KZ（黒ZAM 30m）': ['黒ZAM', 't0.6 まっすぐ', '30m　B6-30KZ'] } } };
+  var LONG = /^(ボルト|全ネジ|ユニコンアンカー|ルーティアンカー|ルーティセット|ビッグワン)$/;   // 字が「太さ×長さ」の品
+  // 字の幅（半角1・全角2）でボタンの列の数を決める。k＝途中で折れると読みにくい「W3/8×1000」のような続きの字の長さ
+  var wid = function (s) { return [].reduce.call(String(s || ''), function (a, c) { return a + (/[ -~φ×]/.test(c) ? 1 : 2); }, 0); };
+  function grid(list) {   // list：[{ b:大きい字, s:小さい字, on, js, h:見出し }]
+    var n = Math.max.apply(null, list.map(function (x) { return Math.max(wid(x.b), wid(x.s) * 0.78); })), k = Math.max.apply(null, list.map(function (x) { return Math.max.apply(null, (x.b.match(/[!-~×φ]+/g) || ['']).map(wid)); })), c = k > 12 || n > 18 ? 1 : k > 7 || n > 11 ? 2 : n > 4 ? 3 : 4, h = '', now = null, open = false;
+    list.forEach(function (x) {
+      if (!open || (x.h && x.h !== now)) { h += (open ? '</div>' : '') + (x.h ? '<div class="cat-mh">' + e(x.h) + '</div>' : '') + '<div class="cat-m c' + c + '">'; open = true; now = x.h; }
+      h += '<button type="button" class="' + (x.on ? 'on' : '') + '" aria-pressed="' + !!x.on + '" onclick="' + e(x.js) + '"><b>' + e(x.b) + '</b>' + (x.s ? '<small>' + e(x.s) + '</small>' : '') + '</button>';
+    });
+    return h + '</div>';
+  }
+  var fg = function (label, list) { return '<div class="fg cat-mg"><span class="lbl">' + e(label) + '</span>' + grid(list) + '</div>'; };
+  // 描き直しても、見ていた所と選んだボタンを保つ
+  function keep(run) {
+    var s = document.querySelector('#editorBg .sheet-b'), t = s ? s.scrollTop : 0, f = [].indexOf.call(document.querySelectorAll('#edForm button'), document.activeElement);
+    run(); if (s) s.scrollTop = t;
+    if (f >= 0) { var b = document.querySelectorAll('#edForm button')[f]; if (b) b.focus({ preventScroll: true }); }
   }
 
   /* ===== 消耗品 ===== */
@@ -202,7 +243,7 @@
           if (HIDE.indexOf(p.n) >= 0) return;
           var us = usesOf(g, p), at = q ? 0 : us.indexOf(use), c = ITEMS[p.n] || {};
           if (at < 0) return;
-          if (q && norm(g.g + p.n + (p.d || '') + (c.d || '') + U.filter(function (u) { return us.indexOf(u[0]) >= 0; }).map(function (u) { return u[1]; }).join('') + (p.s || []).join(' ') + (p.mats || []).map(function (m) { return m.m + m.s.join(' '); }).join(' ')).indexOf(q) < 0) return;
+          if (q && norm(g.g + p.n + (p.d || '') + (c.d || '') + U.filter(function (u) { return us.indexOf(u[0]) >= 0; }).map(function (u) { return u[1]; }).join('') + (p.s || []).join(' ') + (p.mats || []).map(function (m) { return m.m + (/ステンレス/.test(m.m) ? 'sus' : '') + m.s.join(' '); }).join(' ')).indexOf(q) < 0) return;
           hit.push({ p: p, gi: gi, pi: pi, o: (q ? (norm(p.n).indexOf(q) >= 0 ? 0 : 1) : at) * 2 + (c.i ? 0 : 1) });
         });
       });
@@ -213,11 +254,65 @@
     };
     window.openPicker = function () { use = ''; PICK_G = ''; oldOpen(); };
     window.backToPicker = function () { var u = use, q = $('consFind').value, st = document.querySelector('#pickerBg .sheet-b').scrollTop; closeSheet('editorBg'); oldOpen(); use = u; $('consFind').value = q; if (u === '*') { PICK_G = 'その他'; window.renderSub(); } window.renderPick(); document.querySelector('#pickerBg .sheet-b').scrollTop = st; };   // 見ていた所へ戻る
+    // 1つの品で選べる物を全部並べる。mat・spec＝注文に入る値、M＝材質、U＝使い方、b・s＝ボタンの字
+    var words = function (v) {
+      var m = /^((?=[^ ]*\d)[A-Z][A-Z0-9Ⅱ\-,・]*) +(.+)$/.exec(v) || /^([A-Z]+-[A-Z0-9\-]+) +(.+)$/.exec(v), code = m ? m[1] : '', b = m ? m[2] : v, k = /^(.+?)（(.+)）$/.exec(b);
+      return { b: k ? k[1] : b, s: [k ? k[2] : '', code].filter(Boolean).join('　') };
+    };
+    var varsOf = window.catVars = function (p) {
+      var o = [], sp = SPEC[p.n];
+      (p.mats || [{ m: '', s: p.s || [] }]).forEach(function (m) {
+        var t = TYPE[m.m] || [m.m];
+        (m.s.length ? m.s : ['']).forEach(function (v) {
+          var w = sp && sp.v[v] ? { b: sp.v[v][1], s: sp.v[v][2] } : words(v);
+          o.push({ mat: m.m, spec: v, M: sp && sp.v[v] ? sp.v[v][0] : t[0], U: t[1] || '', us: t[2] || '', b: w.b, s: w.s });
+        });
+      });
+      return o;
+    };
+    var uniq = function (a) { return a.filter(function (x, i) { return a.indexOf(x) === i; }); };
+    var lastM = { it: null, M: '' };
+    var stOf = function (p, vs, it) {   // 今の材質・使い方。「ほかの仕様」のときは、材質は選んでいた物のまま
+      var c = vs.filter(function (v) { return v.spec === it.spec && (!p.mats || v.mat === it.mat); })[0], a = c || (p.mats ? vs.filter(function (v) { return v.mat === it.mat; })[0] : null);
+      var M = a ? a.M : (lastM.it === it.id ? lastM.M : ''); lastM = { it: it.id, M: M };
+      return { c: c, M: M, U: a ? a.U : '' };
+    };
+    var setV = function (v, p) { if (p.mats) ED.it.mat = v.mat; ED.it.spec = v.spec; fitUnit(); keep(openEditor); };
+    window.catV = function (i) { var p = consProd(ED.it.g, ED.it.n); setV(varsOf(p)[i], p); };
+    window.catM = function (M, U) {   // 材質・使い方を変えたとき：同じ使い方・同じサイズがあれば保つ
+      var p = consProd(ED.it.g, ED.it.n), vs = varsOf(p), st = stOf(p, vs, ED.it), b = st.c ? st.c.b : null, l = vs.filter(function (v) { return v.M === M; });
+      if (M === st.M && (U || st.U) === st.U && st.c) return;
+      var u = l.filter(function (v) { return v.U === (U || st.U); }); if (u.length) l = u;
+      setV(l.filter(function (v) { return v.b === b; })[0] || l[0], p);
+    };
+    var pickBtns = function (p, it) {
+      var vs = varsOf(p), st = stOf(p, vs, it), h = '', Ms = uniq(vs.map(function (v) { return v.M; }).filter(Boolean));
+      if (Ms.length) h += fg(/^タイプ$/.test(p.ml || '') && TYPE[vs[0].mat] ? '材質' : p.ml || '材質', Ms.map(function (m) { return { b: m, s: SUB[m], on: m === st.M, js: 'catM(' + JSON.stringify(m) + ')' }; }));
+      var l = vs.filter(function (v) { return v.M === st.M; }), Us = uniq(l.map(function (v) { return v.U; }).filter(Boolean));
+      if (Us.length) h += fg('使い方', Us.map(function (u) { return { b: u, s: l.filter(function (v) { return v.U === u; })[0].us, on: u === st.U, js: 'catM(' + JSON.stringify(st.M) + ',' + JSON.stringify(u) + ')' }; }));
+      l = l.filter(function (v) { return v.U === st.U && v.spec; });
+      if (l.length) {
+        var hd = function (v) { var m = /^([MW][\d.\/]+)×/.exec(v.b); return m ? m[1] : ''; }, big = l.length > 8 && l.every(hd);
+        if (big) { var o = uniq(l.map(hd)); l = l.slice().sort(function (a, b) { return o.indexOf(hd(a)) - o.indexOf(hd(b)) || l.indexOf(a) - l.indexOf(b); }); }
+        h += fg((SPEC[p.n] || {}).l || (LONG.test(p.n) ? 'サイズ（太さ×長さ）' : l.every(function (v) { return /^φ\d+$/.test(v.spec); }) ? 'サイズ' : '仕様・サイズ'),
+          l.map(function (v) { return { b: v.b, s: v.s, on: v === st.c, js: 'catV(' + vs.indexOf(v) + ')', h: big ? hd(v) : '' }; })) +
+          '<div class="fg cat-ot"><button type="button" class="' + (st.c ? '' : 'on') + '" aria-pressed="' + !st.c + '" onclick="edSpec(\'__other\')">ほかの仕様（文字で入れる）</button></div>';
+      }
+      return h;
+    };
     window.openEditor = function () {
       oldEd();
-      var it = ED.it, c = ITEMS[it.n]; if (it.free || !c || (!c.i && !c.d)) return;
-      var p = consProd(it.g, it.n) || {};
-      $('edForm').insertAdjacentHTML('afterbegin', photo(c, c.d || p.d || ''));
+      var it = ED.it, c = ITEMS[it.n]; if (it.free) return;
+      var p = consProd(it.g, it.n);
+      if (p && (p.mats || (p.s || []).length)) {
+        var box = document.querySelector('#edForm .edbox'), f = [].slice.call(box.children), sel = f.filter(function (x) { return x.querySelector('select[onchange^="edSpec"],select[onchange^="edSplit"]'); });
+        var tx = f.filter(function (x) { return x.querySelector('#edSpecTx'); })[0], after = (tx || sel[sel.length - 1] || f[0]).nextSibling;
+        f[0].insertAdjacentHTML('beforebegin', pickBtns(p, it));
+        sel.forEach(function (x) { x.remove(); });
+        if (p.mats || (SPEC[p.n] && !it.mat)) f[0].remove(); else if (after !== f[0]) box.insertBefore(f[0], after);   // 材質を文字で入れる欄は、サイズの後ろ
+      }
+      if (!c || (!c.i && !c.d)) return;
+      $('edForm').insertAdjacentHTML('afterbegin', photo(c, c.d || (p || {}).d || ''));
     };
     $('consFind').placeholder = '名前・型式でも探せます（例：バンド、WB-50）';
   }
@@ -225,16 +320,26 @@
   /* ===== 丸ダクト注文のフレキ ===== */
   if (window.PRODUCTS && window.kindsHtml) {
     var oldKinds = window.kindsHtml, oldFig = window.edFigure;
+    // フレキの材質（説明の字の元と同じくカタログから）。FKワイヤーフレキはチラシ（2026.6）でアルミ（2026-12-26 ユーザー「アルミに移して」）
+    var FM = { 'アルミフレキ2重': 'アルミ', 'FKワイヤーフレキ': 'アルミ', 'マイルズフレキ（鉄）': '鉄', 'ステンレスフレキ': 'ステンレス', 'STフレキ': '樹脂', '硬質フレキ': '樹脂' }, OTHER = 'そのほか';
+    var fmOf = function (n) { return FM[n] || OTHER; };
+    var FS = { 'アルミ': '2重・FKワイヤー', '鉄': 'マイルズフレキ', 'ステンレス': 'SUS', '樹脂': 'ST・硬質' }; FS[OTHER] = '自由入力';
+    var oldOE = window.openEditor; window.openEditor = function () { if (TYPES[ED.it.type].flex) keep(oldOE); else oldOE(); };
+    window.catFx = function (m) { if (fmOf(prodOf(ED.it).n) !== m) edSet('prod', PRODUCTS[ED.it.type].filter(function (p) { return fmOf(p.n) === m; })[0].n); };
     window.kindsHtml = function (it, chip) {
       var h = oldKinds(it, chip); if (!TYPES[it.type].flex) return h;
       var d = document.createElement('div'); d.innerHTML = h;
       var box = d.querySelector('.fg .chips'), now = prodOf(it).n;
+      var ms = it.type === 'dec' ? PRODUCTS.dec.map(function (p) { return fmOf(p.n); }).filter(function (m, i, a) { return a.indexOf(m) === i; }).sort(function (a, b) { return (a === OTHER) - (b === OTHER); }) : [], M = fmOf(now), top = box.parentNode;
       d.querySelector('.fg .lbl').textContent = '種類（写真で選ぶ）';
       box.className = 'cat-l cat-fx';
-      box.innerHTML = PRODUCTS[it.type].map(function (p) {
+      box.innerHTML = PRODUCTS[it.type].filter(function (p) { return !ms.length || fmOf(p.n) === M; }).map(function (p) {
         var c = FLEX[p.n] || {}, len = p.fixLen || '';
         return '<button type="button" class="cat-row' + (p.n === now ? ' on' : '') + '" aria-pressed="' + (p.n === now) + '" onclick="edSet(\'prod\',\'' + e(p.n) + '\')">' + (c.i ? img(c.i) : '<span class="cat-none">' + (p.free ? '自由入力' : '写真なし') + '</span>') + '<span class="b"><b>' + e(p.n) + (len ? '　' + e(len) : '') + '</b>' + (c.d || p.free ? '<small>' + e(c.d || 'メーカー名・型式を文字で入れる') + '</small>' : '') + '</span></button>';
       }).join('');
+      if (ms.length) top.insertAdjacentHTML('beforebegin', fg('材質', ms.map(function (m) { return { b: m, s: FS[m], on: m === M, js: 'catFx(' + JSON.stringify(m) + ')' }; })));
+      var z = d.querySelector('select[data-fk="d1"]');   // サイズもボタンで
+      if (z) z.parentNode.outerHTML = fg('サイズ', [].map.call(z.options, function (o) { return { b: o.textContent, on: +o.value === +it.d1, js: "edSet('d1'," + (+o.value) + ')' }; }));
       return d.innerHTML;
     };
     window.edFigure = function (it) {
