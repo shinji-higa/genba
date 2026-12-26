@@ -132,7 +132,7 @@
         return '<div class="stIn"><b>' + (i + 1) + '</b><div class="stInL"><div class="stRow"><label>枠の名前<input data-i="' + i + '" data-p="label" value="' + e(b.label) + '" placeholder="例：担当・確認・承認"></label><label>名前<input data-i="' + i + '" data-p="name" value="' + e(b.name) + '" placeholder="例：比嘉 伸治"></label></div>' +
           '<label class="ck"><input type="checkbox" data-i="' + i + '" data-p="hajime"' + (b.hajime ? ' checked' : '') + '>新しい見積書で、初めから押す</label></div>' + gz('in' + i, b.img, '印なし', '印（背景が透明な PNG）', b.mm) + '</div>';
       }).join('') +
-      '<p class="hint">印は本当の大きさ（mm）で表紙に出ます。画像に書かれた細かさ（電子印鑑は 300dpi）か、ファイル名の「○mm」から読みます。違うときは大きさの欄を直してください。</p><p class="hint">画像は選ぶか、欄に落とすとすぐ見本に出ます（保存を押すまでは見積書は変わりません）。公開の場所には置かず、見積の権限がある人だけが読める所に入れます。</p>';
+      '<p class="hint">印は本当の大きさ（mm）で表紙に出ます。画像に書かれた細かさ（電子印鑑は 300dpi）か、ファイル名の「○mm」から読みます。違うときは大きさの欄を直してください。</p><p class="hint">画像は選ぶか、欄に落とすとすぐ見本に出ます（保存を押すまでは見積書は変わりません）。公開の場所には置かず、はじいて君を使える人だけが読める所に入れます。</p>';
   }
   function mmOf(px) { return Math.round(px / PX * 10) / 10; }
   function tanto() { var M = H.G.M, me = root.NTSM && root.NTSM.me && root.NTSM.me(); return (M && M.sakusei && M.sakusei.name) || (me && me.name) || ''; }
@@ -236,4 +236,4 @@
   api.hiraku = hiraku;
 })(typeof window !== 'undefined' ? window : this);
 
-;(window.HJ_HAN = window.HJ_HAN || {})['settei.js'] = '20261226-01t12261147';
+;(window.HJ_HAN = window.HJ_HAN || {})['settei.js'] = '20261226-02t12261203';
