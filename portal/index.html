@@ -330,7 +330,7 @@ auth.languageCode = 'ja';   // パスワード再設定のメールと画面を�
 // 端末の控え（電波なしでも見られる）は1つのタブだけが持つ。2つ目からのタブは、開いている間だけの控えでサーバーと直接やりとりする。
 // 前は全部のタブで控えを分け合っていて、サーバーとやりとりするタブが裏にあると、ほかのタブに最新が届くまで約28秒待っていた（2026-11-05 確認）
 const db = initializeFirestore(app, { localCache: persistentLocalCache({ tabManager: persistentSingleTabManager() }) });
-const APP_VER = 'Ver.20261226-04';
+const APP_VER = 'Ver.20261226-05';
 /* 更新の内容（2026-11-16 ユーザー指示）。新しい Ver に入れ替わったあと最初に開いたとき、まだ見ていない Ver の分を窓で出す。設定の「更新履歴を見る」でも全部見られる。
    載せるもの（2026-11-16 ユーザー決定）：増えた機能／使う人が気づく不具合の直し（困っていた・報告が来たもの。裏の直しは載せない）／押す場所や使い方が変わる見た目の変更（色や大きさだけの変更は載せない）。
    1項目は短い1〜2文、です・ます、日本語と es（スペイン語）。who：all＝全員、mgr＝現場管理者とマスターだけ（この2つだけ）。
@@ -560,7 +560,7 @@ setInterval(() => upPump(), 30000);
 async function refreshShell() {
   if (!window.caches) return;
   const c = await caches.open('portal-shell-v1');
-  await Promise.all(['./', 'app.css', 'i18n.js', 'denpyo.html', 'maru.html', 'cons.html', 'kana.html', 'hood.html', 'kanagu.html', 'tsuika.html', 'memo.html', 'todoke.html', 'editor.js', 'picker.js', 'pv-pinch.js'].concat(document.documentElement.classList.contains('ui2') ? ['kyotsu.css', 'kyotsu_icon.css', 'ui2.css', 'ui2.js', 'ui2_order.css', 'ui2_order.js', 'ui2_dark.css'].concat(['maru', 'cons', 'hood', 'kanagu', 'kana', 'tsuika', 'memo', 'todoke', 'denpyo'].map(x => 'ui2_dark_' + x + '.css')) : []).map(async u => {
+  await Promise.all(['./', 'app.css', 'i18n.js', 'denpyo.html', 'maru.html', 'cons.html', 'kana.html', 'hood.html', 'kanagu.html', 'tsuika.html', 'memo.html', 'todoke.html', 'editor.js', 'picker.js', 'pv-pinch.js'].concat(document.documentElement.classList.contains('ui2') ? ['kyotsu.css', 'kyotsu_icon.css', 'ui2.css', 'ui2.js', 'ui2_order.css', 'ui2_order.js', 'ui2_cat.js', 'ui2_dark.css'].concat(['maru', 'cons', 'hood', 'kanagu', 'kana', 'tsuika', 'memo', 'todoke', 'denpyo'].map(x => 'ui2_dark_' + x + '.css')) : []).map(async u => {
     try { const r = await fetch(u + '?check=' + Date.now(), { cache: 'no-store' }); if (r.ok) await c.put(u, r); } catch (e) {}
   }));
 }
