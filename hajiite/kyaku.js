@@ -87,6 +87,7 @@
   function masku(n, l) { return l.map(function (k) { return n + '.fieldPaths=' + encodeURIComponent(k); }).join('&'); }
   function idOf(d) { return decodeURIComponent(String(d.name).split('/').pop()); }
   async function custs() {
+    if (root.HJ_KAI) return (await root.HAJIITE.srv('kyakuGet')).l;   // 協力会社用：自分の会社の客先（弊社の得意先は読まない。2026-12-26）
     var l = [], tk = '', m = masku('mask', RAN.map(function (r) { return r[0]; }).concat(['id', 'code', 'active', 'deleted', 'updatedAt']));
     do { var x = await fs('GET', 'seikyuCustomers', 'pageSize=300&' + m + (tk ? '&pageToken=' + encodeURIComponent(tk) : '')); (x.documents || []).forEach(function (d) { l.push(Object.assign(decF(d.fields), { id: idOf(d) })); }); tk = x.nextPageToken || ''; } while (tk);
     return l.filter(function (c) { return !c.deleted; }).sort(function (a, b) { return String(a.kana || a.name).localeCompare(String(b.kana || b.name), 'ja'); });
@@ -101,6 +102,7 @@
   /* 得意先を保存。c＝開いたときの中身（新しい客先は id なし）、nao＝直した欄だけ { 欄: 新しい値 }
      返り：{ c: 保存したあとの中身, sheet: シートまで書けたか } */
   async function hozon(c, nao, list) {
+    if (root.HJ_KAI) return { c: (await root.HAJIITE.srv('kyakuSave', { c: { id: c.id, updatedAt: c.updatedAt }, nao: nao })).c, sheet: true };
     var me = net.me(), name = me.name || '', id = c.id, now = ima(), full, q, r;
     if (id) {
       var d = await fs('GET', 'seikyuCustomers/' + encodeURIComponent(id)); if (!d) throw new Error('この得意先は、請求管理で消されています');
@@ -129,7 +131,7 @@
   var H = root.HAJIITE, UI = root.NTSM_UI, S = root.__hiroi, Mi = root.HajiiteMitsu, esc = UI.esc, $ = function (id) { return document.getElementById(id); };
   var K = { custs: null, kake: [], c: null, nao: null, kao: null, q: '', top: 0, machi: false };
   if (root.HAJIITE_TEST) { net.token = function () { return Promise.resolve('t'); }; net.me = function () { return { uid: 'test', name: '試験' }; }; net.fetch = function (u, o) { return root.HAJIITE_TEST('net', { u: u, o: o }); }; }
-  var bt = document.createElement('button'); bt.id = 'btnKyaku'; bt.type = 'button'; bt.textContent = '客先情報'; bt.title = '客先の会社の情報（請求管理の得意先と同じ物）と、客先ごとの掛率'; $('moreMenu').prepend(bt);   // 「☰ その他」の中（2026-12-16 上の帯をまとめ直した）
+  var bt = document.createElement('button'); bt.id = 'btnKyaku'; bt.type = 'button'; bt.textContent = '客先情報'; bt.title = root.HJ_KAI ? '自社の客先と、客先ごとの掛率' : '客先の会社の情報（請求管理の得意先と同じ物）と、客先ごとの掛率'; $('moreMenu').prepend(bt);   // 「☰ その他」の中（2026-12-16 上の帯をまとめ直した）
   var P = document.createElement('div'); P.id = 'kyakuPane'; P.hidden = true; document.body.appendChild(P);
   P.innerHTML = '<div class="kyH"><b>客先情報</b><span id="kyIma"></span><button type="button" id="kyNo">閉じる</button></div><div id="kyM"></div>';
 
@@ -174,9 +176,9 @@
     var hyo = function (l) { return '<table><thead><tr><th>種類</th><th>物</th><th>取付</th></tr></thead><tbody>' + l.map(function (s) { return '<tr' + (s ? '' : ' class="z"') + '><td>' + (s ? esc(s) : '全体') + '</td><td>' + kr('mono', s) + '</td><td>' + kr('tori', s) + '</td></tr>'; }).join('') + '</tbody></table>'; };
     $('kyM').innerHTML = '<div class="kyC kyS"><button type="button" id="kyBack">← 一覧へ</button><b>' + (c.id ? '得意先 ' + esc(c.code) + '　' + esc(c.name) : '新しい客先') + '</b>' + (on ? '<span class="kyOn">この物件の客先</span>' : '') + '<span class="hjSp"></span>' +
       (on ? '' : '<button type="button" id="kyLink" title="保存して、この物件の客先にします。掛率が、この物件の見積に入ります">この物件の客先にする</button>') + '<button type="button" class="go" id="kyOk">保存</button></div>' +
-      '<div class="kyC"><h3>会社の情報<span>請求管理アプリの「得意先」と同じ物です。どちらで直しても、両方が変わります</span></h3><div class="kyF"><label>コード<input class="kyCd" readonly tabindex="-1" value="' + esc(c.code || '') + '"' + (c.id ? '' : ' placeholder="保存すると付きます"') + '></label>' +
+      '<div class="kyC"><h3>会社の情報' + (root.HJ_KAI ? '' : '<span>請求管理アプリの「得意先」と同じ物です。どちらで直しても、両方が変わります</span>') + '</h3><div class="kyF"><label>コード<input class="kyCd" readonly tabindex="-1" value="' + esc(c.code || '') + '"' + (c.id ? '' : ' placeholder="保存すると付きます"') + '></label>' +
       RAN.map(function (r) { var v = c[r[0]] || (r[0] === 'honor' ? '様' : ''); return '<label>' + r[1] + (r[0] === 'honor' ? '<select data-c="honor">' + ['様', '御中', '殿'].concat(['様', '御中', '殿'].indexOf(v) < 0 ? [v] : []).map(function (o) { return '<option' + (o === v ? ' selected' : '') + '>' + esc(o) + '</option>'; }).join('') + '</select>' : '<input data-c="' + r[0] + '" value="' + esc(v) + '">') + '</label>'; }).join('') + '</div></div>' +
-      '<div class="kyC"><h3>この客先の掛率<span>はじいて君だけ。請求管理アプリには出ません</span></h3><div class="kyK">' + hyo(sec.slice(0, 8)) + hyo(sec.slice(8)) + '</div>' +
+      '<div class="kyC"><h3>この客先の掛率' + (root.HJ_KAI ? '' : '<span>はじいて君だけ。請求管理アプリには出ません</span>') + '</h3><div class="kyK">' + hyo(sec.slice(0, 8)) + hyo(sec.slice(8)) + '</div>' +
       '<p>空の種類は「全体」の掛率を使います。' + (dou > 0 ? '同じ会社の得意先がほかに ' + dou + ' 件あり、掛率は会社で1つなので同じになります。' : '') + '<br>ここで直しても、ほかの物件の見積の金額は変わりません。この見積だけ変えるときは、見積の画面の「掛率」で直してください。</p></div>';
     $('kyM').scrollTop = 0;
   }
@@ -236,7 +238,7 @@
   // 見積の「掛率」の欄の「客先の掛率を入れ直す」から
   api.irenaosu = async function () {
     var k = H.G.M.kyaku; if (!k) return; UI.toast('客先の掛率を読んでいます…');
-    try { var r = await Promise.all([custs(), H.srv('kakeGet')]); K.custs = r[0]; K.kake = r[1].l; var c = K.custs.find(function (x) { return x.id === k.id; }); if (!c) throw new Error('請求管理の得意先に見つかりません'); musubu(c, true); UI.toast(c.name + ' の掛率を入れ直しました'); }
+    try { var r = await Promise.all([custs(), H.srv('kakeGet')]); K.custs = r[0]; K.kake = r[1].l; var c = K.custs.find(function (x) { return x.id === k.id; }); if (!c) throw new Error('得意先に見つかりません'); musubu(c, true); UI.toast(c.name + ' の掛率を入れ直しました'); }
     catch (e) { UI.toast('入れ直せませんでした：' + e.message, true); }
   };
 
@@ -317,4 +319,4 @@
   };
 })(typeof window !== 'undefined' ? window : this);
 
-;(window.HJ_HAN = window.HJ_HAN || {})['kyaku.js'] = '20261226-06';
+;(window.HJ_HAN = window.HJ_HAN || {})['kyaku.js'] = '20261226-07';

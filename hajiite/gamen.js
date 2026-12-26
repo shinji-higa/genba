@@ -21,6 +21,7 @@
 
   // ---------------- サーバー ----------------
   async function srv(action, d) {
+    if (window.HJ_KAI) d = Object.assign({ kai: 1 }, d);   // 協力会社用：サーバーは、その人の会社のフォルダだけを使う（2026-12-26）
     if (window.HAJIITE_TEST) return window.HAJIITE_TEST(action, d || {});   // 画面の試験用（公開のアプリには無い）
     var idToken = await window.NTSM.idToken();
     var r = await fetch(EXEC, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(Object.assign({ action: action, idToken: idToken }, d || {})), redirect: 'follow' });
@@ -30,8 +31,12 @@
   }
   // 見積の権限があるか（login.js から。空の文字＝使える）。前に使えた人はすぐ通し、裏でもう一度確かめる
   async function kengen(uid) {
-    var k = 'hajiite_ok:' + uid, NO = '「はじいて君」の権限がありません。使うときは管理者に連絡してください。';
-    var ask = srv('ok').then(function () { localStorage.setItem(k, '1'); return ''; }, function (e) { if (e.denied) { localStorage.removeItem(k); return NO; } throw e; });
+    var k = (window.HJ_KAI ? 'hajiitek_ok:' : 'hajiite_ok:') + uid, NO = '「はじいて君」の権限がありません。使うときは管理者に連絡してください。';
+    var ask = srv('ok').then(function (x) {
+      if (window.HJ_KAI) { G.co = x.co || ''; var h = $('hjCo'); if (!h) { h = document.createElement('span'); h.id = 'hjCo'; $('btnInfo').after(h); } h.textContent = G.co; h.title = '協力会社用のはじいて君。単価・客先・見積は、この会社の物だけを使います'; }
+      else if (x.tanka === false) { localStorage.removeItem(k); return 'ここは弊社用の「はじいて君」です。協力会社の方は https://genba.excureduct.com/kyoryoku-hajiite/ を開いてください。社員の方は、管理者に「弊社の単価」の権限を頼んでください。'; }
+      localStorage.setItem(k, '1'); return '';
+    }, function (e) { if (e.denied) { localStorage.removeItem(k); return window.HJ_KAI ? e.message : NO; } throw e; });
     if (localStorage.getItem(k) === '1') { ask.then(function (m) { if (m) location.reload(); }, function () { }); yomu(); return ''; }
     var m;
     try { m = await ask; } catch (e) { return 'はじいて君を使える人かを確かめられませんでした。ネットにつながっているか確認して、開き直してください。'; }
@@ -44,7 +49,8 @@
     G.err = '';
     G.loading = (async function () {
       try {
-        var kr = srv('keihiGet').catch(function (e) { UI.toast('経費の初めの率を読めませんでした。決まった率で出しています：' + e.message, true); return null; }), x = await srv('tanka', { ita: 1 }), h = window.HajiiteHyo.hodoku(x.tanka, x.genka, window.HajiiteYobina);
+        var kr = srv('keihiGet').catch(function (e) { UI.toast('経費の初めの率を読めませんでした。決まった率で出しています：' + e.message, true); return null; }), x = await srv('tanka', { ita: 1 }); if (window.HJ_KAI) { G.kaiT = x; x = { tanka: window.HajiiteHyo.kasaneru(x.tanka, 't', x.v), genka: window.HajiiteHyo.kasaneru(x.genka, 'g', x.v) }; }
+        var h = window.HajiiteHyo.hodoku(x.tanka, x.genka, window.HajiiteYobina);
         kr = await kr; if (kr) { G.keihi = Mi.ritsuOf(kr.d); G.genR = Yo.ritsuOf(kr.d && kr.d.gen); }
         G.tk = new T.Tanka(h.book, { fuka: x.genka && x.genka['フカガワ'], atsu: function (ik, D) { return C.itemThickness({ ik: ik, zai: 'maru', D: D }); } });   // 丸ダクトの原価はフカガワの仕切値（版3）
         if (h.komatta.length) UI.toast('単価表に読めない所があります：' + h.komatta[0] + (h.komatta.length > 1 ? '（ほか ' + (h.komatta.length - 1) + '件）' : ''), true);
@@ -56,11 +62,11 @@
   }
 
   // ---------------- 見積の中身（この端末の控えと、ドライブ） ----------------
-  var DB = null, TEST = /^\/hajiite-test\//.test(location.pathname);
+  var DB = null, TEST = /^\/(hajiite|kyoryoku-hajiite)-test\//.test(location.pathname), DBN = (window.HJ_KAI ? 'hajiitek' : 'hajiite') + (TEST ? '-test-mitsu' : '-mitsu');
   function db() {
     return DB || (DB = new Promise(function (res) {
       try {
-        var q = indexedDB.open(TEST ? 'hajiite-test-mitsu' : 'hajiite-mitsu', 1);
+        var q = indexedDB.open(DBN, 1);
         q.onupgradeneeded = function () { q.result.createObjectStore('kv'); };
         q.onsuccess = function () { res(q.result); }; q.onerror = function () { res(null); };
       } catch (e) { res(null); }
@@ -124,6 +130,9 @@
     G.M.hozonAt = at; shimau();   // 保存していない所の印（上の帯）を消すため
     return x.path;
   }
+  // 協力会社用：PCに保存するファイルに見積も入れる（2026-12-26 ユーザー決定「弊社のクラウドに保存と本人のPC」。弊社用のファイルには入れない）
+  function pcDasu() { nagasu(true); if (G.yomi) throw new Error('見積を読んでいる途中です'); return G.M && G.M.key === S.proj.mitsuKey && !kara(G.M) ? JSON.parse(JSON.stringify(G.M)) : null; }
+  async function pcIreru(m, key) { if (m && m.key && m.key === key) await kv('current', m); }
   var tm = 0;
   function shimau() { clearTimeout(tm); tm = setTimeout(function () { kv('current', G.M); }, 400); }
   // 作った人（見積書の担当。2026-12-23 ユーザー「担当者は作成者で」）：見積に初めて何かを入れた人。前からの見積で無いときは、次に直した人
@@ -1204,9 +1213,9 @@
 
   var kt = 0; function kawatta() { clearTimeout(kt); kt = setTimeout(dasu, 60); }   // 拾い・物件情報が変わったとき（app.js から）
   window.NTSM_MADA = function () { return !!(G.M && G.M.at > 0 && G.M.at !== G.M.hozonAt); };   // 見積に保存していない所があるか（上の帯の印）
-  window.HAJIITE = { kengen: kengen, kawatta: kawatta, load: load, save: save, G: G, keisan: keisan, naosu: naosu, ato: ato, srv: srv, yomu: yomu, modosu: modosu, susumu: susumu, ima: ima, tab: tab, yen: yen, kazu: kazu, kubunKazu: kubunKazu, kubunKae: kubunKae, kubunNamae: kubunNamae, kubunMada: kubunMada, katachi: katachi };
+  window.HAJIITE = { kengen: kengen, kawatta: kawatta, load: load, save: save, G: G, keisan: keisan, naosu: naosu, ato: ato, srv: srv, yomu: yomu, modosu: modosu, susumu: susumu, ima: ima, tab: tab, yen: yen, kazu: kazu, kubunKazu: kubunKazu, kubunKae: kubunKae, kubunNamae: kubunNamae, kubunMada: kubunMada, katachi: katachi, pcDasu: pcDasu, pcIreru: pcIreru };
   tab('hiroi');
   window.NTSM_READY.then(function () { if (!G.M) load(); });
 })();
 
-;(window.HJ_HAN = window.HJ_HAN || {})['gamen.js'] = '20261226-06';
+;(window.HJ_HAN = window.HJ_HAN || {})['gamen.js'] = '20261226-07';
