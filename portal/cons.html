@@ -203,7 +203,7 @@
   </style>
 <script>/* 新しい見た目（2026-12-24 案A・進め方1）：ポータルが新しい見た目（html.ui2）のときだけ、同じ形（kyotsu.css・ui2_order.css）を読む。印刷・PDF の紙（.dp）は変えない */
 (function () { var UI2_HAJIME = true; var on = UI2_HAJIME; try { var k = localStorage.getItem('portalUi2'); on = k === '1' || (k !== '0' && (UI2_HAJIME || /\/portal-test2?\//.test(location.pathname))); } catch (e) {} try { if (window.parent !== window) on = window.parent.document.documentElement.classList.contains('ui2'); } catch (e) {}
-  if (on) { document.documentElement.classList.add('ui2'); try { var th = localStorage.getItem('portalTheme') || 'auto'; if (th === 'dark' || (th !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches)) document.documentElement.dataset.theme = 'dark'; } catch (e) {} document.documentElement.dataset.pg = (location.pathname.match(/([\w-]+)\.html/) || [])[1] || ''; document.write('<link rel="stylesheet" href="kyotsu_icon.css?v=3"><link rel="stylesheet" href="kyotsu.css?v=4"><link rel="stylesheet" href="ui2_order.css?v=9"><link rel="stylesheet" href="ui2_dark_cons.css?v=4"><script src="ui2_order.js?v=7" defer><\/script><script src="ui2_cat.js?v=7" defer><\/script>'); } })();</script>
+  if (on) { document.documentElement.classList.add('ui2'); try { var th = localStorage.getItem('portalTheme') || 'auto'; if (th === 'dark' || (th !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches)) document.documentElement.dataset.theme = 'dark'; } catch (e) {} document.documentElement.dataset.pg = (location.pathname.match(/([\w-]+)\.html/) || [])[1] || ''; document.write('<link rel="stylesheet" href="kyotsu_icon.css?v=3"><link rel="stylesheet" href="kyotsu.css?v=4"><link rel="stylesheet" href="ui2_order.css?v=9"><link rel="stylesheet" href="ui2_dark_cons.css?v=4"><script src="ui2_order.js?v=7" defer><\/script><script src="ui2_cat.js?v=8" defer><\/script>'); } })();</script>
 </head>
 <body>
   <div id="app">
@@ -510,8 +510,8 @@
         { n: 'ハンドクリッパー', s: ['丸型', 'TKタイプ（マグネット付）', '下フック式（ベルト通し可）'], u: '個', d: 'クリップ取付工具' },
         { n: 'ナロークリッパー', s: ['全長1000'], u: '個', d: '狭い場所用（マグネット付）' },
         { n: '両口ナロークリッパー', s: ['全長1000'], u: '個', d: '狭い場所用（マグネット付）' },
-        { n: 'TFD補強フランジ', s: [], mats: [{ m: '亜鉛', s: ['リベット穴あり t0.8×2500', 'リベット穴なし t0.8×2500'] }], u: '束' },
-        { n: 'ワンタッチフランジ', s: [], mats: [{ m: '亜鉛', s: ['リベット穴あり 0.8t×2500L', 'リベット穴なし 0.8t×2500L'] }, { m: 'ステンレス', s: ['リベット穴あり 0.8t×2438L', 'リベット穴なし 0.8t×2438L'] }, { m: 'ガルバニューム', s: ['リベット穴あり 0.8t×2438L', 'リベット穴なし 0.8t×2438L'] }, { m: 'スーパーダイマ', s: ['リベット穴あり 0.8t×2438L', 'リベット穴なし 0.8t×2438L'] }], u: '束' },
+        { n: 'TFD補強フランジ', old: 1, s: [], mats: [{ m: '亜鉛', s: ['リベット穴あり t0.8×2500', 'リベット穴なし t0.8×2500'] }], u: '束' },
+        { n: 'ワンタッチフランジ', d: 'TFD補強フランジ', s: [], mats: [{ m: '亜鉛', s: ['リベット穴あり 0.8t×2500L', 'リベット穴なし 0.8t×2500L'] }, { m: 'ステンレス', s: ['リベット穴あり 0.8t×2438L', 'リベット穴なし 0.8t×2438L'] }, { m: 'ガルバニューム', s: ['リベット穴あり 0.8t×2438L', 'リベット穴なし 0.8t×2438L'] }, { m: 'スーパーダイマ', s: ['リベット穴あり 0.8t×2438L', 'リベット穴なし 0.8t×2438L'] }], u: '束' },
         { n: '補強板', s: [], mats: [{ m: '亜鉛', s: ['t1.2×1829'] }, { m: 'ガルバリウム', s: ['t1.2×1829'] }], u: '束' },
         { n: 'メイトフランジ', s: [], mats: [{ m: '亜鉛', s: ['t1.0×2000', 't1.0×4000'] }], u: '束' },
         { n: 'ガイドベーン', s: [], mats: [{ m: '亜鉛', s: ['S（小）t0.5×1829', 'L（大）t0.5×2000'] }, { m: 'ガルバリウム', s: ['S（小）t0.5×1829', 'L（大）t0.5×2000'] }], u: '束' },
@@ -767,7 +767,7 @@
         var other = PICK_G === 'その他';
         if (other ? (PICK_S && g.g !== PICK_S) : (PICK_G && g.g !== PICK_G)) return '';
         var list = g.list.map(function (p, pi) { return { p: p, pi: pi }; }).filter(function (x) {
-          return (HIDE.indexOf(x.p.n) >= 0) === other && (!q || (g.g + x.p.n + (x.p.d || '') + (x.p.s || []).join(' ') + (x.p.mats || []).map(function (m) { return m.m + ' ' + m.s.join(' '); }).join(' ')).indexOf(q) !== -1);
+          return !x.p.old && (HIDE.indexOf(x.p.n) >= 0) === other && (!q || (g.g + x.p.n + (x.p.d || '') + (x.p.s || []).join(' ') + (x.p.mats || []).map(function (m) { return m.m + ' ' + m.s.join(' '); }).join(' ')).indexOf(q) !== -1);
         });
         if (!list.length) return '';
         return '<div class="cons-g"><div class="cons-gh">' + esc(g.g) + (g.p ? '　<span class="note">カタログ p.' + g.p + '〜</span>' : '') + '</div><div class="cons-list">' +
