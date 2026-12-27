@@ -9,12 +9,14 @@
 (function (root) {
   'use strict';
   var node = typeof module !== 'undefined' && module.exports, Hy = node ? require('./hyo.js') : root.HajiiteHyo, Ka = node ? require('./karaxl.js') : root.HajiiteKara, To = node ? require('./torikomi.js') : root.HajiiteTorikomi;
-  var MARK = '印', JS = '取り込んだ品物', TS = '使い方', JR = [['c', '種類'], ['n', '品名'], ['z', '材質'], ['h', '仕様・工法'], ['s', 'サイズ・型番'], ['u', '単位']], KIN = ['製作・材料 単価', '取付 単価', '原価（仕入れ）', '取付の原価'];
+  var MARK = '印', ITSU = 'いつ', JS = '取り込んだ品物', TS = '使い方', JR = [['c', '種類'], ['n', '品名'], ['z', '材質'], ['h', '仕様・工法'], ['s', 'サイズ・型番'], ['u', '単位']], KIN = ['製作・材料 単価', '取付 単価', '原価（仕入れ）', '取付の原価'];
   var KY = [['code', 'コード'], ['name', '会社名'], ['kana', 'フリガナ'], ['dept', '部署'], ['person', '担当者'], ['honor', '敬称'], ['zip', '郵便番号'], ['addr1', '住所1'], ['addr2', '住所2'], ['tel', 'TEL'], ['fax', 'FAX'], ['email', 'メール']];
   function moji(v) { return String(v == null ? '' : v).trim(); }
   // マスの値 → 数。空は null、数でなければ undefined
   function kazu(v) { if (typeof v === 'number') return v >= 0 && v < 1e9 ? v : undefined; var s = moji(v).normalize('NFKC').replace(/[,¥円\s]/g, ''); if (!s) return null; return /^\d+(\.\d+)?$/.test(s) && Number(s) < 1e9 ? Number(s) : undefined; }
   function setsumei(l) { return Ka.sheet([[['使い方', 5]], []].concat(l.map(function (t) { return [[t, 6]]; })), { haba: [110], sen: false }); }
+  // 字の長さ（半角1・全角2）
+  function nagasa(s) { s = moji(s); var n = 0; for (var i = 0; i < s.length; i++) n += /[\u0020-\u007e\uff61-\uff9f]/.test(s.charAt(i)) ? 1 : 2; return n; }
   function shiito(na, atta) { var s = na.replace(/[\\\/?*\[\]:]/g, '_').slice(0, 28), n = 2, t = s; while (atta[t]) t = s + '_' + n++; atta[t] = 1; return t; }
 
   // x＝サーバーの tanka の返事（tanka・genka の形、v、j）
@@ -23,21 +25,22 @@
     [['tanka', 't', '見積'], ['genka', 'g', '原価']].forEach(function (b) {
       var tabs = {}, jun = []; Hy.masuZen(x[b[0]], b[1]).forEach(function (h) { if (!tabs[h.tab]) { tabs[h.tab] = []; jun.push(h.tab); } tabs[h.tab].push(h); });
       jun.forEach(function (tab) {
-        var rows = [[[MARK, 2], ['A列は消さないでください。金額のマスだけ直せます', 7]]], haba = [7];
+        var rows = [[[MARK, 2], ['A列は消さないでください。金額のマスだけ直せます', 7]]], haba = [7], taka = {};
         tabs[tab].forEach(function (h) {
           var id = 'h' + no++, nk = h.hidari.length, sue = h.hd.length - 1, retsu = h.hidari.concat(h.hd[sue]).map(moji); rows.push([['-', 2]]); rows.push([['-', 2], [h.na, 7]]);
-          h.hd.forEach(function (l, y) { rows.push([[y === sue ? id : '-', 2]].concat(h.hidari.map(function (t) { return [y === sue ? t : '', 1]; }), l.map(function (t) { return [t === '仕切値' ? '原価' : t, 1]; }))); });
+          h.hd.forEach(function (l, y) { var dan = Math.max.apply(null, [1].concat(l.map(function (t) { return Math.ceil(nagasa(t) / 12); }))); if (dan > 1) taka[rows.length] = dan * 19; rows.push([[y === sue ? id : '-', 2]].concat(h.hidari.map(function (t) { return [y === sue ? t : '', 1]; }), l.map(function (t) { return [t === '仕切値' ? '原価' : t, 8]; }))); });
           M.push([id, nk, JSON.stringify(retsu.map(function (t) { return t === '仕切値' ? '原価' : t; }))]);
           h.gyo.forEach(function (g, y) { if (!g.k.some(Boolean)) return; var r = id + '-' + y; rows.push([[r, 2]].concat(g.t.map(function (t) { return [t, 3]; }), g.k.map(function (k) { return k ? [x.v[k] == null ? '' : x.v[k], 4] : null; }))); M.push([r].concat(g.k)); });
-          for (var i = 1; i <= nk + h.cols.length; i++) haba[i] = Math.max(haba[i] || 0, i <= nk ? 15 : 11);
+          for (var i = 1; i <= nk + h.cols.length; i++) haba[i] = Math.max(haba[i] || 0, i <= nk ? Math.min(60, Math.max.apply(null, [12, nagasa(h.hidari[i - 1])].concat(h.gyo.map(function (g) { return nagasa(g.t[i - 1]); }))) + 3) : 13);
         });
-        S.push([shiito(b[2] + '_' + tab, atta), Ka.sheet(rows, { haba: haba, tomeru: true })]);
+        S.push([shiito(b[2] + '_' + tab, atta), Ka.sheet(rows, { haba: haba, taka: taka, tomeru: true })]);
       });
     });
     var js = [[MARK].concat(JR.map(function (r) { return r[1]; }), KIN).map(function (t, i) { return [t, i ? 1 : 2]; })];
     (x.j || []).forEach(function (j, i) { js.push([['j' + i, 2]].concat(JR.map(function (r) { return [j[r[0]] || '', 3]; }), j.v.map(function (v) { return [v == null ? '' : v, 4]; }))); M.push(['j' + i, To.jkey(j)]); });
-    S.unshift([TS, setsumei(['はじいて君の「自社の単価表」と同じ中身です。アプリで保存すると、ここも書きかわります。', '直すとき：金額のマスを直して保存し、はじいて君の「設定」→「指定フォルダ」→「読み込む」を押します。変わる所を見て、確かめてから入ります。', '直しただけでは、アプリの単価は変わりません。', 'A列の「印」は消さないでください。行の並べ替えはできます。列の追加・入れ替えはできません。', '新しい品物は「' + JS + '」のシートの下に足します（A列は空のまま。品名・単位・金額は必ず入れる）。', '行を消しても、アプリの単価は消えません。'])]);
+    S.unshift([TS, setsumei(['はじいて君の「自社の単価表」と同じ中身です。アプリで保存すると、ここも書きかわります。', '直すとき：金額のマスを直して保存し、はじいて君の「設定」→「指定フォルダ」→「フォルダから読み込む」を押します。変わる所を見て、確かめてから入ります。', '直しただけでは、アプリの単価は変わりません。', 'A列の「印」は消さないでください。行の並べ替えはできます。列の追加・入れ替えはできません。', '新しい品物は「' + JS + '」のシートの下に足します（A列は空のまま。品名・単位・金額は必ず入れる）。', '行を消しても、アプリの単価は消えません。'])]);
     S.push([JS, Ka.sheet(js, { haba: [7, 14, 26, 14, 20, 18, 9, 16, 12, 15, 12], tomeru: true })]);
+    M.unshift([ITSU, String(x.at || 0)]);   // いつの単価か（古い Excel を読み込むときに知らせる）
     S.push([MARK, Ka.sheet(M.map(function (r) { return r.map(function (v) { return [v, 0]; }); }), { haba: [10] }), true]);
     return Ka.honChijimu(S, 1);
   }
@@ -49,6 +52,7 @@
     var wb = hiraku(X, buf); if (!jibun(wb)) throw new Error('アプリが書いた単価表の Excel ではありません。ほかの Excel は「自社の単価表」の「Excel を読み込む」で入れてください');
     var M = {}, ng = [], r = { kawari: [], kara: [], jk: [], jn: [], ng: ng }, ari = {}, mita = {}, aru = {};
     naka(X, wb.Sheets[MARK]).forEach(function (l) { if (moji(l[0])) M[moji(l[0])] = l; });
+    r.furui = !!M[ITSU] && moji(M[ITSU][1]) !== String(x.at || 0);
     ['tanka', 'genka'].forEach(function (b, i) { Hy.masuZen(x[b], i ? 'g' : 't').forEach(function (h) { h.gyo.forEach(function (g) { g.k.forEach(function (k) { if (k) ari[k] = 1; }); }); }); });
     wb.SheetNames.forEach(function (sn) {
       if (sn === MARK || sn === JS || sn === TS) return; var rows = naka(X, wb.Sheets[sn]), dame = {}, tn = '';
@@ -88,9 +92,10 @@
     r.jk.forEach(function (e) { j[e.i].v = e.ato.map(function (n, i) { return n == null && !kara ? e.mae[i] : n; }); }); return { v: v, j: r.jn.concat(j) };
   }
 
+  function kyakuItsu(l) { return l.length + '|' + l.reduce(function (m, c) { var t = moji(c.updatedAt); return t > m ? t : m; }, ''); }
   function kyakuKaku(l) {
     var rows = [[MARK].concat(KY.map(function (r) { return r[1]; })).map(function (t, i) { return [t, i ? 1 : 2]; })]; l.forEach(function (c) { rows.push([[c.id, 2]].concat(KY.map(function (r) { return [moji(c[r[0]]), 3]; }))); });
-    return Ka.honChijimu([[TS, setsumei(['はじいて君の「客先情報」と同じ中身です。アプリで保存すると、ここも書きかわります。', '直すとき：直して保存し、はじいて君の「設定」→「指定フォルダ」→「読み込む」を押します。変わる所を見て、確かめてから入ります。', '新しい客先は、下の行に足します（A列とコードは空のまま。会社名は必ず入れる）。', 'A列の「印」は消さないでください。行を消しても、アプリの客先は消えません。'])], ['客先', Ka.sheet(rows, { haba: [8, 8, 30, 24, 18, 14, 7, 11, 34, 26, 15, 15, 28], tomeru: true })]], 1);
+    return Ka.honChijimu([[TS, setsumei(['はじいて君の「客先情報」と同じ中身です。アプリで保存すると、ここも書きかわります。', '直すとき：直して保存し、はじいて君の「設定」→「指定フォルダ」→「フォルダから読み込む」を押します。変わる所を見て、確かめてから入ります。', '新しい客先は、下の行に足します（A列とコードは空のまま。会社名は必ず入れる）。', 'A列の「印」は消さないでください。行を消しても、アプリの客先は消えません。'])], ['客先', Ka.sheet(rows, { haba: [8, 8, 30, 24, 18, 14, 7, 11, 34, 26, 15, 15, 28], tomeru: true })], [MARK, Ka.sheet([[[ITSU, 0], [kyakuItsu(l), 0]]], { haba: [10] }), true]], 1);
   }
   // 返り { l:[{ c（今の客先。新しい物は null）, na, nao:{ 欄: 値 }, mae:{ 欄: 値 } }], ng }
   function kyakuYomu(X, buf, l) {
@@ -102,10 +107,10 @@
       KY.forEach(function (k, i) { if (k[0] === 'code' || at[i] < 0) return; var v = moji(r[at[i]]).slice(0, 120), m = c ? moji(c[k[0]]) : ''; if (v !== m) { nao[k[0]] = v; mae[k[0]] = m; } });
       if (c ? nao.name === '' : !nao.name) { ng.push(doko + '会社名が空です'); return; } if (Object.keys(nao).length) out.push({ c: c || null, na: c ? c.name : nao.name, nao: nao, mae: mae });
     });
-    return { l: out, ng: ng };
+    var it = wb.Sheets[MARK] ? naka(X, wb.Sheets[MARK])[0] || [] : []; return { l: out, ng: ng, furui: moji(it[0]) === ITSU && moji(it[1]) !== kyakuItsu(l) };
   }
   var api = { tankaKaku: tankaKaku, tankaYomu: tankaYomu, tankaIre: tankaIre, kyakuKaku: kyakuKaku, kyakuYomu: kyakuYomu, jibun: jibun, hiraku: hiraku, KY: KY };
   if (node) module.exports = api; else root.HajiiteKaiXl = api;
 })(typeof window !== 'undefined' ? window : this);
 
-;(window.HJ_HAN = window.HJ_HAN || {})['kaixl.js'] = 'hk20261227-13t12271530';
+;(window.HJ_HAN = window.HJ_HAN || {})['kaixl.js'] = 'hk20261227-14t12271611';
