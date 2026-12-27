@@ -330,7 +330,7 @@ auth.languageCode = 'ja';   // パスワード再設定のメールと画面を�
 // 端末の控え（電波なしでも見られる）は1つのタブだけが持つ。2つ目からのタブは、開いている間だけの控えでサーバーと直接やりとりする。
 // 前は全部のタブで控えを分け合っていて、サーバーとやりとりするタブが裏にあると、ほかのタブに最新が届くまで約28秒待っていた（2026-11-05 確認）
 const db = initializeFirestore(app, { localCache: persistentLocalCache({ tabManager: persistentSingleTabManager() }) });
-const APP_VER = 'Ver.ポータル20261227-01';
+const APP_VER = 'Ver.ポータル20261227-02';
 /* 更新の内容（2026-11-16 ユーザー指示）。新しい Ver に入れ替わったあと最初に開いたとき、まだ見ていない Ver の分を窓で出す。設定の「更新履歴を見る」でも全部見られる。
    載せるもの（2026-11-16 ユーザー決定）：増えた機能／使う人が気づく不具合の直し（困っていた・報告が来たもの。裏の直しは載せない）／押す場所や使い方が変わる見た目の変更（色や大きさだけの変更は載せない）。
    1項目は短い1〜2文、です・ます、日本語と es（スペイン語）。who：all＝全員、mgr＝現場管理者とマスターだけ（この2つだけ）。
@@ -562,7 +562,7 @@ setInterval(() => upPump(), 30000);
 async function refreshShell() {
   if (!window.caches) return;
   const c = await caches.open('portal-shell-v1');
-  await Promise.all(['./', 'app.css', 'i18n.js', 'denpyo.html', 'maru.html', 'cons.html', 'kana.html', 'hood.html', 'kanagu.html', 'tsuika.html', 'memo.html', 'todoke.html', 'editor.js', 'picker.js', 'pv-pinch.js'].concat(document.documentElement.classList.contains('ui2') ? ['kyotsu.css', 'kyotsu_icon.css', 'ui2.css', 'ui2.js', 'ui2_order.css', 'ui2_order.js', 'ui2_cat.js', 'ui2_dark.css'].concat(['maru', 'cons', 'hood', 'kanagu', 'kana', 'tsuika', 'memo', 'todoke', 'denpyo'].map(x => 'ui2_dark_' + x + '.css')) : []).map(async u => {
+  await Promise.all(['./', 'app.css', 'i18n.js', 'denpyo.html', 'maru.html', 'cons.html', 'kana.html', 'hood.html', 'kanagu.html', 'tsuika.html', 'daicho.html', 'memo.html', 'todoke.html', 'editor.js', 'picker.js', 'pv-pinch.js'].concat(document.documentElement.classList.contains('ui2') ? ['kyotsu.css', 'kyotsu_icon.css', 'ui2.css', 'ui2.js', 'ui2_order.css', 'ui2_order.js', 'ui2_cat.js', 'ui2_dark.css'].concat(['maru', 'cons', 'hood', 'kanagu', 'kana', 'tsuika', 'memo', 'todoke', 'denpyo'].map(x => 'ui2_dark_' + x + '.css')) : []).map(async u => {
     try { const r = await fetch(u + '?check=' + Date.now(), { cache: 'no-store' }); if (r.ok) await c.put(u, r); } catch (e) {}
   }));
 }
@@ -3280,6 +3280,7 @@ const O_KIND = {
   kanagu: { host: 'kanaguHost', src: 'kanagu.html?v=20', title: '金物注文', word: '注文書', log: '金物', fn: 'Kanagu' },   // 鋼材テンプレート（三角ブラケット・穴あきアングル。図面と立体図の注文書。2026-11-04）
   memo: { host: 'memoHost', src: 'memo.html?v=10', title: 'メモ', word: 'メモ', log: 'メモ', fn: 'Memo' },   // 各種書類。写真・PDF・白紙・方眼紙に書いて PDF で資料タブの選んだフォルダへ。一覧なし（2026-12-07 ユーザー指示）
   tsuika: { host: 'tsuikaHost', src: 'tsuika.html?v=12', title: '追加変更報告', word: '報告書', log: '追加変更', fn: 'Tsuika' },   // 各種書類の1つ目。A4縦・1報告1枚、写真・図の枠は白紙から書く（12/07）。PDFは資料タブの「追加変更報告／会社名」へ（2026-12-06 ユーザー構想）
+  daicho: { host: 'daichoHost', src: 'daicho.html?v=1', title: '写真台帳', word: '台帳', log: '写真台帳', fn: 'Daicho' },   // 各種書類。A4縦に3枚・表紙あり/なし（2026-12-27 ユーザー決定 書式B）。写真は写真タブの物を番号で指す。PDFは資料タブの「写真台帳／会社名」へ
   // 安全書類の届3つ（2026-12-07 ユーザー指示）。画面は todoke.html（3つ共通）。PDF は安全書類契約書アプリが作る（書き換え禁止）。保存は資料タブの「安全書類／<届の名前>」
   mochikomi: { host: 'todokeHost', src: 'todoke.html?t=mochikomi&v=3', title: '持込機械等使用届', word: '届', log: '持込機械', fn: 'Todoke' },
   tokka: { host: 'todokeHost', src: 'todoke.html?t=tokka&v=3', title: '有機溶剤・特定化学物質持込使用届', word: '届', log: '特定化学', fn: 'Todoke' },
@@ -3320,7 +3321,7 @@ function oOpen(s) {
   // 安全書類：押せるのはマスターと、この現場の現場管理者（2026-12-10 ユーザー指示。ほかの人は灰色のまま）
   if (oCat === 'safety' && !isManagerOf(s)) oCat = 'order';
   const body = oCat === 'docs'
-    ? btn('tsuika', '📝', '追加変更報告', '写真・PDF1枚＋コメント') + btn('memo', '✏️', 'メモ', '方眼紙・写真・PDFに書く')
+    ? btn('tsuika', '📝', '追加変更報告', '写真・PDF1枚＋コメント') + btn('daicho', '📷', '写真台帳', '写真を並べてPDFに') + btn('memo', '✏️', 'メモ', '方眼紙・写真・PDFに書く')
     : oCat === 'safety'
     ? btn('mochikomi', '🔌', '持込機械等使用届', '機械と点検表') + btn('tokka', '🧪', '有機溶剤・特定化学物質持込使用届', '薬品・SDS付き') + btn('kyatatsu', '🪜', '脚立使用許可願い', '2m未満の脚立')
     : btn('maru', '◯', '丸ダクト注文', '注文書の入力') + (kakuOff() ? btn('', '▢', '角ダクト注文', '準備中') : btn('kaku', '▢', '角ダクト注文', '製作伝票の入力')) + btn('cons', '🧰', '消耗品注文', '注文書の入力') + btn('kana', '📎', '添付して工場へ提出', 'PDF・写真を添付') + btn('hood', '🍳', 'フード注文', '厨房フードの寸法を入力') + btn('kanagu', '🔩', '金物注文', 'テンプレートから入力') + btn('', '🌀', 'ダンパー', '準備中') + btn('', '📦', '内張チャンバー・ボックス', '準備中');
@@ -3550,9 +3551,10 @@ function oHost(s, k) {
       return { dataUrl: await oDataUrl(b) };
     },
     /* 報告NO：現場ごとに1から（注文書NOとは別の番号）。数え方は注文書NOと同じ */
-    async nextTsuikaNo() {
+    nextDaichoNo() { return this.nextTsuikaNo('daicho'); },   // 台帳NO（追加変更報告とは別の続き番号）
+    async nextTsuikaNo(kind) {
       if (isOffline()) throw new Error('PDFの保存は、電波のある所で行ってください。入力した内容は保存されています。');
-      const ref = doc(db, 'sites', s.id, 'orderCounter', 'tsuika');
+      const ref = doc(db, 'sites', s.id, 'orderCounter', kind === 'daicho' ? 'daicho' : 'tsuika');
       for (let i = 0; ; i++) {
         try {
           const no = await runTransaction(db, async t => { const c = await t.get(ref), n = (c.exists() ? Number(c.data().n) || 0 : 0) + 1; t.set(ref, { n }); return n; });
@@ -3564,7 +3566,9 @@ function oHost(s, k) {
       }
     },
     /* 追加変更報告の PDF：資料の「追加変更報告／会社名」へ（無ければ作る）。工場へは出さない・お知らせもしない（2026-12-06 ユーザー決定）。修正のときは前の PDF に削除の印 */
-    async storeTsuikaPdf(site, coName, b64, fileName, replaceId, rev, no) {
+    storeDaichoPdf(...a) { return this.storeTsuikaPdf(...a.slice(0, 7), '写真台帳'); },   // 写真台帳の PDF：資料の「写真台帳／会社名」へ
+    async storeTsuikaPdf(site, coName, b64, fileName, replaceId, rev, no, topName) {
+      const TOP = topName || '追加変更報告';
       if (isOffline()) throw new Error('PDFの保存は、電波のある所で行ってください。');
       const fc = col('folders'), fs = (await getDocs(fc)).docs.map(d => ({ id: d.id, ...d.data() })).filter(f => f.kind === 'doc' && !f.deleted);
       const folderOf = async (name, parent) => {
@@ -3574,9 +3578,9 @@ function oHost(s, k) {
         await setDoc(ref, data); fs.push({ id: ref.id, ...data }); return ref.id;
       };
       const co = String(coName || '').replace(/[\\/#?\[\]*]/g, '').trim() || '会社名なし';
-      const top = await folderOf('追加変更報告', ''), fid = await folderOf(co, top);
+      const top = await folderOf(TOP, ''), fid = await folderOf(co, top);
       const used = (await getDocs(query(col('files'), where('folder', '==', fid)))).docs.map(d => d.data()).filter(f => !f.deleted).map(f => f.name);
-      const base = String(fileName || '追加変更報告').replace(/[\\/:*?"<>|#\[\]]/g, '').replace(/\.pdf$/i, '');
+      const base = String(fileName || TOP).replace(/[\\/:*?"<>|#\[\]]/g, '').replace(/\.pdf$/i, '');
       let name = base + '.pdf';
       for (let n = 2; used.includes(name); n++) name = base + n + '.pdf';
       const blob = new Blob([Uint8Array.from(atob(b64), c => c.charCodeAt(0))], { type: 'application/pdf' }), ref = doc(col('files')), path = 'sites/' + s.id + '/' + ref.id + '/' + name, r = stRef(storage, path);
@@ -3591,7 +3595,7 @@ function oHost(s, k) {
         } catch (e) {}
       }
       log('PDF保存' + (old ? '（前のPDFを置き換え）' : ''), no, rev, url);
-      return { message: '「追加変更報告 / ' + co + '」に「' + name + '」を保存しました。' + (old ? '\n前のPDF（' + old + '）は削除しました。' : ''), url, pdfId: ref.id, folderId: fid };
+      return { message: '「' + TOP + ' / ' + co + '」に「' + name + '」を保存しました。' + (old ? '\n前のPDF（' + old + '）は削除しました。' : ''), url, pdfId: ref.id, folderId: fid };
     },
     /* メモ：資料タブの PDF の一覧（下地に選ぶ。前のメモに書き足すときも） */
     async listSiteDocs() {
