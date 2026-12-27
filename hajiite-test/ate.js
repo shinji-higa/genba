@@ -437,4 +437,4 @@
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.HajiiteAte = api;
 })(typeof window !== 'undefined' ? window : this);
 
-;(window.HJ_HAN = window.HJ_HAN || {})['ate.js'] = 'h20261227-03t12271107';
+;(window.HJ_HAN = window.HJ_HAN || {})['ate.js'] = 'h20261227-04t12271202';
