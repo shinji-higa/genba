@@ -6447,7 +6447,7 @@
     if (v === 'next') return step(1); if (v === 'prev') return step(-1);
     if (!cur) return; var c = val(cur);
     if (cur === 'no') { c = v === 'del' ? c.slice(0, -1) : v === 'neg' ? c + '-' : (fresh ? c.replace(/\d+$/, '') : c) + v; fresh = false; return put(c.slice(0, 12)); }
-    if (v === 'del') c = fresh ? '' : c.slice(0, -1); else if (v === 'neg') { if (cur === 'qty') return; c = fresh ? '-' : c.charAt(0) === '-' ? c.slice(1) : '-' + c; } else c = (fresh ? '' : c) + v;
+    if (v === 'del') c = fresh ? '' : c.slice(0, -1); else if (v === 'dot') { if (!fresh && c.indexOf('.') >= 0) return; c = (fresh || !c ? '0' : c) + '.'; } else if (v === 'neg') { if (cur === 'qty') return; c = fresh ? '-' : c.charAt(0) === '-' ? c.slice(1) : '-' + c; } else c = (fresh ? '' : c) + v;
     fresh = false; put(c);
   }
   var both = function () { var a = (ED.joints || []).map(function (j, i) { var c = ((ED.st || [])[i] || {}).cap; return c ? (j === '切' ? '切＋閉止板' : '閉止板') : j || '接続なし'; }); return a.length > 1 && a.every(function (x) { return x === a[0]; }) ? (a.length > 2 ? '全部 ' : '両側 ') + a[0] : a.join(' － '); };
@@ -6466,6 +6466,7 @@
     var er = dupNo(ED) ? ['部材NO ' + ED.no + ' は使っています'] : itemErrors(ED), e = $('kqE'); if (!dupNo(ED) && need(ED)) er = er.filter(function (m) { return !/マイナス/.test(m); });
     e.className = 'kqe kqm' + (er.length ? ' er' : ''); e.textContent = er.length ? er[0] : sfNote() ? sfNote() : neu && S.items.length ? '入れた物 ' + S.items.length + '個　前：' + last : '';
     $('kqDel').style.display = neu ? 'none' : ''; $('kqOk').textContent = neu ? '決定して次の部材へ' : '決定';
+    var ng = bot.querySelector('.kqk [data-n=neg],.kqk [data-n=dot]'), dt = isBr(ED) && /^S\d$/.test(cur) && !opt; ng.dataset.n = dt ? 'dot' : 'neg'; ng.textContent = dt ? '．' : '－';   // 割りは 397.5 のような小数を打てるように
     if (opt) boxes();
   }
   /* 「変える」：見出しごとに1行。押した行だけ開く */
@@ -6536,7 +6537,7 @@
   // キーボードをつないだ iPad
   document.addEventListener('keydown', function (e) {
     if (!isOn() || !bg.classList.contains('open') || bg.classList.contains('opt') || /^(INPUT|TEXTAREA|SELECT)$/.test((e.target || {}).tagName) || e.isComposing || e.metaKey || e.ctrlKey) return;
-    var v = /^\d$/.test(e.key) ? e.key : { Backspace: 'del', Enter: 'next', Tab: e.shiftKey ? 'prev' : 'next', '-': 'neg' }[e.key]; if (v) { e.preventDefault(); press(v); }
+    var v = /^\d$/.test(e.key) ? e.key : { Backspace: 'del', Enter: 'next', Tab: e.shiftKey ? 'prev' : 'next', '-': 'neg', '.': /^S\d$/.test(cur) && isBr(ED) ? 'dot' : '' }[e.key]; if (v) { e.preventDefault(); press(v); }
   });
   /* 図：平面図をはっきり（案A。ユーザー決定 2026-12-27）。板に薄い色、フランジは太い帯、字は太く、入れた後の「W1×H1」は外す。
      伝票の図・ほかの部材の図も、色とフランジの帯は同じ見た目（ユーザー 2026-12-27「印刷する図は変えてもいい」）。伝票の枠・字の大きさ・字の位置は前のまま */
@@ -6713,11 +6714,33 @@
   var R3 = { f_elb: 1, f_kel: 1, f_s: 1 };
   fxAuto = (function (f) { return function (it, ch) {
     var m = it && (R3[it.type] || isBr(it)) && it.sf, rw = {}; if (!m) return f(it, ch);
-    Object.keys(m).forEach(function (k) { if (isBr(it) && (!brI(k) || !R3[brSub(it, brI(k))])) return; if (m[k][0] && it.d[k] === m[k][1]) it.d[k] = rw[k] = m[k][0]; });
-    var c = f(it, ch); Object.keys(rw).forEach(function (k) { if (it.d[k] === rw[k] && c.indexOf(k) < 0) it.d[k] = m[k][1]; else delete m[k]; }); outR(it); return c;
+    Object.keys(m).forEach(function (k) { if (isBr(it) && brI(k) && !R3[brSub(it, brI(k))]) return; if (m[k][0] && it.d[k] === m[k][1]) it.d[k] = rw[k] = m[k][0]; });
+    var c = f(it, ch); Object.keys(rw).forEach(function (k) { if (it.d[k] === rw[k] && c.indexOf(k) < 0) it.d[k] = m[k][1]; else delete m[k]; }); outR(it); brOutR(it); return c;
+  }; })(fxAuto);
+  /* 右の割り（S2 など最後の割り）を直したら、触っていない割りを残りに合わせる */
+  fxAuto = (function (f) { return function (it, ch) {
+    var c = f(it, ch), n = it && BR_N[it.type]; if (!n || ch !== 'S' + n || !num(it.d[ch]) || !num(it.d.W1)) return c;
+    for (var i = n - 1, k = ''; i && !k; i--) if (!(it.uf || {})['S' + i]) k = 'S' + i; if (!k) return c;
+    var w = (it.sf || {}).W1, v = num(w && w[0] && w[1] === it.d.W1 ? w[0] : it.d.W1); for (var j = 1; j <= n; j++) if ('S' + j !== k) v -= num(it.d['S' + j]); if (v <= 0) return c;
+    it.d[k] = String(Math.round(v * 10) / 10); if (it.sf) delete it.sf[k]; return c.concat(k, f(it, k));
   }; })(fxAuto);
   function outR(it) { if (!R3[it.type] || it.type === 'f_s' || (it.uf || {}).R2 || !num(it.d.R2) || !num(it.d.W1)) return; var a = it.d.R1 != null ? num(it.d.R1) : num((it.sf || {}).W1 && it.d.W1 === it.sf.W1[1] ? it.sf.W1[0] : it.d.W1) / 2, v = String(Math.round((a + num(it.d.W1)) * 10) / 10), e = document.querySelector('#edForm [data-d="R2"]'); it.d.R2 = v; if (e && it === ED && document.activeElement !== e) e.value = v; }
   var ALLSF = { f_hari: ['W1', 'W2', 'H1', 'H2'], f_tee: ['W1', 'H1', 'W3'], f_cross: ['W1', 'H1', 'W3', 'W4'] }, allSf = function (it) { return (it.joints || []).every(function (j) { return j === '正FG'; }); };
+  /* 二又・三又の下の口が正FG：引いた5は割りに等分（800 を 400・400 → 397.5・397.5。ユーザー 2026-12-27「半分がデフォ、数字は編集できるように」）。
+     手で直した割りはそのまま使い、触っていない最後の割りが残りになる。枝の大きさ・内R は引く前の割りから */
+  function splitS(it, neu, skip) {
+    var ch = []; if (!isBr(it)) return ch; var m = it.sf = it.sf || {}, w = m.W1, n = BR_N[it.type], K = [], r1 = function (v) { return Math.round(v * 10) / 10; }, set = function (k, raw, v) { v = String(v); m[k] = [raw, v]; if (it.d[k] !== v) { it.d[k] = v; ch.push(raw ? raw + '→' + v : ''); } };
+    for (var i = 1; i <= n; i++) K.push('S' + i);
+    if (it.joints[0] !== '正FG') { K.forEach(function (k) { var c = m[k]; if (c && !c[0] && c[1] === it.d[k]) return; if (c && c[0] && c[1] === it.d[k]) { it.d[k] = c[0]; ch.push(''); } delete m[k]; }); }
+    else if (w && w[0] && w[1] === it.d.W1) {
+      if (neu) { var full = K.every(function (k) { return num(it.d[k]) > 0 && !(m[k] && m[k][1] === it.d[k]); }) && Math.abs(K.reduce(function (a, k) { return a + num(it.d[k]); }, 0) - num(w[0])) < 0.6, left = num(it.d.W1); K.forEach(function (k, i) { if (!num(it.d[k]) || (m[k] && m[k][1] === it.d[k])) return; var v = full && i === n - 1 ? r1(left) : r1(num(it.d[k]) - 5 / n); left -= v; set(k, it.d[k], v); }); }
+      K.forEach(function (k) { if (k !== skip && it.d[k] !== '' && (it.uf || {})[k] && !(m[k] && m[k][1] === it.d[k])) m[k] = ['', it.d[k]]; });
+      var fr = K.filter(function (k) { return !(it.uf || {})[k] && k !== skip; }).pop(), o = fr && K.filter(function (k) { return k !== fr; }), v = fr && r1(num(it.d.W1) - o.reduce(function (a, k) { return a + num(it.d[k]); }, 0));
+      if (fr && o.every(function (k) { return num(it.d[k]) > 0; }) && v > 0 && String(v) !== it.d[fr]) set(fr, m[fr] && m[fr][1] === it.d[fr] ? m[fr][0] : it.d[fr], v);
+    }
+    ch.forEach.call(K, function (k) { var e = document.querySelector('#edForm [data-d="' + k + '"]'); if (e && e.value !== it.d[k] && k !== skip) e.value = it.d[k]; }); return ch;
+  }
+  function brOutR(it) { if (isBr(it)) for (var j = 1; j <= BR_N[it.type]; j++) { var p = 'B' + j + '_', s = num(it.d['S' + j]), c = (it.sf || {})['S' + j]; if (!R3[brSub(it, j)] || (it.uf || {})[p + 'R2'] || !num(it.d[p + 'R2']) || !s) continue; var v = String(Math.round(((it.d[p + 'R1'] != null ? num(it.d[p + 'R1']) : num(c && c[0] && c[1] === it.d['S' + j] ? c[0] : s) / 2) + s) * 10) / 10), e = document.querySelector('#edForm [data-d="' + p + 'R2"]'); it.d[p + 'R2'] = v; if (e && document.activeElement !== e) e.value = v; } }
   brChip = (function (f) { return function (id, v) { var i = +id.slice(-1) + 1; if (/^edB[pk]-/.test(id) && ED.sf) Object.keys(ED.sf).forEach(function (k) { if (brI(k) === i) delete ED.sf[k]; }); f(id, v); }; })(brChip);
   var someSf = function (it) { return !!ALLSF[it.type] && !allSf(it) && (it.joints || []).indexOf('正FG') >= 0; };
   function sfKeys(it) {
@@ -6726,22 +6749,23 @@
     else if (it.type === 'f_hop') { if (on(0)) a(['W1', 'H1']); if (on(1)) a(kindOf(it) === 'ハゴイタ' ? ['W2', 'H1'] : ['W2', 'H2']); }
     else if (R3[it.type]) { if (on(0)) a(['W1', 'H1']); if (on(1)) a(['W2', it.d.H2 == null ? 'H1' : 'H2']); }
     else if (it.type === 'f_kmaru' || it.type === 'f_hood') { if (on(0)) a(['W1', 'H1']); }
-    else if (isBr(it)) { for (var j = 1; j <= BR_N[it.type]; j++) if (on(j)) a(['B' + j + '_W2', 'B' + j + '_H2']); }   // 枝の口は枝ごと。下の口は割り（S1・S2）と共通なので引かずに知らせる
+    else if (isBr(it)) { if (on(0)) a(['W1', 'H1']); for (var j = 1; j <= BR_N[it.type]; j++) if (on(j)) a(['B' + j + '_W2', 'B' + j + '_H2']); }   // 枝の口は枝ごと。下の口の割りは splitS
     else if (ALLSF[it.type] && allSf(it)) a(ALLSF[it.type]);   // 幅・高さが口どうしで共通の部材：全部の口が正FG のときだけ
     return o;
   }
   function sfg(skip) {
-    var it = ED, ch = []; if (!it || !TY[it.type]) return ch; if (it.sfOld && oneSide(it) < 0) delete it.sfOld; var w = sfKeys(it), m = it.sf || {};
+    var it = ED, ch = []; if (!it || !TY[it.type]) return ch; if (it.sfOld && oneSide(it) < 0) delete it.sfOld; var w = sfKeys(it), m = it.sf || {}, nW = false;
     ['W', 'H', 'W1', 'H1', 'W2', 'H2', 'W3', 'W4'].concat(Object.keys(w).concat(Object.keys(m)).filter(function (k, i, l) { return brI(k) && l.indexOf(k) === i; })).forEach(function (k) {
       if (k === skip) return; var v = it.d[k], c = m[k];
-      if (w[k]) { if (v === '' || (c && c[1] === v) || num(v) <= 5) return; m[k] = [v, String(num(v) - 5)]; it.d[k] = m[k][1]; ch.push(v + '→' + m[k][1]); }
+      if (w[k]) { if (v === '' || (c && c[1] === v) || num(v) <= 5) return; m[k] = [v, String(num(v) - 5)]; it.d[k] = m[k][1]; ch.push(v + '→' + m[k][1]); if (k === 'W1') nW = true; }
       else if (c) { if (c[0] && c[1] === v) { it.d[k] = c[0]; ch.push(''); } delete m[k]; }
       else return;
       var e = document.querySelector('#edForm [data-d="' + k + '"]'); if (e && e.value !== it.d[k]) e.value = it.d[k];
     });
+    if (isBr(it)) { it.sf = m; ch = ch.concat(splitS(it, nW, skip)); brOutR(it); }
     if (Object.keys(m).length) it.sf = m; else delete it.sf; if (ch.length) { outR(it); if (it.type === 'f_kmaru' || it.type === 'f_hood') ['H1', 'L1', 'R1', 'C2'].forEach(function (k) { fxAuto(it, k).forEach(function (c) { var e = document.querySelector('#edForm [data-d="' + c + '"]'); if (e) e.value = it.d[c]; }); }); } return ch;
   }
-  var sfNote = function () { if (isBr(ED) && ED.joints[0] === '正FG') return '下の口の正FG は、寸法を 5 引いていません'; if (someSf(ED)) return '正FG でない口があるので、寸法は 5 引いていません'; if (oneSide(ED) >= 0 && !ED.sfOld) return '片側正FG：決定でホッパー' + (num(ED.d.W) > 5 && num(ED.d.H) > 5 ? ' ' + ED.d.W + '×' + ED.d.H + '→' + (num(ED.d.W) - 5) + '×' + (num(ED.d.H) - 5) : 'になります'); var m = ED.sf || {}, a = Object.keys(m).filter(function (k) { return m[k][0] && m[k][1] === ED.d[k]; }).map(function (k) { return m[k].join('→'); }).filter(function (x, i, l) { return l.indexOf(x) === i; }); return a.length ? '正FG：' + a.join('、') + ' にしました' : ''; };
+  var sfNote = function () { if (someSf(ED)) return '正FG でない口があるので、寸法は 5 引いていません'; if (oneSide(ED) >= 0 && !ED.sfOld) return '片側正FG：決定でホッパー' + (num(ED.d.W) > 5 && num(ED.d.H) > 5 ? ' ' + ED.d.W + '×' + ED.d.H + '→' + (num(ED.d.W) - 5) + '×' + (num(ED.d.H) - 5) : 'になります'); var m = ED.sf || {}, a = Object.keys(m).filter(function (k) { return m[k][0] && m[k][1] === ED.d[k]; }).map(function (k) { return m[k].join('→'); }).filter(function (x, i, l) { return l.indexOf(x) === i; }); return a.length ? '正FG：' + a.join('、') + ' にしました' : ''; };
   var typing = function () { if (isOn()) return !fresh && !bg.classList.contains('opt') ? cur : ''; var a = document.activeElement; return a && a.closest && a.closest('#edForm') && a.getAttribute('data-d') || ''; };
   $('edForm').addEventListener('change', function (e) { if (ED && !isOn() && e.target.hasAttribute('data-d')) { var c = sfg(''); if (c.length) { refreshEd(); if (sfNote()) toast(sfNote()); } } });
   commitItem = function () { var ae = document.activeElement; if (ae && ae.closest && ae.closest('#edForm')) ae.blur(); if (isOn() || (ED && TY[ED.type])) sfg(''); var h = toHop(), n = S.items.length, no = ED && ED.no; if (ED) delete ED.sfOld; o0.commitItem(); if (h && !isOn()) toast('NO ' + no + ' は片側だけ正FGなので、ホッパーで入れました'); };
