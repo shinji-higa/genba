@@ -6356,6 +6356,7 @@
   #editorBg.kq:not(.opt) [data-q=back] { padding: 0 8px; font-size: 0.88rem; white-space: nowrap; }
   .kqk button { height: 42px; } .kqs button { height: 46px; } .kqo, .kqp button { min-height: 38px; } .kqd button { min-height: 46px; } .kqe { min-height: 0; padding-top: 2px; }
 }
+@media (max-width: 345px) { .kqt { gap: 3px !important; } .kqt button { font-size: 0.74rem !important; letter-spacing: -0.03em; } #editorBg.kq:not(.opt) #kqNo, #editorBg.kq:not(.opt) [data-q=back] { padding: 0 5px !important; font-size: 0.8rem !important; } }
 @media (max-height: 600px) and (max-width: 699px) { .kqk { gap: 5px; padding: 5px 8px; } .kqk button { height: 37px; } .kqs button { height: 43px; font-size: 1.1rem; } .kqd button { min-height: 42px; } }
 /* 部材の一覧：立体・色つきの絵（ユーザー決定 2026-12-27）。暗い画面でも絵の地は白 */
 .pick.dis .pick-n { color: #7b828c !important; }
@@ -6363,13 +6364,17 @@
 </style>
 <script>
 (function () {
-  var TY = { straight: '直管', f_hop: 'ホッパー' }, PRE = ['SA', 'RA', 'OA', 'EA', 'SEA', 'KEA'], cur = '', fresh = true, sec = '', leave = 0, delT = 0, last = '';
+  var TY = { straight: '直管', f_hop: 'ホッパー', f_elb: 'エルボ', f_kel: '角度エルボ', f_s: 'S管' }, TAB = ['straight', 'f_hop', 'f_elb'], PRE = ['SA', 'RA', 'OA', 'EA', 'SEA', 'KEA'], cur = '', fresh = true, sec = '', leave = 0, delT = 0, last = '';
+  /* 欄の並び（よく使う欄 → 本数 → たいてい自動のままの欄）・短い名前・決定に要る欄。書いてない部材は前のまま */
+  var ORD = { f_elb: ['W1', 'H1', 'X', 'Y', 'qty', 'W2', 'H2', 'F1', 'F2', 'R1', 'R2'], f_kel: ['W1', 'H1', 'A', 'S1', 'S3', 'S2', 'qty', 'W2', 'H2', 'F1', 'F2', 'R1', 'R2'], f_s: ['W1', 'H1', 'F1', 'L1', 'qty', 'W2', 'H2', 'S1', 'S2'] };
+  var NM = { f_elb: { F1: 'F1 下直', F2: 'F2 左直', R1: 'R1 内', R2: 'R2 外', X: '横', Y: '縦' }, f_kel: { A: 'θ 角度', F1: 'F1 下直', F2: 'F2 上直', R1: 'R1 内', R2: 'R2 外' }, f_s: { F1: 'F1 ずれ', L1: 'L1 長さ', S1: 'S1 下直', S2: 'S2 上直' } };
+  var REQ = { straight: ['W', 'H', 'L', 'L2', 'F1'], f_hop: ['W1', 'H1', 'W2', 'H2', 'L1'], f_elb: ['W1', 'H1', 'X', 'Y', 'W2', 'H2'], f_kel: ['W1', 'H1', 'A', 'W2', 'H2'], f_s: ['W1', 'H1', 'F1', 'L1', 'W2', 'H2'] };
   var $ = function (i) { return document.getElementById(i); }, bg = $('editorBg'), sheet = bg.querySelector('.sheet');
   var isOn = function () { return !!ED && !!TY[ED.type] && isTouchDev(); };
   var o0 = { openEditor: openEditor, openPicker: openPicker, refreshEd: refreshEd, tapDecorate: tapDecorate, closeSheet: closeSheet, edFloatSync: edFloatSync, draw: draw, flange: flange, jMark: jMark, dimH: dimH, commitItem: commitItem };
   var mk = function (id, before) { var d = document.createElement('div'); d.id = id; sheet.insertBefore(d, before); return d; };
   var top = mk('kqTop', sheet.querySelector('.sheet-b')), bot = mk('kqBot', sheet.querySelector('.sheet-f'));
-  top.innerHTML = '<div class="kqh"><button type="button" data-q="back">‹ 一覧</button><b id="kqTtl"></b><button type="button" id="kqNo" data-q="no"></button></div><div class="kqt" id="kqTabs"><button type="button" data-t="straight">直管</button><button type="button" data-t="f_hop">ホッパー</button><button type="button" data-t="">ほか</button></div>';
+  top.innerHTML = '<div class="kqh"><button type="button" data-q="back">‹ 一覧</button><b id="kqTtl"></b><button type="button" id="kqNo" data-q="no"></button></div><div class="kqt" id="kqTabs"><button type="button" data-t="straight">直管</button><button type="button" data-t="f_hop">ホッパー</button><button type="button" data-t="f_elb">エルボ</button><button type="button" data-t="">ほか</button></div>';
   var K = function (v, t, c) { return '<button type="button" data-n="' + v + '"' + (c ? ' class="' + c + '"' : '') + '>' + t + '</button>'; };
   bot.innerHTML = '<div class="kqs kqm" id="kqS"></div><div id="kqM" class="kqm"></div><div class="kqe kqm" id="kqE"></div><div class="kqk">' +
     K('7', 7) + K('8', 8) + K('9', 9) + K('del', '1字消す', 'f') + K('4', 4) + K('5', 5) + K('6', 6) + K('prev', '前へ', 'f') + K('1', 1) + K('2', 2) + K('3', 3) + K('next', '次へ', 'n') + K('0', 0) + K('00', '00') + K('neg', '－', 'f') +
@@ -6395,8 +6400,8 @@
   function start(type) { ED = newItem(type); ED.no = nextNo(); carry(ED); ED_INDEX = -1; cur = ''; sec = ''; fresh = true; openEditor(); }
   var filled = function () { return !!ED && Object.keys(ED.d).some(function (k) { return (ED.uf || {})[k] && ED.d[k] !== ''; }); };
   var keys = function () { return tapKeys(); };
-  var order = function () { var a = keys(), i = a.indexOf('L1'); return ED.type === 'f_hop' && i >= 0 ? a.slice(0, i + 1).concat('qty', a.slice(i + 1)) : a.concat('qty'); };
-  var nm = function (k) { return k === 'qty' ? '本数' : tapLabel(k).split('（')[0].replace(/^([WHL])1$/, ED.type === 'straight' && kindOf(ED) === '短管' ? '$1' : '$11'); };
+  var order = function () { var a = keys(), o = ORD[ED.type]; if (o) return o.filter(function (k) { return k === 'qty' || a.indexOf(k) >= 0; }).concat(a.filter(function (k) { return o.indexOf(k) < 0; })); var i = a.indexOf('L1'); return ED.type === 'f_hop' && i >= 0 ? a.slice(0, i + 1).concat('qty', a.slice(i + 1)) : a.concat('qty'); };
+  var nm = function (k) { return k === 'qty' ? '本数' : (NM[ED.type] || {})[k] || tapLabel(k).split('（')[0].replace(/^([WHL])1$/, ED.type === 'straight' && kindOf(ED) === '短管' ? '$1' : '$11'); };
   var val = function (k) { var v = k === 'qty' ? ED.qty : k === 'no' ? ED.no : ED.d[k]; return v == null ? '' : String(v); };
   /* ホッパー：ずれを手で入れないうちは上の口を芯に置く */
   function center() {
@@ -6430,9 +6435,9 @@
   function show() {
     if (!isOn() || !bg.classList.contains('kq')) return;
     var opt = bg.classList.contains('opt'), ks = order(), neu = ED_INDEX < 0;
-    $('kqTtl').textContent = opt ? TY[ED.type] : kindOf(ED) && kindOf(ED) !== '短管' && kindOf(ED) !== 'ホッパー' ? kindOf(ED) : '';
+    $('kqTtl').textContent = opt ? TY[ED.type] : kindOf(ED) !== TYPES[ED.type].kinds[0] ? kindOf(ED) : '';
     top.querySelector('[data-q=back]').textContent = opt ? '‹ 戻る' : '‹ 一覧'; $('kqNo').textContent = 'NO ' + (ED.no || '―'); $('kqNo').className = cur === 'no' && !opt ? 'on' : '';
-    [].forEach.call($('kqTabs').children, function (b) { b.className = b.dataset.t === ED.type ? 'on' : ''; b.style.visibility = neu || b.dataset.t === ED.type ? '' : 'hidden'; });
+    [].forEach.call($('kqTabs').children, function (b) { var o = TAB.indexOf(ED.type) < 0, on = b.dataset.t ? b.dataset.t === ED.type : o; if (!b.dataset.t) b.textContent = o ? (ED.type === 'f_kel' ? '角度' : TY[ED.type]) + (neu ? ' ▾' : '') : 'ほか'; b.className = on ? 'on' : ''; b.style.visibility = neu || on ? '' : 'hidden'; });
     $('kqS').className = 'kqs kqm' + (ks.length > 4 ? ' c5' : '');
     $('kqS').innerHTML = ks.map(function (k) { var v = val(k), au = k !== 'qty' && v !== '' && !(ED.uf || {})[k] && neu, mid = /^F[12]$/.test(k) && ED.type === 'f_hop' && v !== '' && ED.d.F1 === ED.d.F2; return '<button type="button" data-k="' + k + '" class="' + (k === cur ? 'on' + (fresh && v ? ' fresh' : '') : '') + '"><small>' + esc(nm(k)) + (mid ? ' 芯' : '') + '</small><i class="' + (au ? 'au' : '') + '">' + (esc(v) || '&nbsp;') + '</i></button>'; }).join('');
     if (cur === 'no') $('kqM').innerHTML = '<div class="kqp">' + PRE.map(function (p) { return '<button type="button" data-p="' + p + '"' + (String(ED.no).indexOf(p + '-') === 0 ? ' class="on"' : '') + '>' + p + '</button>'; }).join('') + '<button type="button" data-p="*">文字</button></div>';
@@ -6447,8 +6452,8 @@
     if (t === '接続') return both(); if (t === '開口') return (ED.openings || []).length ? ED.openings.length + 'か所' : 'なし';
     if (t === '板厚・リブ・中黒') return [ED.t ? ED.t + 't' : '仕様どおり', ribOf(ED) ? ribName(ED) + '入り' : 'リブなし'].concat(ED.black ? '中黒' : []).join('・');
     if (t === '横補強') return hkInfo(ED).n ? hkInfo(ED).n + '本' : 'なし'; if (t === '縦補強') { var k = tkInfo(ED); return k.side && k.side !== '無' ? k.side : 'なし'; }
-    if (t === '形状') return kindOf(ED) || ''; if (t === 'アップダウン') return ED.base && ED.base !== '無' ? ED.base + ' ' + (ED.baseVal || '') : 'なし';
-    return ED.memo ? 'MEMOあり' : 'なし';
+    if (t === '形状') return kindOf(ED) || ''; if (/^向き/.test(t)) return Object.keys(ED.o || {}).map(function (k) { return ED.o[k]; }).filter(Boolean).join('・') || '指定なし'; if (t === 'アップダウン') return ED.base && ED.base !== '無' ? ED.base + ' ' + (ED.baseVal || '') : 'なし';
+    return (splitN(ED) > 1 ? [splitN(ED) + '分割'] : []).concat(ED.memo ? 'MEMOあり' : []).join('・') || 'なし';
   }
   function boxes() {
     [].forEach.call($('edForm').querySelectorAll('.edbox'), function (b, i) {
@@ -6469,7 +6474,7 @@
     if (!$('kqMouse')) { var m = document.createElement('button'); m.type = 'button'; m.id = 'kqMouse'; m.className = 'kq-row'; m.innerHTML = '入力のやり方<span>数字ボタン（押すと、欄に打つ形）</span>'; m.onclick = function () { mode('mouse'); }; $('edForm').appendChild(m); }
   }
   function mode(m) { try { localStorage.setItem('dpInputMode', m); } catch (e) { } FOCUSK = ''; openEditor(); }
-  var need = function (it) { return (it.type === 'straight' ? ['W', 'H', 'L', 'L2', 'F1'].filter(function (k) { return keys().indexOf(k) >= 0; }) : ['W1', 'H1', 'W2', 'H2', 'L1'].filter(function (k) { return keys().indexOf(k) >= 0; })).concat('qty').filter(function (k) { return !(k === 'qty' ? num(it.qty) : num(it.d[k])); })[0] || ''; };
+  var need = function (it) { return REQ[it.type].filter(function (k) { return keys().indexOf(k) >= 0; }).concat('qty').filter(function (k) { return !(k === 'qty' ? num(it.qty) : num(it.d[k])); })[0] || ''; };
   function ok() {
     if (sfg('').length) refreshEd();
     if (!String(ED.no).trim() || dupNo(ED)) { go('no'); toast(dupNo(ED) ? '部材NOが重複しています' : '部材NOを入れてください'); return; }
@@ -6490,7 +6495,7 @@
   bot.addEventListener('mousedown', function (e) { if (e.target.closest('[data-n]')) e.preventDefault(); });
   sheet.addEventListener('click', function (e) {
     if (!isOn()) return; var b = e.target.closest('button,.kq-b'); if (!b) return; var d = b.dataset;
-    if (d.t != null && b.parentNode.id === 'kqTabs') { if (d.t === ED.type) return; if (filled() && Date.now() - leave > 3000) { leave = Date.now(); toast('もう一度押すと、入れかけを捨てて変えます'); return; } leave = 0; if (d.t) start(d.t); else { closeSheet('editorBg'); o0.openPicker(); } }
+    if (d.t != null && b.parentNode.id === 'kqTabs') { if (d.t === ED.type || ED_INDEX >= 0) return; if (filled() && Date.now() - leave > 3000) { leave = Date.now(); toast('もう一度押すと、入れかけを捨てて変えます'); return; } leave = 0; if (d.t) start(d.t); else { closeSheet('editorBg'); o0.openPicker(); } }
     else if (d.k && b.parentNode.id === 'kqS') go(d.k);
     else if (d.p) { if (d.p === '*') { var v = prompt('部材NO', ED.no); if (v != null) { cur = 'no'; put(v.trim()); } } else { fresh = true; put(d.p + '-' + ((/(\d+)$/.exec(ED.no) || [])[1] || '1')); } }
     else if (d.s) { sec = sec === d.s ? '' : d.s; bg.classList.remove('num'); boxes(); }
@@ -6571,7 +6576,7 @@
   draw = function (it) {
     if (!(KEYMODE && SIDEMODE) || it !== ED || !isOn()) { if ((KEYMODE && !SIDEMODE) || it.type === 'other') return o0.draw(it); var pn = NICE, pc = CEN; NICE = true; CEN = false; try { return look(o0.draw(it), it); } finally { NICE = pn; CEN = pc; } }
     NICE = true; CEN = it.type === 'f_hop' && kindOf(it) === 'ホッパー' && it.d.F1 !== '' && it.d.F1 === it.d.F2 && !/^F[12]$/.test(FOCUSK);
-    try { var raw = o0.draw(it), ol = []; try { raw = choku(raw, it); ol = outlines(raw); } catch (e) { } return dress(realFl(raw, ol, it), it, CEN); } finally { NICE = CEN = false; }
+    try { var raw = o0.draw(it), ol = []; try { raw = choku(raw, it); ol = outlines(raw); } catch (e) { } return dress(realFl(raw, ol, it), it, CEN, ol); } finally { NICE = CEN = false; }
   };
   /* 図の外形（太い線と口）をたどって、中に薄い色を敷く。線がつながらない所は何もしない */
   window.kqZu = function (it, old) { var n = draw; if (old) draw = o0.draw; try { return drawSp(it, false); } finally { draw = n; } };   // 試験用：前の図と新しい図を比べる
@@ -6628,14 +6633,14 @@
     }
     add(l);
   }
-  function dress(s, it, cen) {
+  function dress(s, it, cen, ol) {
     var t = document.createElement('div'), NS = 'http://www.w3.org/2000/svg'; t.innerHTML = s; var v = t.querySelector('svg'); if (!v) return s;
     var el = function (n, a, x) { var e = document.createElementNS(NS, n); for (var k in a) e.setAttribute(k, a[k]); if (x) e.textContent = x; return e; };
     var kids = [].slice.call(v.children).filter(function (e) { return e.getAttribute('stroke-width') === '2' && /^(line|path)$/.test(e.tagName) && !e.getAttribute('stroke-dasharray'); });
     var pts = function (e) { if (e.tagName === 'line') return [[+e.getAttribute('x1'), +e.getAttribute('y1')], [+e.getAttribute('x2'), +e.getAttribute('y2')]]; var d = e.getAttribute('d'); if (/C/.test(d)) return null; var n = d.match(/-?[\d.]+/g).map(Number), r = []; for (var i = 0; i < n.length; i += 2) r.push([n[i], n[i + 1]]); return r; };
     var under = v.querySelector('style').nextSibling, fill = function (p) { v.insertBefore(el('path', { 'class': 'kqb', d: 'M' + p.map(function (q) { return q.join(' '); }).join(' L') + ' Z', fill: '#dbe7f3' }), under); };
-    var A = kids[0] && pts(kids[0]), B = kids[1] && pts(kids[1]); if (A && B) fill(A.concat(B.slice().reverse()));   // 本体＝初めの2本の壁の間
-    kids.slice(2).forEach(function (e) { if (e.tagName === 'path' && /Z\s*$/.test(e.getAttribute('d'))) { var p = pts(e); if (p) fill(p); } });   // 側面の図
+    var A = kids[0] && pts(kids[0]), B = kids[1] && pts(kids[1]); if (R3[it.type]) (ol || []).forEach(function (p) { fill(p.map(function (q) { return [f1(q[0]), f1(q[1])]; })); }); else if (A && B) fill(A.concat(B.slice().reverse()));   // 本体＝初めの2本の壁の間
+    if (!R3[it.type]) kids.slice(2).forEach(function (e) { if (e.tagName === 'path' && /Z\s*$/.test(e.getAttribute('d'))) { var p = pts(e); if (p) fill(p); } });   // 側面の図
     kids.forEach(function (e) { e.setAttribute('stroke-width', '2.6'); });
     // サイズ：入れた後は「800×400」だけ。まだの側だけ赤い記号
     [].forEach.call(v.querySelectorAll('text'), function (x) {
@@ -6675,10 +6680,19 @@
     n.d['W' + o] = c.d.W; n.d['H' + o] = c.d.H; n.sf = {}; ['W', 'H'].forEach(function (k) { var v = String(num(c.d[k]) - 5); n.d[k + g] = v; n.sf[k + g] = [c.d[k], v]; }); n.d.L1 = c.d.L;
     n.d.F1 = n.d.F2 = String((num(n.d.W1) - num(n.d.W2)) / 2); n.base = b; n.baseVal = bv; n.uf = {}; n.sfh = true; if ((c.openings || []).length) n.opL = c.d.L; ED = n; return true;
   }
+  /* エルボ・角度エルボ・S管：自動で入る W2・H2・内R は、5引く前の数字（500）から計算する。外R だけは引いた後の幅に合わせる */
+  var R3 = { f_elb: 1, f_kel: 1, f_s: 1 };
+  fxAuto = (function (f) { return function (it, ch) {
+    var m = it && R3[it.type] && it.sf, rw = {}; if (!m) return f(it, ch);
+    Object.keys(m).forEach(function (k) { if (m[k][0] && it.d[k] === m[k][1]) it.d[k] = rw[k] = m[k][0]; });
+    var c = f(it, ch); Object.keys(rw).forEach(function (k) { if (it.d[k] === rw[k] && c.indexOf(k) < 0) it.d[k] = m[k][1]; else delete m[k]; }); outR(it); return c;
+  }; })(fxAuto);
+  function outR(it) { if (!R3[it.type] || it.type === 'f_s' || (it.uf || {}).R2 || !num(it.d.R2) || !num(it.d.W1)) return; var a = it.d.R1 != null ? num(it.d.R1) : num((it.sf || {}).W1 && it.d.W1 === it.sf.W1[1] ? it.sf.W1[0] : it.d.W1) / 2, v = String(Math.round((a + num(it.d.W1)) * 10) / 10), e = document.querySelector('#edForm [data-d="R2"]'); it.d.R2 = v; if (e && it === ED && document.activeElement !== e) e.value = v; }
   function sfKeys(it) {
     var o = {}, on = function (i) { return (it.joints || [])[i] === '正FG'; }, a = function (l) { l.forEach(function (k) { if (it.d[k] != null) o[k] = 1; }); };
     if (it.type === 'straight') { if ((on(0) || on(1)) && oneSide(it) < 0) a(['W', 'H']); }
     else if (it.type === 'f_hop') { if (on(0)) a(['W1', 'H1']); if (on(1)) a(kindOf(it) === 'ハゴイタ' ? ['W2', 'H1'] : ['W2', 'H2']); }
+    else if (R3[it.type]) { if (on(0)) a(['W1', 'H1']); if (on(1)) a(['W2', it.d.H2 == null ? 'H1' : 'H2']); }
     return o;
   }
   function sfg(skip) {
@@ -6690,9 +6704,9 @@
       else return;
       var e = document.querySelector('#edForm [data-d="' + k + '"]'); if (e && e.value !== it.d[k]) e.value = it.d[k];
     });
-    if (Object.keys(m).length) it.sf = m; else delete it.sf; return ch;
+    if (Object.keys(m).length) it.sf = m; else delete it.sf; if (ch.length) outR(it); return ch;
   }
-  var sfNote = function () { if (oneSide(ED) >= 0 && !ED.sfOld) return '片側正FG：決定でホッパー' + (num(ED.d.W) > 5 && num(ED.d.H) > 5 ? ' ' + ED.d.W + '×' + ED.d.H + '→' + (num(ED.d.W) - 5) + '×' + (num(ED.d.H) - 5) : 'になります'); var m = ED.sf || {}, a = Object.keys(m).filter(function (k) { return m[k][0] && m[k][1] === ED.d[k]; }).map(function (k) { return m[k].join('→'); }); return a.length ? '正FG：' + a.join('、') + ' にしました' : ''; };
+  var sfNote = function () { if (oneSide(ED) >= 0 && !ED.sfOld) return '片側正FG：決定でホッパー' + (num(ED.d.W) > 5 && num(ED.d.H) > 5 ? ' ' + ED.d.W + '×' + ED.d.H + '→' + (num(ED.d.W) - 5) + '×' + (num(ED.d.H) - 5) : 'になります'); var m = ED.sf || {}, a = Object.keys(m).filter(function (k) { return m[k][0] && m[k][1] === ED.d[k]; }).map(function (k) { return m[k].join('→'); }).filter(function (x, i, l) { return l.indexOf(x) === i; }); return a.length ? '正FG：' + a.join('、') + ' にしました' : ''; };
   var typing = function () { if (isOn()) return !fresh && !bg.classList.contains('opt') ? cur : ''; var a = document.activeElement; return a && a.closest && a.closest('#edForm') && a.getAttribute('data-d') || ''; };
   $('edForm').addEventListener('change', function (e) { if (ED && !isOn() && e.target.hasAttribute('data-d')) { var c = sfg(''); if (c.length) { refreshEd(); if (sfNote()) toast(sfNote()); } } });
   commitItem = function () { var ae = document.activeElement; if (ae && ae.closest && ae.closest('#edForm')) ae.blur(); if (isOn() || (ED && TY[ED.type])) sfg(''); var h = toHop(), n = S.items.length, no = ED && ED.no; if (ED) delete ED.sfOld; o0.commitItem(); if (h && !isOn()) toast('NO ' + no + ' は片側だけ正FGなので、ホッパーで入れました'); };
