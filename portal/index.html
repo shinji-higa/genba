@@ -330,7 +330,7 @@ auth.languageCode = 'ja';   // パスワード再設定のメールと画面を�
 // 端末の控え（電波なしでも見られる）は1つのタブだけが持つ。2つ目からのタブは、開いている間だけの控えでサーバーと直接やりとりする。
 // 前は全部のタブで控えを分け合っていて、サーバーとやりとりするタブが裏にあると、ほかのタブに最新が届くまで約28秒待っていた（2026-11-05 確認）
 const db = initializeFirestore(app, { localCache: persistentLocalCache({ tabManager: persistentSingleTabManager() }) });
-const APP_VER = 'Ver.20261226-06';
+const APP_VER = 'Ver.ポータル20261226-06';
 /* 更新の内容（2026-11-16 ユーザー指示）。新しい Ver に入れ替わったあと最初に開いたとき、まだ見ていない Ver の分を窓で出す。設定の「更新履歴を見る」でも全部見られる。
    載せるもの（2026-11-16 ユーザー決定）：増えた機能／使う人が気づく不具合の直し（困っていた・報告が来たもの。裏の直しは載せない）／押す場所や使い方が変わる見た目の変更（色や大きさだけの変更は載せない）。
    1項目は短い1〜2文、です・ます、日本語と es（スペイン語）。who：all＝全員、mgr＝現場管理者とマスターだけ（この2つだけ）。
@@ -463,7 +463,9 @@ const RELEASES = [
     { who: 'all', k: 'new', ja: '「注文」タブが使えるようになりました（角ダクト注文は準備中）。', es: 'La pestaña «Pedidos» ya se puede usar (pedido de ductos rectangulares: en preparación).' }
   ] }
 ];
-const relVer = r => r.ver === 'NEXT' ? APP_VER : r.ver;
+// 版の大小は数字の所（YYYYMMDD-NN）だけで比べる。12/27 から番号にアプリの名前が入り、前の「Ver.2026…」と文字のままでは比べられない
+const verNo = v => (String(v).match(/\d{8}-\d{2}/) || [''])[0];
+const relVer = r => verNo(r.ver === 'NEXT' ? APP_VER : r.ver);
 const REL_BASE = 'Ver.20261115-01';   // この仕組みを入れる前の最後の Ver。前から使っている端末は、ここまで見たことにする
 
 /* ---------- 電波なしでも使う（今の現場管理と同じ考え方） ----------
@@ -1197,7 +1199,7 @@ function showList() {
 }
 window.uiHook = { showList: () => showList(), site: () => uiSiteId, me: () => me ? { name: me.name || '', isMaster: !!me.isMaster } : null,
   // 設定のカテゴリの一覧（ui2.js の #u2SetMenu）から使う入口（2026-12-26）
-  ver: () => APP_VER, setOpen: c => setOpen(c), bug: () => bugOpen(false), rel: () => relShow(RELEASES.filter(r => relVer(r) <= APP_VER && relRecent(r) && relItems(r).length), '更新履歴'),
+  ver: () => APP_VER, setOpen: c => setOpen(c), bug: () => bugOpen(false), rel: () => relShow(RELEASES.filter(r => relVer(r) <= verNo(APP_VER) && relRecent(r) && relItems(r).length), '更新履歴'),
   manual: () => 'https://genba.excureduct.com/setsumei/' + (me && me.group === 'エクスケア社員' ? 'exd/' : ''),
   refresh: async () => { try { await refreshShell(); } catch (e) {} location.reload(); },
   logout: async () => { if (await uiConfirm('ログアウトしますか？', 'ログアウト')) $('out').click(); } };   // 新しい見た目（ui2.js）の帯の「現場」から一覧に戻る入口（2026-12-24）
@@ -5177,7 +5179,7 @@ async function setOpen(cat) {
   pushWire('setPush');
   document.querySelectorAll('input[name="avOrd"]').forEach(r => { r.onchange = () => { try { localStorage.setItem('portalAvOrder', r.value); } catch (e) {} }; });
   updateLangButtons();
-  $('relBtn').onclick = () => relShow(RELEASES.filter(r => relVer(r) <= APP_VER && relRecent(r) && relItems(r).length), '更新履歴');
+  $('relBtn').onclick = () => relShow(RELEASES.filter(r => relVer(r) <= verNo(APP_VER) && relRecent(r) && relItems(r).length), '更新履歴');
   $('verBtn').onclick = async () => {
     $('verBtn').textContent = '入れ替えています…';
     try { await refreshShell(); } catch (e) {}
@@ -5374,9 +5376,10 @@ async function relCheck(firstHere) {
   let seen = null;
   try { seen = localStorage.getItem(key); localStorage.setItem(key, APP_VER); } catch (e) { return; }
   if (!seen) { if (firstHere) return; seen = REL_BASE; }
-  if (seen >= APP_VER) return;
+  seen = verNo(seen);
+  if (seen >= verNo(APP_VER)) return;
   for (let i = 0; i < 16 && !(allSites || []).length; i++) await new Promise(r => setTimeout(r, 500));   // 現場管理者かどうかは現場の一覧で決めるので、届くのを少し待つ
-  const list = RELEASES.filter(r => relVer(r) > seen && relVer(r) <= APP_VER && relItems(r).length);
+  const list = RELEASES.filter(r => relVer(r) > seen && relVer(r) <= verNo(APP_VER) && relItems(r).length);
   if (list.length) relShow(list, '更新のお知らせ');
 }
 function nStop() { nUnsub.forEach(f => f()); nUnsub = []; nItems = []; }
