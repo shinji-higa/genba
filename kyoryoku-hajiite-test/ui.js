@@ -58,7 +58,7 @@
   if (right && $('rbar')) {
     var sel = $('selBox');
     if (sel) {
-      right.insertBefore(sel, $('cats'));
+      right.insertBefore(sel, $('saikin') || $('cats'));   // 入れる所 → 最近使った資材 → 種類
       var row = sel.querySelector('.row'); if (row) { row.textContent = '入れる所'; var ed = $('btnSelEdit'); if (ed) { ed.textContent = '名前を直す'; row.appendChild(ed); } }
     }
     var tabs = div('uiRTab', '<button type="button" data-rt="1" class="on">拾う資材</button><button type="button" data-rt="2">この図面の拾い<span id="uiRN"></span></button>');

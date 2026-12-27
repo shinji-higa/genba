@@ -16,11 +16,11 @@ window.NTSM_VP = function () { var a = screen.width, b = screen.height, w = Math
 <link rel="icon" href="hajiite192.png">
 <link rel="apple-touch-icon" href="hajiite180.png">
 <link rel="manifest" href="manifest.json">
-<link rel="stylesheet" href="kyotsu.css?v=hk20261227-21t12272211">
-<link id="appcss" rel="stylesheet" href="app.css?v=hk20261227-21t12272211">
-<link rel="stylesheet" href="hajiite.css?v=hk20261227-21t12272211">
-<link rel="stylesheet" href="kyotsu_icon.css?v=hk20261227-21t12272211">
-<link rel="stylesheet" href="ui.css?v=hk20261227-21t12272211">
+<link rel="stylesheet" href="kyotsu.css?v=hk20261227-22t12272256">
+<link id="appcss" rel="stylesheet" href="app.css?v=hk20261227-22t12272256">
+<link rel="stylesheet" href="hajiite.css?v=hk20261227-22t12272256">
+<link rel="stylesheet" href="kyotsu_icon.css?v=hk20261227-22t12272256">
+<link rel="stylesheet" href="ui.css?v=hk20261227-22t12272256">
 </head>
 <body>
 <header id="top">
@@ -49,7 +49,7 @@ window.NTSM_VP = function () { var a = screen.width, b = screen.height, w = Math
   <button id="btnUpd" title="新しい版が出ているときは、押すと入れ替わります。拾いデータや登録は消えません">新しい版にする</button>
   <button id="btnFeedback">フィードバック</button>
   <button id="btnHelp">使い方</button>
-  <div class="mVer">版 <span id="ver"></span><br>拾いの部品 <span id="verNz">なぞって20261227-13</span></div>
+  <div class="mVer">版 <span id="ver"></span><br>拾いの部品 <span id="verNz">なぞって20261227-14</span></div>
 </div>
 
 <main>
@@ -67,6 +67,11 @@ window.NTSM_VP = function () { var a = screen.width, b = screen.height, w = Math
     <div class="scaleBox" id="drawBox">
       <div class="row">この図面</div>
       <label class="kv"><span>名前</span><input id="dName" type="text"></label>
+      <!-- 差し替え・レイヤ（2026-12-27 ユーザー「全部入れてください」） -->
+      <button id="btnKae" type="button" title="拾いを残したまま、新しい図面に入れ替えます。ここに図面を引っぱって入れることもできます">新しい図面に差し替える</button>
+      <button id="btnKura" type="button" hidden>前の図面と重ねて見る</button>
+      <input id="fileKae" type="file" accept=".pdf,application/pdf,image/*,.heic,.heif,.jww,.jwc,.dxf,.dwg" hidden>
+      <details id="soBox" hidden><summary>レイヤを選んで隠す<small id="soN"></small></summary><div class="soB"><button type="button" data-so="1">全部出す</button><button type="button" data-so="0">全部隠す</button></div><div id="soL"></div></details>
     </div>
     <!-- 工事区分・区分・系統（2026-12-11 ユーザー指示で図面の上の帯から左のメニューへ戻した。動きは同じ） -->
     <div class="scaleBox" id="selBox">
@@ -102,9 +107,11 @@ window.NTSM_VP = function () { var a = screen.width, b = screen.height, w = Math
       <button id="btnHani" class="ptgl" type="button" aria-pressed="false" title="押すと、1本指で囲んでまとめて選べる">範囲選択</button>
       <button id="btnKake" class="ptgl" title="指で囲んだときの選び方を切り替える">囲んだ物だけ</button>
       <div id="penKiri" role="group" aria-label="さわり方"><button type="button" data-pen="0" title="マウスで拾う。指は押すとクリック、動かすと図面が動く">マウス</button><button type="button" data-pen="1" title="ペンで描き、指で図面を動かす。ペンが無いときは、指で描き、2本指で動かす">ペン・指</button></div>
+      <button id="btnKyu" class="ptgl" type="button" aria-pressed="false" title="図面の線の端・角・交わる所に、点を合わせる。Ctrl を押している間は合わせない">線に吸い付く</button>
       <button id="tglRight" class="ptgl ptgl-r" title="右のメニューを隠す／出す">›</button>
       <div id="riseHint" hidden></div>
       <div id="mulBar" hidden></div>
+      <div id="kuraBar" hidden></div>
       <div id="empty">
         <div class="big">左の「＋ 図面を追加」から図面を入れてください</div>
         <div>PDF・写真・画像・CAD（JWW・JWC・DXF・DWG）を、この画面に引っぱって入れることもできます</div>
@@ -123,6 +130,7 @@ window.NTSM_VP = function () { var a = screen.width, b = screen.height, w = Math
       <button id="rDock" class="rdock" hidden>右にもどす</button>
     </div>
     <!-- 拾う資材の分け方（2026-12-11 ユーザー指示）：上の段がカテゴリ、ダクトのときだけ下の段に種類 -->
+    <div id="saikin" hidden></div>
     <div class="cats" id="cats">
       <button data-g="duct" class="on">ダクト</button>
       <button data-g="kiki">機器</button>
@@ -191,7 +199,7 @@ window.NTSM_VP = function () { var a = screen.width, b = screen.height, w = Math
 <!-- 物件情報（表紙）。PLANEST の物件の表紙と同じ考え方（2026-12-11 ユーザー指示）。物件番号のほかは空のままでも拾える -->
 <div id="infoPane" class="modal" hidden>
   <div class="box wide infoBox">
-    <div class="sumHead"><h2 id="infoTitle">物件情報</h2><div><button id="infoOk" class="go">保存して閉じる</button> <button id="infoCancel">閉じる</button></div></div>
+    <div class="sumHead"><h2 id="infoTitle">物件情報</h2><div><button id="infoOk" class="go">保存して閉じる</button> <button id="infoFuku" type="button" title="この物件を写して、新しい物件を作ります。元の物件はそのまま残ります">複製</button> <button id="infoCancel">閉じる</button></div></div>
     <p id="infoNote" class="hint" style="margin:0 0 8px"></p>
     <div class="infoGrid">
       <label>物件番号<input id="inNo" type="text" placeholder="例 26-12-11-001"></label>
@@ -214,7 +222,7 @@ window.NTSM_VP = function () { var a = screen.width, b = screen.height, w = Math
 <!-- 物件管理（クラウドの クラウド の一覧。PLANEST の物件管理と同じ考え方。使えるのはクラウドを使える人だけ） -->
 <div id="bkPane" class="modal" hidden>
   <div class="box wide bkBox">
-    <div class="sumHead"><h2>物件管理 <span class="hint" style="font-weight:normal">クラウド</span></h2><div><button id="bkOpen" class="go" disabled>開く</button> <button id="bkClose">閉じる</button></div></div>
+    <div class="sumHead"><h2>物件管理 <span class="hint" style="font-weight:normal">クラウド</span></h2><div><button id="bkOpen" class="go" disabled>開く</button> <button id="bkFuku" type="button" disabled title="選んだ物件を写して、新しい物件を作ります。元の物件はそのまま残ります">複製</button> <button id="bkClose">閉じる</button></div></div>
     <div class="bkTools">
       <input id="bkSearch" type="search" placeholder="物件番号・物件名・工事場所・担当者でさがす">
       <button id="bkNew" type="button">新規</button>
@@ -277,11 +285,11 @@ window.NTSM_VP = function () { var a = screen.width, b = screen.height, w = Math
 <script src="lib/xlsx.full.min.js"></script>
 <script>
 /* 版番号。公開するとき（公開.js）は、下の ?v= もこの番号にそろえる */
-var APP_VER = 'Ver.はじいて協力20261227-21（試し 12/27 22:11）';   // なぞって君 Ver.なぞって20261227-13 の写し
+var APP_VER = 'Ver.はじいて協力20261227-22（試し 12/27 22:56）';   // なぞって君 Ver.なぞって20261227-14 の写し
 /* 新しい版の知らせ（ポータルと同じ）：表に出たときと10分ごとに、公開中の版番号を確かめる。押すと端末の控えを入れ替えて開き直す */
 (function () {
   var CACHE = location.pathname.split('/').filter(Boolean)[0] + '-shell-v1';   // nazotte-shell-v1（試し用は nazotte-test-shell-v1）。sw.js と同じ名前
-  var FILES = ['./', 'app.css', 'app.js', 'calc.js', 'login.js', 'manifest.json', 'kyotsu.css', 'kyotsu_icon.css', 'ui.css', 'shukei.js', 'ui.js', 'tanmatsu.js', 'tanka.js', 'ate.js', 'hyo.js', 'yobina.js', 'mitsu.js', 'yosan.js', 'kiki.js', 'torikomi.js', 'karaxl.js', 'kaixl.js', 'gamen.js', 'settei.js', 'sho.js', 'yosan_gamen.js', 'kyaku.js', 'kikikake.js', 'tanka_gamen.js', 'shitei.js', 'hajiite.css'];
+  var FILES = ['./', 'app.css', 'app.js', 'dwg.js', 'zumen.js', 'sen.js', 'calc.js', 'login.js', 'manifest.json', 'kyotsu.css', 'kyotsu_icon.css', 'ui.css', 'shukei.js', 'ui.js', 'tanmatsu.js', 'tanka.js', 'ate.js', 'hyo.js', 'yobina.js', 'mitsu.js', 'yosan.js', 'kiki.js', 'torikomi.js', 'karaxl.js', 'kaixl.js', 'gamen.js', 'settei.js', 'sho.js', 'yosan_gamen.js', 'kyaku.js', 'kikikake.js', 'tanka_gamen.js', 'shitei.js', 'hajiite.css'];
   async function refreshShell() {
     if (!window.caches) return;
     var c = await caches.open(CACHE);
@@ -307,40 +315,41 @@ var APP_VER = 'Ver.はじいて協力20261227-21（試し 12/27 22:11）';   // 
   window.NTSM_VER = { refresh: async function () { try { await refreshShell(); } catch (e) { } location.reload(); }, check: function () { checkVer(true); } };
   document.addEventListener('visibilitychange', function () { checkVer(); });
   setInterval(function () { checkVer(); }, 600000);
-  setTimeout(function () { var h = window.HJ_HAN || {}; if (["calc.js","app.js","tanka.js","ate.js","hyo.js","yobina.js","mitsu.js","yosan.js","kiki.js","torikomi.js","karaxl.js","kaixl.js","gamen.js","settei.js","sho.js","yosan_gamen.js","kyaku.js","kikikake.js","tanka_gamen.js","shitei.js"].some(function (f) { return h[f] !== 'hk20261227-21t12272211'; })) showUpdate(); checkVer(); }, 3000);
+  setTimeout(function () { var h = window.HJ_HAN || {}; if (["calc.js","app.js","tanka.js","ate.js","hyo.js","yobina.js","mitsu.js","yosan.js","kiki.js","torikomi.js","karaxl.js","kaixl.js","gamen.js","settei.js","sho.js","yosan_gamen.js","kyaku.js","kikikake.js","tanka_gamen.js","shitei.js"].some(function (f) { return h[f] !== 'hk20261227-22t12272256'; })) showUpdate(); checkVer(); }, 3000);
   if ('serviceWorker' in navigator && location.protocol === 'https:') {
     navigator.serviceWorker.register('sw.js').catch(function () { });
     navigator.serviceWorker.addEventListener('message', function (e) { if (e.data && e.data.type === 'nazotte-update') checkVer(true); });
   }
 })();
 </script>
-<script src="calc.js?v=hk20261227-21t12272211"></script>
-<script src="shukei.js?v=hk20261227-21t12272211"></script>
-<script src="dwg.js?v=hk20261227-21t12272211"></script>
-<script src="zumen.js?v=hk20261227-21t12272211"></script>
-<script src="app.js?v=hk20261227-21t12272211"></script>
-<script src="tanmatsu.js?v=hk20261227-21t12272211"></script>
-<script src="tanka.js?v=hk20261227-21t12272211"></script>
-<script src="ate.js?v=hk20261227-21t12272211"></script>
-<script src="hyo.js?v=hk20261227-21t12272211"></script>
-<script src="yobina.js?v=hk20261227-21t12272211"></script>
-<script src="mitsu.js?v=hk20261227-21t12272211"></script>
-<script src="yosan.js?v=hk20261227-21t12272211"></script>
-<script src="kiki.js?v=hk20261227-21t12272211"></script>
-<script src="torikomi.js?v=hk20261227-21t12272211"></script>
-<script src="karaxl.js?v=hk20261227-21t12272211"></script>
-<script src="kaixl.js?v=hk20261227-21t12272211"></script>
-<script src="gamen.js?v=hk20261227-21t12272211"></script>
-<script src="settei.js?v=hk20261227-21t12272211"></script>
-<script src="sho.js?v=hk20261227-21t12272211"></script>
-<script src="yosan_gamen.js?v=hk20261227-21t12272211"></script>
-<script src="kyaku.js?v=hk20261227-21t12272211"></script>
-<script src="kikikake.js?v=hk20261227-21t12272211"></script>
-<script src="tanka_gamen.js?v=hk20261227-21t12272211"></script>
-<script src="shitei.js?v=hk20261227-21t12272211"></script>
-<script src="ui.js?v=hk20261227-21t12272211"></script>
-<script type="module" src="login.js?v=hk20261227-21t12272211"></script>
-<div id="ntestLabel" style="position:fixed;bottom:8px;left:50%;transform:translateX(-50%);z-index:99999;pointer-events:none;background:#c00;color:#fff;font-weight:800;font-size:12px;padding:2px 10px;border-radius:10px;white-space:nowrap">試し用（本番ではありません）12/27 22:11</div>
+<script src="calc.js?v=hk20261227-22t12272256"></script>
+<script src="shukei.js?v=hk20261227-22t12272256"></script>
+<script src="dwg.js?v=hk20261227-22t12272256"></script>
+<script src="zumen.js?v=hk20261227-22t12272256"></script>
+<script src="sen.js?v=hk20261227-22t12272256"></script>
+<script src="app.js?v=hk20261227-22t12272256"></script>
+<script src="tanmatsu.js?v=hk20261227-22t12272256"></script>
+<script src="tanka.js?v=hk20261227-22t12272256"></script>
+<script src="ate.js?v=hk20261227-22t12272256"></script>
+<script src="hyo.js?v=hk20261227-22t12272256"></script>
+<script src="yobina.js?v=hk20261227-22t12272256"></script>
+<script src="mitsu.js?v=hk20261227-22t12272256"></script>
+<script src="yosan.js?v=hk20261227-22t12272256"></script>
+<script src="kiki.js?v=hk20261227-22t12272256"></script>
+<script src="torikomi.js?v=hk20261227-22t12272256"></script>
+<script src="karaxl.js?v=hk20261227-22t12272256"></script>
+<script src="kaixl.js?v=hk20261227-22t12272256"></script>
+<script src="gamen.js?v=hk20261227-22t12272256"></script>
+<script src="settei.js?v=hk20261227-22t12272256"></script>
+<script src="sho.js?v=hk20261227-22t12272256"></script>
+<script src="yosan_gamen.js?v=hk20261227-22t12272256"></script>
+<script src="kyaku.js?v=hk20261227-22t12272256"></script>
+<script src="kikikake.js?v=hk20261227-22t12272256"></script>
+<script src="tanka_gamen.js?v=hk20261227-22t12272256"></script>
+<script src="shitei.js?v=hk20261227-22t12272256"></script>
+<script src="ui.js?v=hk20261227-22t12272256"></script>
+<script type="module" src="login.js?v=hk20261227-22t12272256"></script>
+<div id="ntestLabel" style="position:fixed;bottom:8px;left:50%;transform:translateX(-50%);z-index:99999;pointer-events:none;background:#c00;color:#fff;font-weight:800;font-size:12px;padding:2px 10px;border-radius:10px;white-space:nowrap">試し用（本番ではありません）12/27 22:56</div>
 <script>setTimeout(function () { var l = document.getElementById('ntestLabel'); if (l) l.remove(); }, 4000);</script>
 </body>
 </html>

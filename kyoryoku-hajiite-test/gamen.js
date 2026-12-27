@@ -136,10 +136,20 @@
     if (G.yomi) throw new Error(G.yomi === 'ng' ? 'クラウドの前の見積を読めていません。物件を開き直してください' : 'クラウドの見積を読んでいる途中です');
     if (!G.M || kara(G.M)) return '';
     keisan(); var i = S.proj.info || {};
-    var at = G.M.at, x = await srv('mitsuSave', { key: G.M.key, info: { no: i.no, client: i.client, name: S.proj.name || '' }, text: JSON.stringify(G.M) });
+    var at = G.M.at, x = await srv('mitsuSave', { key: G.M.key, info: { no: i.no, client: i.client, name: S.proj.name || '' }, text: JSON.stringify(G.M), bk: S.proj.driveId && S.hozonIma && S.hozonIma.moto ? { id: S.proj.driveId, moto: S.hozonIma.moto, han: S.hozonIma.han } : undefined });
+    if (x.kyogo) throw new Error('ほかの端末の方が新しい');   // 拾いの方（app.js の kyogo）が、どちらを残すか聞く
     G.M.hozonAt = at; shimau();   // 保存していない所の印（上の帯）を消すため
     return x.path;
   }
+  // 物件の複製：見積も写して、別の印を付ける（app.js の fukusei から。2026-12-27）
+  window.NTSM_FUKUSEI = async function () {
+    nagasu(true); for (var n = 0; G.yomi === 'yomu' && n < 200; n++) await new Promise(function (r) { setTimeout(r, 100); });
+    if (G.yomi || !G.M || G.M.key !== S.proj.mitsuKey) throw new Error('見積を読めていません。物件を開き直してください');
+    var M = JSON.parse(JSON.stringify(G.M)), aru = !kara(M); M.key = Mi.shin().key; delete M.hozonAt; delete M.sakusei; if (aru) M.at = Date.now();
+    G.M = M; G.undo = []; G.redo = []; S.proj.mitsuKey = M.key; if (aru) sakusei(); await kv('current', M); dasu();
+  };
+  // 「クラウドの新しい方を開く」を選んだとき：この端末の見積の控えを使わない
+  window.NTSM_SUTE = async function () { clearTimeout(tm); mati = []; await kv('current', { key: '' }); };
   // 協力会社用：PCに保存するファイルに見積も入れる（2026-12-26 ユーザー決定「弊社のクラウドに保存と本人のPC」。弊社用のファイルには入れない）
   function pcDasu() { nagasu(true); if (G.yomi) throw new Error('見積を読んでいる途中です'); return G.M && G.M.key === S.proj.mitsuKey && !kara(G.M) ? JSON.parse(JSON.stringify(G.M)) : null; }
   async function pcIreru(m, key) { if (m && m.key && m.key === key) await kv('current', m); }
@@ -1243,4 +1253,4 @@
   window.NTSM_READY.then(function () { if (!G.M) load(); });
 })();
 
-;(window.HJ_HAN = window.HJ_HAN || {})['gamen.js'] = 'hk20261227-21t12272211';
+;(window.HJ_HAN = window.HJ_HAN || {})['gamen.js'] = 'hk20261227-22t12272256';
