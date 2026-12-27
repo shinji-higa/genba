@@ -595,7 +595,7 @@
     else if (S.calib) t = '縮尺合わせ：' + (S.calib.p1 ? '2点目' : '1点目') + 'をクリック／Esc やめる';
     else {
       var it = S.tracing ? itemById(S.curItem) : null, a;
-      if (S.box) a = ['囲んではなす', '右から左 掛かった物も・左から右 全部入った物だけ', 'スペースか右クリック 切り替え', 'Esc やめる'];
+      if (S.box) a = S.box.touch ? ['囲んではなす', '左から右 全部入った物だけ・右から左 掛かった物も'] : ['囲んではなす', boxCross() ? '今は 掛かった物も選ぶ' : '今は 全部入った物だけ選ぶ', '右ボタンかスペース 切り替え', 'Esc やめる'];
       else if (S.multi) a = ['下の帯で まとめて変える', 'Delete 消す', 'Ctrl＋囲む 足す', 'Shift＋囲む 外す', 'Esc やめる'];
       else if (S.selSeg) a = ['Delete 消す', 'Esc 選ぶのをやめる'];
       else if (it && isCount(it)) a = ['クリック 1つ数える', '置いた点をクリック 選ぶ', 'Esc 終わる'];
@@ -629,6 +629,7 @@
   cv.addEventListener('mousedown', function (e) {
     var p = evPt(e);
     if (S.box) { if (e.button === 2) { S.box.flip = !S.box.flip; draw(); } return; }   // 囲んでいる間の右クリック：選び方を切り替え
+    if (e.button === 2 && S.hold) { boxStart(); S.box.flip = true; draw(); return; }   // 左を押したまま右も押した＝左右ドラッグ：掛かった物も選ぶ
     S.down = { x: p.x, y: p.y, px: S.panX, py: S.panY, btn: e.button };
     S.panning = e.button === 1; // 移動（パン）は中ボタンだけ
     if (e.button === 1) e.preventDefault();
@@ -637,7 +638,7 @@
       var it0 = itemById(S.curItem);
       if (it0 && !isCount(it0)) S.riseG = { sx: p.x, sy: p.y, cx: e.clientX, cy: e.clientY, at: s2w(p.x, p.y), dir: null };
     }
-    if (e.button === 0) holdOn(p, e, 400); else holdOff();
+    if (e.button === 0) { holdOn(p, e, 400); if ((e.buttons & 2) && S.hold) { boxStart(); S.box.flip = true; draw(); } } else holdOff();   // 右を先に押していても、左右ドラッグ
   });
   function cancelRiseG() { if (S.riseG) { S.riseG = null; hideRiseHint(); } }
   function showRiseHint() {
@@ -674,6 +675,7 @@
     if (S.box) {
       if (e.button !== 0) return;
       if (S.box.moved) { S.down = null; S.panning = false; boxEnd(); return; }
+      if (S.box.flip) { S.box = null; S.down = null; draw(); return; }   // 左右を押しただけ：何もしない
       S.box = null;   // 動かさずにはなした：ふつうのクリック（ゆっくり押す人のため）
     }
     holdOff();
@@ -982,7 +984,7 @@
   }
 
   // ---------------- 範囲選択（2026-12-27 ユーザー「クリック長押しで範囲選択」「レブロの範囲選択方法採用します」） ----------------
-  // 長押し（または押したまま動かす）→ 囲んではなす。レブロと同じ：右から左＝掛かった物も、左から右＝全部入った物だけ。囲んでいる間に スペース・右クリック で切り替え。
+  // 長押し（または押したまま動かす）→ 囲んではなす。左ドラッグ＝全部入った物だけ、左右ドラッグ（左を押したまま右も押す）＝掛かった物も。スペースでも切り替え（2026-12-27 ユーザー。囲む向きは関係なし）。指には右ボタンが無いので、向きで分ける（左から右＝全部入った物だけ、右から左＝掛かった物も）。
   // Ctrl を押しながら＝足す、Shift を押しながら＝外す。選ぶのは線・点・印の1つずつ（拾いの一部だけを変えると、その分が別の拾いに分かれる）。
   // S.multi は [{ itemId, type:'seg'|'rise'|'count', o:線や点そのもの }]。物そのもので見分けるので、戻す・消すで無くなった物は自動で外れる（mulCheck）
   var GEO = { seg: 'segs', rise: 'rises', count: 'counts' };
@@ -991,13 +993,13 @@
     holdOff();
     var it = S.tracing ? itemById(S.curItem) : null;
     if (!S.base || S.calib || (it && !isCount(it) && S.last)) return;   // 線を引いている途中は、押したまま上下＝立上り・立下り
-    S.hold = { x: p.x, y: p.y, add: !!e.ctrlKey, rem: !!e.shiftKey, t: setTimeout(boxStart, ms) };
+    S.hold = { x: p.x, y: p.y, add: !!e.ctrlKey, rem: !!e.shiftKey, touch: !!e.touches, t: setTimeout(boxStart, ms) };
   }
   function boxStart() {
     var h = S.hold; if (!h) return;
     holdOff(); cancelRiseG(); hideCtx();
     var w = s2w(h.x, h.y);
-    S.box = { x0: w.x, y0: w.y, x1: w.x, y1: w.y, sx: h.x, sy: h.y, add: h.add, rem: h.rem, flip: false, moved: false };
+    S.box = { x0: w.x, y0: w.y, x1: w.x, y1: w.y, sx: h.x, sy: h.y, add: h.add, rem: h.rem, touch: h.touch, flip: false, moved: false };
     draw();
   }
   function boxMove(p) {
@@ -1005,7 +1007,7 @@
     if (Math.hypot(p.x - b.sx, p.y - b.sy) > 6) b.moved = true;
     draw();
   }
-  function boxCross() { var b = S.box; return (b.x1 < b.x0) !== b.flip; }   // 掛かった物も選ぶか
+  function boxCross() { var b = S.box; return (!!b.touch && b.x1 < b.x0) !== b.flip; }   // 掛かった物も選ぶか
   function segInBox(sg, r) {   // 線が範囲に掛かっているか
     var t0 = 0, t1 = 1, dx = sg.x2 - sg.x1, dy = sg.y2 - sg.y1;
     return [[-dx, sg.x1 - r.l], [dx, r.r - sg.x1], [-dy, sg.y1 - r.t], [dy, r.b - sg.y1]].every(function (q) {
@@ -3013,4 +3015,4 @@
   var ready = window.NTSM_READY = init();
 })();
 
-;(window.HJ_HAN = window.HJ_HAN || {})['app.js'] = 'hk20261227-04t12271202';
+;(window.HJ_HAN = window.HJ_HAN || {})['app.js'] = 'hk20261227-05t12271221';
