@@ -285,7 +285,7 @@
     for (var i = 0; i < files.length; i++) {
       var f = files[i];
       var shu = window.NTSM_ZUMEN ? window.NTSM_ZUMEN.shurui(f.name, f.type) : /\.pdf$/i.test(f.name) ? 'pdf' : '', cad = null, bytes, fname = f.name;
-      if (!shu) { toast(f.name + ' は図面として読めません（読めるのは PDF・写真・画像・JWW・DXF）', true); continue; }
+      if (!shu) { toast(f.name + ' は図面として読めません（読めるのは PDF・写真・画像と、CAD の JWW・JWC・DXF・DWG）', true); continue; }
       if (shu === 'pdf') bytes = new Uint8Array(await f.arrayBuffer());
       else {   // 画像・CAD は、ここで PDF に直す（2026-12-27）
         toast(f.name + ' を読んでいます…'); await new Promise(function (r) { setTimeout(r, 60); });
@@ -616,7 +616,7 @@
   function updateStatus() {
     var t = '', live = '';
     var d = curDrawing();
-    if (!d) t = '図面を入れる：「＋ 図面を追加」か、PDF・画像・JWW・DXFをここへ引っぱる';
+    if (!d) t = '図面を入れる：「＋ 図面を追加」か、PDF・画像・CAD（JWW・JWC・DXF・DWG）をここへ引っぱる';
     else if (S.calib) t = '縮尺合わせ：' + (S.calib.p1 ? '2点目' : '1点目') + 'をクリック／Esc やめる';
     else {
       var it = S.tracing ? itemById(S.curItem) : null, a;
@@ -3041,7 +3041,7 @@
   $('tglLeft').onclick = function () { togglePanel('L'); };
   $('tglRight').onclick = function () { togglePanel('R'); };
   updateToggles();
-  if (YUBI) $('filePdf').removeAttribute('accept');   // iPad は JWW・DXF の種類を知らず、選べなくなるため
+  if (YUBI) $('filePdf').removeAttribute('accept');   // iPad は CAD の種類を知らず、選べなくなるため
   $('filePdf').onchange = function () { var fs = Array.prototype.slice.call($('filePdf').files); $('filePdf').value = ''; addPdfFiles(fs); };
   var vw = $('viewWrap');
   vw.addEventListener('dragover', function (e) { e.preventDefault(); vw.classList.add('drag'); });
@@ -3272,4 +3272,4 @@
   var ready = window.NTSM_READY = init();
 })();
 
-;(window.HJ_HAN = window.HJ_HAN || {})['app.js'] = 'h20261227-15t12272059';
+;(window.HJ_HAN = window.HJ_HAN || {})['app.js'] = 'h20261227-16t12272139';

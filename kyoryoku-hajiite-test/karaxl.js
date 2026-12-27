@@ -92,4 +92,4 @@
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.HajiiteKara = api;
 })(typeof window !== 'undefined' ? window : this);
 
-;(window.HJ_HAN = window.HJ_HAN || {})['karaxl.js'] = 'hk20261227-19t12272059';
+;(window.HJ_HAN = window.HJ_HAN || {})['karaxl.js'] = 'hk20261227-20t12272139';
