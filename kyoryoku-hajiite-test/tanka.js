@@ -271,6 +271,7 @@
   // 「W×H が 0.3㎡以下」「W＋H が 2m以下」のような幅のある表。入る中でいちばん小さい行を使う
   Tanka.prototype.band = function (list, q) {
     var by = norm(q.by || 'W×H'), W = num((q.s || [])[0]) || 0, H = num((q.s || [])[1]) || 0;
+    if (by === 'W×H' && !list.some(function (h) { return norm(h.r[C.s1]) === by; }) && list.some(function (h) { return norm(h.r[C.s1]) === 'W+H'; })) by = 'W+H';   // ㎡以下の単価が1つも無く、W＋H の単価だけ入れてある会社（2026-12-27）
     if (q.round && by === 'W+H') return none('丸い物は W＋H の表では引けません');
     var v = by === 'W+H' ? (W + H) / 1000 : (q.round ? Math.PI / 4 * W * W : W * H) / 1e6;   // 丸は円の面積（らくらく の過去の見積と同じ：350φ＝0.1㎡以下、400φ＝0.3㎡以下）
     if (!(v > 0)) return none('サイズがありません');
@@ -282,4 +283,4 @@
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.HajiiteTanka = api;
 })(typeof window !== 'undefined' ? window : this);
 
-;(window.HJ_HAN = window.HJ_HAN || {})['tanka.js'] = '20261227-01t12271017';
+;(window.HJ_HAN = window.HJ_HAN || {})['tanka.js'] = '20261227-02t12271038';
