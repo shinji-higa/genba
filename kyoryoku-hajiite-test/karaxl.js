@@ -40,9 +40,10 @@
     return sheet(r, { haba: [14, 18].concat(kara(0, 19).map(function () { return 10; })), erabu: er.join(' ') });
   }
   function crc(b) { var t = crc.t, c = -1, i, k; if (!t) { t = crc.t = []; for (i = 0; i < 256; i++) { c = i; for (k = 0; k < 8; k++) c = c & 1 ? c >>> 1 ^ 0xEDB88320 : c >>> 1; t[i] = c; } c = -1; } for (i = 0; i < b.length; i++) c = c >>> 8 ^ t[(c ^ b[i]) & 255]; return (c ^ -1) >>> 0; }
-  function zip(fs) {
+  // tj：[縮めた中身, …]（無ければ縮めずに入れる）
+  function zip(fs, tj) {
     var E = new TextEncoder(), out = [], ato = [], at = 0, n = 0, le = function (l) { var a = []; l.forEach(function (p) { for (var i = 0, v = p[0]; i < p[1]; i++) { a.push(v & 255); v = Math.floor(v / 256); } }); return new Uint8Array(a); }, ire = function (l, b) { l.push(b); return b.length; };
-    fs.forEach(function (f) { var na = E.encode(f[0]), b = E.encode(f[1]), h = [[20, 2], [0x800, 2], [0, 2], [0, 2], [0x21, 2], [crc(b), 4], [b.length, 4], [b.length, 4], [na.length, 2], [0, 2]], t = at; at += ire(out, le([[0x04034b50, 4]].concat(h))) + ire(out, na) + ire(out, b); n += ire(ato, le([[0x02014b50, 4], [20, 2]].concat(h, [[0, 2], [0, 2], [0, 2], [0, 4], [t, 4]]))) + ire(ato, na); });
+    fs.forEach(function (f, i) { var na = E.encode(f[0]), m = E.encode(f[1]), b = tj ? tj[i] : m, h = [[20, 2], [0x800, 2], [tj ? 8 : 0, 2], [0, 2], [0x21, 2], [crc(m), 4], [b.length, 4], [m.length, 4], [na.length, 2], [0, 2]], t = at; at += ire(out, le([[0x04034b50, 4]].concat(h))) + ire(out, na) + ire(out, b); n += ire(ato, le([[0x02014b50, 4], [20, 2]].concat(h, [[0, 2], [0, 2], [0, 2], [0, 4], [t, 4]]))) + ire(ato, na); });
     var all = out.concat(ato, [le([[0x06054b50, 4], [0, 2], [0, 2], [fs.length, 2], [fs.length, 2], [n, 4], [at, 4], [0, 2]])]), r = new Uint8Array(all.reduce(function (a, b) { return a + b.length; }, 0)), p = 0; all.forEach(function (b) { r.set(b, p); p += b.length; }); return r;
   }
   function tsukuru(o) {
@@ -51,12 +52,20 @@
     S.push(['一覧', sheet([hd.map(function (s) { return [s, 1]; })].concat((nk || []).map(function (r) { return r.map(function (v, i) { return [v, i > 5 && i < 10 ? 4 : 3]; }); })), { haba: HABA.concat(nk ? [60, 22] : []), cs: cs.concat(nk ? [3, 3] : []), tomeru: true, ima: true, taka: { 0: 26 } })]);
     if (!nk) S.push(['縦横', tateyoko()]);
     S.push(['アプリの品名', sheet([['種類', '品名', '単位'].map(function (s) { return [s, 1]; })].concat(o.na.map(function (n) { return [[n.t, 3], [n.na, 3], [n.u, 3]]; })), { haba: [22, 34, 10], tomeru: true })]);
+    return hon(S, 1);
+  }
+  async function chijimu(t) { return new Uint8Array(await new Response(new Blob([t]).stream().pipeThrough(new CompressionStream('deflate-raw'))).arrayBuffer()); }
+  // 大きい表のとき。縮めて書く（古い端末で縮められなければ、そのまま）
+  async function honChijimu(S, ima) { var f = honNaka(S, ima); return typeof CompressionStream === 'undefined' ? zip(f) : zip(f, await Promise.all(f.map(function (x) { return chijimu(x[1]); }))); }
+  function hon(S, ima) { return zip(honNaka(S, ima)); }
+  // シート S＝[[名前, 中身, 隠すか], …] → xlsx の中のファイル。ima＝開いたときに出すシートの番号
+  function honNaka(S, ima) {
     var X = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>', R = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships', M = 'application/vnd.openxmlformats-officedocument.spreadsheetml.';
-    return zip([['[Content_Types].xml', X + '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="' + M + 'sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="' + M + 'styles+xml"/>' + S.map(function (s, i) { return '<Override PartName="/xl/worksheets/sheet' + (i + 1) + '.xml" ContentType="' + M + 'worksheet+xml"/>'; }).join('') + '</Types>'],
+    return [['[Content_Types].xml', X + '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="' + M + 'sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="' + M + 'styles+xml"/>' + S.map(function (s, i) { return '<Override PartName="/xl/worksheets/sheet' + (i + 1) + '.xml" ContentType="' + M + 'worksheet+xml"/>'; }).join('') + '</Types>'],
       ['_rels/.rels', X + '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="' + R + '/officeDocument" Target="xl/workbook.xml"/></Relationships>'],
-      ['xl/workbook.xml', X + '<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="' + R + '"><bookViews><workbookView activeTab="1"/></bookViews><sheets>' + S.map(function (s, i) { return '<sheet name="' + s[0] + '" sheetId="' + (i + 1) + '" r:id="rId' + (i + 1) + '"/>'; }).join('') + '</sheets></workbook>'],
+      ['xl/workbook.xml', X + '<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="' + R + '"><bookViews><workbookView activeTab="' + (ima || 0) + '"/></bookViews><sheets>' + S.map(function (s, i) { return '<sheet name="' + esc(s[0]) + '" sheetId="' + (i + 1) + '"' + (s[2] ? ' state="hidden"' : '') + ' r:id="rId' + (i + 1) + '"/>'; }).join('') + '</sheets></workbook>'],
       ['xl/_rels/workbook.xml.rels', X + '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' + S.map(function (s, i) { return '<Relationship Id="rId' + (i + 1) + '" Type="' + R + '/worksheet" Target="worksheets/sheet' + (i + 1) + '.xml"/>'; }).join('') + '<Relationship Id="rId99" Type="' + R + '/styles" Target="styles.xml"/></Relationships>'],
-      ['xl/styles.xml', STYLE]].concat(S.map(function (s, i) { return ['xl/worksheets/sheet' + (i + 1) + '.xml', s[1]]; })));
+      ['xl/styles.xml', STYLE]].concat(S.map(function (s, i) { return ['xl/worksheets/sheet' + (i + 1) + '.xml', s[1]]; }));
   }
 
   // Excel・CSV のファイル → torikomi.js に渡す形。X＝SheetJS
@@ -79,8 +88,8 @@
     });
     return { l: l, ng: ng };
   }
-  var api = { tsukuru: tsukuru, hiraku: hiraku };
+  var api = { sheet: sheet, hon: hon, honChijimu: honChijimu, tsukuru: tsukuru, hiraku: hiraku };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.HajiiteKara = api;
 })(typeof window !== 'undefined' ? window : this);
 
-;(window.HJ_HAN = window.HJ_HAN || {})['karaxl.js'] = 'hk20261227-11t12271433';
+;(window.HJ_HAN = window.HJ_HAN || {})['karaxl.js'] = 'hk20261227-12t12271513';

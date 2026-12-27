@@ -486,7 +486,7 @@
   }
   function kikiYomu() {
     if (G.kiki) return Promise.resolve(G.kiki); if (G.kikiP) return G.kikiP;
-    G.kikiP = srv('kiki').then(function (d) { G.kiki = Ki.hodoku(d); G.kikiP = null; return G.kiki; }, function (e) { G.kikiP = null; throw e; });
+    G.kikiP = Promise.all([srv('kiki'), srv('kikiKakeGet').catch(function (e) { UI.toast('機器の掛率を読めませんでした。掛率は手で入れてください：' + e.message, true); return {}; })]).then(function (d) { G.kiki = Ki.hodoku(d[0]); G.kikiKake = d[1].d || {}; G.kikiP = null; return G.kiki; }, function (e) { G.kikiP = null; throw e; });
     return G.kikiP;
   }
   function kikiSagasu(inp) {   // 打つたびに候補だけ描き直す（表は描き直さない＝打っている欄が消えない）
@@ -507,8 +507,15 @@
     L.innerHTML = r.l.length ? '<table class="hjKiT"><thead><tr><th>メーカー</th><th>型番</th><th>名前</th><th>大きさ</th><th>性能</th><th>区分</th><th>定価（円）</th></tr></thead><tbody>' + r.l.map(function (o, i) { return (i === sep ? '<tr class="hjKiSep"><td colspan="7">ここから下は候補の外（定価表の全部から）</td></tr>' : '') + '<tr data-a="kikiPick" data-i="' + i + '"' + (i === 0 ? ' class="on"' : '') + '><td>' + esc(o.mk) + '</td><td><b>' + esc(o.kt || o.nm) + '</b></td><td>' + esc(o.kt ? o.nm : '') + '</td><td>' + esc(o.sz) + '</td><td>' + esc(o.sei) + '</td><td>' + esc(o.kb === '機器' ? '' : o.kb) + '</td><td class="r">' + (typeof o.te === 'number' ? yen(o.te) : esc(o.te || '金額なし')) + '</td></tr>'; }).join('') + '</tbody></table>' : '';
   }
   function kikiErabu(x, o) {
-    naosu(function (M) { var t = Object.assign({}, M.te[x.id]); t.kiki = Ki.kotei(o); M.te[x.id] = t; });
-    G.kikiQ = null; UI.toast(o.mk + ' ' + (o.kt || o.nm) + ' を入れました。仕入れと売値を入れてください');
+    var hj = {};
+    naosu(function (M) {
+      var t = Object.assign({}, M.te[x.id]), w = x.teKi || {}, ima = function (k) { return t[k] != null ? t[k] : w[k]; };
+      // メーカーごとの初めの掛率（2026-12-27）。金額を手で入れてある方には入れない
+      hj = window.HajiiteKikiKake.hajime(G.kikiKake, t.kiki || w.kiki || null, o, { g: t.kg != null && t.kg !== '' ? 'x' : ima('kgr'), u: t.sei != null || t.rs != null ? 'x' : ima('kur') });
+      [['g', 'kgr'], ['u', 'kur']].forEach(function (p) { if (!(p[0] in hj)) return; if (hj[p[0]]) t[p[1]] = hj[p[0]]; else if (w[p[1]] != null) t[p[1]] = ''; else delete t[p[1]]; });
+      t.kiki = Ki.kotei(o); M.te[x.id] = t;
+    });
+    G.kikiQ = null; UI.toast(o.mk + ' ' + (o.kt || o.nm) + ' を入れました。' + (hj.g || hj.u ? '掛率は' + [hj.g && '仕入れ ' + hj.g, hj.u && '売値 ' + hj.u].filter(Boolean).join('・') + '（直せます）' : '仕入れと売値を入れてください'));
   }
   function kikiTe(x, key, v) {   // 仕入れの掛率・金額、売値の掛率
     var r = key === 'kg' ? num(v) : Ki.ritsu(v);
@@ -1055,7 +1062,7 @@
     return h + '<div class="hjKiS"><input data-fq="1" placeholder="' + (d.kiki ? '候補を絞る・候補に無い物を探す（型番・名前）' : '付帯品の型番・名前で探す（例 防振、スイッチ）') + '" autocomplete="off" value="' + esc(d.fq || '') + '"><span class="hjKiM"></span> <button type="button" data-a="fzTe">手で足す</button></div><div class="hjKiL"></div></div>';
   }
   function fzErabu(o) { var d = E.kiki; d.fz = (d.fz || []).concat([{ kiki: Ki.kotei(o), n: '1', unit: '個' }]); d.fq = ''; ent(); var l = $('hjEnt').querySelectorAll('[data-fk="n"]'); if (l.length) { l[l.length - 1].focus(); l[l.length - 1].select(); } }
-  function teKiErabu(o) { var d = E[G.kd]; d.kiki = Ki.kotei(o); d.kq = ''; delete d.kqOpen; ent(); var i = $('hjEnt').querySelector('[data-tk="kgr"]'); if (i && !d.kgr) i.focus(); else saisho(); }
+  function teKiErabu(o) { var d = E[G.kd], hj = window.HajiiteKikiKake.hajime(G.kikiKake, d.kiki || G.kikiMae || null, o, { g: Ki.ritsu(d.kgr), u: Ki.ritsu(d.kur) }); if ('g' in hj) d.kgr = hj.g ? String(hj.g) : ''; if ('u' in hj) d.kur = hj.u ? String(hj.u) : ''; d.kiki = Ki.kotei(o); G.kikiMae = d.kiki; d.kq = ''; delete d.kqOpen; ent(); var i = $('hjEnt').querySelector('[data-tk="kgr"]'); if (i && !d.kgr) i.focus(); else saisho(); }
   function menH(kj) { return A.hoodM2(kj, [1, 1, 1]) > 0; }   // 面積で単価を出すフード
   function saisho() { var i = $('hjEnt').querySelector('[data-hd]'); if (i) { i.focus(); i.select(); } }
   // 打ち込んだ物 → 見積の1行。足りない所があれば err
@@ -1207,9 +1214,9 @@
 
   var kt = 0; function kawatta() { clearTimeout(kt); kt = setTimeout(dasu, 60); }   // 拾い・物件情報が変わったとき（app.js から）
   window.NTSM_MADA = function () { return !!(G.M && G.M.at > 0 && G.M.at !== G.M.hozonAt); };   // 見積に保存していない所があるか（上の帯の印）
-  window.HAJIITE = { kengen: kengen, kawatta: kawatta, load: load, save: save, G: G, keisan: keisan, naosu: naosu, ato: ato, srv: srv, yomu: yomu, modosu: modosu, susumu: susumu, ima: ima, tab: tab, yen: yen, kazu: kazu, kubunKazu: kubunKazu, kubunKae: kubunKae, kubunNamae: kubunNamae, kubunMada: kubunMada, katachi: katachi, pcDasu: pcDasu, pcIreru: pcIreru };
+  window.HAJIITE = { kengen: kengen, kawatta: kawatta, load: load, save: save, G: G, keisan: keisan, naosu: naosu, ato: ato, srv: srv, kikiYomu: kikiYomu, yomu: yomu, modosu: modosu, susumu: susumu, ima: ima, tab: tab, yen: yen, kazu: kazu, kubunKazu: kubunKazu, kubunKae: kubunKae, kubunNamae: kubunNamae, kubunMada: kubunMada, katachi: katachi, pcDasu: pcDasu, pcIreru: pcIreru };
   tab('hiroi');
   window.NTSM_READY.then(function () { if (!G.M) load(); });
 })();
 
-;(window.HJ_HAN = window.HJ_HAN || {})['gamen.js'] = 'h20261227-11t12271433';
+;(window.HJ_HAN = window.HJ_HAN || {})['gamen.js'] = 'h20261227-12t12271513';
