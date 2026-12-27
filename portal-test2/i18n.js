@@ -402,7 +402,8 @@ Object.assign(I18N_ES, {
 });
 /* ---------- 2026-12-27 進捗状況（進捗・是正）。担当者（現場管理者ではない人）が見る所 ---------- */
 Object.assign(I18N_ES, {
-  "進捗状況": "Avance de obra",
+  "工務": "Gestión",
+  "進捗・是正": "Avance y correcciones",
   "進捗": "Avance",
   "是正": "Correcciones",
   "＋ 図面を登録": "＋ Registrar plano",

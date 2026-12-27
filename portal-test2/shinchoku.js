@@ -381,7 +381,7 @@
     else if (d.pin || d.z) { const p = A.pins.find(x => x.id === (d.pin || d.z)); if (!p) return; S.pin = p.id; showPins(); side(); if (d.z) S.view.center(p.x * S.view.w, p.y * S.view.h); pinForm(p); }
     else if (d.c && C.mgr) { S.color = +d.c; if (S.tool !== 'r') S.tool = 't'; tools(); side(); } else if (d.ce) colorForm(+d.ce); else if (d.x === 'cadd') colorForm(0);
     else if (d.x === 'name') { const n = await C.prompt('図面の名前', m.name); if (n && n.trim()) C.fire(C.f.updateDoc(ref('shinchoku', m.id), { name: n.trim().slice(0, 60) }), '図面の名前'); }
-    else if (d.x === 'del') { const k = pinsOf(m.id).length; if (await C.confirm('「' + m.name + '」を進捗状況から外します。' + (k ? '\n写真の番号と是正 ' + k + '件も見えなくなります。' : '') + '\n資料タブの図面（PDF）は残ります。', '外す')) { localStorage.removeItem(sKey(m.id)); C.fire(C.f.updateDoc(ref('shinchoku', m.id), { deleted: true, deletedAt: Date.now(), ...who() }), '図面を外す'); closeSheet(true); } }
+    else if (d.x === 'del') { const k = pinsOf(m.id).length; if (await C.confirm('「' + m.name + '」を進捗・是正から外します。' + (k ? '\n写真の番号と是正 ' + k + '件も見えなくなります。' : '') + '\n資料タブの図面（PDF）は残ります。', '外す')) { localStorage.removeItem(sKey(m.id)); C.fire(C.f.updateDoc(ref('shinchoku', m.id), { deleted: true, deletedAt: Date.now(), ...who() }), '図面を外す'); closeSheet(true); } }
   }
   function form(html) { const f = el('<div class="sg sg-fb"><div class="sg-f" role="dialog" aria-modal="true">' + html + '</div></div>', document.body); return f; }
   function colorForm(id) {

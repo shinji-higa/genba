@@ -303,7 +303,7 @@
   </div>
 </div>
 
-<script src="i18n.js?v=33"></script>
+<script src="i18n.js?v=34"></script>
 <script>i18nStart();</script>
 <script type="module">
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
@@ -330,7 +330,7 @@ auth.languageCode = 'ja';   // パスワード再設定のメールと画面を�
 // 端末の控え（電波なしでも見られる）は1つのタブだけが持つ。2つ目からのタブは、開いている間だけの控えでサーバーと直接やりとりする。
 // 前は全部のタブで控えを分け合っていて、サーバーとやりとりするタブが裏にあると、ほかのタブに最新が届くまで約28秒待っていた（2026-11-05 確認）
 const db = initializeFirestore(app, { localCache: persistentLocalCache({ tabManager: persistentSingleTabManager() }) });
-const APP_VER = 'Ver.ポータル20261227-03';
+const APP_VER = 'Ver.ポータル20261227-04';
 /* 更新の内容（2026-11-16 ユーザー指示）。新しい Ver に入れ替わったあと最初に開いたとき、まだ見ていない Ver の分を窓で出す。設定の「更新履歴を見る」でも全部見られる。
    載せるもの（2026-11-16 ユーザー決定）：増えた機能／使う人が気づく不具合の直し（困っていた・報告が来たもの。裏の直しは載せない）／押す場所や使い方が変わる見た目の変更（色や大きさだけの変更は載せない）。
    1項目は短い1〜2文、です・ます、日本語と es（スペイン語）。who：all＝全員、mgr＝現場管理者とマスターだけ（この2つだけ）。
@@ -1370,7 +1370,7 @@ const dailyOff = () => DAILY_OFF_ALL && !(me && DAILY_FREE.includes(String(me.ui
 const KAKU_FREE = ['sh@excureduct.co.jp'];   // 角ダクト注文は一旦グレー。比嘉 伸治だけ使える（ユーザー指示 2026-11-13）。戻すときは kakuOff を () => false に
 const kakuOff = () => !(me && KAKU_FREE.includes(String(me.uid || '').toLowerCase()));
 const OFF_TABS = { includes: n => offOn() && OFF_TABS_ALL.includes(n) };
-const tabsOf = s => ['現場詳細', '報告', '写真', '資料'].concat(['進捗状況', '注文']).concat(isManagerOf(s) ? ['担当'] : []);   // 担当はマスターと現場管理者だけ（権限。グループ分けとは別。2026-11-14 ユーザー確認）
+const tabsOf = s => ['現場詳細', '報告', '写真', '資料', '注文'].concat(isManagerOf(s) ? ['担当'] : []);   // 担当はマスターと現場管理者だけ（権限。グループ分けとは別。2026-11-14 ユーザー確認）
 const isManagerOf = s => me.isMaster || (s.roles || {})[me.uid] === '現場管理者';
 const canDelete = s => me.isMaster || (me.canAddSite && isManagerOf(s));
 const person = (co, n, t) => {
@@ -1426,9 +1426,9 @@ function renderDetail(s) {
   const nearby = s.address ? '<div class="nearby-row" style="display:grid;">' + ['コンビニ', 'トイレ', '駐車場', 'ホームセンター'].map(k => '<button type="button" class="nearby-btn" data-k="' + k + '"><span>' + k + '</span></button>').join('') + '</div>' : '';
   $('panelDetail').classList.toggle('dt-view', detailTab === '現場詳細');   // 現場詳細のときだけ、見出しを薄いグレーの札にする（css の #panelDetail.dt-view label）
   $('panelDetail').innerHTML =
-    '<nav class="nav-tabs" style="margin: -16px -16px 14px -16px;">' + tabsOf(s).map(n => '<button type="button" class="nav-tab-item' + (n === detailTab ? ' active' : '') + '" data-t="' + n + '"' + (OFF_TABS.includes(n) ? ' disabled title="今は使えません" style="opacity:0.35; cursor:not-allowed;"' : '') + '>' + (U2() ? (n === '現場詳細' ? '現場の情報' : n) : n === '注文' ? '注文資料' : n) + '</button>').join('') + '</nav>' +
+    '<nav class="nav-tabs" style="margin: -16px -16px 14px -16px;">' + tabsOf(s).map(n => '<button type="button" class="nav-tab-item' + (n === detailTab ? ' active' : '') + '" data-t="' + n + '"' + (OFF_TABS.includes(n) ? ' disabled title="今は使えません" style="opacity:0.35; cursor:not-allowed;"' : '') + '>' + (n === '注文' ? '工務' : U2() && n === '現場詳細' ? '現場の情報' : n) + '</button>').join('') + '</nav>' +
     (isPractice(s) ? '<div style="margin:-4px 0 12px; font-weight:800; font-size:0.9rem; line-height:1.5;">🧪 <span>' + esc('練習用現場です。自由に試してください。通知はだれにも届きません。毎朝4時ごろ、最初の状態に戻ります。') + '</span></div>' : '') +   // 練習用現場（2026-12-11）。どのタブでも出す
-    (detailTab === '注文' ? '<div id="oRoot"></div>' : detailTab === '担当' ? '<div id="sRoot"></div>' : detailTab === '進捗状況' ? '<div id="gRoot"></div>' : detailTab === '報告' ? '<div id="rRoot"></div>' : detailTab === '写真' || detailTab === '資料' ? '<div id="xRoot"></div>' :
+    (detailTab === '注文' ? '<div id="oRoot"></div>' : detailTab === '担当' ? '<div id="sRoot"></div>' : detailTab === '報告' ? '<div id="rRoot"></div>' : detailTab === '写真' || detailTab === '資料' ? '<div id="xRoot"></div>' :
      detailTab !== '現場詳細' ? '<div class="info-card" style="text-align:center; color:var(--muted);">「' + detailTab + '」はこれから作ります。</div>' :
      U2() ? u2Detail(s) :
     '<div style="margin-bottom: 14px; display: flex; gap: 8px; align-items: center;">' +
@@ -1466,7 +1466,6 @@ function renderDetail(s) {
   if (U2() && $('edit')) { $('edit').hidden = !isManagerOf(s); $('edit').onclick = () => showSiteForm(s); }   // 新しい見た目：編集は上の帯の鉛筆（どのタブからでも。ui2.js が作る）
   if (detailTab === '注文') { oOpen(s); return; }
   if (detailTab === '担当') { sOpen(s); return; }
-  if (detailTab === '進捗状況') { gOpen(s); return; }
   if (detailTab === '報告') { rOpen(s); return; }
   if (detailTab === '写真' || detailTab === '資料') { xOpen(s, detailTab === '写真' ? 'photo' : 'doc'); return; }
   if (detailTab !== '現場詳細') return;
@@ -3284,7 +3283,7 @@ const O_KIND = {
   memo: { host: 'memoHost', src: 'memo.html?v=10', title: 'メモ', word: 'メモ', log: 'メモ', fn: 'Memo' },   // 各種書類。写真・PDF・白紙・方眼紙に書いて PDF で資料タブの選んだフォルダへ。一覧なし（2026-12-07 ユーザー指示）
   tsuika: { host: 'tsuikaHost', src: 'tsuika.html?v=12', title: '追加変更報告', word: '報告書', log: '追加変更', fn: 'Tsuika' },   // 各種書類の1つ目。A4縦・1報告1枚、写真・図の枠は白紙から書く（12/07）。PDFは資料タブの「追加変更報告／会社名」へ（2026-12-06 ユーザー構想）
   daicho: { host: 'daichoHost', src: 'daicho.html?v=1', title: '写真台帳', word: '台帳', log: '写真台帳', fn: 'Daicho' },   // 各種書類。A4縦に3枚・表紙あり/なし（2026-12-27 ユーザー決定 書式B）。写真は写真タブの物を番号で指す。PDFは資料タブの「写真台帳／会社名」へ
-  shin: { host: 'shinHost', src: '', title: '進捗状況', word: '是正一覧', log: '是正', fn: 'Shin' },   // 現場のタブ「進捗状況」（shinchoku.js）。写真の置き場と、是正一覧の PDF の保存だけに使う（2026-12-27）
+  shin: { host: 'shinHost', src: '', title: '進捗・是正', word: '是正一覧', log: '是正', fn: 'Shin' },   // 工務タブの「進捗・是正」（shinchoku.js）。写真の置き場と、是正一覧の PDF の保存だけに使う（2026-12-27）
   // 安全書類の届3つ（2026-12-07 ユーザー指示）。画面は todoke.html（3つ共通）。PDF は安全書類契約書アプリが作る（書き換え禁止）。保存は資料タブの「安全書類／<届の名前>」
   mochikomi: { host: 'todokeHost', src: 'todoke.html?t=mochikomi&v=3', title: '持込機械等使用届', word: '届', log: '持込機械', fn: 'Todoke' },
   tokka: { host: 'todokeHost', src: 'todoke.html?t=tokka&v=3', title: '有機溶剤・特定化学物質持込使用届', word: '届', log: '特定化学', fn: 'Todoke' },
@@ -3318,7 +3317,7 @@ async function tdApi(action, data) {
   if (!d.ok) throw new Error(d.m || '失敗しました。');
   return d.v;
 }
-/* 進捗状況のタブ（2026-12-27）。中身は shinchoku.js。はじめて開いたときに読み込む */
+/* 進捗・是正（2026-12-27）。工務タブ（中の名前は「注文」のまま）の4つ目の分け。中身は shinchoku.js。はじめて開いたときに読み込む */
 let shinP = null;
 function gOpen(s) {
   const root = $('gRoot');
@@ -3336,19 +3335,23 @@ function gOpen(s) {
   }).catch(e => { root.innerHTML = '<div style="padding:26px 8px; text-align:center;">' + esc(e.message) + '</div>'; });
 }
 function oOpen(s) {
+  if (window.Shin) Shin.dispose();
   const btn = (k, ic, t, sub) => '<button type="button" class="order-btn' + (k ? ' on' : '') + '"' + (k ? ' data-o="' + k + '"' : ' disabled') + '><span class="order-ic">' + ic + '</span><span class="order-t">' + t + '</span><span class="order-s">' + sub + '</span></button>';
   /* 注文資料タブの中の分け方（2026-12-07 ユーザー指示：「注文書」「各種書類」「安全書類」。安全書類は準備中で押せない。追加変更報告は各種書類） */
   const cat = (c, t) => '<button type="button" class="o-cat' + (oCat === c ? ' active' : '') + '"' + (c ? ' data-cat="' + c + '"' : ' disabled') + '>' + t + '</button>';
   // 安全書類：押せるのはマスターと、この現場の現場管理者（2026-12-10 ユーザー指示。ほかの人は灰色のまま）
   if (oCat === 'safety' && !isManagerOf(s)) oCat = 'order';
+  const cats = '<div class="o-cats">' + cat('order', '注文書') + cat('docs', '各種書類') + cat(isManagerOf(s) ? 'safety' : '', '安全書類') + cat('shin', '進捗・是正') + '</div>', bindCats = () => $('oRoot').querySelectorAll('[data-cat]').forEach(b => { b.onclick = () => { if (oCat === b.dataset.cat && oCat === 'shin') return; oCat = b.dataset.cat; oOpen(s); }; });
+  // 進捗・是正：タブを増やさず、ここに入れる（2026-12-27 ユーザー決定。タブの名前は「工務」）
+  if (oCat === 'shin') { $('oRoot').innerHTML = cats + '<div id="gRoot"></div>'; bindCats(); gOpen(s); return; }
   const body = oCat === 'docs'
     ? btn('tsuika', '📝', '追加変更報告', '写真・PDF1枚＋コメント') + btn('daicho', '📷', '写真台帳', '写真を並べてPDFに') + btn('memo', '✏️', 'メモ', '方眼紙・写真・PDFに書く')
     : oCat === 'safety'
     ? btn('mochikomi', '🔌', '持込機械等使用届', '機械と点検表') + btn('tokka', '🧪', '有機溶剤・特定化学物質持込使用届', '薬品・SDS付き') + btn('kyatatsu', '🪜', '脚立使用許可願い', '2m未満の脚立')
     : btn('maru', '◯', '丸ダクト注文', '注文書の入力') + (kakuOff() ? btn('', '▢', '角ダクト注文', '準備中') : btn('kaku', '▢', '角ダクト注文', '製作伝票の入力')) + btn('cons', '🧰', '消耗品注文', '注文書の入力') + btn('kana', '📎', '添付して工場へ提出', 'PDF・写真を添付') + btn('hood', '🍳', 'フード注文', '厨房フードの寸法を入力') + btn('kanagu', '🔩', '金物注文', 'テンプレートから入力') + btn('', '🌀', 'ダンパー', '準備中') + btn('', '📦', '内張チャンバー・ボックス', '準備中');
   const soon = U2() ? [...body.matchAll(/<button[^>]* disabled>.*?<span class="order-t">(.*?)<\/span>.*?<\/button>/g)] : [], live = soon.reduce((h, m) => h.replace(m[0], ''), body);   // 新しい見た目：まだ使えない物は下の1行にまとめる
-  $('oRoot').innerHTML = '<div class="o-cats">' + cat('order', '注文書') + cat('docs', '各種書類') + cat(isManagerOf(s) ? 'safety' : '', '安全書類') + '</div><div class="order-grid">' + live + '</div>' + (soon.length ? '<div class="u2-soon"><b>準備中</b>' + soon.map(m => '<span>' + m[1] + '</span>').join('') + '</div>' : '');
-  $('oRoot').querySelectorAll('[data-cat]').forEach(b => { b.onclick = () => { oCat = b.dataset.cat; oOpen(s); }; });
+  $('oRoot').innerHTML = cats + '<div class="order-grid">' + live + '</div>' + (soon.length ? '<div class="u2-soon"><b>準備中</b>' + soon.map(m => '<span>' + m[1] + '</span>').join('') + '</div>' : '');
+  bindCats();
   $('oRoot').querySelectorAll('[data-o]').forEach(b => { b.onclick = () => oShow(s, b.dataset.o); });
   // 電波が切れても一覧・会社の情報・ダクト仕様が出るように、電波のあるうちに読んで端末に控える
   if (!isOffline()) {
@@ -3357,7 +3360,7 @@ function oOpen(s) {
     getDocs(collection(db, 'ductSpecs')).catch(() => {});
   }
 }
-let oCat = 'order';   // 注文資料タブで選んでいる分け（注文書＝order／各種書類＝docs／安全書類＝safety）。報告書を閉じても同じ分けのまま
+let oCat = 'order';   // 注文資料タブで選んでいる分け（注文書＝order／各種書類＝docs／安全書類＝safety／進捗・是正＝shin）。報告書を閉じても同じ分けのまま
 function oShow(s, k) {
   const K = O_KIND[k];
   let ov = $('denpyoOverlay');

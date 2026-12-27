@@ -75,7 +75,7 @@ html.ui2 #panelDetail .nav-tab-item { flex: 1 0 auto; display: flex; flex-direct
 html.ui2 #panelDetail .nav-tab-item::before { content: ''; width: 20px; height: 20px; background: currentColor; -webkit-mask: var(--ic) center / contain no-repeat; mask: var(--ic) center / contain no-repeat; }
 html.ui2 #panelDetail .nav-tab-item.active { background: var(--kCard); color: var(--kInk); box-shadow: 0 1px 4px rgba(0,0,0,.15); }
 html.ui2 .nav-tab-item[data-t="現場詳細"] { --ic: var(--i-info); } html.ui2 .nav-tab-item[data-t="報告"] { --ic: var(--i-message-square-text); } html.ui2 .nav-tab-item[data-t="写真"] { --ic: var(--i-camera); }
-html.ui2 .nav-tab-item[data-t="資料"] { --ic: var(--i-folder-open); } html.ui2 .nav-tab-item[data-t="進捗状況"] { --ic: var(--i-chart-line); } html.ui2 .nav-tab-item[data-t="注文"] { --ic: var(--i-package); } html.ui2 .nav-tab-item[data-t="担当"] { --ic: var(--i-users); }
+html.ui2 .nav-tab-item[data-t="資料"] { --ic: var(--i-folder-open); } html.ui2 .nav-tab-item[data-t="注文"] { --ic: var(--i-package); } html.ui2 .nav-tab-item[data-t="担当"] { --ic: var(--i-users); }
 /* 中身 */
 html.ui2 .address-map-link { display: inline-flex; align-items: flex-start; gap: 6px; color: var(--kLink); font-weight: 700; font-size: 15.5px; }
 html.ui2 .address-map-link::before { content: ''; flex: none; width: 18px; height: 18px; margin-top: 2px; background: currentColor; -webkit-mask: var(--i-map-pin) center / contain no-repeat; mask: var(--i-map-pin) center / contain no-repeat; }
@@ -92,6 +92,11 @@ html.ui2 .o-cats, html.ui2 #hTabs { display: flex; gap: 2px; padding: 4px; margi
 html.ui2 .o-cat, html.ui2 #hTabs .daily-kb { flex: 1 1 0; min-height: 42px; border: 0 !important; border-radius: 11px; background: none; color: var(--kInk2); font-weight: 700; font-size: 14.5px; }
 html.ui2 .o-cat.active, html.ui2 #hTabs .daily-kb.active { background: var(--kCard); color: var(--kInk); box-shadow: 0 1px 4px rgba(0,0,0,.15); }
 html.ui2 .o-cat:disabled { background: none; color: #9ca3af; }
+html.ui2 .o-cats .o-cat { flex: 1 1 auto; min-width: 0; padding: 6px 3px; }   /* 4つ並ぶ（進捗・是正を足した。2026-12-27） */
+html.ui2:not([lang="es"]) .o-cats .o-cat { white-space: nowrap; }
+html.ui2[lang="es"] .o-cats .o-cat { font-size: 13px; line-height: 1.2; }
+@media (max-width: 700px) { html.ui2[lang="es"] .o-cats { display: grid; grid-template-columns: 1fr 1fr; } }
+@media (max-width: 359px) { html.ui2 .o-cats .o-cat { font-size: 12.5px; } }
 html.ui2 .order-grid { gap: 10px; }
 html.ui2 .order-btn { min-height: 128px; gap: 4px; border: 1px solid var(--kLine2); border-radius: var(--kR); background: var(--kCard); box-shadow: 0 1px 2px rgba(0,0,0,.06); }
 html.ui2 .order-btn.on:hover { background: var(--kCard); border-color: var(--kInk); }
