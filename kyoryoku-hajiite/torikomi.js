@@ -167,6 +167,7 @@
     o.zs = zaiOf(e.zs); if (!e.zs) { m = [na, N(e.sh)].join(' ').match(/亜鉛(鉄板|鋼板)?|ガルバ|ステンレス|SUS|塩ビ|ダイマ|アルミ|鋼板/); o.zs = m ? zaiOf(m[0]) : ''; }
     var st = sz || na.replace(/^.*?(?=(Φ|#)?\d+(Φ|[×X]|番|$))/, function (a) { return a === na ? '' : ''; }); if (!sz && !/\d+[×X]\d+|\d{2,}Φ|Φ\d{2,}|#\d/.test(na)) st = '';
     st = st.replace(/(板厚)?\d(\.\d+)?T(?![A-Z0-9])/, function (a) { return parseFloat(a.replace('板厚', '')) <= 3.2 ? '' : a; }).replace(/(25|50)T/, '').trim(); o.st = st;
+    if (/^(45|90)°?エルボ$/.test(N(kj))) st = st.replace(/^(Φ?\d{2,}Φ?)\s*[×X*\s]\s*1$/, '$1'); o.st = st;   // 丸のエルボの「100×1」：1 は Ｒ の欄。径だけで見る（2026-12-27 ユーザー決定）。1 のほかの数字は聞く
     var s2 = st.replace(/(\d+)角/g, '$1×$1').replace(/^#|番手?$|^NO\.?/g, ''); o.whole = s2.replace(/\s/g, '').replace(/[*X]/g, '×').replace(/[ΦW]|MM/g, ''); o.tok = s2.split(/[\s　,、×X*\-=/ΦL]+/).filter(Boolean); o.nums = (s2.match(/\d+(?:\.\d+)?/g) || []).map(Number);
     return o;
   }
@@ -336,4 +337,4 @@
   if (node) module.exports = api; else root.HajiiteTorikomi = api;
 })(typeof window !== 'undefined' ? window : this);
 
-;(window.HJ_HAN = window.HJ_HAN || {})['torikomi.js'] = '20261226-18';
+;(window.HJ_HAN = window.HJ_HAN || {})['torikomi.js'] = '20261227-01';
