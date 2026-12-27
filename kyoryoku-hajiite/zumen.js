@@ -18,13 +18,14 @@
     if (typeof CompressionStream === 'undefined') return null;
     try { return new Uint8Array(await new Response(new Blob([u8]).stream().pipeThrough(new CompressionStream('deflate'))).arrayBuffer()); } catch (e) { return null; }
   }
-  async function pdfKaku(w, h, nakami, moji, gazo) {   // w・h は pt。nakami は中の命令（文字列の並び）
+  async function pdfKaku(w, h, nakami, moji, gazo, so) {   // w・h は pt。nakami は中の命令（文字列の並び）。so＝レイヤの名前の並び（中の命令の /L0 /L1 … の順）
     var out = [], at = 0, ichi = [], put = function (x) { var u = typeof x === 'string' ? b(x) : x; out.push(u); at += u.length; };
     var obj = function (n, dic, st) { ichi[n] = at; put(n + ' 0 obj\n'); if (st) { put('<<' + dic + '/Length ' + st.length + '>>\nstream\n'); put(st); put('\nendstream'); } else put(dic); put('\nendobj\n'); };
     var naka = b(nakami.join('\n')), z = await chijimu(naka), cs = Object.keys(moji || {}).map(Number).sort(function (a, c) { return a - c; });
     put('%PDF-1.5\n%\xe2\xe3\xcf\xd3\n');
-    obj(1, '<</Type/Catalog/Pages 2 0 R>>'); obj(2, '<</Type/Pages/Kids[3 0 R]/Count 1>>');
-    obj(3, '<</Type/Page/Parent 2 0 R/MediaBox[0 0 ' + f3(w) + ' ' + f3(h) + ']/Contents 4 0 R/Resources<<' + (cs.length ? '/Font<</F1 5 0 R>>' : '') + (gazo ? '/XObject<</G 6 0 R>>' : '') + '>>>>');
+    so = so || []; var soN = so.map(function (x, i) { return (10 + i) + ' 0 R'; }).join(' ');   // レイヤ（PDF の「層」の決まりで書くので、ほかの PDF のソフトでも層として見える。2026-12-27）
+    obj(1, '<</Type/Catalog/Pages 2 0 R' + (so.length ? '/OCProperties<</OCGs[' + soN + ']/D<</Order[' + soN + ']>>>>' : '') + '>>'); obj(2, '<</Type/Pages/Kids[3 0 R]/Count 1>>');
+    obj(3, '<</Type/Page/Parent 2 0 R/MediaBox[0 0 ' + f3(w) + ' ' + f3(h) + ']/Contents 4 0 R/Resources<<' + (cs.length ? '/Font<</F1 5 0 R>>' : '') + (gazo ? '/XObject<</G 6 0 R>>' : '') + (so.length ? '/Properties<<' + so.map(function (x, i) { return '/L' + i + ' ' + (10 + i) + ' 0 R'; }).join('') + '>>' : '') + '>>>>');
     obj(4, z ? '/Filter/FlateDecode' : '', z || naka);
     if (cs.length) {   // 字の形は入れない（端末の字で出す）。番号＝文字そのもの
       var hx = function (n) { return ('000' + n.toString(16)).slice(-4); }, map = [];
@@ -35,7 +36,8 @@
       obj(9, '<</Type/FontDescriptor/FontName/NTSM-Gothic/Flags 4/FontBBox[0 -200 1000 900]/ItalicAngle 0/Ascent 880/Descent -120/CapHeight 700/StemV 80>>');
     }
     if (gazo) obj(6, '/Type/XObject/Subtype/Image/Width ' + gazo.w + '/Height ' + gazo.h + '/ColorSpace/DeviceRGB/BitsPerComponent 8/Filter/DCTDecode', gazo.jpg);
-    var x = at, n = 10; put('xref\n0 ' + n + '\n0000000000 65535 f \n');
+    so.forEach(function (na, i) { var t = 'FEFF'; for (var j = 0; j < na.length; j++) t += ('000' + na.charCodeAt(j).toString(16)).slice(-4); obj(10 + i, '<</Type/OCG/Name<' + t + '>>>'); });
+    var x = at, n = 10 + so.length; put('xref\n0 ' + n + '\n0000000000 65535 f \n');
     for (var k = 1; k < n; k++) put(ichi[k] == null ? '0000000000 65535 f \n' : ('000000000' + ichi[k]).slice(-10) + ' 00000 n \n');
     put('trailer\n<</Size ' + n + '/Root 1 0 R>>\nstartxref\n' + x + '\n%%EOF\n');
     var r = new Uint8Array(at), p = 0; out.forEach(function (u) { r.set(u, p); p += u.length; }); return r;
@@ -44,13 +46,15 @@
   var SEN = [[], [1.2, .8], [2.5, 1], [5, 1.2], [6, 1, 1, 1], [10, 1.2, 1.2, 1.2], [6, 1, 1, 1, 1, 1], [10, 1.2, 1.2, 1.2, 1.2, 1.2], [.3, 1]];
   // 図形（紙の mm。左下が 0,0）→ PDF
   async function zuPdf(l, W, H) {
-    var o = [f3(MM) + ' 0 0 ' + f3(MM) + ' 0 0 cm 1 J 1 j'], c = '', ch = '', w = -1, d = '', moji = {};
+    var o = [f3(MM) + ' 0 0 ' + f3(MM) + ' 0 0 cm 1 J 1 j'], c = '', ch = '', w = -1, d = '', moji = {}, so = [], sn = {}, ima = null;
+    var aru = {}; l.forEach(function (e) { if (e.so) aru[e.so] = 1; }); aru = Object.keys(aru).length > 1;   // 1つしか無いときは、分けても使い道が無い
     l.forEach(function (e) {
-      var i, p = e.p;
+      var i, p = e.p, y = aru ? e.so || 'そのほか' : null;
+      if (y !== ima) { if (ima != null) o.push('EMC'); if (y != null) { if (!Object.prototype.hasOwnProperty.call(sn, y)) { sn[y] = so.length; so.push(y); } o.push('/OC /L' + sn[y] + ' BDC'); } ima = y; }
       if (e.k === 'l') {
         if (p.length < 4) return;
         if (e.c !== c) o.push((c = e.c) + ' RG');
-        if ((e.w || .18) !== w) o.push(f3(w = e.w || .13) + ' w');
+        if ((e.w || .13) !== w) o.push(f3(w = e.w || .13) + ' w');
         var dd = Array.isArray(e.d) ? e.d : SEN[e.d || 0] || [], ds = dd.map(f3).join(' '); if (ds !== d) o.push('[' + (d = ds) + '] 0 d');
         var s = f3(p[0]) + ' ' + f3(p[1]) + ' m'; for (i = 2; i < p.length; i += 2) s += ' ' + f3(p[i]) + ' ' + f3(p[i + 1]) + ' l'; o.push(s + ' S');
       } else if (e.k === 'f') {
@@ -64,7 +68,8 @@
         o.push('BT /F1 ' + f3(e.h) + ' Tf ' + f3(Math.max(5, Math.min(800, 100 * e.r))) + ' Tz ' + [ca * m, sa * m, -sa, ca].map(function (n) { return n.toFixed(5); }).join(' ') + ' ' + f3(e.x) + ' ' + f3(e.y) + ' Tm <' + hx + '> Tj ET');
       }
     });
-    return pdfKaku(W * MM, H * MM, o, moji);
+    if (ima != null) o.push('EMC');
+    return pdfKaku(W * MM, H * MM, o, moji, null, so);
   }
   // はみ出しと置き場所：遠くに1つだけ離れた点などで図面が豆つぶにならないよう、ほとんどの図形がある所を紙にする
   function hani(l) {
@@ -113,6 +118,13 @@
     };
     var ver = D(); S(); var kami = D(); D(); var gl = [];
     for (var i = 0; i < 16; i++) { var g = { st: D(), wl: D(), s: F(), pr: D(), l: [] }; for (var j = 0; j < 16; j++) { g.l.push(D()); D(); } gl.push(g); }
+    // レイヤの名前（16×16）とグループの名前（16）。頭の決まった所の続きにある。形が合わない版では番号だけにする
+    var ln = null, a0 = at; try { (function () {
+      var na = [], i; at += 14 * 4 + 5 * 4 + 4 + 4 + 16 + 8 + 4 + 4 + 8 + 16 + 16;
+      for (i = 0; i < 272; i++) { if (at >= u8.length) throw 0; var t = S(); if (t.length > 80 || /[\u0000-\u001f\ufffd]/.test(t)) throw 0; na.push(t.trim()); }
+      ln = na;
+    })(); } catch (e) { ln = null; }
+    at = a0; var so = function (e) { var g = e.gl & 15, l = e.l & 15, h = function (n) { return n.toString(16).toUpperCase(); }, a = ln && ln[256 + g], b = ln && ln[g * 16 + l]; return h(g) + '-' + h(l) + (a || b ? ' ' + [a, b].filter(Boolean).join(' ') : ''); };
     // 図形の並びの頭：初めて出てくる「CData…」の印。その前に個数がある
     var p = at, end = u8.length - 12;
     for (; p < end; p++) if (u8[p] === 255 && u8[p + 1] === 255 && u8[p + 5] === 0 && u8[p + 4] < 20 && u8[p + 6] === 67 && u8[p + 7] === 68 && u8[p + 8] === 97 && u8[p + 9] === 116 && u8[p + 10] === 97) break;
@@ -171,7 +183,7 @@
         var N = [a1 * v[2], b1 * v[2], c1 * v[3], d1 * v[3], o[0], o[1]]; d.n.forEach(function (x) { dasu(x, N, fuka + 1); });
       }
     }
-    l.forEach(function (e) { if (!V(e)) return; dasu(e, [1, 0, 0, 1, 0, 0], 0); if (e.t !== 'moji') { var s = gl[e.gl & 15].s; kazu[s] = (kazu[s] || 0) + 1; } });
+    l.forEach(function (e) { if (!V(e)) return; var z0 = z.length, y = so(e); dasu(e, [1, 0, 0, 1, 0, 0], 0); for (; z0 < z.length; z0++) z[z0].so = y; if (e.t !== 'moji') { var s = gl[e.gl & 15].s; kazu[s] = (kazu[s] || 0) + 1; } });
     return Object.assign(shakudo(kazu), { l: z, kami: KAMI[kami], ver: ver, n: l.length });
   }
   // ---------------- JWC（古い Jw_cad。DOS のころの形） ----------------
@@ -191,18 +203,18 @@
     }), at = ten[0] <= ten[1] ? 0x955 : 0x975; if (Math.min(ten[0], ten[1]) > .1) hidoi(KOW);
     var K = kami[0] / 518, cy = 259 * kami[1] / kami[0], X = function (a) { return (F(a) - 259) * K; }, Y = function (a) { return (F(a) - cy) * K; }, z = [], kazu = {}, i, sc = [];
     for (i = 0; i < 16; i++) sc.push(at === 0x975 ? F(0x705 + i * 4) : dv.getUint16(0x705 + i * 2, true));
-    var iro = function (a) { return JIRO[u8[a + 1]] || '0 0 0'; }, sen = function (a) { return [0, 0, 8, 1, 2, 4, 5, 6, 7, 1][u8[a]] || 0; }, kazo = function (a) { var s = sc[u8[a + 2] >> 4]; if (s > 0) kazu[s] = (kazu[s] || 0) + 1; };
-    for (i = 0; i < nl; i++, at += 22) { z.push({ k: 'l', p: [X(at), Y(at + 4), X(at + 8), Y(at + 12)], c: iro(at + 16), d: sen(at + 16) }); kazo(at + 16); }
+    var iro = function (a) { return JIRO[u8[a + 1]] || '0 0 0'; }, sen = function (a) { return [0, 0, 8, 1, 2, 4, 5, 6, 7, 1][u8[a]] || 0; }, ys = function (a) { var g = u8[a + 2]; return (g >> 4).toString(16).toUpperCase() + '-' + (g & 15).toString(16).toUpperCase(); }, kazo = function (a) { var s = sc[u8[a + 2] >> 4]; if (s > 0) kazu[s] = (kazu[s] || 0) + 1; };
+    for (i = 0; i < nl; i++, at += 22) { z.push({ k: 'l', p: [X(at), Y(at + 4), X(at + 8), Y(at + 12)], c: iro(at + 16), d: sen(at + 16), so: ys(at + 16) }); kazo(at + 16); }
     for (i = 0; i < na; i++, at += 32) {
       var r = F(at + 8) * K, d = PI / 180 / 65536, a0 = dv.getInt32(at + 14, true) * d, a1 = dv.getInt32(at + 18, true) * d - a0; while (a1 <= 1e-6) a1 += 2 * PI;
-      z.push({ k: 'l', p: ko(X(at), Y(at + 4), r, r * dv.getUint16(at + 12, true) / 10000, dv.getInt32(at + 22, true) * d, a0, a1), c: iro(at + 26), d: sen(at + 26) }); kazo(at + 26);
+      z.push({ k: 'l', p: ko(X(at), Y(at + 4), r, r * dv.getUint16(at + 12, true) / 10000, dv.getInt32(at + 22, true) * d, a0, a1), c: iro(at + 26), d: sen(at + 26), so: ys(at + 26) }); kazo(at + 26);
     }
     for (var q = at + nt * 24, i2 = 0; i2 < nt; i2++, at += 24) {
       var e = q; while (e < u8.length && u8[e]) e++; var s = sj.decode(u8.subarray(q, e)), w = haba(s), x = X(at), y = Y(at + 4), dx = X(at + 8) - x, dy = Y(at + 12) - y, L = Math.hypot(dx, dy); q = e + 1;
       var h = dv.getUint16(0x6db + (u8[at + 20] - 1) * 2, true) / 10; if (!(h > .3 && h < 200)) h = w ? L / w : 3;
-      if (w) z.push({ k: 't', x: x, y: y, h: h, r: L > .01 ? L / (w * h) : 1, a: L > .01 ? Math.atan2(dy, dx) : 0, t: s, c: '0 0 0' });
+      if (w) z.push({ k: 't', x: x, y: y, h: h, r: L > .01 ? L / (w * h) : 1, a: L > .01 ? Math.atan2(dy, dx) : 0, t: s, c: '0 0 0', so: ys(at + 19) });
     }
-    for (i = 0; i < np && q + 12 <= u8.length; i++, q += 12) z.push({ k: 'f', p: ko(X(q), Y(q + 4), .25, .25, 0, 0, 2 * PI), c: iro(q + 8) });
+    for (i = 0; i < np && q + 12 <= u8.length; i++, q += 12) z.push({ k: 'f', p: ko(X(q), Y(q + 4), .25, .25, 0, 0, 2 * PI), c: iro(q + 8), so: ys(q + 8) });
     return Object.assign(shakudo(kazu), { l: z, kami: kami, n: z.length });
   }
   function shakudo(kazu) {   // 縮尺：いちばん多く使っている物。図面の枠だけ 1/1 の図面が多いので、ほかの縮尺があれば 1/1 は選ばない
@@ -220,7 +232,7 @@
     // 紙の外にも図形があるときは、開いたとき・「全体」で紙の所を出す（もう一度「全体」で全部）
     var naka = h.l.filter(function (q) { var x = q.k === 't' ? q.x : q.p[0], y = q.k === 't' ? q.y : q.p[1]; return x >= x0 - a && x <= x0 + W - a && y >= y0 - c && y <= y0 + H - c; }).length;
     var hiro = (e - a) * (g - c) > W * H * 1.15 && naka > h.l.length * .1;
-    return { bytes: await zuPdf(h.l, e - a, g - c), scale: r.scale, hoka: r.hoka, soto: h.soto, w: e - a, h: g - c, n: h.l.length, mado: hiro ? [x0 - a, (g - c) - (y0 + H - c), W, H].map(function (v) { return Math.round(v * MM * 10) / 10; }) : null };
+    return { bytes: await zuPdf(h.l, e - a, g - c), scale: r.scale, hoka: r.hoka, soto: h.soto, w: e - a, h: g - c, n: h.l.length, mado: hiro ? [x0 - a, (g - c) - (y0 + H - c), W, H].map(function (v) { return Math.round(v * MM * 10) / 10; }) : null, cad: ['紙', a, g, MM] };
   }
 
   // ---------------- DXF ----------------
@@ -328,6 +340,7 @@
     function dasu(e, M, oya, fuka, list, idx) {
       var ln = (G(e, 8, '0') || '0').trim().toUpperCase(), la = lay[ln === '0' && oya.la ? oya.la : ln] || { c: '0 0 0', lt: '' };
       if (la.off || n(e, 60) === 1) return;
+      var z0 = z.length, yn = ln === '0' && oya.la ? oya.la : ln, yk = e.t !== 'INSERT' && e.t !== 'DIMENSION' && e.t !== 'ACAD_TABLE'; try {
       if (++kosu > 3e6) hidoi('図形が多すぎて読めません');
       var ci = n(e, 62, 256), tc = G(e, 420), c = tc != null ? rgb(+tc) : ci === 256 ? la.c : ci === 0 ? oya.c || la.c : iroAci(Math.abs(ci));
       var ltn = (G(e, 6, 'BYLAYER') || '').trim().toUpperCase(), pat = lt[ltn === 'BYLAYER' ? la.lt : ltn === 'BYBLOCK' ? oya.lt || '' : ltn] || [], d = 0;
@@ -375,6 +388,7 @@
         case 'POINT': case 'VERTEX': case 'SEQEND': case 'ATTDEF': case 'VIEWPORT': break;
         default: if (/^[A-Z]/.test(e.t)) nai[e.t] = (nai[e.t] || 0) + 1; else kowa++;
       }
+      } finally { if (yk) for (; z0 < z.length; z0++) z[z0].so = yn; }
     }
     var mo = ent.filter(function (e) { return n(e, 67) !== 1; }), I = [1, 0, 0, 1, 0, 0], kamiE = false;
     mo.forEach(function (e, i) { dasu(e, I, {}, 0, mo, i); });
@@ -390,7 +404,7 @@
     var a = Math.max(w, t), c = Math.min(w, t);
     var S = r.kami ? 1 : BUNBO.find(function (s) { return a / s <= 841 * 1.03 && c / s <= 594 * 1.03; }) || Math.ceil(a / 841), k = r.tani / S;   // A1 に入るいちばん大きい縮尺
     ugokasu(h.l, -R[0] + 5 / k, -R[1] + 5 / k, k);
-    return { bytes: await zuPdf(h.l, w / S + 10, t / S + 10), scale: r.kami ? null : S, jissun: 1, hoka: [], soto: h.soto, nai: r.nai, kowa: r.kowa, w: w / S + 10, h: t / S + 10, n: h.l.length };
+    return { bytes: await zuPdf(h.l, w / S + 10, t / S + 10), scale: r.kami ? null : S, jissun: 1, hoka: [], soto: h.soto, nai: r.nai, kowa: r.kowa, w: w / S + 10, h: t / S + 10, n: h.l.length, cad: ['実', R[0] - 5 / k, R[1] - 5 / k + (t / S + 10) / k, k * MM] };
   }
 
   // ---------------- 画像 ----------------
