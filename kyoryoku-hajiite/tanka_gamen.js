@@ -133,7 +133,7 @@
   async function yomu(f) {
     if (hozonMae()) return; if (!/\.(xlsx|xlsm|xls|csv)$/i.test(f.name)) return UI.toast('Excel（.xlsx・.xls）か CSV のファイルを選んでください', true); if (f.size > 30e6) return UI.toast('ファイルが大きすぎます（30MBまで）', true);
     try {
-      await matsu('「' + esc(f.name) + '」を読んでいます…'); var h = Ka.hiraku(root.XLSX, await f.arrayBuffer(), f.name), y = To.yomu(h.l);
+      await matsu('「' + esc(f.name) + '」を読んでいます…'); var h = Ka.hiraku(root.XLSX, await f.arrayBuffer(), f.name), y; if (root.HajiiteKaiXl.jibun(root.XLSX.read(new Uint8Array(await f.arrayBuffer()), { type: 'array', bookSheets: false, sheetRows: 1 }))) { modoru(); return UI.modal('<p>アプリが書いた単価表の Excel です。</p><p>指定したフォルダに置いて、「設定」→「指定フォルダ」→「フォルダから読み込む」で入れてください。</p>', null, '閉じる', true); } y = To.yomu(h.l);
       if (!y.l.length) { modoru(); return UI.modal('<p>金額の入った行が見つかりませんでした。</p>' + h.ng.concat(y.ng).map(function (t) { return '<p>' + esc(t) + '</p>'; }).join('') + '<p>「空の Excel を出す」の表に貼ってから読み込んでください。</p>', null, '閉じる', true); }
       K.D = { na: f.name, l: y.l, ng: h.ng.concat(y.ng), ans: {}, oboe: true, toi: {}, na1: {}, tomo: {}, sumi: false }; await ateru();
     } catch (e) { modoru(); UI.toast('読み込めませんでした：' + e.message, true); }
@@ -201,7 +201,9 @@
 
   bt.onclick = hiraku; $('tkSave').onclick = hozon; $('tkNo').onclick = tojiru;
   root.addEventListener('beforeunload', function (e) { if (K.nao) { e.preventDefault(); e.returnValue = ''; } });
-  root.HajiiteTankaGamen = { hiraku: hiraku, K: K };
+  // 指定フォルダから単価を読み込んだあと（shitei.js）。開いてある画面を新しい中身にする
+  function yominaoshi() { if (!K.hyo || K.nao || K.D || !H.G.kaiT) return; uketoru(); hidari(); migi(); ima(); }
+  root.HajiiteTankaGamen = { hiraku: hiraku, K: K, yominaoshi: yominaoshi };
 })(typeof window !== 'undefined' ? window : this);
 
-;(window.HJ_HAN = window.HJ_HAN || {})['tanka_gamen.js'] = 'hk20261227-08';
+;(window.HJ_HAN = window.HJ_HAN || {})['tanka_gamen.js'] = 'hk20261227-16';
