@@ -1424,7 +1424,7 @@
             var fy1 = y1, fy2 = y2;
             if (vi > 0) {
               // 側面の図：高さは実際のH:Wの比率（細すぎ・太すぎは調整）。左に面の札、天面側の辺に印。
-              var sh = (Wv && Hv) ? Math.max(32, Math.min(70, MH * Hv / Wv)) : 44;
+              var sh = (Wv && Hv) ? Math.max(32, Math.min(it.type === 'straight' ? 150 : 70, MH * Hv / Wv)) : 44;
               fy1 = cur + 16; fy2 = fy1 + sh; v.fy1 = fy1; v.fy2 = fy2;   // 直管の口の図の位置に使う
               s += poly([[x1, fy1], [x2, fy1], [x2, fy2], [x1, fy2]]);
               // 直管の側面の図は両端が本当の口なので、接合部（T・FGなど）も描く（ほかの部材の開口図は展開なので描かない）
@@ -2676,7 +2676,7 @@
           if (kd === '変形短管') {
             // 直管（短管）と同じ横向き：左が A側・右が B側、上の面（側面1）に台形の出っ張り。A側から C1 → C2（斜め）→ W2（平ら）→ C3（斜め）→ C4、F1＝出っ張りの高さ
             var seg = ['C1', 'C2', 'W2', 'C3', 'C4'].map(function (k2) { return n(k2) || (k2 === 'C1' || k2 === 'C4' ? 200 : 100); }), tot = seg.reduce(function (a, b) { return a + b; }, 0);
-            var x1 = 70, x2 = 230, y1 = 78, y2 = 122, kk = (x2 - x1) / tot, fz = Math.max(6, Math.min(22, (n('F1') || 100) * kk)), cum = 0, xs = [x1];
+            var kk = Math.min(160 / tot, n('W') ? Math.max(130 / n('W'), Math.min(230 / n('W'), 21 / Math.min.apply(null, seg))) : 1), x1 = 150 - tot * kk / 2, x2 = 150 + tot * kk / 2, fz = Math.max(5, Math.min(90, (n('F1') || 100) * kk)), y1 = 78 + Math.max(0, fz - 22), y2 = y1 + (n('W') ? Math.max(18, n('W') * kk) : 44), cum = 0, xs = [x1];
             seg.forEach(function (v) { cum += v; xs.push(x1 + cum * kk); });
             s += poly([[x1, y1], [xs[1], y1], [xs[2], y1 - fz], [xs[3], y1 - fz], [xs[4], y1], [x2, y1]], false) + line(x1, y2, x2, y2, SW) + endLn([x1, y1], [x1, y2], J[0]) + endLn([x2, y1], [x2, y2], J[1]);
             s += flange([x1, y1], [x1, y2], [1, 0], J[0]) + flange([x2, y1], [x2, y2], [-1, 0], J[1]);
@@ -4225,14 +4225,14 @@
              ・縦の寸法は図の右に開口ごとに1列。 */
           var views = openingViewsOf(it);
           var nCol = Math.min(4, Math.max(1, views[0].idx.length, views[1].idx.length, views[2].idx.length));
-          var top0 = hasOp ? 56 : 78, MH = hasOp ? 86 : 44;   // 開口があるときは縦の寸法（最大4桁）が入る高さに
+          var top0 = hasOp ? 56 : 78, MH = hasOp ? 86 : 44, rWL = num(d.W) && num(d.L) ? num(d.W) / num(d.L) : 0, BW = 170; if (rWL) { var mhN = hasOp ? 56 : 14, mhX = hasOp ? 140 : 120; MH = BW * rWL; if (MH > mhX) { MH = mhX; BW = Math.max(hasOp ? 70 : 26, MH / rWL); } else if (MH < mhN) { BW = hasOp ? Math.min(240, mhN / rWL) : BW; MH = Math.max(mhN, BW * rWL); } }   // 開口があるときは縦の寸法（最大4桁）が入る高さに
           /* 重ならない配置を自動で決める：
              左右の「サイズ（W×H）＋接続記号」は文字の幅を測ってダクトの外に置き、右は縦の寸法の列のさらに外に置く。
              寸法の列が多いときは図の横幅を広げる（伝票では図の範囲に合わせて切り詰めるので枠からはみ出さない）。 */
           var sizeT = x('W', 'H'), sizeW = Math.max.apply(null, String(sizeT).split('\n').map(function (l) { return textW(l, 9.5); }));
           var leftW = Math.max(sizeW, jRx(J[0]) * 2), rightW = Math.max(sizeW, jRx(J[1]) * 2);
           var colsW = hasOp ? 58 : 0;   // 縦の寸法は1列。短い区間の数字は横に1つおきにずらして出すので、その分（最大4桁）まであける（右のサイズと重ならない）   // 列の文字（最大4桁）と右のサイズの間をあける
-          VW = Math.max(300, 4 + leftW + 10 + 170 + colsW + 10 + rightW + 4);   // ダクト本体は最低170の幅
+          VW = Math.max(rWL ? 0 : 300, 4 + leftW + 10 + BW + colsW + 10 + rightW + 4);   // ダクト本体は最低170の幅
           var x1 = 4 + leftW + 10, x2 = VW - 4 - rightW - 10 - colsW;
           var lc = 4 + leftW / 2, rc = VW - 4 - rightW / 2;
           var y1 = top0, y2 = top0 + MH, ym = (y1 + y2) / 2;
@@ -4444,7 +4444,7 @@
         }
         case 'canvas': {
           // キャンバス継手（Rebro の図）：斜線の四角（横＝L、縦＝W×H・丸はφ）、両端の接続。切＝そのまま、内TDC・内FG＝内側に帯、ほか（TDC・FG・相FG・T2・ドン補）＝外に帯
-          var round = cvRound(it), ez = cvEasy(it), cx0 = 110, cx1 = 190, cy0 = 60, cy1 = 140, sb = ez ? 80 * 45 / easyL(it) : 7;   // easy の帯は 45（L の内側）
+          var round = cvRound(it), ez = cvEasy(it), cvR = !ez && num(d.W) && num(d.L) ? num(d.W) / num(d.L) : 0, cvW = cvR ? Math.max(26, Math.min(100, 110 / cvR)) : 80, cx0 = 150 - cvW / 2, cx1 = 150 + cvW / 2, cy0 = 60, cy1 = cy0 + (cvR ? Math.max(24, Math.min(130, cvW * cvR)) : 80), sb = ez ? 80 * 45 / easyL(it) : 7;   // easy の帯は 45（L の内側）
           var strip = function (xe, dir, jc) {   // xe＝端、dir＝外の向き（-1 左・1 右）
             if (ez && (!jc || jc === '切')) return { s: line(xe - dir * sb, cy0, xe - dir * sb, cy1, 1), x: xe - dir * sb };   // easy丸：切でも帯 45
             if (!jc || jc === '切' || jc === '切閉') return { s: '', x: xe };
@@ -4507,7 +4507,7 @@
       // 直管以外で開口があるときは、部材図の下に「開口図（展開）」を足す（直管と同じ描き方）
       if (it.type !== 'straight' && !isPlate(it) && !isHago(it) && !chamFaces(it) && !noOpenOf(it) && (it.openings || []).length) {
         var vw = openingViewsOf(it), nc = Math.min(4, Math.max(1, vw[0].idx.length, vw[1].idx.length, vw[2].idx.length));
-        var ox1 = 44, ox2 = 250 - (nc - 1) * 17, oyTop = H + 34, oMH = 60, ref = opRef(it);
+        var ox1 = 44, ox2 = 250 - (nc - 1) * 17, oyTop = H + 34, ref = opRef(it), oMH = ref.W && ref.L ? Math.max(40, Math.min(140, (ox2 - ox1) * ref.W / ref.L)) : 60;
         s += line(8, H + 6, 292, H + 6, 0.6, '4 3') + txt(8, H + 18, '開口図（展開）　展開長 ' + dv(ref.L || '') + (num(it.opL) ? '' : '（自動）'), 'start', 9);
         s += poly([[ox1, oyTop], [ox2, oyTop], [ox2, oyTop + oMH], [ox1, oyTop + oMH]]);
         var bw0 = textW('天面', 9) + 8;
