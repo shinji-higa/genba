@@ -6513,22 +6513,42 @@
     if (!NICE) return o0.flange(p1, p2, inn, code);
     var mo = '<path class="kqm0" d="M' + f1(p1[0]) + ' ' + f1(p1[1]) + ' L' + f1(p2[0]) + ' ' + f1(p2[1]) + '" fill="none"/>';   // 口の位置（見えない線。色を敷く形を閉じるため）
     if (!code || /[切閉]/.test(code)) return mo + o0.flange(p1, p2, inn, code);
-    var dx = p2[0] - p1[0], dy = p2[1] - p1[1], l = Math.hypot(dx, dy) || 1, t = FG7[code] ? 7 : 4.5, o = code === 'ドン補' ? 5 : 0; dx /= l; dy /= l;
-    var q = function (p, a, b) { return f1(p[0] + dx * a + inn[0] * b) + ' ' + f1(p[1] + dy * a + inn[1] * b); };
-    return mo + '<path class="kqf" d="M' + [q(p1, -5, 0), q(p2, 5, 0), q(p2, 5, t), q(p1, -5, t)].join(' L') + ' Z" fill="#64748b" stroke="#1f2937" stroke-width="1.2"/>' + (FG7[code] ? '<path d="M' + q(p1, -4, t / 2) + ' L' + q(p2, 4, t / 2) + '" stroke="#fff" stroke-width="1.1"/>' : '') +
-      (o ? '<path d="M' + q(p1, 0, 0) + ' L' + q(p1, 0, -o) + ' M' + q(p2, 0, 0) + ' L' + q(p2, 0, -o) + '" stroke="#000" stroke-width="2.6"/>' : '');
+    return mo + '<g class="kqf" data-f="' + [p1[0], p1[1], p2[0], p2[1], inn[0], inn[1]].map(function (v) { return Math.round(v * 100) / 100; }).join(' ') + '" data-c="' + code + '"></g>';
   };
+  /* フランジを実寸の比で描く（ユーザー 2026-12-27「もっとリアルに」）。寸法は施工要領書：共板＝高さ30・幅10（No.10）、アングル＝長辺で決まる山形鋼か、手で選んだ鋼材（No.4）、リベット 65ピッチ以下。
+     内T・内FG は内側に隠れるので点線。割りの所は両側に付くので2つ描く。小さい図でも見えるよう、細すぎるときだけ太らせる */
+  function realFl(s, out, it) {
+    var L = [], d = it.d, w = 0, one = it.type === 'straight'; s.replace(/class="kqf" data-f="([^"]+)"/g, function (m, v) { L.push(v.split(' ').map(Number)); return m; }); if (!L.length) return s;
+    Object.keys(d).forEach(function (k) { if (/^(W\d?|B\d_W\d)$/.test(k)) w = Math.max(w, num(d[k])); }); if (one) w = num(d.W);
+    var ln = L.map(function (v) { return Math.hypot(v[2] - v[0], v[3] - v[1]); }), px = w ? Math.max(0.03, Math.min(0.6, (one ? ln[0] : Math.max.apply(null, ln)) / w)) : 0.16;
+    var inside = function (x, y) { return out.some(function (p) { var c = false; for (var i = 0, j = p.length - 1; i < p.length; j = i++) if ((p[i][1] > y) !== (p[j][1] > y) && x < (p[j][0] - p[i][0]) * (y - p[i][1]) / (p[j][1] - p[i][1]) + p[i][0]) c = !c; return c; }); };
+    // 口の太い線は、フランジの形が見えるよう細くする
+    s = s.replace(/<line x1="([-\d.]+)" y1="([-\d.]+)" x2="([-\d.]+)" y2="([-\d.]+)" stroke="#000" stroke-width="2"\/?>/g, function (m, a, b, c, e) { return L.some(function (v) { return Math.abs(v[0] - a) + Math.abs(v[1] - b) + Math.abs(v[2] - c) + Math.abs(v[3] - e) < 0.6; }) ? m.replace('stroke-width="2"', 'stroke-width="1"') : m; });
+    return s.replace(/<g class="kqf" data-f="([^"]+)" data-c="([^"]+)"><\/g>/g, function (m, v, c) {
+      v = v.split(' ').map(Number); var l = Math.hypot(v[2] - v[0], v[3] - v[1]) || 1, ux = (v[2] - v[0]) / l, uy = (v[3] - v[1]) / l, a = 30, t = 10, ang = !!FG7[c], inn = /^内/.test(c), h = Math.hypot(v[4], v[5]) || 1;
+      if (ang) { var sz = ''; (it.joints || []).forEach(function (j, i) { if (j === c && ((it.st || [])[i] || {}).size) sz = it.st[i].size; }); var z = /(\d+)×\d+×(\d+)/.exec(sz || stAuto(it) || '25×25×3') || [0, 25, 3]; a = +z[1]; t = +z[2]; }
+      var A = Math.max(3, a * px), T = Math.max(ang ? 1.3 : 2, t * px), one1 = function (sg) {
+        var q = function (x, y) { return f1(v[0] + ux * x + v[4] / h * sg * y) + ' ' + f1(v[1] + uy * x + v[5] / h * sg * y); }, box = function (x1, x2, y1, y2, f) { return '<path d="M' + [q(x1, y1), q(x2, y1), q(x2, y2), q(x1, y2)].join(' L') + ' Z" fill="' + f + '" stroke="#1f2937" stroke-width="0.7"/>'; };
+        if (inn) return '<path d="M' + q(0, 0) + ' L' + q(l, 0) + '" stroke="#1f2937" stroke-width="1.6" fill="none"/><path d="M' + q(1, Math.max(3, T)) + ' L' + q(l - 1, Math.max(3, T)) + (ang ? ' M' + q(1, A + 2) + ' L' + q(l - 1, A + 2) : '') + '" stroke="#1f2937" stroke-width="0.8" stroke-dasharray="3 2" fill="none"/>';
+        if (!ang) return box(0, l, 0, T, '#c3d0de') + box(-A, 0, 0, T, '#8496aa') + box(l, l + A, 0, T, '#8496aa');   // 共板：板の折り＋両端の角の金具
+        var r = '', n = Math.max(2, Math.ceil(l / px / 65)), st = l / n; while (st < 5) { st *= 2; } n = Math.max(2, Math.round(l / st)); if (A >= 3.4) for (var i = 0; i < n; i++) { var p = q(l * (i + 0.5) / n, T + (A - T) * 0.55).split(' '); r += '<circle cx="' + p[0] + '" cy="' + p[1] + '" r="' + f1(Math.max(0.6, Math.min(1.1, 4.5 * px))) + '" fill="#1f2937"/>'; }
+        return box(-T, l + T, 0, A, '#a3adb9') + r + box(-A, l + A, 0, T, '#5f6b79') + (c === 'ドン補' ? '<path d="M' + q(0, 0) + ' L' + q(0, -5) + ' M' + q(l, 0) + ' L' + q(l, -5) + '" stroke="#000" stroke-width="2"/>' : '');   // アングル：口の側の立ち上がり＋板に沿う面とリベット
+      };
+      var mid = inside(v[0] + ux * l / 2 - v[4] / h * 5, v[1] + uy * l / 2 - v[5] / h * 5) && inside(v[0] + ux * l / 2 + v[4] / h * 5, v[1] + uy * l / 2 + v[5] / h * 5);
+      return '<g class="kqf" data-c="' + c + '">' + one1(1) + (mid ? one1(-1) : '') + '</g>';
+    });
+  }
   jMark = function () { var s = o0.jMark.apply(null, arguments); return NICE && s ? '<g class="kqj">' + s + '</g>' : s; };
   dimH = function (a, b, y, label) { var m = CEN && /\uE000([\uE100-\uE1FF])/.exec(String(label)); return m && /^F[12]$/.test(TAPK[m[1].charCodeAt(0) - 0xE100]) ? '' : o0.dimH.apply(null, arguments); };
   draw = function (it) {
-    if (!(KEYMODE && SIDEMODE) || it !== ED || !isOn()) { if ((KEYMODE && !SIDEMODE) || it.type === 'other') return o0.draw(it); var pn = NICE, pc = CEN; NICE = true; CEN = false; try { return look(o0.draw(it)); } finally { NICE = pn; CEN = pc; } }
+    if (!(KEYMODE && SIDEMODE) || it !== ED || !isOn()) { if ((KEYMODE && !SIDEMODE) || it.type === 'other') return o0.draw(it); var pn = NICE, pc = CEN; NICE = true; CEN = false; try { return look(o0.draw(it), it); } finally { NICE = pn; CEN = pc; } }
     NICE = true; CEN = it.type === 'f_hop' && kindOf(it) === 'ホッパー' && it.d.F1 !== '' && it.d.F1 === it.d.F2 && !/^F[12]$/.test(FOCUSK);
-    try { return dress(o0.draw(it), it, CEN); } finally { NICE = CEN = false; }
+    try { var raw = o0.draw(it), ol = []; try { ol = outlines(raw); } catch (e) { } return dress(realFl(raw, ol, it), it, CEN); } finally { NICE = CEN = false; }
   };
   /* 図の外形（太い線と口）をたどって、中に薄い色を敷く。線がつながらない所は何もしない */
   window.kqZu = function (it, old) { var n = draw; if (old) draw = o0.draw; try { return drawSp(it, false); } finally { draw = n; } };   // 試験用：前の図と新しい図を比べる
-  function look(s) {
-    try { var p = outlines(s); return p.length ? s.replace('</style>', function (m) { return m + p.map(function (q) { return '<path class="kqb" d="M' + q.map(function (a) { return f1(a[0]) + ' ' + f1(a[1]); }).join(' L') + ' Z" fill="#dbe7f3"/>'; }).join(''); }) : s; } catch (e) { return s; }
+  function look(s, it) {
+    try { var p = outlines(s); s = realFl(s, p, it); return p.length ? s.replace('</style>', function (m) { return m + p.map(function (q) { return '<path class="kqb" d="M' + q.map(function (a) { return f1(a[0]) + ' ' + f1(a[1]); }).join(' L') + ' Z" fill="#dbe7f3"/>'; }).join(''); }) : s; } catch (e) { return s; }
   }
   function outlines(s) {
     var seg = [], at = function (t, n) { var m = new RegExp('\\s' + n + '="([^"]*)"').exec(t); return m ? m[1] : ''; }, add = function (l) { for (var i = 1; i < l.length; i++) if (Math.hypot(l[i][0] - l[i - 1][0], l[i][1] - l[i - 1][1]) > 0.05) seg.push([l[i - 1], l[i]]); };
