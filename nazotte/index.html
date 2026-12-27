@@ -6,16 +6,20 @@
 <meta charset="utf-8">
 <title>なぞって君</title>
 <meta name="robots" content="noindex, nofollow">
+<meta id="hjVp" name="viewport" content="width=980">
+<script>/* iPad：横向きのときは画面の本当の幅で出す（980 のままだと全部が大きくなり、図面が小さくなる。2026-12-27）。縦向きとスマホは 980 のまま */
+window.NTSM_VP = function () { var a = screen.width, b = screen.height, w = Math.max(a, b), yoko = matchMedia('(orientation: landscape)').matches; return 'width=' + (yoko && Math.min(a, b) >= 700 && w > 980 ? w : 980); };
+(function () { var m = document.getElementById('hjVp'); function f() { if (/^width=\d/.test(m.content) && m.content !== NTSM_VP()) m.content = NTSM_VP(); } f(); addEventListener('resize', f); addEventListener('orientationchange', f); })();</script>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="なぞって君">
 <link rel="icon" href="icon.png">
 <link rel="apple-touch-icon" href="icon192.png">
 <link rel="manifest" href="manifest.json">
-<link rel="stylesheet" href="kyotsu.css?v=n20261227-08">
-<link id="appcss" rel="stylesheet" href="app.css?v=n20261227-08">
-<link rel="stylesheet" href="te.css?v=n20261227-08">
-<link rel="stylesheet" href="kyotsu_icon.css?v=n20261227-08">
-<link rel="stylesheet" href="ui.css?v=n20261227-08">
+<link rel="stylesheet" href="kyotsu.css?v=n20261227-10">
+<link id="appcss" rel="stylesheet" href="app.css?v=n20261227-10">
+<link rel="stylesheet" href="te.css?v=n20261227-10">
+<link rel="stylesheet" href="kyotsu_icon.css?v=n20261227-10">
+<link rel="stylesheet" href="ui.css?v=n20261227-10">
 </head>
 <body>
 <header id="top">
@@ -94,7 +98,9 @@
       <canvas id="view"></canvas>
       <button id="tglLeft" class="ptgl ptgl-l" title="左のメニューを隠す／出す">‹</button>
       <button id="btnFit" class="ptgl ptgl-fit" title="全体を表示（ズームを合わせる）">全体</button>
+      <button id="btnHani" class="ptgl" type="button" aria-pressed="false" title="押すと、1本指で囲んでまとめて選べる">範囲選択</button>
       <button id="btnKake" class="ptgl" title="指で囲んだときの選び方を切り替える">囲んだ物だけ</button>
+      <div id="penKiri" role="group" aria-label="さわり方"><button type="button" data-pen="0" title="マウスで拾う。指は押すとクリック、動かすと図面が動く">マウス</button><button type="button" data-pen="1" title="ペンで描き、指で図面を動かす。ペンが無いときは、指で描き、2本指で動かす">ペン・指</button></div>
       <button id="tglRight" class="ptgl ptgl-r" title="右のメニューを隠す／出す">›</button>
       <div id="riseHint" hidden></div>
       <div id="mulBar" hidden></div>
@@ -204,10 +210,10 @@
   </div>
 </div>
 
-<!-- 物件管理（ドライブの DBNTSM／物件 の一覧。PLANEST の物件管理と同じ考え方。使えるのはドライブを使える人だけ） -->
+<!-- 物件管理（ドライブの なぞって君データ／物件 の一覧。PLANEST の物件管理と同じ考え方。使えるのはドライブを使える人だけ） -->
 <div id="bkPane" class="modal" hidden>
   <div class="box wide bkBox">
-    <div class="sumHead"><h2>物件管理 <span class="hint" style="font-weight:normal">ドライブ（DBNTSM／物件）</span></h2><div><button id="bkOpen" class="go" disabled>開く</button> <button id="bkClose">閉じる</button></div></div>
+    <div class="sumHead"><h2>物件管理 <span class="hint" style="font-weight:normal">ドライブ（なぞって君データ／物件）</span></h2><div><button id="bkOpen" class="go" disabled>開く</button> <button id="bkClose">閉じる</button></div></div>
     <div class="bkTools">
       <input id="bkSearch" type="search" placeholder="物件番号・物件名・工事場所・担当者でさがす">
       <button id="bkNew" type="button">新規</button>
@@ -270,7 +276,7 @@
 <script src="lib/xlsx.full.min.js"></script>
 <script>
 /* 版番号。公開するとき（公開.js）は、下の ?v= もこの番号にそろえる */
-var APP_VER = 'Ver.なぞって20261227-08';
+var APP_VER = 'Ver.なぞって20261227-10';
 /* 新しい版の知らせ（ポータルと同じ）：表に出たときと10分ごとに、公開中の版番号を確かめる。押すと端末の控えを入れ替えて開き直す */
 (function () {
   var CACHE = location.pathname.split('/').filter(Boolean)[0] + '-shell-v1';   // nazotte-shell-v1（試し用は nazotte-test-shell-v1）。sw.js と同じ名前
@@ -307,12 +313,12 @@ var APP_VER = 'Ver.なぞって20261227-08';
   }
 })();
 </script>
-<script src="calc.js?v=n20261227-08"></script>
-<script src="shukei.js?v=n20261227-08"></script>
-<script src="app.js?v=n20261227-08"></script>
-<script src="te.js?v=n20261227-08"></script>
-<script src="ui.js?v=n20261227-08"></script>
-<script src="tanmatsu.js?v=n20261227-08"></script>
-<script type="module" src="login.js?v=n20261227-08"></script>
+<script src="calc.js?v=n20261227-10"></script>
+<script src="shukei.js?v=n20261227-10"></script>
+<script src="app.js?v=n20261227-10"></script>
+<script src="te.js?v=n20261227-10"></script>
+<script src="ui.js?v=n20261227-10"></script>
+<script src="tanmatsu.js?v=n20261227-10"></script>
+<script type="module" src="login.js?v=n20261227-10"></script>
 </body>
 </html>

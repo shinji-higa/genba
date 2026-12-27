@@ -50,12 +50,12 @@
   LSP += NUSHI.s;
 
   // ---------------- 設定（このパソコンに保存） ----------------
-  var SET = { theme: 'auto', uiScale: 1, lineWidth: 1, labelFont: 13, invert: false, floatMode: 'compact', ctx: {}, boxUp: 100, vbSize: 'm', boxKake: false };
+  var SET = { theme: 'auto', uiScale: 1, lineWidth: 1, labelFont: 13, invert: false, floatMode: 'compact', ctx: {}, boxUp: 100, vbSize: 'm', boxKake: false, pen: null, penAri: false };
   function loadSettings() {
     try {
       var s = JSON.parse(localStorage.getItem(LSP + 'settings') || '{}');
       var fm = (s.floatMode === 'full' || s.floatMode === 'min') ? s.floatMode : 'compact';
-      SET = { theme: s.theme === 'dark' || s.theme === 'light' ? s.theme : 'auto', uiScale: Number(s.uiScale) || 1, lineWidth: Number(s.lineWidth) || 1, labelFont: Number(s.labelFont) || 13, invert: !!s.invert, boxKake: !!s.boxKake, floatMode: fm, ctx: s.ctx || {}, boxUp: s.boxUp == null ? 100 : Number(s.boxUp) || 0, vbSize: /^[sl]$/.test(s.vbSize) ? s.vbSize : 'm' };
+      SET = { theme: s.theme === 'dark' || s.theme === 'light' ? s.theme : 'auto', uiScale: Number(s.uiScale) || 1, lineWidth: Number(s.lineWidth) || 1, labelFont: Number(s.labelFont) || 13, invert: !!s.invert, boxKake: !!s.boxKake, pen: typeof s.pen === 'boolean' ? s.pen : null, penAri: !!s.penAri, floatMode: fm, ctx: s.ctx || {}, boxUp: s.boxUp == null ? 100 : Number(s.boxUp) || 0, vbSize: /^[sl]$/.test(s.vbSize) ? s.vbSize : 'm' };
     } catch (e) { }
   }
   function saveSettings() { try { localStorage.setItem(LSP + 'settings', JSON.stringify(SET)); } catch (e) { } }
@@ -437,8 +437,8 @@
   function evPt(e) { var r = $('view').getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; }
 
   // 近くの軌跡の端に吸い付ける（画面上10px以内）
-  function snapEnd(w) {
-    var best = null, bd = 10 / S.zoom;
+  function snapEnd(w, px) {
+    var best = null, bd = (px || 10) / S.zoom;
     S.proj.items.forEach(function (it) {
       if (it.drawingId !== S.cur) return;
       (it.segs || []).forEach(function (sg) {
@@ -451,8 +451,8 @@
     if (S.last) { var d0 = Math.hypot(S.last.x - w.x, S.last.y - w.y); if (d0 < bd) best = null; }
     return best;
   }
-  function placePoint(w, ctrl) {
-    var se = snapEnd(w);
+  function placePoint(w, ctrl, px) {
+    var se = snapEnd(w, px);
     if (se) return { p: se, snapped: true };
     if (S.last && !ctrl) return { p: C.snapAngle(S.last, w, Number($('angleStep').value)), snapped: false };
     return { p: { x: w.x, y: w.y }, snapped: false };
@@ -583,7 +583,7 @@
         var a = w2s(S.last), b = w2s(pp.p);
         ctx.setLineDash([8, 6]); ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y);
         ctx.lineWidth = 3; ctx.strokeStyle = it.color; ctx.stroke(); ctx.setLineDash([]);
-        if (d && d.scale) label(fmt1(C.segLenM({ x1: S.last.x, y1: S.last.y, x2: pp.p.x, y2: pp.p.y }, d.scale)) + 'm', b.x + 12, b.y - 10, '#000');
+        if (d && d.scale && Math.hypot(b.x - a.x, b.y - a.y) >= 2) label(fmt1(C.segLenM({ x1: S.last.x, y1: S.last.y, x2: pp.p.x, y2: pp.p.y }, d.scale)) + 'm', b.x + 12, b.y - 10, '#000');
       }
       if (it && !isCount(it)) {
         var pp2 = placePoint(S.mouse, S.ctrl);
@@ -597,7 +597,7 @@
       ctx.beginPath(); ctx.moveTo(c1.x, c1.y); ctx.lineTo(c2.x, c2.y); ctx.lineWidth = 2; ctx.strokeStyle = '#d00000'; ctx.stroke();
       ctx.beginPath(); ctx.arc(c1.x, c1.y, 5, 0, Math.PI * 2); ctx.fillStyle = '#d00000'; ctx.fill();
     }
-    boxDraw();
+    boxDraw(); penDraw();
     updateStatus();
   }
 
@@ -609,8 +609,20 @@
     else if (S.calib) t = '縮尺合わせ：' + (S.calib.p1 ? '2点目' : '1点目') + 'をクリック／Esc やめる';
     else {
       var it = S.tracing ? itemById(S.curItem) : null, a;
+      var yb = document.body.classList.contains('yubi');
       if (S.box) a = S.box.touch ? ['囲んではなす', boxCross() ? '今は 掛かった物も選ぶ' : '今は 囲んだ物だけ選ぶ', '選び方は 図面の上のボタンで切り替え'] : ['囲んではなす', boxCross() ? '今は 掛かった物も選ぶ' : '今は 囲んだ物だけ選ぶ', '右ボタンかスペース 切り替え', 'Esc やめる'];
-      else if (S.multi && document.body.classList.contains('yubi')) a = ['下の帯で まとめて変える・消す', 'やめる 選ぶのをやめる'];
+      else if (PG && PG.sen) a = ['はなすと、引いた所がダクトになる'];
+      else if (penOn() && !S.multi && !S.selSeg) {
+        var nd = SET.penAri ? 'ペンで' : '指かペンで', ug = SET.penAri ? '指 動かす・大きくする' : '2本指 動かす・大きくする';
+        a = S.hani ? [nd + '囲む まとめて選ぶ', ug, '「範囲選択」をもう一度押す 終わる'] : it && isCount(it) ? [nd + '押す 1つ数える', '長押し 中身を変える', ug] : [nd + '線を引く ダクトになる', it && S.last ? '押す 次の点' : '押す 点を置く・線を選ぶ', '長押し ' + (it ? '中身を変える' : '資材を選ぶ'), ug];
+      }
+      else if (S.multi && (yb || penOn())) a = ['下の帯で まとめて変える・消す', 'やめる 選ぶのをやめる'];
+      else if (yb && S.hani) a = ['1本指で囲む まとめて選ぶ', '2本指 大きさと移動', '「範囲選択」をもう一度押す 終わる'];
+      else if ((yb || penOn()) && S.selSeg) a = ['下の「消す」で消す', '何もない所を押す 選ぶのをやめる'];
+      else if (yb && it && isCount(it)) a = ['押す 1つ数える', '2本指 大きさと移動'];
+      else if (yb && it && S.last) a = ['押す 次の点', '2本指 大きさと移動', '下のボタンで 立上り・区切る'];
+      else if (yb && it) a = ['押す 引きはじめる', '2本指 大きさと移動', '線を押す 選ぶ'];
+      else if (yb) a = ['押す 選んでいる資材で拾いはじめる', '2本指 大きさと移動', '線を押す 選ぶ'];
       else if (S.multi) a = ['下の帯で まとめて変える', 'Delete 消す', 'Ctrl＋囲む 足す', 'Shift＋囲む 外す', 'Esc やめる'];
       else if (S.selSeg) a = ['Delete 消す', 'Esc 選ぶのをやめる'];
       else if (it && isCount(it)) a = ['クリック 1つ数える', '置いた点をクリック 選ぶ', 'Esc 終わる'];
@@ -618,13 +630,14 @@
       else if (it) a = ['クリック 引きはじめる', '線・点をクリック 選ぶ', '右クリック 中身を変える', 'Esc 終わる'];
       // 資材の欄は右にある（動かせる）ので「左の資材」とは言わない（2026-12-21 ユーザー「なぞって君の方も直して」）
       else a = ['クリック 選んでいる資材で拾いはじめる', '線・点をクリック 選ぶ', '長押しして囲む まとめて選ぶ', '右クリック 資材を選ぶ'];
-      if (S.undo.length) a.push('Ctrl+Z 戻す');
-      if (S.redo.length) a.push('Ctrl+Y 進む');
+      if (S.undo.length && !yb) a.push('Ctrl+Z 戻す');
+      if (S.redo.length && !yb) a.push('Ctrl+Y 進む');
       t = (it ? '拾い中：' + itemTitle(it) + '　' : '') + a.join(' ／ ');
       if (it) live = qtyText(it, C.itemQty(it, d.scale || 0));
     }
     $('modeText').textContent = t;
     $('liveText').textContent = live;
+    hiroku();
   }
 
   // ---------------- マウス ----------------
@@ -754,17 +767,18 @@
       }
     }
     if (S.selSeg) { S.selSeg = null; renderLists(); draw(); return; }
-    if (!it) {   // まだ何も拾っていない：左で選んでいる資材で拾いはじめる
-      var d = curDrawing(); if (!d) return;
-      if (S.editId) { toast('拾いを直している途中です。右の欄の「選んだ拾いをこの内容に直す」か「直すのをやめる」を押してください', true); return; }
-      var fi = formItem(), err = formError(fi);
-      if (err) return toast(err, true);
-      if (!d.scale) { askScale(d); return; }
-      beginItem(fi, null);
-      it = itemById(S.curItem); if (!it) return;
-    }
+    if (!it) { it = hajime(); if (!it) return; }   // まだ何も拾っていない：左で選んでいる資材で拾いはじめる
     if (isCount(it)) { snap(); it.counts.push({ x: w.x, y: w.y }); changed(); draw(); return; }
     addPoint(it, w, e);
+  }
+  function hajime() {
+    var d = curDrawing(); if (!d) return null;
+    if (S.editId) { toast('拾いを直している途中です。右の欄の「選んだ拾いをこの内容に直す」か「直すのをやめる」を押してください', true); return null; }
+    var fi = formItem(), err = formError(fi);
+    if (err) { toast(err, true); return null; }
+    if (!d.scale) { askScale(d); return null; }
+    beginItem(fi, null);
+    return itemById(S.curItem);
   }
   function addPoint(it, w, e) {
     snap();
@@ -1181,21 +1195,202 @@
     ctx.lineWidth = 2; ctx.strokeStyle = cr ? '#0f766e' : '#2f55d4'; if (cr) ctx.setLineDash([8, 5]); ctx.strokeRect(x, y, w, h); ctx.restore();
     label((S.box.rem ? '外す：' : S.box.add ? '足す：' : '') + (cr ? '掛かった物も選ぶ' : '囲んだ物だけ選ぶ'), x + 4, Math.max(18, y - 8), cr ? '#0f766e' : '#2f55d4');
   }
-  // 指（iPad）：1本指の長押しで囲む。長押しになる前に動かしたときは今までどおり
+  // 指・ペン（iPad。2026-12-27 ユーザー「範囲選択ができませんでした」「図面が小さくなる」）：
+  //   2本指＝図面を大きく・小さく・動かす　1本指で動かす＝図面を動かす（「範囲選択」を押してあるときは囲む）　長押ししてから動かす＝囲む　押すだけ＝クリック
+  //   ページの送りに取られないように、図面の上の指の動きは全部ここで受ける（ui.css の touch-action: none も要る）
+  var G2 = null;   // 今の指の動き。{ n 指の数, x, y まん中, d 2本の間, ugoku 動いたか }
   function tPt(e) { var r = cv.getBoundingClientRect(), t = e.touches[0] || e.changedTouches[0]; return { x: t.clientX - r.left, y: t.clientY - r.top }; }
-  try { if (matchMedia('(pointer: coarse)').matches) yubi(); } catch (e) { }
-  cv.addEventListener('touchstart', function (e) { if (!document.body.classList.contains('yubi')) yubi(); if (e.touches.length !== 1) { holdOff(); if (S.box) { S.box = null; draw(); } return; } holdOn(tPt(e), e, 450); }, { passive: true });
+  function tMid(e) { var r = cv.getBoundingClientRect(), a = e.touches[0], b = e.touches[1] || a; return { n: Math.min(2, e.touches.length), x: (a.clientX + b.clientX) / 2 - r.left, y: (a.clientY + b.clientY) / 2 - r.top, d: Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY) }; }
+  var YUBI = false; try { YUBI = matchMedia('(pointer: coarse)').matches; } catch (e) { }   // 指がおもな端末（iPad）。画面に触れるだけのPCでは、欄を勝手にしまわない
+  if (YUBI) yubi();
+  cv.addEventListener('touchstart', function (e) {
+    if (!document.body.classList.contains('yubi')) yubi();
+    if (penOn() || PG) { e.preventDefault(); G2 = null; return; }   // ペン・指モード：pointer の方で受ける（このあとのクリックも出さない）
+    var u = !!(G2 && G2.ugoku); G2 = tMid(e); G2.ugoku = u || G2.n > 1;
+    if (G2.n > 1) { holdOff(); if (S.box) { S.box = null; draw(); } hideCtx(); return; }
+    holdOn(tPt(e), e, 450);
+  }, { passive: false });
   cv.addEventListener('touchmove', function (e) {
+    e.preventDefault(); if (penOn() || !G2 || !S.base) return;
     var p = tPt(e);
-    if (S.box) { e.preventDefault(); boxMove(p); return; }
-    if (S.hold && Math.hypot(p.x - S.hold.x, p.y - S.hold.y) > 10) holdOff();
+    if (S.box) { boxMove(p); return; }
+    var m = tMid(e);
+    if (m.n !== G2.n) { m.ugoku = G2.ugoku; G2 = m; return; }
+    if (!G2.ugoku) {
+      if (Math.hypot(m.x - G2.x, m.y - G2.y) <= 10) return;   // 押しただけの、指のぶれ
+      if (S.hani && S.hold) { boxStart(); boxMove(p); return; }
+      holdOff(); hideCtx(); G2.ugoku = true;
+    }
+    var w = s2w(G2.x, G2.y), z = m.n > 1 && G2.d > 0 ? Math.max(0.05, Math.min(40, S.zoom * m.d / G2.d)) : S.zoom;
+    S.zoom = z; S.panX = m.x - w.x * z; S.panY = m.y - w.y * z; m.ugoku = true; G2 = m; draw();
   }, { passive: false });
   cv.addEventListener('touchend', function (e) {
-    holdOff(); if (!S.box) return;
-    e.preventDefault();   // このあとの「クリック」で点を置かない
-    if (S.box.moved) boxEnd(); else { S.box = null; draw(); toast('長押ししたまま、指を動かして囲んでください'); }
+    if (penOn()) { e.preventDefault(); G2 = null; return; }
+    holdOff();
+    if (S.box) {
+      e.preventDefault(); G2 = null;   // このあとの「クリック」で点を置かない
+      if (S.box.moved) boxEnd(); else { S.box = null; draw(); toast('長押ししたまま、指を動かして囲んでください'); }
+      return;
+    }
+    if (G2 && G2.ugoku) { e.preventDefault(); if (e.touches.length) { G2 = tMid(e); G2.ugoku = true; } else { G2 = null; saveView(); scheduleHi(); } }
+    else G2 = null;
   }, { passive: false });
-  cv.addEventListener('touchcancel', function () { holdOff(); if (S.box) { S.box = null; draw(); } });
+  cv.addEventListener('touchcancel', function () { if (penOn()) return; holdOff(); G2 = null; if (S.box) { S.box = null; draw(); } });
+  // ---------------- ペン・指モード（2026-12-27 ユーザー決定 案A「ペンで描く、指で動かす」） ----------------
+  //   ペン：押す＝クリック　引く＝引いた所がダクトになる　長押し＝右クリックの窓　「範囲選択」中は囲む
+  //   指：1本・2本で図面を動かす・大きくする。押しても何も起きない（手のひら）。ペンをまだ一度も使っていない端末では、指1本がペンの代わりで、動かすのは2本指
+  //   マウスの左ボタンもペンと同じ（マウスとして動くペンタブレットのため）。右・中ボタンとホイールはマウスのまま
+  //   SET.pen：null＝まだ選んでいない（ペンでさわったら自動でこのモードになる）、true／false＝選んだ方。SET.penAri＝ペンを使ったことがある端末
+  var PG = null;   // ペン（か、ペンの代わりの指）の今の動き。{ id, x, y, cx, cy, pts, sen 引いているか, t 長押し, owari もう何もしない }
+  var PF = {}, PM = null, PT = 0;   // さわっている指、指で動かしている元、ペンを最後にはなした時刻
+  function penOn() { return SET.pen === true; }
+  function penBtn() {
+    document.body.classList.toggle('penm', penOn());
+    Array.prototype.forEach.call(document.querySelectorAll('#penKiri button'), function (b) { var on = (b.getAttribute('data-pen') === '1') === penOn(); b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); });
+  }
+  function penSet(on, ari) {
+    penYame(); PF = {}; PM = null; G2 = null; holdOff(); cancelRiseG(); if (S.box) S.box = null; S.down = null;
+    SET.pen = on; SET.penAri = !!ari;   // 「ペン・指」を押し直すと、指でも描ける所からやり直し（ペンが手元に無いとき）
+    if (!on && S.hani && !document.body.classList.contains('yubi')) haniSet(false);
+    saveSettings(); penBtn(); draw();
+  }
+  Array.prototype.forEach.call(document.querySelectorAll('#penKiri button'), function (b) { b.onclick = function () { penSet(b.getAttribute('data-pen') === '1', false); }; });
+  function penYame() { if (PG) { clearTimeout(PG.t); PG = null; } }
+  // 引いた跡 → 折れ点だけ（画面の px で見る）。手のゆれは直線に、はっきり曲げた所は角にする
+  function penOre(q) {
+    var L = 0, i; for (i = 1; i < q.length; i++) L += Math.hypot(q[i].x - q[i - 1].x, q[i].y - q[i - 1].y);
+    var tol = Math.max(10, Math.min(24, L * 0.04));
+    (function dp(a, b, out) {
+      var m = 0, k = -1, dx = q[b].x - q[a].x, dy = q[b].y - q[a].y, l = Math.hypot(dx, dy);
+      for (var j = a + 1; j < b; j++) { var d = l < 1 ? Math.hypot(q[j].x - q[a].x, q[j].y - q[a].y) : Math.abs(dx * (q[j].y - q[a].y) - dy * (q[j].x - q[a].x)) / l; if (d > m) { m = d; k = j; } }
+      if (m > tol) { dp(a, k, out); dp(k, b, out); } else out.push(q[b]);
+    })(0, q.length - 1, i = [q[0]]);
+    var r = [i[0]]; i.slice(1).forEach(function (p, n) { var z = r[r.length - 1]; if (Math.hypot(p.x - z.x, p.y - z.y) >= 16) r.push(p); else if (n === i.length - 2 && r.length > 1) r[r.length - 1] = p; });
+    return r;
+  }
+  // 引いた跡 → 図面の上の点の並び。始まりは、続きの点か線の端の近くならそこにつなぐ。向きは「角度」の決まりに合わせる
+  function penTen() {
+    var o = penOre(PG.pts.map(function (p) { return w2s(p); })).map(function (p) { return s2w(p.x, p.y); }), last = S.last, r;
+    if (o.length < 2) return [];
+    if (last && Math.hypot(last.x - o[0].x, last.y - o[0].y) * S.zoom <= 28) r = [last];
+    else { S.last = null; r = [snapEnd(o[0], 18) || { x: o[0].x, y: o[0].y }]; }
+    o.slice(1).forEach(function (p) {
+      S.last = r[r.length - 1]; var n = placePoint(p, false, 18).p, z = S.last;
+      if (Math.hypot(n.x - z.x, n.y - z.y) * S.zoom < 4) return;
+      var y = r[r.length - 2];   // 向きが同じなら1本にまとめる
+      if (y && Math.abs(Math.sin(Math.atan2(n.y - z.y, n.x - z.x) - Math.atan2(z.y - y.y, z.x - y.x))) < 0.001 && (n.x - z.x) * (z.x - y.x) + (n.y - z.y) * (z.y - y.y) > 0) r[r.length - 1] = n; else r.push(n);
+    });
+    S.last = last; return r.length > 1 ? r : [];
+  }
+  function penDraw() {
+    if (!PG || !PG.sen || S.calib) return;
+    var r = penTen(), it = S.tracing ? itemById(S.curItem) : null, d = curDrawing(); if (!r.length) return;
+    ctx.save(); ctx.lineCap = ctx.lineJoin = 'round'; ctx.lineWidth = 5; ctx.strokeStyle = it ? it.color : '#0f766e'; ctx.beginPath();
+    r.forEach(function (p, i) { var q = w2s(p); if (i) ctx.lineTo(q.x, q.y); else ctx.moveTo(q.x, q.y); }); ctx.stroke(); ctx.restore();
+    if (d && d.scale) { var m = 0, z = w2s(r[r.length - 1]); for (var i = 1; i < r.length; i++) m += C.segLenM({ x1: r[i - 1].x, y1: r[i - 1].y, x2: r[i].x, y2: r[i].y }, d.scale); label(fmt1(m) + 'm', z.x + 14, z.y - 14, '#000'); }
+  }
+  function penSen() {   // 引き終わった
+    var r = penTen(); if (!r.length) return;
+    var it = S.tracing ? itemById(S.curItem) : null, atara = !it;
+    if (it && isCount(it)) return toast('数える物は、引かずに押して置いてください');
+    if (S.multi) mulSetSel(null);
+    S.selSeg = null;
+    if (!it) {
+      var fi = formItem(); if (!formError(fi) && isCount(fi)) return toast('数える物は、引かずに押して置いてください');
+      it = hajime(); if (!it) return;
+    }
+    if (!atara) snap();   // 拾いはじめは hajime が控えている。1回引いた分は「戻す」1回で戻る
+    for (var i = 1; i < r.length; i++) it.segs.push({ x1: r[i - 1].x, y1: r[i - 1].y, x2: r[i].x, y2: r[i].y });
+    S.last = r[r.length - 1]; S.mouse = S.last; changed();
+  }
+  function penHold() {   // 長押し：右クリックと同じ
+    var g = PG; if (!g) return; g.owari = true;
+    if (!S.calib) { rightClick(s2w(g.x, g.y), { clientX: g.cx, clientY: g.cy }); }
+  }
+  function penOri(e, p) {
+    var g = PG = { id: e.pointerId, x: p.x, y: p.y, cx: e.clientX, cy: e.clientY, pts: [s2w(p.x, p.y)], sen: false, t: 0 }, m = $('ctxMenu');
+    if (m && !m.hidden) { hideCtx(); g.owari = true; return; }   // 窓が出ているとき：閉じるだけ
+    if (!S.hani) g.t = setTimeout(penHold, 600);
+  }
+  function yubiMoto() {   // 指で動かす元
+    var k = Object.keys(PF); if (!k.length) return null;
+    var a = PF[k[0]], b = PF[k[1]] || a; return { n: Math.min(2, k.length), x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, d: Math.hypot(a.x - b.x, a.y - b.y) };
+  }
+  cv.addEventListener('pointerdown', function (e) {
+    var pen = e.pointerType === 'pen', yb = e.pointerType === 'touch', p = evPt(e);
+    if (pen && SET.pen === null) penSet(true, true);   // 初めてペンでさわった：自動で切り替える
+    if (!penOn() || !S.base || (!yb && e.button !== 0)) return;
+    e.preventDefault();   // このあとのマウスの動きを出さない（二重に点を置かないように）
+    var ae = document.activeElement; if (ae && /INPUT|SELECT|TEXTAREA/.test(ae.tagName)) ae.blur();   // 入れかけの寸法を先に決める
+    if (pen && !SET.penAri) { SET.penAri = true; saveSettings(); }
+    if (yb) {
+      if ((PG && !PG.yubi) || Date.now() - PT < 400 || Math.max(e.width || 0, e.height || 0) > 90) return;   // ペンを使っている間と直後、広く当たった物＝手のひら
+      PF[e.pointerId] = p; PM = yubiMoto();
+      if (PG || SET.penAri || PM.n > 1) { if (PG) { penYame(); if (S.box) S.box = null; draw(); } hideCtx(); return; }
+      penOri(e, p); PG.yubi = true; return;
+    }
+    PF = {}; PM = null; penYame(); S.box = null;   // ペンが当たったら、先に当たっていた手は無かったことにする
+    try { cv.setPointerCapture(e.pointerId); } catch (x) { }
+    penOri(e, p);
+  });
+  cv.addEventListener('pointermove', function (e) {
+    var g = PG, p = evPt(e);
+    if (g && g.id === e.pointerId) {
+      if (g.owari) return;
+      if (S.box) { boxMove(p); return; }
+      if (!g.sen) {
+        if (Math.hypot(p.x - g.x, p.y - g.y) <= (g.yubi ? 12 : 8)) return;   // 押しただけの、手のぶれ
+        clearTimeout(g.t);
+        if (S.hani) { S.hold = { x: g.x, y: g.y, touch: true, t: 0 }; boxStart(); boxMove(p); return; }
+        g.sen = true; S.mouse = null;
+      }
+      (e.getCoalescedEvents ? e.getCoalescedEvents() : []).concat(e).forEach(function (x) { var q = evPt(x), z = w2s(g.pts[g.pts.length - 1]); if (Math.hypot(q.x - z.x, q.y - z.y) >= 2) g.pts.push(s2w(q.x, q.y)); });
+      draw(); return;
+    }
+    if (!PF[e.pointerId] || !PM) return;
+    PF[e.pointerId] = p; var m = yubiMoto();
+    if (!PM.ugoku && m.n === 1 && Math.hypot(m.x - PM.x, m.y - PM.y) <= 10) return;
+    var w = s2w(PM.x, PM.y), z = m.n > 1 && PM.d > 0 ? Math.max(0.05, Math.min(40, S.zoom * m.d / PM.d)) : S.zoom;
+    S.zoom = z; S.panX = m.x - w.x * z; S.panY = m.y - w.y * z; m.ugoku = true; PM = m; draw();
+  });
+  function penAge(e, yame) {
+    if (e.pointerType === 'pen') PT = Date.now();
+    var g = PG;
+    if (g && g.id === e.pointerId) {
+      clearTimeout(g.t); delete PF[e.pointerId]; PM = null;
+      if (yame) { PG = null; S.box = null; draw(); return; }
+      if (S.box) { PG = null; if (S.box.moved) boxEnd(); else { S.box = null; draw(); } return; }
+      var p = evPt(e);
+      if (g.sen && !g.owari) {
+        g.pts.push(s2w(p.x, p.y));
+        if (S.calib) { PG = null; leftClick(g.pts[0], e); leftClick(g.pts[g.pts.length - 1], e); return; }   // 縮尺合わせ：引いた両端が2点
+        penSen(); PG = null; draw(); return;
+      }
+      PG = null;
+      if (!g.owari) { var w = s2w(g.x, g.y); leftClick(w, e); S.mouse = S.last || w; draw(); }
+      return;
+    }
+    if (PF[e.pointerId]) { var u = PM && PM.ugoku; delete PF[e.pointerId]; PM = yubiMoto(); if (PM) PM.ugoku = u; else if (u) { saveView(); scheduleHi(); } }
+  }
+  window.addEventListener('pointerup', function (e) { if (penOn()) penAge(e, false); });
+  window.addEventListener('pointercancel', function (e) { if (penOn()) penAge(e, true); });
+  window.addEventListener('blur', function () { penYame(); PF = {}; PM = null; });
+  penBtn();
+  // 「範囲選択」を押すと、長押ししなくても1本指で囲める。もう一度押すまで続く
+  function haniSet(on) {
+    if (on && S.calib) return toast('先に縮尺合わせを終わらせてください', true);
+    if (on && S.tracing) stopTracing(true);
+    S.hani = on; $('viewWrap').classList.toggle('hani', on); $('btnHani').classList.toggle('on', on); $('btnHani').setAttribute('aria-pressed', String(on)); draw();
+  }
+  $('btnHani').onclick = function () { haniSet(!S.hani); };
+  // iPad は図面を広く：図面があれば左の欄をしまい、拾っている間は右の欄もしまう（‹ › でいつでも出せる）
+  var hiroL = false, hiroR = false;
+  function hiroku() {
+    if (!YUBI) return;
+    var m = document.querySelector('main'), l = !!curDrawing(), r = !!S.tracing;
+    if (l !== hiroL) { hiroL = l; if (m.classList.contains('hideL') !== l) { togglePanel('L'); setTimeout(function () { if (S.base) { fit(); saveView(); draw(); scheduleHi(); } }, 0); } }
+    if (r !== hiroR) { hiroR = r; if (m.classList.contains('hideR') !== r) togglePanel('R'); }
+  }
 
   // ---------------- キー ----------------
   window.addEventListener('keydown', function (e) {
@@ -2345,7 +2540,7 @@
   function saveFile() {
     if (!S.proj.drawings.length) return toast('まだ図面がありません', true);
     if (!driveOk()) return savePC();
-    choose('どこに保存しますか？', [['ドライブの物件（DBNTSM／物件）に保存', saveDrive], ['場所を選んでPCに保存', savePC]]);
+    choose('どこに保存しますか？', [['ドライブの物件（なぞって君データ／物件）に保存', saveDrive], ['場所を選んでPCに保存', savePC]]);
   }
   function usedPdfKeys() { var u = {}; S.proj.drawings.forEach(function (d) { u[d.pdf] = 1; }); return Object.keys(u); }
   async function buildSave() {
@@ -2359,7 +2554,7 @@
     var fn = no + (S.proj.name || '拾い') + '_' + ymd() + '.hiroi.json';
     return { text: text, fn: fn, nameHint: nameHint };
   }
-  // ドライブの物件フォルダ（DBNTSM／物件／<客先>／<物件番号_物件名>）に保存する。図面はまだドライブに無い物だけ1枚ずつ送る（2026-12-11）
+  // ドライブの物件フォルダ（なぞって君データ／物件／<客先>／<物件番号_物件名>）に保存する。図面はまだドライブに無い物だけ1枚ずつ送る（2026-12-11）
   async function saveDrive() {
     await rememberCurrent();
     var hiroi = JSON.stringify({ app: 'nazotte-hiroi', ver: 2, savedAt: new Date().toISOString(), appVer: VER, proj: S.proj, pdfs: {}, master: S.master });
@@ -2405,7 +2600,7 @@
   // 開く：ドライブを使える人は「物件管理」（PLANEST と同じ考え方）。ほかの人は今までどおりPCのファイルを開く
   $('btnOpen').onclick = function () { if (!driveOk()) return $('fileProj').click(); openBk(); };
 
-  // ---------------- 物件管理（ドライブの DBNTSM／物件 の一覧。2026-12-11） ----------------
+  // ---------------- 物件管理（ドライブの なぞって君データ／物件 の一覧。2026-12-11） ----------------
   var BK = null, BK_CLIENT = '', BK_SEL = '', NO_CLIENT = '客先なし';
   function fmtDay(t) { var d = new Date(t); return d.getFullYear() + '/' + (d.getMonth() + 1) + '/' + d.getDate(); }
   function fmtKouki(a, b) { var f = function (s) { return s ? s.replace(/-/g, '/') : ''; }; return a || b ? f(a) + '〜' + f(b) : ''; }
@@ -2552,7 +2747,7 @@
     $('infoOk').textContent = isNew ? 'この物件で始める' : '保存して閉じる';
     $('infoNote').innerHTML = (isNew ? '今の拾いは閉じます。残すときは、先に「保存」を押してください。<br>' : '') +
       '<b>物件番号のほかは空のままでも拾えます</b>（あとで上の「物件情報」から入れられます）。物件番号は 26-12-11-001 の形で自動で付きます' +
-      (driveOk() ? '。ドライブに保存すると DBNTSM／物件／<客先>／<物件番号_物件名> に入ります（同じ番号の物件があれば付け直します）' : '');
+      (driveOk() ? '。ドライブに保存すると なぞって君データ／物件／<客先>／<物件番号_物件名> に入ります（同じ番号の物件があれば付け直します）' : '');
     INF.forEach(function (f) { $(f[0]).value = info[f[1]] || ''; });
     $('inName').value = isNew ? '' : (S.proj.name || '');
     var tk = (TEMPLATE && TEMPLATE.kouji) || [], cur = isNew ? tk : (S.proj.master.kouji || []);
@@ -2791,9 +2986,9 @@
     if (!(await commitMaster())) return;
     try { await idbPut('kv', 'template', JSON.stringify(S.proj.master)); TEMPLATE = cloneMaster(S.proj.master); } catch (e) { }
     MW = buildMW(S.master); // 続けて直せるように
-    toast('この登録を、新しい現場の「ひな形（きほん）」にしました' + (driveOk() ? '。ドライブ（DBNTSM／ひな形）にも入れています…' : ''));
+    toast('この登録を、新しい現場の「ひな形（きほん）」にしました' + (driveOk() ? '。ドライブ（なぞって君データ／ひな形）にも入れています…' : ''));
     // ドライブを使える人は、ひな形をドライブにも入れる（別の端末でも同じひな形で始まる。2026-12-11）
-    if (driveOk()) window.NTSM.drive('hinaSave', { hina: S.proj.master }).then(function () { toast('ひな形をドライブ（DBNTSM／ひな形）にも入れました'); }).catch(function (e) { toast('ひな形をドライブに入れられませんでした：' + e.message, true); });
+    if (driveOk()) window.NTSM.drive('hinaSave', { hina: S.proj.master }).then(function () { toast('ひな形をドライブ（なぞって君データ／ひな形）にも入れました'); }).catch(function (e) { toast('ひな形をドライブに入れられませんでした：' + e.message, true); });
   };
   $('masterRecall').onclick = function () {
     var v = $('masterLib').value, src, label;
@@ -2839,7 +3034,7 @@
 
   // ---------------- はじめ ----------------
   var TEMPLATE = null; // 新しい現場のきほんの登録（ひな形）
-  // ドライブを使える人は、ドライブのひな形（DBNTSM／ひな形）を使う。ログインでドライブが使えるとわかったときに login.js から呼ばれる（2026-12-11）
+  // ドライブを使える人は、ドライブのひな形（なぞって君データ／ひな形）を使う。ログインでドライブが使えるとわかったときに login.js から呼ばれる（2026-12-11）
   window.NTSM_onDrive = async function () {
     try { var r = await window.NTSM.drive('hinaGet'); if (r.hina) { TEMPLATE = cleanMaster(r.hina); await idbPut('kv', 'template', JSON.stringify(TEMPLATE)); } } catch (e) { }
   };
@@ -2916,7 +3111,7 @@
   function saveApply() { saveSettings(); applySettings(); draw(); }
   $('btnSettings').onclick = function () { renderSettings(); $('setPane').hidden = false; };
   $('setClose').onclick = function () { $('setPane').hidden = true; };
-  $('setReset').onclick = function () { SET = { theme: 'auto', uiScale: 1, lineWidth: 1, labelFont: 13, invert: false, floatMode: 'compact', ctx: {}, boxUp: 100, vbSize: 'm', boxKake: false }; saveSettings(); kakeBtn(); applySettings(); renderSettings(); draw(); toast('設定を最初に戻しました'); };
+  $('setReset').onclick = function () { SET = { theme: 'auto', uiScale: 1, lineWidth: 1, labelFont: 13, invert: false, floatMode: 'compact', ctx: {}, boxUp: 100, vbSize: 'm', boxKake: false, pen: null, penAri: false }; saveSettings(); kakeBtn(); penBtn(); applySettings(); renderSettings(); draw(); toast('設定を最初に戻しました'); };
 
   // ===== フィードバック（要望・不具合を開発へ送る） =====
   (function () {

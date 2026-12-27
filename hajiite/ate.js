@@ -95,7 +95,7 @@
       var l = it.fz && it.fz.damper; return l && l.some(function (d) { return C.jikanOk(d.n) && d.jk == null; }) ? Object.assign({}, it, { fz: Object.assign({}, it.fz, { damper: l.map(function (d) { return C.jikanOk(d.n) && d.jk == null ? Object.assign({}, d, { jk: 500 }) : d; }) }) }) : it;
     });
     drawings.forEach(function (d) { dm[d.id] = d; });
-    // 付属品（ダンパー・ボックス・短管・フレキ・キャンバス・点検口）は、別の拾いとして単価を当てる（2026-12-12 なぞって君Web の部材）
+    // 付属品（ダンパー・ボックス・短管・フレキ・キャンバス・点検口）は、別の拾いとして単価を当てる（2026-12-12 なぞって君 の部材）
     if (C.bunkai) items = items.reduce(function (a, it) { return a.concat(C.bunkai(it)); }, []);
     items.forEach(function (it) {
       var d = dm[it.drawingId]; if (!d) return;
@@ -365,7 +365,7 @@
   // ボックス・チャンバー：面積（㎡）×単価。６面＝全部の面、５面＝W×H の1面を引く（過去の見積の面積と同じ出し方）
   function hakoM2(kj, s) { var w = s[0], h = s[1], l = s[2], a = 2 * (w * h + w * l + h * l); return (a - (/^5面/.test(norm(kj)) ? w * h : 0)) / 1e6; }
   // 角丸：（角のまわり＋丸のまわり）÷2×長さ。らくらくの過去の拾い47行と同じ
-  // 版7：角丸の板厚。角の長辺で、施工要領書の表（なぞって君Webと同じ）。共板＝No.9・アングル低圧＝No.4・アングル高圧＝No.7。共通は低圧の表。表の外（共板の1500超・共板の高圧）は手で選ぶ
+  // 版7：角丸の板厚。角の長辺で、施工要領書の表（なぞって君と同じ）。共板＝No.9・アングル低圧＝No.4・アングル高圧＝No.7。共通は低圧の表。表の外（共板の1500超・共板の高圧）は手で選ぶ
   var KM_ATSU = { kyo: [[450, 0.5], [750, 0.6], [1500, 0.8]], ang: [[450, 0.5], [750, 0.6], [1500, 0.8], [2200, 1], [Infinity, 1.2]], angHi: [[450, 0.8], [1200, 1], [Infinity, 1.2]] };
   function kakumaruAtsu(ik, kh, s) {
     var L = Math.max(Number(s[0]) || 0, Number(s[1]) || 0), a = /FG|ＦＧ|アングル/i.test(String(kh || '')), hi = /高圧/.test(String(ik || ''));
@@ -437,4 +437,4 @@
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.HajiiteAte = api;
 })(typeof window !== 'undefined' ? window : this);
 
-;(window.HJ_HAN = window.HJ_HAN || {})['ate.js'] = 'h20261227-12';
+;(window.HJ_HAN = window.HJ_HAN || {})['ate.js'] = 'h20261227-14';
