@@ -125,10 +125,11 @@
   function dasu() {
     if (G.tab !== 'sho' || !G.M) return; var R = H.keisan(), ms = [];
     form();
-    if (!K) kaisha();
-    if (G.err) ms.push('<span class="na">' + esc(G.err) + '</span>'); else if (!G.tk || !K) ms.push('読んでいます…');
+    if (!K && !window.NTSM_NET.off) kaisha();
+    var ch = H.chui(); if (ch) ms.push(ch);
+    if (G.kari) ; else if (!K && window.NTSM_NET.off) ms.push('見積書の会社の欄を読めていないので、見積書はまだ出せません。つながると自動で出ます。'); else if (G.err) ms.push('<span class="na">' + esc(G.err) + '</span>'); else if (!G.tk || !K) ms.push('読んでいます…');
     if (R && !R.groups.length) ms.push('まだ何もありません。「拾い」か「見積」で入れてください。');
-    if (!R || !K || !R.groups.length) { $('hjMsg2').innerHTML = ms.join(''); $('hjPages').innerHTML = ''; $('hjTot2').innerHTML = ''; return; }
+    if (!R || !K || !R.groups.length) { $('hjMsg2').innerHTML = ms.map(function (m) { return '<div>' + m + '</div>'; }).join(''); $('hjPages').innerHTML = ''; $('hjTot2').innerHTML = ''; return; }
     if (R.nokori) ms.push('<span class="na">決まっていない行が ' + R.nokori + ' つあります。</span>その行の金額は合計に入っていません（「未定」と出ます）。 <button type="button" data-b="mitsu">見積にもどって決める</button>');
     var x = tsukuru(), sc = $('hjPages').scrollTop;
     $('hjMsg2').innerHTML = ms.map(function (m) { return '<div>' + m + '</div>'; }).join('');
@@ -166,7 +167,7 @@
     });
     UI.saveBlob(new Blob([XLSX.write(wb, { bookType: 'xlsx', type: 'array' })], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), namae() + '.xlsx', 'Excel（見積書）', { 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet': ['.xlsx'] });
   }
-  box.addEventListener('click', function (e) { var b = e.target.closest('[data-b]'); if (!b) return; b = b.getAttribute('data-b'); if (b === 'mitsu') { G.filter = 'all'; H.tab('mitsu'); } if (b === 'insatsu') insatsu(); if (b === 'xlsx') excel(); if (b === 'settei') ST.hiraku(); if (b === 'zi' || b === 'zo') zoom(b === 'zi' ? 1 : -1);
+  box.addEventListener('click', function (e) { var b = e.target.closest('[data-b]'); if (!b) return; b = b.getAttribute('data-b'); if (b === 'mitsu') { G.filter = 'all'; H.tab('mitsu'); } if (b === 'insatsu') H.netKiku(insatsu); if (b === 'xlsx') H.netKiku(excel); if (b === 'settei') ST.hiraku(); if (b === 'zi' || b === 'zo') zoom(b === 'zi' ? 1 : -1);
     if (b === 'wkb' || b === 'wsys') { var on = naka()[b]; H.naosu(function (M) { M.sho = Object.assign({}, M.sho); M.sho[b] = !on; }); UI.toast((b === 'wkb' ? '区分' : '系統') + (on ? 'をまとめました' : 'ごとに分けました') + '（見積書だけ。もう一度押すと戻ります）'); }
   });
   zoom(0); $('hjPages').addEventListener('wheel', function (e) { if (!e.ctrlKey) return; e.preventDefault(); zoom(e.deltaY < 0 ? 1 : -1); }, { passive: false });
@@ -195,4 +196,4 @@
   window.HAJIITE_SHO = { hyoshiMihon: hyoshiMihon, nakaMihon: nakaMihon, kaishaKawatta: function (d) { K = d; fKey = null; dasu(); }, dasu: dasu, pages: function () { return PG; }, naka: naka, print: function (on) { style.textContent = on ? '@page{size:A4 portrait;margin:0}' : ''; document.body.classList.toggle('hj-print', !!on); } };
 })();
 
-;(window.HJ_HAN = window.HJ_HAN || {})['sho.js'] = 'hk20261227-20';
+;(window.HJ_HAN = window.HJ_HAN || {})['sho.js'] = 'hk20261227-21';

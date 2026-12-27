@@ -33,7 +33,8 @@
     $('hjJBar').innerHTML = '<b>実行予算（社内用）</b><span class="hjSp"></span><button type="button" data-y="modosu"' + (G.undo.length ? '' : ' disabled') + '>戻す</button>' +
       (G.M.opt.tanka === 'genka' ? '' : '<button type="button" data-y="genka" title="原価表を読み直して、今の原価で計算し直します。見積の金額は変わりません">原価を読み直す</button>') +
       '<button type="button" data-y="hajime" title="今この見積に入っている原価用の率を、次からの新しい見積の初めの率にします">原価用の率を次からの初めの値にする</button>';
-    if (G.err) ms.push('<span class="na">' + esc(G.err) + '</span> <button type="button" data-y="yomu">もう一度読む</button>');
+    var ch = H.chui(); if (ch) ms.push(ch);
+    if (G.kari) ; else if (G.err) ms.push('<span class="na">' + esc(G.err) + '</span> <button type="button" data-y="yomu">もう一度読む</button>');
     else if (!G.tk) ms.push('単価表と原価表を読んでいます…');
     if (G.yomi) ms.push(G.yomi === 'ng' ? '<span class="na">ドライブの前の見積を読めませんでした。「見積」の画面で読み直してください</span>' : '前の見積を読んでいます…');
     if (R && !R.groups.length) ms.push('まだ何もありません。「拾い」か「見積」で入れてください。');
@@ -115,8 +116,8 @@
         var i = $('hjJTbl').querySelector('input.nai'); if (i) { i.scrollIntoView({ block: 'center' }); i.focus(); } return;
       case 'genka': yominaosu(); return;
       case 'hajime': hajime(); return;
-      case 'xlsx': excel(); return;
-      case 'insatsu': insatsu();
+      case 'xlsx': H.netKiku(excel); return;
+      case 'insatsu': H.netKiku(insatsu);
     }
   });
   function yominaosu() {
@@ -229,4 +230,4 @@
   window.HAJIITE_YOSAN = { dasu: dasu, pages: pages, book: book };
 })();
 
-;(window.HJ_HAN = window.HJ_HAN || {})['yosan_gamen.js'] = 'h20261227-16';
+;(window.HJ_HAN = window.HJ_HAN || {})['yosan_gamen.js'] = 'h20261227-17';

@@ -26,13 +26,32 @@
   }
   function toki(t) { var d = new Date(t), p = function (x) { return ('0' + x).slice(-2); }; return (d.getMonth() + 1) + '/' + d.getDate() + ' ' + p(d.getHours()) + ':' + p(d.getMinutes()); }
 
+  // ---------------- ネットにつながっているか（2026-12-27 ユーザー「繋がっていませんの注意喚起は必要」「見積以降は繋がってなかったら注意喚起して」） ----------------
+  // 端末の「オフライン」の知らせだけでは分からない（Wi-Fi には入っていても先が切れている）ので、アプリの置き場に本当に届くかで決める。切れている間は15秒ごとに見直す
+  var NET = { off: false, kiku: [] }, netW = null, mk = document.createElement('span');
+  mk.id = 'netMark'; mk.hidden = true; mk.setAttribute('role', 'status'); mk.textContent = 'ネットにつながっていません'; mk.title = 'ドライブの保存・開くは、つながってから押してください。拾いと手拾いは、この端末に残ります'; $('madaMark').after(mk);
+  function netKime(off) { if (NET.off === off) return; NET.off = off; mk.hidden = !off; NET.kiku.forEach(function (f) { f(off); }); }
+  function netMiru() {
+    return netW || (netW = (async function () {
+      var c = new AbortController(), t = setTimeout(function () { c.abort(); }, 8000), off = false;
+      try { await fetch('manifest.json?check=' + Date.now(), { method: 'HEAD', cache: 'no-store', signal: c.signal }); } catch (e) { off = true; }   // HEAD は端末の控え（sw.js）を通らない
+      clearTimeout(t); netW = null; netKime(off); return off;
+    })());
+  }
+  NET.miru = netMiru; root.NTSM_NET = NET;
+  root.addEventListener('offline', netMiru); root.addEventListener('online', netMiru); document.addEventListener('visibilitychange', function () { if (!document.hidden) netMiru(); });
+  setInterval(function () { if (NET.off && !document.hidden) netMiru(); }, 15000); netMiru();
+
   // ---------------- サーバー ----------------
   async function call(action, d) {
     var o = Object.assign({ tan: { k: kagi(), n: namae() } }, AP === 'k' ? { kai: 1 } : AP === 'n' ? { ap: 'n' } : {}, me().kyo || AP === 'k' ? { kyo: 1 } : {}, d), x;
     if (root.HAJIITE_TEST) { x = await root.HAJIITE_TEST(action, o); if (!x || x.ok !== false) return uke(action, x); }   // 画面の試験用（公開のアプリには無い）
     else {
-      var idToken = await root.NTSM.idToken();
-      var r = await fetch(EXEC, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(Object.assign({ action: action, idToken: idToken }, o)), redirect: 'follow' });
+      var idToken, r;
+      try {
+      idToken = await root.NTSM.idToken();
+      r = await fetch(EXEC, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(Object.assign({ action: action, idToken: idToken }, o)), redirect: 'follow' });
+      } catch (e) { if ((e && e.code === 'auth/network-request-failed') || e instanceof TypeError) { netMiru(); throw Object.assign(new Error('ネットにつながりませんでした'), { net: true }); } throw e; }
       x = await r.json();
     }
     if (x && x.tan && !/^tan(Okuru|Toroku|Tsukau)$/.test(action)) {
