@@ -6476,9 +6476,9 @@
     var k = need(ED); if (k) { go(k); toast(nm(k) + ' を入れてください'); return; }
     var neg = itemErrors(ED).filter(function (m) { return /マイナス/.test(m); })[0]; if (neg) { toast(neg); return; }
     if (requiredMissing(ED)) { toast(requiredMissing(ED)); return; }
-    var neu = ED_INDEX < 0, t = ED.type, n = S.items.length, sm = ED.no + ' ' + summary(ED).split('　')[0] + ' ' + ED.qty + '本', no = ED.no;
-    commitItem(); if (!neu || S.items.length === n) return;
-    last = sm; start(t); toast('NO ' + no + ' を入れました');
+    var neu = ED_INDEX < 0, t = ED.type, n = S.items.length, sm = ED.no + ' ' + summary(ED).split('　')[0] + ' ' + ED.qty + '本', no = ED.no, hp = oneSide(ED) >= 0 && !ED.sfOld; if (hp) sm = ED.no + ' ホッパー ' + ED.d.W + '×' + ED.d.H + ' ' + ED.qty + '本';
+    commitItem(); if (!neu && hp) toast('片側だけ正FGなので、ホッパーで入れました'); if (!neu || S.items.length === n) return;
+    last = sm; start(t); toast('NO ' + no + (hp ? ' は片側だけ正FGなので、ホッパーで入れました' : ' を入れました'));
   }
   function back() {
     if (bg.classList.contains('opt')) { bg.classList.remove('opt', 'num'); sec = ''; $('editorBg').querySelector('.sheet-b').scrollTop = 0; go(cur || order()[0]); return; }
@@ -6557,14 +6557,26 @@
 
   /* 正FG（正寸フランジ）の口は、入れた寸法から5引いてダクト寸法にする（500 → 495。ユーザー決定 2026-12-27）。
      it.sf[欄]＝[入れた数字, 引いた数字]。引いた数字のままなら2回は引かない。正FGをやめたら入れた数字に戻す。前からある部材の数字は変えない */
+  /* 直管の片側だけ正FG（反対側は T・FG など）：両端の大きさが5ちがう＝少しだけのホッパー（ユーザー 2026-12-27）。
+     入力中は入れた数字のまま、決定したときにホッパー（500×500 → 495×495、芯）として入れる。反対側が 切・閉止板・接続なし のときは直管のまま5引く */
+  function oneSide(it) {
+    if (!it || it.type !== 'straight' || kindOf(it) !== '短管') return -1; var j = it.joints || [], a = j[0] === '正FG', b = j[1] === '正FG'; if (a === b) return -1;
+    var o = a ? 1 : 0; return !j[o] || j[o] === '切' || ((it.st || [])[o] || {}).cap ? -1 : 1 - o;
+  }
+  function toHop() {
+    var it = ED, i = oneSide(it); if (i < 0 || it.sfOld || !(num(it.d.W) > 5 && num(it.d.H) > 5 && num(it.d.L)) || !String(it.no).trim() || dupNo(it) || requiredMissing(it)) return false;
+    var n = newItem('f_hop'), b = n.base, bv = n.baseVal, c = clone(it), g = String(i + 1), o = String(2 - i); Object.keys(c).forEach(function (k) { if (['type', 'd', 'kind', 'base', 'baseVal', 'uf', 'sf', 'o'].indexOf(k) < 0) n[k] = c[k]; });
+    n.d['W' + o] = c.d.W; n.d['H' + o] = c.d.H; n.sf = {}; ['W', 'H'].forEach(function (k) { var v = String(num(c.d[k]) - 5); n.d[k + g] = v; n.sf[k + g] = [c.d[k], v]; }); n.d.L1 = c.d.L;
+    n.d.F1 = n.d.F2 = String((num(n.d.W1) - num(n.d.W2)) / 2); n.base = b; n.baseVal = bv; n.uf = {}; n.sfh = true; if ((c.openings || []).length) n.opL = c.d.L; ED = n; return true;
+  }
   function sfKeys(it) {
     var o = {}, on = function (i) { return (it.joints || [])[i] === '正FG'; }, a = function (l) { l.forEach(function (k) { if (it.d[k] != null) o[k] = 1; }); };
-    if (it.type === 'straight') { if (on(0) || on(1)) a(['W', 'H']); }
+    if (it.type === 'straight') { if ((on(0) || on(1)) && oneSide(it) < 0) a(['W', 'H']); }
     else if (it.type === 'f_hop') { if (on(0)) a(['W1', 'H1']); if (on(1)) a(kindOf(it) === 'ハゴイタ' ? ['W2', 'H1'] : ['W2', 'H2']); }
     return o;
   }
   function sfg(skip) {
-    var it = ED, ch = []; if (!it || !TY[it.type]) return ch; var w = sfKeys(it), m = it.sf || {};
+    var it = ED, ch = []; if (!it || !TY[it.type]) return ch; if (it.sfOld && oneSide(it) < 0) delete it.sfOld; var w = sfKeys(it), m = it.sf || {};
     ['W', 'H', 'W1', 'H1', 'W2', 'H2'].forEach(function (k) {
       if (k === skip) return; var v = it.d[k], c = m[k];
       if (w[k]) { if (v === '' || (c && c[1] === v) || num(v) <= 5) return; m[k] = [v, String(num(v) - 5)]; it.d[k] = m[k][1]; ch.push(v + '→' + m[k][1]); }
@@ -6574,20 +6586,21 @@
     });
     if (Object.keys(m).length) it.sf = m; else delete it.sf; return ch;
   }
-  var sfNote = function () { var m = ED.sf || {}, a = Object.keys(m).filter(function (k) { return m[k][0] && m[k][1] === ED.d[k]; }).map(function (k) { return m[k].join('→'); }); return a.length ? '正FG：' + a.join('、') + ' にしました' : ''; };
+  var sfNote = function () { if (oneSide(ED) >= 0 && !ED.sfOld) return '片側正FG：決定でホッパー' + (num(ED.d.W) > 5 && num(ED.d.H) > 5 ? ' ' + ED.d.W + '×' + ED.d.H + '→' + (num(ED.d.W) - 5) + '×' + (num(ED.d.H) - 5) : 'になります'); var m = ED.sf || {}, a = Object.keys(m).filter(function (k) { return m[k][0] && m[k][1] === ED.d[k]; }).map(function (k) { return m[k].join('→'); }); return a.length ? '正FG：' + a.join('、') + ' にしました' : ''; };
   var typing = function () { if (isOn()) return !fresh && !bg.classList.contains('opt') ? cur : ''; var a = document.activeElement; return a && a.closest && a.closest('#edForm') && a.getAttribute('data-d') || ''; };
   $('edForm').addEventListener('change', function (e) { if (ED && !isOn() && e.target.hasAttribute('data-d')) { var c = sfg(''); if (c.length) { refreshEd(); if (sfNote()) toast(sfNote()); } } });
-  commitItem = function () { if (isOn() || (ED && TY[ED.type])) sfg(''); o0.commitItem(); };
+  commitItem = function () { var ae = document.activeElement; if (ae && ae.closest && ae.closest('#edForm')) ae.blur(); if (isOn() || (ED && TY[ED.type])) sfg(''); var h = toHop(), n = S.items.length, no = ED && ED.no; if (ED) delete ED.sfOld; o0.commitItem(); if (h && !isOn()) toast('NO ' + no + ' は片側だけ正FGなので、ホッパーで入れました'); };
 
   /* 前の画面の動きに足す */
   tapMode = function (it) { return !!it && !!TY[it.type] && isTouchDev(); };
   tapOpen = function (k) { go(k); };
-  openPicker = function () { if (revLocked() || !isTouchDev()) return o0.openPicker(); var p = S.items[S.items.length - 1]; last = p ? p.no + ' ' + summary(p).split('　')[0] + ' ' + p.qty + '本' : ''; start(p && TY[p.type] ? p.type : 'straight'); };
+  openPicker = function () { if (revLocked() || !isTouchDev()) return o0.openPicker(); var p = S.items[S.items.length - 1]; last = p ? p.no + ' ' + summary(p).split('　')[0] + ' ' + p.qty + '本' : ''; start(p && TY[p.type] && !p.sfh ? p.type : 'straight'); };
   pickType = (function (f) { return function (k) { if (TY[k] && isTouchDev()) { closeSheet('pickerBg'); start(k); } else f(k); }; })(pickType);
   openEditor = function () {
     var was = bg.classList.contains('kq') && bg.classList.contains('open'), on = isOn();
     bg.classList.toggle('kq', on); if (!on || !was) bg.classList.remove('opt', 'num');
     if (on && !was) { cur = ''; sec = ''; fresh = true; }
+    if (ED && ED_INDEX >= 0 && !bg.classList.contains('open') && oneSide(ED) >= 0) ED.sfOld = true;
     if (ED && ED_INDEX >= 0 && !ED.sf && !bg.classList.contains('open')) { var sk = Object.keys(sfKeys(ED)); if (sk.length) { ED.sf = {}; sk.forEach(function (k) { ED.sf[k] = ['', ED.d[k]]; }); } }
     o0.openEditor(); if (!on) return;
     if (ED_INDEX >= 0 && !ED.uf) ED.uf = {};
