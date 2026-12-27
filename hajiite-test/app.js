@@ -36,12 +36,12 @@
   var LSP = IS_TEST ? 'hajiite_test_' : 'hajiite_';   // 試し用は ntsm_test_settings など
 
   // ---------------- 設定（このパソコンに保存） ----------------
-  var SET = { theme: 'auto', uiScale: 1, lineWidth: 1, labelFont: 13, invert: false, floatMode: 'compact', ctx: {}, boxUp: 100, vbSize: 'm' };
+  var SET = { theme: 'auto', uiScale: 1, lineWidth: 1, labelFont: 13, invert: false, floatMode: 'compact', ctx: {}, boxUp: 100, vbSize: 'm', boxKake: false };
   function loadSettings() {
     try {
       var s = JSON.parse(localStorage.getItem(LSP + 'settings') || '{}');
       var fm = (s.floatMode === 'full' || s.floatMode === 'min') ? s.floatMode : 'compact';
-      SET = { theme: s.theme === 'dark' || s.theme === 'light' ? s.theme : 'auto', uiScale: Number(s.uiScale) || 1, lineWidth: Number(s.lineWidth) || 1, labelFont: Number(s.labelFont) || 13, invert: !!s.invert, floatMode: fm, ctx: s.ctx || {}, boxUp: s.boxUp == null ? 100 : Number(s.boxUp) || 0, vbSize: /^[sl]$/.test(s.vbSize) ? s.vbSize : 'm' };
+      SET = { theme: s.theme === 'dark' || s.theme === 'light' ? s.theme : 'auto', uiScale: Number(s.uiScale) || 1, lineWidth: Number(s.lineWidth) || 1, labelFont: Number(s.labelFont) || 13, invert: !!s.invert, boxKake: !!s.boxKake, floatMode: fm, ctx: s.ctx || {}, boxUp: s.boxUp == null ? 100 : Number(s.boxUp) || 0, vbSize: /^[sl]$/.test(s.vbSize) ? s.vbSize : 'm' };
     } catch (e) { }
   }
   function saveSettings() { try { localStorage.setItem(LSP + 'settings', JSON.stringify(SET)); } catch (e) { } }
@@ -595,7 +595,8 @@
     else if (S.calib) t = '縮尺合わせ：' + (S.calib.p1 ? '2点目' : '1点目') + 'をクリック／Esc やめる';
     else {
       var it = S.tracing ? itemById(S.curItem) : null, a;
-      if (S.box) a = S.box.touch ? ['囲んではなす', '左から右 全部入った物だけ・右から左 掛かった物も'] : ['囲んではなす', boxCross() ? '今は 掛かった物も選ぶ' : '今は 全部入った物だけ選ぶ', '右ボタンかスペース 切り替え', 'Esc やめる'];
+      if (S.box) a = S.box.touch ? ['囲んではなす', boxCross() ? '今は 掛かった物も選ぶ' : '今は 囲んだ物だけ選ぶ', '選び方は 図面の上のボタンで切り替え'] : ['囲んではなす', boxCross() ? '今は 掛かった物も選ぶ' : '今は 囲んだ物だけ選ぶ', '右ボタンかスペース 切り替え', 'Esc やめる'];
+      else if (S.multi && document.body.classList.contains('yubi')) a = ['下の帯で まとめて変える・消す', 'やめる 選ぶのをやめる'];
       else if (S.multi) a = ['下の帯で まとめて変える', 'Delete 消す', 'Ctrl＋囲む 足す', 'Shift＋囲む 外す', 'Esc やめる'];
       else if (S.selSeg) a = ['Delete 消す', 'Esc 選ぶのをやめる'];
       else if (it && isCount(it)) a = ['クリック 1つ数える', '置いた点をクリック 選ぶ', 'Esc 終わる'];
@@ -984,7 +985,7 @@
   }
 
   // ---------------- 範囲選択（2026-12-27 ユーザー「クリック長押しで範囲選択」「レブロの範囲選択方法採用します」） ----------------
-  // 長押し（または押したまま動かす）→ 囲んではなす。左ドラッグ＝全部入った物だけ、左右ドラッグ（左を押したまま右も押す）＝掛かった物も。スペースでも切り替え（2026-12-27 ユーザー。囲む向きは関係なし）。指には右ボタンが無いので、向きで分ける（左から右＝全部入った物だけ、右から左＝掛かった物も）。
+  // 長押し（または押したまま動かす）→ 囲んではなす。左ドラッグ＝全部入った物だけ、左右ドラッグ（左を押したまま右も押す）＝掛かった物も。スペースでも切り替え（2026-12-27 ユーザー。囲む向きは関係なし）。指には右ボタンが無いので、図面の上の切り替えボタン #btnKake で選ぶ（2026-12-27 ユーザー「ipadは切り替えの方がいいかな」。SET.boxKake に覚える）。
   // Ctrl を押しながら＝足す、Shift を押しながら＝外す。選ぶのは線・点・印の1つずつ（拾いの一部だけを変えると、その分が別の拾いに分かれる）。
   // S.multi は [{ itemId, type:'seg'|'rise'|'count', o:線や点そのもの }]。物そのもので見分けるので、戻す・消すで無くなった物は自動で外れる（mulCheck）
   var GEO = { seg: 'segs', rise: 'rises', count: 'counts' };
@@ -999,7 +1000,7 @@
     var h = S.hold; if (!h) return;
     holdOff(); cancelRiseG(); hideCtx();
     var w = s2w(h.x, h.y);
-    S.box = { x0: w.x, y0: w.y, x1: w.x, y1: w.y, sx: h.x, sy: h.y, add: h.add, rem: h.rem, touch: h.touch, flip: false, moved: false };
+    S.box = { x0: w.x, y0: w.y, x1: w.x, y1: w.y, sx: h.x, sy: h.y, add: h.add, rem: h.rem, touch: h.touch, flip: h.touch && SET.boxKake, moved: false };
     draw();
   }
   function boxMove(p) {
@@ -1007,7 +1008,10 @@
     if (Math.hypot(p.x - b.sx, p.y - b.sy) > 6) b.moved = true;
     draw();
   }
-  function boxCross() { var b = S.box; return (!!b.touch && b.x1 < b.x0) !== b.flip; }   // 掛かった物も選ぶか
+  function boxCross() { var b = S.box; return !!b.flip; }
+  function kakeBtn() { var b = $('btnKake'); if (!b) return; b.innerHTML = '<small>囲む</small>' + (SET.boxKake ? '掛かった物も' : '囲んだ物だけ'); b.classList.toggle('on', !!SET.boxKake); b.setAttribute('aria-pressed', String(!!SET.boxKake)); }
+  if ($('btnKake')) $('btnKake').onclick = function () { SET.boxKake = !SET.boxKake; saveSettings(); kakeBtn(); };   // 知らせの文は出さない（ボタンを隠すため）
+  function yubi() { document.body.classList.add('yubi'); kakeBtn(); }   // 指で使う端末だけ、切り替えボタンを出す   // 掛かった物も選ぶか
   function segInBox(sg, r) {   // 線が範囲に掛かっているか
     var t0 = 0, t1 = 1, dx = sg.x2 - sg.x1, dy = sg.y2 - sg.y1;
     return [[-dx, sg.x1 - r.l], [dx, r.r - sg.x1], [-dy, sg.y1 - r.t], [dy, r.b - sg.y1]].every(function (q) {
@@ -1145,11 +1149,12 @@
     var x = Math.min(a.x, b.x), y = Math.min(a.y, b.y), w = Math.abs(a.x - b.x), h = Math.abs(a.y - b.y);
     ctx.save(); ctx.fillStyle = cr ? 'rgba(15,118,110,.14)' : 'rgba(47,85,212,.12)'; ctx.fillRect(x, y, w, h);
     ctx.lineWidth = 2; ctx.strokeStyle = cr ? '#0f766e' : '#2f55d4'; if (cr) ctx.setLineDash([8, 5]); ctx.strokeRect(x, y, w, h); ctx.restore();
-    label((S.box.rem ? '外す：' : S.box.add ? '足す：' : '') + (cr ? '掛かった物も選ぶ' : '全部入った物だけ選ぶ'), x + 4, Math.max(18, y - 8), cr ? '#0f766e' : '#2f55d4');
+    label((S.box.rem ? '外す：' : S.box.add ? '足す：' : '') + (cr ? '掛かった物も選ぶ' : '囲んだ物だけ選ぶ'), x + 4, Math.max(18, y - 8), cr ? '#0f766e' : '#2f55d4');
   }
   // 指（iPad）：1本指の長押しで囲む。長押しになる前に動かしたときは今までどおり
   function tPt(e) { var r = cv.getBoundingClientRect(), t = e.touches[0] || e.changedTouches[0]; return { x: t.clientX - r.left, y: t.clientY - r.top }; }
-  cv.addEventListener('touchstart', function (e) { if (e.touches.length !== 1) { holdOff(); if (S.box) { S.box = null; draw(); } return; } holdOn(tPt(e), e, 450); }, { passive: true });
+  try { if (matchMedia('(pointer: coarse)').matches) yubi(); } catch (e) { }
+  cv.addEventListener('touchstart', function (e) { if (!document.body.classList.contains('yubi')) yubi(); if (e.touches.length !== 1) { holdOff(); if (S.box) { S.box = null; draw(); } return; } holdOn(tPt(e), e, 450); }, { passive: true });
   cv.addEventListener('touchmove', function (e) {
     var p = tPt(e);
     if (S.box) { e.preventDefault(); boxMove(p); return; }
@@ -2874,7 +2879,7 @@
   function saveApply() { saveSettings(); applySettings(); draw(); }
   $('btnSettings').onclick = function () { renderSettings(); $('setPane').hidden = false; };
   $('setClose').onclick = function () { $('setPane').hidden = true; };
-  $('setReset').onclick = function () { SET = { theme: 'auto', uiScale: 1, lineWidth: 1, labelFont: 13, invert: false, floatMode: 'compact', ctx: {}, boxUp: 100, vbSize: 'm' }; saveSettings(); applySettings(); renderSettings(); draw(); toast('設定を最初に戻しました'); };
+  $('setReset').onclick = function () { SET = { theme: 'auto', uiScale: 1, lineWidth: 1, labelFont: 13, invert: false, floatMode: 'compact', ctx: {}, boxUp: 100, vbSize: 'm', boxKake: false }; saveSettings(); kakeBtn(); applySettings(); renderSettings(); draw(); toast('設定を最初に戻しました'); };
 
   // ===== フィードバック（要望・不具合を開発へ送る） =====
   (function () {
@@ -3013,4 +3018,4 @@
   var ready = window.NTSM_READY = init();
 })();
 
-;(window.HJ_HAN = window.HJ_HAN || {})['app.js'] = 'h20261227-05t12271221';
+;(window.HJ_HAN = window.HJ_HAN || {})['app.js'] = 'h20261227-06t12271233';
