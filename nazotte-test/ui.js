@@ -23,8 +23,8 @@
   // 会社の設定・客先情報は帯の右に出す。開いている間に帯を押したら、先にその画面の「閉じる」を押す（直しかけがあれば確かめの窓が出て、帯の動きは止める）（2026-12-23）
   rail.addEventListener('click', function (e) {
     var b = e.target.closest('button'); if (!b) return;
-    var p = ['kyakuPane', 'setteiPane'].map($).filter(function (x) { return x && !x.hidden; })[0]; if (!p) return;
-    var c = $(p.id === 'kyakuPane' ? 'kyNo' : 'stNo'); if (c) c.click();
+    var p = ['kyakuPane', 'setteiPane', 'tankaPane', 'kanriPane'].map($).filter(function (x) { return x && !x.hidden; })[0]; if (!p) return;
+    var c = $({ kyakuPane: 'kyNo', setteiPane: 'stNo', tankaPane: 'tkNo', kanriPane: 'knNo' }[p.id]); if (c) c.click();
     if (p.hidden) return;
     e.stopPropagation(); e.preventDefault();
     // 「保存しないで進む」を押して画面が閉じたら、押したボタンの動きを続ける（もう一度押さなくてよい。「やめる」なら何もしない）

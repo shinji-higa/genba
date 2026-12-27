@@ -2430,7 +2430,7 @@
     $('bkPane').hidden = true;
     toast('物件を読んでいます…');
     try {
-      var g = await window.NTSM.drive('bukkenGet', { id: id });
+      var g = await window.NTSM.drive('bukkenGet', { id: id, na: (function (b) { return b ? [b.client, b.name].filter(Boolean).join('／') : ''; })((BK || []).filter(function (x) { return x.id === id; })[0]) });
       var o = JSON.parse(g.hiroi);
       if (o.app !== 'nazotte-hiroi' || !o.proj) throw new Error('拾いの形がちがいます');
       if (!o.proj.master) o.proj.master = o.master ? cleanMaster(o.master) : cloneMaster(TEMPLATE || cleanMaster(null));

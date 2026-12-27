@@ -13,30 +13,23 @@
 (function () {
   'use strict';
   var Ki = window.HajiiteKiki, Mi = window.HajiiteMitsu, Yo = window.HajiiteYosan, T = window.HajiiteTanka, A = window.HajiiteAte, C = window.HiroiCalc, S = window.__hiroi, UI = window.NTSM_UI;
-  var EXEC = 'https://script.google.com/macros/s/AKfycbw3SjhNCuCu3UKwGPo6vcAz8RSW7xg9ecbUhNSBw6f3dvkrn9O7Xq2OFQ8iCRTgmBevhQ/exec';   // はじいて君専用のサーバー
   var $ = function (id) { return document.getElementById(id); }, esc = UI.esc, num = Mi.num;
   var yen = function (n) { return n == null ? '' : Math.round(n).toLocaleString('ja-JP'); };
   var kazu = function (n) { return n == null ? '' : Number(n).toLocaleString('ja-JP', { maximumFractionDigits: 2 }); };
   var G = { mSel: {}, M: null, R: null, tk: null, tab: 'hiroi', sel: null, filter: 'all', open: null, zen: false, ent: false, kd: 'rect', teSel: {}, undo: [], redo: [], loading: null, err: '', naosu: 0 };
 
   // ---------------- サーバー ----------------
-  async function srv(action, d) {
-    if (window.HJ_KAI) d = Object.assign({ kai: 1 }, d);   // 協力会社用：サーバーは、その人の会社のフォルダだけを使う（2026-12-26）
-    if (window.HAJIITE_TEST) return window.HAJIITE_TEST(action, d || {});   // 画面の試験用（公開のアプリには無い）
-    var idToken = await window.NTSM.idToken();
-    var r = await fetch(EXEC, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(Object.assign({ action: action, idToken: idToken }, d || {})), redirect: 'follow' });
-    var x = await r.json();
-    if (!x || !x.ok) throw Object.assign(new Error((x && x.error) || 'サーバーでエラーが出ました'), { denied: !!(x && x.denied) });
-    return x;
-  }
+  // 送る・端末の確かめ・「終了しました」の窓は、3つのアプリで共通の部品（tanmatsu.js）
+  function srv(action, d) { return window.NTSM_TAN.call(action, d); }
   // 見積の権限があるか（login.js から。空の文字＝使える）。前に使えた人はすぐ通し、裏でもう一度確かめる
   async function kengen(uid) {
     var k = (window.HJ_KAI ? 'hajiitek_ok:' : 'hajiite_ok:') + uid, NO = '「はじいて君」の権限がありません。使うときは管理者に連絡してください。';
     var ask = srv('ok').then(function (x) {
-      if (window.HJ_KAI) { G.co = x.co || ''; var h = $('hjCo'); if (!h) { h = document.createElement('span'); h.id = 'hjCo'; $('btnInfo').after(h); } h.textContent = G.co; h.title = '協力会社用のはじいて君。単価・客先・見積は、この会社の物だけを使います'; }
+      if (window.HJ_KAI) { G.co = x.co || ''; var h = $('hjCo'); if (!h) { h = document.createElement('span'); h.id = 'hjCo'; $('btnInfo').after(h); } h.textContent = G.co; h.title = '協力会社用のはじいて君。単価・客先・見積は、この会社の物だけを使います'; if (x.na && window.NTSM && window.NTSM.me()) { window.NTSM.me().name = x.na; localStorage.setItem('ntsm_kyo_na:' + uid, x.na); } if (x.hatsu) window.NTSM_TAN.hatsu(); }
       else if (x.tanka === false) { localStorage.removeItem(k); return 'ここは弊社用の「はじいて君」です。協力会社の方は https://genba.excureduct.com/kyoryoku-hajiite/ を開いてください。社員の方は、管理者に「弊社の単価」の権限を頼んでください。'; }
+      if (x.m && window.HajiiteKanri) window.HajiiteKanri.dasu();   // マスターだけ「アカウント管理」
       localStorage.setItem(k, '1'); return '';
-    }, function (e) { if (e.denied) { localStorage.removeItem(k); return window.HJ_KAI ? e.message : NO; } throw e; });
+    }, function (e) { if (e.denied) { localStorage.removeItem(k); return /停止|使えません|期限|会社/.test(e.message) ? e.message : NO; } throw e; });
     if (localStorage.getItem(k) === '1') { ask.then(function (m) { if (m) location.reload(); }, function () { }); yomu(); return ''; }
     var m;
     try { m = await ask; } catch (e) { return 'はじいて君を使える人かを確かめられませんでした。ネットにつながっているか確認して、開き直してください。'; }
@@ -1219,4 +1212,4 @@
   window.NTSM_READY.then(function () { if (!G.M) load(); });
 })();
 
-;(window.HJ_HAN = window.HJ_HAN || {})['gamen.js'] = 'hk20261227-08t12271250';
+;(window.HJ_HAN = window.HJ_HAN || {})['gamen.js'] = 'hk20261227-09t12271413';
