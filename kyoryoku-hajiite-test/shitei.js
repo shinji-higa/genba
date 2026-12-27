@@ -7,6 +7,7 @@
  *  - 書くのは、アプリで保存したあとと、開いたとき（iPad・ほかの人が保存した分もここで追いつく）。変わった物だけ
  *  - 自動で読み込まない。人が「読み込む」を押したときだけ、変わる所を見せてから入れる
  *  - 手で直したファイルは、黙って上書きしない（読み込むか、書き直すかを人が決める）。いらなくなった物は消さずに「古い物」へ移す
+ *  - 共有ドライブで何人も使える：だれのPCが何を書いたかを、フォルダの「アプリの記録.json」に置く（ほかの社員のPCが書いた物を、手で直した物とまちがえない・古い中身で上書きしない）
  *  - フォルダを指定できるのは PC の Chrome・Edge だけ
  * ========================================================================== */
 (function (root) {
@@ -14,7 +15,12 @@
   if (!root.HJ_KAI) return;
   var H = root.HAJIITE, UI = root.NTSM_UI, T = root.NTSM_TAN, Xl = root.HajiiteKaiXl, esc = UI.esc, $ = function (i) { return document.getElementById(i); };
   var DEKIRU = !!root.showDirectoryPicker && !!root.indexedDB, FURUI = '古い物', XT = '単価/単価表.xlsx', XK = '単価/客先.xlsx', JT = '単価/単価表.json', JK = '単価/客先.json';
-  var Z = { dir: null, rec: {}, kyoka: '', hold: {}, shippai: [], ima: '', last: 0, timer: 0, hashiru: null, mata: 0, miru: null, sv: {} };
+  var Z = { dir: null, rec: {}, kyoka: '', hold: {}, shippai: [], ima: '', last: 0, kyo: {}, kesita: [], timer: 0, hashiru: null, mata: 0, miru: null, sv: {} };
+  // フォルダの名前は決まっている（2026-12-27 ユーザー「名前は固定」）。[サーバーの場所の頭, PC のフォルダの頭]。上から順に当てる
+  var KIROKU = 'アプリの記録.json', OKI = [['単価/客先', '客先情報/客先'], ['単価/拾いのひな形', '仕様と部材/拾いのひな形'], ['設定/', '会社の設定/'], ['拾い/', '物件/'], ['物件/', '見積/']];
+  function kae(p, a, b) { for (var i = 0; i < OKI.length; i++) if (p.indexOf(OKI[i][a]) === 0) return OKI[i][b] + p.slice(OKI[i][a].length); return p; }
+  function L(p) { return p.indexOf(FURUI + '/') === 0 ? FURUI + '/' + L(p.slice(FURUI.length + 1)) : kae(p, 0, 1); }   // サーバー → PC
+  function G(q) { return kae(q, 1, 0); }   // PC → サーバー
   // 「／」の名前：物の名前。読み込める物だけ
   var NA = { '単価/単価表.xlsx': '自社の単価表（Excel）', '単価/客先.xlsx': '客先（Excel）', '単価/単価表.json': '自社の単価表', '単価/客先.json': '客先', '単価/客先の掛率.json': '客先ごとの掛率', '単価/経費の率.json': '経費の率', '単価/機器の掛率.json': '機器の掛率', '単価/拾いのひな形.json': '仕様と部材（拾いのひな形）', '設定/会社.json': '会社の設定' };
 
@@ -27,60 +33,74 @@
   async function sha(b) { return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', b))).map(function (x) { return ('0' + x.toString(16)).slice(-2); }).join(''); }
   // Windows で使えない名前（最後の点・空白、CON など）を直す
   function winNa(n) { n = n.replace(/[\\\/:*?"<>|\u0000-\u001f]/g, '_').replace(/[. ]+$/, '_'); return /^(con|prn|aux|nul|com\d|lpt\d)(\.|$)/i.test(n) ? '_' + n : n || '_'; }
-  async function oya(p, tsukuru) { var d = Z.dir, l = p.split('/').map(winNa); for (var i = 0; i < l.length - 1; i++) d = await d.getDirectoryHandle(l[i], { create: !!tsukuru }); return { d: d, n: l[l.length - 1] }; }
+  async function oya(p, tsukuru) { var d = Z.dir, l = L(p).split('/').map(winNa); for (var i = 0; i < l.length - 1; i++) d = await d.getDirectoryHandle(l[i], { create: !!tsukuru }); return { d: d, n: l[l.length - 1] }; }
   async function aru(p) { try { var o = await oya(p); return await (await o.d.getFileHandle(o.n)).getFile(); } catch (e) { if (e.name === 'NotFoundError' || e.name === 'TypeMismatchError') return null; throw e; } }
-  async function kaku(p, b, src) {
+  async function kaku(p, b, src, at) {
     var o = await oya(p, true), f = await o.d.getFileHandle(o.n, { create: true }), w = await f.createWritable();
     try { await w.write(b); await w.close(); } catch (e) { try { await w.abort(); } catch (z) { /* もう閉じている */ } throw e; }
-    if (src === undefined) return; var g = await f.getFile(); Z.rec[p] = { h: await sha(b), src: src, lm: g.lastModified, sz: g.size }; delete Z.hold[p]; await kv('rec', Z.rec);
+    if (src === undefined) return; var g = await f.getFile(); Z.rec[p] = { h: await sha(b), src: src, lm: g.lastModified, sz: g.size }; delete Z.hold[p]; Z.kyo[p] = { h: Z.rec[p].h, src: src, at: at || 0, t: Date.now() }; Z.kyoNao = true; await kv('rec', Z.rec);
   }
+  // みんなの記録（フォルダの中）。ほかのPCの分と合わせて書く。こわれていたら空から
+  async function kyoYomu() { try { var f = await aru(KIROKU), o = f ? JSON.parse(await f.text()) : null; return o && o.l || {}; } catch (e) { return {}; } }
+  async function kyoKaku() {
+    if (!Z.kyoNao) return; var o = await kyoYomu(); Object.keys(Z.kyo).forEach(function (p) { if (!o[p] || o[p].t < Z.kyo[p].t) o[p] = Z.kyo[p]; }); Z.kesita.forEach(function (p) { delete o[p]; delete Z.kyo[p]; });
+    await kaku(KIROKU, new TextEncoder().encode(JSON.stringify({ app: 'hajiite-shitei', l: o }))); Z.kyo = o; Z.kesita = []; Z.kyoNao = false;
+  }
+  // ほかの人が Excel で開いているか（Excel が作る「~$」の印）
+  async function hiraiteru(p) { var i = p.lastIndexOf('/') + 1; try { var o = await oya(p); await o.d.getFileHandle('~$' + p.slice(i)); return true; } catch (e) { return false; } }
   async function kesu(p) { var o = await oya(p); await o.d.removeEntry(o.n); }
   async function furui(p, f) { await kaku(FURUI + '/' + p, await f.arrayBuffer()); }
-  // 書いたあとに、人が直したか。書いた覚えが無いファイルは、サーバーと同じ中身なら直していない
-  async function naoshita(p, f, h) { var r = Z.rec[p]; if (r && r.lm === f.lastModified && r.sz === f.size) return false; var s = await sha(await f.arrayBuffer()); if (s === (r ? r.h : h)) { if (!r) Z.rec[p] = { h: s, src: h, lm: 0, sz: 0 }; else { r.lm = f.lastModified; r.sz = f.size; } return false; } return s; }
+  // 人が直したか。自分のPCが書いた物・サーバーと同じ物・ほかの社員のPCが書いた物（みんなの記録）なら直していない
+  async function naoshita(p, f, h) {
+    var r = Z.rec[p], k = Z.kyo[p]; if (r && r.lm === f.lastModified && r.sz === f.size) return false; var s = await sha(await f.arrayBuffer()), src = r && s === r.h ? r.src : s === h ? h : k && s === k.h ? k.src : null; if (src === null) return s;
+    Z.rec[p] = { h: s, src: src, lm: f.lastModified, sz: f.size }; return false;
+  }
 
   // ---------------- 書く ----------------
   function yoyaku(ms) { if (!Z.dir || Z.kyoka !== 'granted') return; clearTimeout(Z.timer); Z.timer = setTimeout(function () { kakidasu(false); }, ms == null ? root.HJ_SHI_MS || 5000 : ms); }
   // 保存のあとに動かす。サーバーへ送るのは全部 NTSM_TAN.call を通る
   var moto = T.call; T.call = async function (a, d) { var x = await moto(a, d); if (/(Save|Put|Modosu)$/.test(a)) yoyaku(); return x; };
-  function kakidasu(zenbu) {
-    if (Z.hashiru) { Z.mata = Math.max(Z.mata, zenbu ? 2 : 1); return Z.hashiru; }
+  // zenbu＝全部見る、atara＝Excel も作り直す（「今すぐ書く」のとき）
+  function kakidasu(zenbu, atara) {
+    if (atara) Z.atara = true; if (Z.hashiru) { Z.mata = Math.max(Z.mata, zenbu ? 2 : 1); return Z.hashiru; }
     var naka = function () { return naka1(zenbu); };
     Z.hashiru = (navigator.locks ? navigator.locks.request('hajiite-shitei' + (root.NTSM_NUSHI ? root.NTSM_NUSHI.s : ''), naka) : naka()).catch(function (e) { Z.ima = 'ng'; Z.err = e.message; }).then(function () { Z.hashiru = null; hyoji(); if (Z.mata) { var m = Z.mata; Z.mata = 0; return kakidasu(m === 2); } });
     return Z.hashiru;
   }
-  function wake(e) { return /NoModificationAllowed|InvalidState/.test(e.name) ? 'Excel などで開いているので書けません。閉じてから「今すぐ書く」を押してください' : e.name === 'NotAllowedError' ? 'フォルダに書く許可がありません' : e.name === 'QuotaExceededError' ? 'PCの空きがありません' : e.message; }
+  function wake(e) { return /NoModificationAllowed|InvalidState/.test(e.name) ? 'だれかが Excel などで開いているので書けません。閉じてから「今すぐ書く」を押してください' : e.name === 'NotAllowedError' ? 'フォルダに書く許可がありません' : e.name === 'QuotaExceededError' ? 'PCの空きがありません' : e.message; }
   async function naka1(zenbu) {
     if (!Z.dir) return; Z.kyoka = await Z.dir.queryPermission({ mode: 'readwrite' }); if (Z.kyoka !== 'granted') return;
-    Z.rec = await kv('rec') || {}; Z.ima = 'ugoku'; Z.kazu = [0, 0]; hyoji(); Z.shippai = Z.shippai.filter(function (s) { return !zenbu && s.p; });
-    var L = (await H.srv('shiteiList')).l, S = Z.sv = {}; L.forEach(function (f) { if (!S[f.p] || S[f.p].at < f.at) S[f.p] = f; });
+    Z.rec = await kv('rec') || {}; Z.ima = 'ugoku'; Z.kazu = [0, 0]; hyoji(); Z.shippai = Z.shippai.filter(function (s) { return !zenbu && s.p; }); Z.kyo = await kyoYomu(); Z.kesita = []; Z.kyoNao = false; var atara = Z.atara, hajime = Date.now(); Z.atara = false;
+    var LI = (await H.srv('shiteiList')).l, S = Z.sv = {}; LI.forEach(function (f) { if (!S[f.p] || S[f.p].at < f.at) S[f.p] = f; });
     // 前に書けなかった物（Excel で開いていたなど）は、もう一度
     var mae = {}; Z.shippai.forEach(function (s) { mae[s.p] = 1; }); Z.shippai = [];
-    var l = Object.keys(S).filter(function (p) { return zenbu || mae[p] || !Z.rec[p] || Z.rec[p].src !== S[p].h; }), i = 0; Z.kazu[1] = l.length; var maeH = Object.keys(Z.hold).length; if (zenbu) Z.hold = {};
+    var l = Object.keys(S).filter(function (p) { return zenbu || mae[p] || Z.hold[p] || !Z.rec[p] || Z.rec[p].src !== S[p].h; }), i = 0; Z.kazu[1] = l.length; var maeH = Object.keys(Z.hold).length; if (zenbu) Z.hold = {};
     async function hito() {
       while (i < l.length) {
         var p = l[i++], f = S[p];
         try {
-          var g = await aru(p); if (g) { if (await naoshita(p, g, f.h)) { Z.hold[p] = 1; Z.kazu[0]++; continue; } if (Z.rec[p].src === f.h) { Z.kazu[0]++; continue; } }
-          var b = Uint8Array.from(atob((await H.srv('shiteiGet', { id: f.id })).b64), function (c) { return c.charCodeAt(0); }); await kaku(p, b, f.h);
+          var g = await aru(p); if (g) { if (await naoshita(p, g, f.h)) { Z.hold[p] = 1; Z.kazu[0]++; continue; } delete Z.hold[p]; if (Z.rec[p].src === f.h || (Z.kyo[p] && Z.kyo[p].at > f.at)) { Z.kazu[0]++; continue; } }
+          var b = Uint8Array.from(atob((await H.srv('shiteiGet', { id: f.id })).b64), function (c) { return c.charCodeAt(0); }); await kaku(p, b, f.h, f.at);
         } catch (e) { if (e.name === 'NotFoundError' && !(await ikiru())) throw new Error('指定したフォルダが見つかりません。動かしたか、名前を変えていないか確かめてください'); Z.shippai.push({ p: p, m: wake(e) }); }
         Z.kazu[0]++; hyoji();
       }
     }
-    await Promise.all([hito(), hito(), hito()]);
+    try { await Promise.all([hito(), hito(), hito()]); } finally { await kyoKaku().catch(function () { }); }
     // サーバーで名前や場所が変わって、無くなった物は「古い物」へ（サーバーが1つも返さないときは何もしない）
-    if (L.length) for (var p of Object.keys(Z.rec)) {
-      if (S[p] || p === XT || p === XK) continue; var g = await aru(p); try { if (g && await naoshita(p, g, '')) { delete Z.rec[p]; delete Z.hold[p]; continue; } if (g) { await furui(p, g); await kesu(p); } delete Z.rec[p]; delete Z.hold[p]; var d = p.split('/'); while (d.pop() && d.length > 1) { var o = await oya(d.join('/')); await o.d.removeEntry(o.n); } } catch (e) { /* 中に物が残っているフォルダは、そのまま */ }
+    // ほかのPCが今書いたばかりの物（一覧を読んだあとに増えた物件）は、次のときに見る
+    if (LI.length) for (var p of Object.keys(Object.assign({}, Z.kyo, Z.rec))) {
+      if (S[p] || p === XT || p === XK || (Z.kyo[p] && Z.kyo[p].t > hajime - 600000)) continue; var g = await aru(p); try { if (g && await naoshita(p, g, '')) { Z.kesita.push(p); Z.kyoNao = true; delete Z.rec[p]; delete Z.hold[p]; continue; } if (g) { await furui(p, g); await kesu(p); } Z.kesita.push(p); Z.kyoNao = true; delete Z.rec[p]; delete Z.hold[p]; var d = p.split('/'); while (d.pop() && d.length > 1) { var o = await oya(d.join('/')); await o.d.removeEntry(o.n); } } catch (e) { /* 中に物が残っているフォルダは、そのまま */ }
     }
     for (var x of [[XT, JT, async function () { return Xl.tankaKaku(await H.srv('tanka')); }], [XK, JK, async function () { return Xl.kyakuKaku((await H.srv('kyakuGet')).l); }]]) {
-      var src = S[x[1]] ? S[x[1]].h : '-'; if (!zenbu && !mae[x[0]] && Z.rec[x[0]] && Z.rec[x[0]].src === src) continue;
+      var src = S[x[1]] ? S[x[1]].h : '-', sat = S[x[1]] ? S[x[1]].at : 0; if (!zenbu && !mae[x[0]] && !Z.hold[x[0]] && Z.rec[x[0]] && Z.rec[x[0]].src === src) continue;
       try {
-        var g2 = await aru(x[0]), nb = await x[2](), r = Z.rec[x[0]];
-        if (g2) { var n = await naoshita(x[0], g2, await sha(nb)); if (n && !r && !(await chigai(x[0], g2))) n = false; if (n) { Z.hold[x[0]] = 1; continue; } if (r && r.h === await sha(nb)) { r.src = src; continue; } }
-        await kaku(x[0], nb, src);
+        var g2 = await aru(x[0]), shiri = Z.rec[x[0]] || Z.kyo[x[0]], n = g2 && await naoshita(x[0], g2), r = Z.rec[x[0]];
+        if (g2 && !n) { delete Z.hold[x[0]]; if ((r.src === src && !atara) || (Z.kyo[x[0]] && Z.kyo[x[0]].at > sat)) continue; }
+        var nb = await x[2](), nh = await sha(nb); if (n && n !== nh && (shiri || await chigai(x[0], g2))) { Z.hold[x[0]] = 1; continue; } if (g2 && !n && r.h === nh) { r.src = src; continue; }
+        if (await hiraiteru(x[0])) throw new DOMException('x', 'NoModificationAllowedError'); await kaku(x[0], nb, src, sat);
       } catch (e) { Z.shippai.push({ p: x[0], m: wake(e) }); }
     }
-    await kv('rec', Z.rec); Z.last = Date.now(); await kv('last', Z.last); Z.ima = Z.shippai.length ? 'ng' : 'ok'; Z.err = Z.shippai.length ? Z.shippai[0].m : '';
+    await kyoKaku().catch(function () { }); await kv('rec', Z.rec); Z.last = Date.now(); await kv('last', Z.last); Z.ima = Z.shippai.length ? 'ng' : 'ok'; Z.err = Z.shippai.length ? Z.shippai[0].m : '';
     var n1 = Object.keys(Z.hold).length; if (n1 > maeH && $('shPane').hidden) UI.toast('指定フォルダに、手で直したファイルが ' + n1 + ' つあります。「設定」→「指定フォルダ」で読み込めます', true);
     if (Z.shippai.length && $('shPane').hidden) UI.toast('指定フォルダに書けない物があります：' + Z.shippai[0].m, true);
   }
@@ -95,13 +115,13 @@
   }
   // 手で直した物・アプリに無い物の一覧。拾いは物件ごとに1つ
   async function sagasu() {
-    var l = [], bk = {}; async function aruku(d, p) { for await (var e of d.values()) { var q = p + e.name; if (e.kind === 'directory') { if (q !== FURUI) await aruku(e, q + '/'); } else if (!/^(~\$|\.|desktop\.ini$|thumbs\.db$)/i.test(e.name)) l.push(q); } } await aruku(Z.dir, '');
-    var gyaku = {}; Object.keys(Z.sv).concat(XT, XK).forEach(function (p) { gyaku[p.split('/').map(winNa).join('/')] = p; });
+    var l = [], bk = {}; async function aruku(d, p) { for await (var e of d.values()) { var q = p + e.name; if (e.kind === 'directory') { if (q !== FURUI) await aruku(e, q + '/'); } else if (q !== KIROKU && !/^(~\$|\.|desktop\.ini$|thumbs\.db$)/i.test(e.name)) l.push(q); } } await aruku(Z.dir, '');
+    var gyaku = {}; Object.keys(Z.sv).concat(XT, XK).forEach(function (p) { gyaku[L(p).split('/').map(winNa).join('/')] = p; }); Z.kyo = await kyoYomu();
     var out = [], hoka = 0;
     for (var q of l) {
-      var p = gyaku[q] || q, f = await aru(p); if (!f) continue; var nai = !Z.sv[p] && p !== XT && p !== XK; if (!nai && !Z.hold[p] && !(await naoshita(p, f, Z.sv[p] ? Z.sv[p].h : ''))) continue; if (!nai) Z.hold[p] = 1;
+      var p = gyaku[q] || G(q), f = await aru(p); if (!f) continue; var nai = !Z.sv[p] && p !== XT && p !== XK; if (!nai && !Z.hold[p] && !(await naoshita(p, f, Z.sv[p] ? Z.sv[p].h : ''))) continue; if (!nai) Z.hold[p] = 1;
       var m = p.match(/^拾い\/([^/]+)\/([^/]+)\/(拾い\.json|物件情報\.json|図面\/.+)$/), t = p.match(/^物件\/([^/]+)\/([^/]+)\/見積_(.*)\.json$/), o = { p: p, nai: nai, at: f.lastModified };
-      if (m) { var k = m[1] + '/' + m[2]; if (!bk[k]) { bk[k] = Object.assign(o, { s: 'bk', k: k, na: '拾い　' + m[1] + '／' + m[2], ps: [] }); out.push(bk[k]); } bk[k].ps.push(p); bk[k].yomeru = bk[k].yomeru || !/^図面/.test(m[3]); bk[k].nai = bk[k].nai && nai; continue; }
+      if (m) { var k = m[1] + '/' + m[2]; if (!bk[k]) { bk[k] = Object.assign(o, { s: 'bk', k: k, na: '物件　' + m[1] + '／' + m[2], ps: [] }); out.push(bk[k]); } bk[k].ps.push(p); bk[k].yomeru = bk[k].yomeru || !/^図面/.test(m[3]); bk[k].nai = bk[k].nai && nai; continue; }
       if (t) { out.push(Object.assign(o, { s: 'mi', na: '見積　' + t[1] + '／' + t[2] + '／' + t[3], t: t, ps: [p], yomeru: true })); continue; }
       if (NA[p]) { out.push(Object.assign(o, { s: p === XT || p === XK ? 'xl' : 'js', na: NA[p], ps: [p], yomeru: true })); continue; } hoka++;
     }
@@ -139,14 +159,22 @@
   function toki(t) { var d = new Date(t), p = function (x) { return ('0' + x).slice(-2); }; return (d.getMonth() + 1) + '/' + d.getDate() + ' ' + p(d.getHours()) + ':' + p(d.getMinutes()); }
   function hyoji() {
     if (P.hidden) return; $('shIma').textContent = !Z.dir ? '' : Z.kyoka !== 'granted' ? '許可がまだです' : Z.ima === 'ugoku' ? '書いています… ' + (Z.kazu[1] ? Z.kazu[0] + '／' + Z.kazu[1] : '') : Z.last ? '最後に書いた：' + toki(Z.last) : '';
-    var s = $('shS'); if (s) s.innerHTML = Z.ima === 'ng' ? '<p class="na">書けない物があります：' + esc(Z.err || '') + '</p>' + Z.shippai.map(function (x) { return '<p>' + esc(x.p.replace(/\//g, '／')) + '</p>'; }).slice(0, 10).join('') : Z.ima === 'ok' && !Object.keys(Z.hold).length ? '<p>アプリの中身と、フォルダの中身は同じです。</p>' : '';
+    var s = $('shS'); if (s) s.innerHTML = Z.ima === 'ng' ? '<p class="na">書けない物があります：' + esc(Z.err || '') + '</p>' + Z.shippai.map(function (x) { return '<p>' + esc(L(x.p).replace(/\//g, '／')) + '</p>'; }).slice(0, 10).join('') : Z.ima === 'ok' && !Object.keys(Z.hold).length ? '<p>アプリの中身と、フォルダの中身は同じです。</p>' : '';
     ['shKaku', 'shYomu'].forEach(function (i) { if ($(i)) $(i).disabled = Z.ima === 'ugoku' || !!Z.machi; });
   }
+  // 保存先の図。dir＝選んだフォルダの名前（まだなら空）
+  var FI = '<svg viewBox="0 0 24 20" aria-hidden="true"><path d="M1 3a2 2 0 0 1 2-2h6l2.5 3H21a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2z" fill="#f2b632" stroke="#b67d0c"/></svg>';
+  function zu() {
+    var g = function (na, t, k) { return '<li' + (k ? ' class="' + k + '"' : '') + '><span class="shF">' + FI + '<b>' + esc(na) + '</b></span><span class="shT1">' + t + '</span></li>'; }, dai = 'はじいて君_' + (H.G.co || '会社名'), soto = !Z.dir;
+    return '<div class="shZ">' + (soto ? '<div class="shF shE">' + FI + '<b>選んだフォルダ</b><span class="shT1">共有ドライブ・デスクトップなど、好きな所</span></div>' : '') + '<div class="shF' + (soto ? ' shD' : '') + '">' + FI + '<b>' + esc(dai) + '</b><span class="shT1">' + (soto ? 'アプリが自動で作ります。中の名前は決まっています' : 'ここが保存先です') + '</span></div><ul' + (soto ? ' class="shD2"' : '') + '>' +
+      g('客先情報', '客先（<i>Excel</i>）・客先ごとの掛率') + g('単価', '自社の単価表（<i>Excel</i>）・機器の掛率・経費の率') + g('物件', '客先 → 物件ごとに、拾い・物件情報・図面（PDF）') + g('見積', '客先 → 物件ごとの見積') + g('仕様と部材', '拾いで使う仕様・部材の登録') + g('会社の設定', '見積書の会社名・住所・印など') + g('古い物', '直す前のファイル・名前が変わった物件の控え', 'u') + '</ul></div>';
+  }
   function kaku0() {
-    var h = '<div class="kyC"><h3>PCのフォルダにも同じ物を書く</h3><p>単価・客先・掛率・仕様と部材・拾い（図面も）・見積を、選んだフォルダにも書きます。アプリで保存すると書きかわります。iPad で保存した分は、次にこのPCで開いたときに書きます。</p><p>フォルダのファイルを直しても、アプリの中身は変わりません。「読み込む」を押したときだけ入ります。</p>';
+    var h = '<div class="kyC"><h3>PCに保存先を指定</h3><p>' + (Z.kiku ? '<b>はじめに、保存先のフォルダを選んでください。</b>あとから「設定」→「指定フォルダ」で変えられます。<br>' : '') + 'アプリで保存すると、選んだフォルダにも同じ物を自動で書きます。iPad で保存した分は、次にPCで開いたときに書きます。</p>' + (DEKIRU ? zu() : '') +
+      '<p><b>社員みんなで使うとき：</b>共有ドライブの同じフォルダを、1人ずつ自分のPCで1回選びます。だれが保存しても同じ所に書きます。そのフォルダを見られる人は、だれでも単価を見られます。</p><p><b>ファイルを直したとき：</b>直しただけではアプリは変わりません。「フォルダから読み込む」を押して、変わる所を確かめてから入ります。</p>';
     if (!DEKIRU) h += '<p class="na"><b>この端末では使えません。PC の Chrome か Edge で開いてください。</b></p>';
-    else if (!Z.dir) h += '<p><button type="button" class="go" id="shErabu">フォルダを選ぶ</button></p>';
-    else h += '<p>今のフォルダ：<b>' + esc(Z.dir.name) + '</b></p><p class="shB">' + (Z.kyoka === 'granted' ? '<button type="button" class="go" id="shYomu">フォルダから読み込む</button><button type="button" id="shKaku">今すぐ書く</button>' : '<button type="button" class="go" id="shYuru">許可する</button>') + '<button type="button" id="shErabu">フォルダを変える</button><button type="button" id="shYame">書くのをやめる</button></p><div id="shS"></div>';
+    else if (!Z.dir) h += '<p class="shB"><button type="button" class="go" id="shErabu">保存先のフォルダを選ぶ</button>' + (Z.kiku ? '<button type="button" id="shAtode">あとで決める</button><button type="button" id="shNashi">このPCでは使わない</button>' : '') + '</p>';
+    else h += '<p>今の保存先：<b>' + esc((Z.oyaNa ? Z.oyaNa + ' ／ ' : '') + Z.dir.name) + '</b></p><p class="shB">' + (Z.kyoka === 'granted' ? '<button type="button" class="go" id="shYomu">フォルダから読み込む</button><button type="button" id="shKaku">今すぐ書く</button>' : '<button type="button" class="go" id="shYuru">許可する</button>') + '<button type="button" id="shErabu">保存先を変える</button><button type="button" id="shYame">書くのをやめる</button></p><div id="shS"></div>';
     $('shM').innerHTML = h + '</div><div id="shL"></div>'; hyoji();
   }
   function hiraku() { P.hidden = false; kaku0(); if (Z.dir && Z.kyoka === 'granted' && Object.keys(Z.hold).length) yomuGamen(); }
@@ -155,7 +183,7 @@
     try {
       if (!H.G.co) throw new Error('会社の名前を読めていません。少し待ってからもう一度押してください');
       if (await d.requestPermission({ mode: 'readwrite' }) !== 'granted') throw new Error('書く許可がありません'); if (Z.hashiru) await Z.hashiru;
-      var na = winNa('はじいて君_' + H.G.co), n = d.name === na ? d : await d.getDirectoryHandle(na, { create: true }), onaji = Z.dir && await Z.dir.isSameEntry(n); await kv('dir', n); if (!onaji) { Z.rec = {}; await kv('rec', {}); Z.hold = {}; Z.shippai = []; } Z.dir = n; Z.kyoka = 'granted'; B.hidden = true; T.shirusu('出力', '指定フォルダ：' + na);
+      var na = winNa('はじいて君_' + H.G.co), n = d.name === na ? d : await d.getDirectoryHandle(na, { create: true }), onaji = Z.dir && await Z.dir.isSameEntry(n); Z.oyaNa = n === d ? '' : d.name; await kv('oyaNa', Z.oyaNa); await kv('nashi', false); Z.kiku = false; await kv('dir', n); if (!onaji) { Z.rec = {}; await kv('rec', {}); Z.hold = {}; Z.shippai = []; } Z.dir = n; Z.kyoka = 'granted'; B.hidden = true; T.shirusu('出力', '指定フォルダ：' + na);
     } catch (e) { return UI.toast('このフォルダは使えません：' + e.message, true); }
     kaku0(); await kakidasu(true); if (Z.ima === 'ok') UI.toast('「' + Z.dir.name + '」に書きました'); if (!P.hidden && Object.keys(Z.hold).length) yomuGamen();
   }
@@ -193,19 +221,22 @@
   }
   P.addEventListener('click', function (e) {
     var b = e.target.closest('button'); if (!b) return; var i = b.id;
-    if (i === 'shNo') P.hidden = true; if (i === 'shErabu') erabu(); if (i === 'shYuru') yurushi(); if (i === 'shYomu') yomuGamen(); if (i === 'shKaku') { $('shL').innerHTML = ''; kakidasu(true).then(function () { if (!P.hidden && Object.keys(Z.hold).length) yomuGamen(); }); }
-    if (i === 'shYame') UI.modal('<p>これからは、このフォルダに書きません。<br>フォルダの中のファイルは、そのまま残ります。</p>', function () { clearTimeout(Z.timer); Z.dir = null; Z.rec = {}; Z.hold = {}; Z.shippai = []; Z.ima = ''; kv('dir', null); kv('rec', {}); kaku0(); }, '書くのをやめる');
+    if (i === 'shNo' || i === 'shAtode') { P.hidden = true; Z.kiku = false; } if (i === 'shNashi') { P.hidden = true; Z.kiku = false; kv('nashi', true); UI.toast('このPCには書きません。使うときは「設定」→「指定フォルダ」で選べます'); } if (i === 'shErabu') erabu(); if (i === 'shYuru') yurushi(); if (i === 'shYomu') yomuGamen(); if (i === 'shKaku') { $('shL').innerHTML = ''; kakidasu(true, true).then(function () { if (!P.hidden && Object.keys(Z.hold).length) yomuGamen(); }); }
+    if (i === 'shYame') UI.modal('<p>これからは、このフォルダに書きません。<br>フォルダの中のファイルは、そのまま残ります。</p>', function () { clearTimeout(Z.timer); Z.dir = null; Z.rec = {}; Z.hold = {}; Z.shippai = []; Z.ima = ''; kv('dir', null); kv('rec', {}); kv('nashi', true); kaku0(); }, '書くのをやめる');
     if (b.dataset.y) yomikomu(Z.miru[b.dataset.y]); if (b.dataset.k) { var o = Z.miru[b.dataset.k]; UI.modal('<p>「' + esc(o.na) + '」を、アプリの今の中身で書き直します。<br>手で直したファイルは「' + FURUI + '」のフォルダに残します。</p>', function () { Z.machi = true; hyoji(); yurusu(o.ps).then(function () { Z.machi = false; return kakidasu(false); }, function (x) { Z.machi = false; UI.toast('書き直せませんでした：' + wake(x), true); }).then(function () { if (!P.hidden) yomuGamen(); }); }, '書き直す'); }
   });
   $('shYes').onclick = yurushi; $('shAto').onclick = function () { B.hidden = true; }; bt.onclick = hiraku;
   // 開いたとき：前に選んだフォルダに、ほかの端末で保存した分を書く
   (async function () {
-    if (!DEKIRU) return; try { Z.dir = await kv('dir') || null; Z.rec = await kv('rec') || {}; Z.last = await kv('last') || 0; } catch (e) { return; } if (!Z.dir) return;
+    if (!DEKIRU) return; try { Z.dir = await kv('dir') || null; Z.rec = await kv('rec') || {}; Z.last = await kv('last') || 0; Z.oyaNa = await kv('oyaNa') || ''; Z.nashi = await kv('nashi'); } catch (e) { return; }
     for (var i = 0; i < 600 && !H.G.co; i++) await new Promise(function (r) { setTimeout(r, 500); }); if (!H.G.co) return;
-    if (Z.dir.name !== winNa('はじいて君_' + H.G.co)) { Z.dir = null; return; }   // 会社が変わった人。前の会社のフォルダには書かない
+    if (Z.dir && Z.dir.name !== winNa('はじいて君_' + H.G.co)) Z.dir = null;   // 会社が変わった人。前の会社のフォルダには書かない
+    if (!Z.dir) {   // 初めて開いたPC：保存先を聞く（2026-12-27 ユーザー「最初に起動したときにどこに保存するか聞いた方がよくない？」）。登録やパスワードの窓が出ている間は待つ
+      if (Z.nashi || root.HJ_SHI_KIKANAI) return; while ($('tanW') || $('tanH') || !$('modal').hidden) await new Promise(function (r) { setTimeout(r, 500); }); if (Z.dir || !P.hidden) return; Z.kiku = true; hiraku(); return;
+    }
     Z.kyoka = await Z.dir.queryPermission({ mode: 'readwrite' }); if (Z.kyoka === 'granted') setTimeout(function () { kakidasu(true); }, 3000); else B.hidden = false; if (!P.hidden) kaku0();
   })();
   root.HajiiteShitei = { Z: Z, kakidasu: kakidasu, hiraku: hiraku, erabu: erabu };
 })(typeof window !== 'undefined' ? window : this);
 
-;(window.HJ_HAN = window.HJ_HAN || {})['shitei.js'] = 'hk20261227-12t12271513';
+;(window.HJ_HAN = window.HJ_HAN || {})['shitei.js'] = 'hk20261227-13t12271530';
