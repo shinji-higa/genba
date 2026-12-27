@@ -398,7 +398,7 @@ I18N_ES_RE.unshift(
 /* ---------- 2026-12-06 注文資料タブ・各種資料作成・追加変更報告 ---------- */
 Object.assign(I18N_ES, {
   '注文資料': 'Pedidos y documentos', '各種資料作成': 'Crear documentos', '🗂 各種資料作成': '🗂 Crear documentos', '追加変更報告など': 'Informe de adicionales, etc.',
-  '← 注文資料へ戻る': '← Volver a pedidos y documentos', '各種書類': 'Documentos varios', '安全書類': 'Documentos de seguridad', '追加変更報告': 'Informe de adicionales y cambios', '写真・PDF1枚＋コメント': '1 foto o PDF + comentario', '方眼紙・写真・PDFに書く': 'Escribir en cuadrícula, foto o PDF'
+  '← 注文資料へ戻る': '← Volver a pedidos y documentos', '各種書類': 'Documentos varios', '安全書類': 'Documentos de seguridad', '追加変更報告': 'Informe de adicionales y cambios', '写真台帳': 'Álbum de fotos de obra', '写真を並べてPDFに': 'Ordenar fotos en un PDF', '写真・PDF1枚＋コメント': '1 foto o PDF + comentario', '方眼紙・写真・PDFに書く': 'Escribir en cuadrícula, foto o PDF'
 });
 /* ---------- 2026-12-07 安全書類の届3つ（届の中身は日本語のまま。届の様式が日本語のため） ---------- */
 Object.assign(I18N_ES, {

@@ -4,6 +4,7 @@
      PC    … 左にフォルダの一覧（▶で開く・▼で閉じる）、右に今いる場所とこのフォルダの写真
    使い方：PPick.open({ host: HOST, kind: 'photo' | 'doc', over: エディタの上に出すとき true })
           → Promise<{ dataUrl, name } | null>（doc は PDF だけ）
+          写真で multi: true のとき：何枚でも選べる → Promise<[{ id, name, at }] | null>（選んだ順。本体は読まない。2026-12-27 写真台帳）
    host は現場管理の oHost（listSitePhotos・getSitePhoto・listSiteDocs・getSiteDoc を使う） */
 (function (G) {
   'use strict';
@@ -43,6 +44,8 @@
     '.pp-it{border:1.5px solid #8d9298;border-radius:6px;background:#fff;padding:4px;cursor:pointer}' +
     '.pp-it img{width:100%;aspect-ratio:4/3;object-fit:cover;display:block;background:#ddd;border-radius:3px}' +
     '.pp-it div{font-size:.72rem;margin-top:3px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}' +
+    '.pp-it.on{outline:4px solid #1d4ed8;outline-offset:-1px;position:relative}.pp-it.on::after{content:attr(data-n);position:absolute;left:4px;top:4px;min-width:28px;height:28px;line-height:28px;border-radius:14px;background:#1d4ed8;color:#fff;font-weight:800;font-size:.9rem;text-align:center;padding:0 6px}' +
+    '.pp-btn.pp-ok{background:#111;color:#fff;border-color:#111}.pp-btn.pp-ok:disabled{opacity:.4}' +
     '.pp-doc{display:flex;gap:10px;align-items:center;border:1.5px solid #9e9e9e;border-radius:6px;padding:10px;margin-bottom:6px;background:#fff;cursor:pointer}' +
     '.pp-doc .t{font-weight:700;font-size:.92rem;word-break:break-all}.pp-doc .m{font-size:.78rem;color:#3d3d3d}' +
     '.pp-empty{text-align:center;color:#3d3d3d;font-size:.9rem;padding:16px 0}' +
@@ -50,12 +53,12 @@
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   var LAST = { photo: '', doc: '' };   // 前に開いていたフォルダ（同じ画面の中で覚える）
   function open(opt) {
-    var host = opt.host, kind = opt.kind === 'doc' ? 'doc' : 'photo', photo = kind === 'photo';
+    var host = opt.host, kind = opt.kind === 'doc' ? 'doc' : 'photo', photo = kind === 'photo', multi = photo && !!opt.multi, picked = [];
     var label = photo ? '写真' : '資料';
     if (!document.getElementById('pp-css')) { var sc = document.createElement('style'); sc.id = 'pp-css'; sc.textContent = CSS; document.head.appendChild(sc); }
     return new Promise(function (resolve) {
       var bg = document.createElement('div'); bg.className = 'pp-bg' + (opt.over ? ' over' : '');
-      bg.innerHTML = '<div class="pp-sheet"><div class="pp-h"><span class="t">' + esc(opt.title || (photo ? '写真タブから選ぶ' : '資料タブのPDFから選ぶ')) + '</span><button type="button" class="pp-btn" data-x="close">閉じる</button></div>' +
+      bg.innerHTML = '<div class="pp-sheet"><div class="pp-h"><span class="t">' + esc(opt.title || (photo ? '写真タブから選ぶ' : '資料タブのPDFから選ぶ')) + '</span>' + (multi ? '<button type="button" class="pp-btn" data-x="all">全部選ぶ</button><button type="button" class="pp-btn pp-ok" data-x="ok" disabled>入れる</button>' : '') + '<button type="button" class="pp-btn" data-x="close">閉じる</button></div>' +
         '<div class="pp-b"><div class="pp-tree"></div><div class="pp-main"><div class="pp-empty">読み込んでいます…</div></div></div><div class="pp-wait"></div></div>';
       document.body.appendChild(bg);
       var treeEl = bg.querySelector('.pp-tree'), mainEl = bg.querySelector('.pp-main'), waitEl = bg.querySelector('.pp-wait');
@@ -68,6 +71,12 @@
       function files(id) { return ((D && D.files) || []).filter(function (x) { return (x.folder || '') === id; }); }
       function num(n) { return photo ? '写真 ' + n + '枚' : '資料 ' + n + '件'; }
       function info(id) { var m = desc(id).length, k = desc(id).reduce(function (s, d) { return s + files(d).length; }, 0); return '<span class="pp-tag">' + esc(num(files(id).length)) + '</span>' + esc((m ? 'フォルダ ' + m : '') + (k ? '（' + num(k) + '）' : '')); }
+      function marks() {   // 何枚でも選ぶとき：選んだ順の番号と「○枚を入れる」
+        mainEl.querySelectorAll('.pp-it').forEach(function (el) { var i = picked.indexOf(el.dataset.id); el.classList.toggle('on', i >= 0); el.dataset.n = i + 1; });
+        var b = bg.querySelector('[data-x=ok]'), a = bg.querySelector('[data-x=all]'), fs = files(cur);
+        b.disabled = !picked.length; b.textContent = picked.length ? picked.length + '枚を入れる' : '入れる';
+        a.style.display = fs.length ? '' : 'none'; a.textContent = fs.length && fs.every(function (x) { return picked.indexOf(x.id) >= 0; }) ? '全部外す' : '全部選ぶ';
+      }
       function draw() {
         if (cur && !fOf(cur)) cur = '';
         for (var p = cur; p; p = (fOf(p) || {}).parent || '') openSet[p] = true;
@@ -91,14 +100,21 @@
         else list = fs.map(function (x) { var d = new Date(x.at || 0); return '<div class="pp-doc" data-id="' + esc(x.id) + '"><span style="font-size:1.3rem">📄</span><div><div class="t">' + esc(x.name) + '</div><div class="m">' + (x.at ? d.getFullYear() + '/' + (d.getMonth() + 1) + '/' + d.getDate() + ' ' + d.getHours() + ':' + ('0' + d.getMinutes()).slice(-2) : '') + '</div></div></div>'; }).join('');
         mainEl.innerHTML = crumb + '<div class="pp-rows">' + up + rows + (!rows ? '<div class="pp-none">この中にフォルダはありません。</div>' : '') + '</div>' +
           '<div class="pp-fh">このフォルダの' + (photo ? '写真（' + fs.length + '枚）' : 'PDF（' + fs.length + '件）') + '</div>' + list;
-        mainEl.scrollTop = 0;
+        mainEl.scrollTop = 0; if (multi) marks();
       }
       bg.addEventListener('click', function (e) {
         if (e.target === bg || e.target.closest('[data-x=close]')) { done(null); return; }
+        if (multi && e.target.closest('[data-x=ok]')) { done(picked.map(function (id) { var x = D.files.filter(function (y) { return y.id === id; })[0]; return { id: x.id, name: x.name, at: x.at }; })); return; }
+        if (multi && e.target.closest('[data-x=all]')) {   // このフォルダの写真を古い順に全部。全部選んであるときは外す
+          var ids = files(cur).slice().sort(function (a, b) { return (a.at || 0) - (b.at || 0); }).map(function (x) { return x.id; }), full = ids.every(function (id) { return picked.indexOf(id) >= 0; });
+          if (full) picked = picked.filter(function (id) { return ids.indexOf(id) < 0; }); else ids.forEach(function (id) { if (picked.indexOf(id) < 0) picked.push(id); });
+          marks(); return;
+        }
         var t = e.target.closest('[data-t]'); if (t) { var k = t.dataset.t; openSet[k] = !openSet[k]; draw(); return; }
         var f = e.target.closest('[data-f]'); if (f) { cur = f.dataset.f; LAST[kind] = cur; if (cur) openSet[cur] = true; draw(); return; }
         var it = e.target.closest('[data-id]'); if (!it || busy) return;
         var x = ((D && D.files) || []).filter(function (y) { return y.id === it.dataset.id; })[0]; if (!x) return;
+        if (multi) { var pi = picked.indexOf(x.id); if (pi >= 0) picked.splice(pi, 1); else picked.push(x.id); marks(); return; }
         busy = true; waitEl.textContent = (photo ? '写真' : 'PDF') + 'を読み込んでいます…'; waitEl.style.display = 'block';
         host.call(photo ? 'getSitePhoto' : 'getSiteDoc', [host.site, x.id]).then(function (r) { done({ dataUrl: r.dataUrl, name: x.name, id: x.id }); })
           .catch(function (er) { busy = false; waitEl.textContent = '読み込めませんでした：' + ((er && er.message) || ''); setTimeout(function () { waitEl.style.display = 'none'; }, 2500); });
