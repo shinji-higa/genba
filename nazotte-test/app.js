@@ -654,8 +654,9 @@
     if (!S.base) return;
     var p = evPt(e);
     S.ctrl = e.ctrlKey;
+    if (S.box && !S.box.touch && !(e.buttons & 1)) { boxYame(); return; }   // 画面の外などで、はなしたのに気づけなかったとき
     if (S.box) { boxMove(p); return; }
-    if (S.hold && Math.hypot(p.x - S.hold.x, p.y - S.hold.y) > 8) { if (S.riseG) holdOff(); else { boxStart(); boxMove(p); return; } }   // 長押しを待たずに動かしても囲める（立上り・立下りの動きがある時は、長押しだけ）
+    if (S.hold && Math.hypot(p.x - S.hold.x, p.y - S.hold.y) > (S.tracing ? 8 : 16)) { if (S.tracing) holdOff(); else { boxStart(); boxMove(p); return; } }   // 長押しを待たずに動かしても囲める（拾っている最中は長押しだけ。数えている時の手ぶれで囲みにならないように。拾っていない時も、16px までの手ぶれはふつうのクリック）
     // 立上り／立下りジェスチャー（左ボタンを押しながら上下にずらす）
     if (S.riseG) {
       var gy = p.y - S.riseG.sy;
@@ -1007,6 +1008,8 @@
     if (Math.hypot(p.x - b.sx, p.y - b.sy) > 6) b.moved = true;
     draw();
   }
+  function boxYame() { holdOff(); if (S.box) { S.box = null; S.down = null; draw(); } }
+  window.addEventListener('blur', boxYame);   // ほかの窓に移ったら、囲むのをやめる
   function boxCross() { var b = S.box; return !!b.flip; }
   function kakeBtn() { var b = $('btnKake'); if (!b) return; b.innerHTML = '<small>囲む</small>' + (SET.boxKake ? '掛かった物も' : '囲んだ物だけ'); b.classList.toggle('on', !!SET.boxKake); b.setAttribute('aria-pressed', String(!!SET.boxKake)); }
   if ($('btnKake')) $('btnKake').onclick = function () { SET.boxKake = !SET.boxKake; saveSettings(); kakeBtn(); };   // 知らせの文は出さない（ボタンを隠すため）
