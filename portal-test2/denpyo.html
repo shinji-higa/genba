@@ -6524,7 +6524,7 @@
     var ln = L.map(function (v) { return Math.hypot(v[2] - v[0], v[3] - v[1]); }); return w ? Math.max(0.03, Math.min(0.6, (one ? ln[0] : Math.max.apply(null, ln)) / w)) : 0.16;
   }
   function flSize(c, it) {   // [外へ出る高さ, 厚み・幅, 板に沿う長さ]
-    if (c === 'T2') return [30, 10, 33]; if (!FG7[c]) return [30, 10, 18];
+    if (c === 'T2') return [30, 10, 40]; if (!FG7[c]) return [30, 10, 18];
     var sz = ''; (it.joints || []).forEach(function (j, i) { if (j === c && ((it.st || [])[i] || {}).size) sz = it.st[i].size; }); var z = /(\d+)×\d+×(\d+)/.exec(sz || stAuto(it) || '25×25×3') || [0, 25, 3]; return [+z[1], +z[2], +z[1]];
   }
   /* 口の直（ユーザー 2026-12-27「ホッパーなどのFGのところは実際は直になる」）。長さは FAirCAM 説明書 P50・51 の展開の設定：FG＝アングルの幅（25・30・40・50）、共板＝18。
@@ -6558,8 +6558,8 @@
         var q = function (x, y) { return f1(v[0] + ux * x + v[4] / h * sg * y) + ' ' + f1(v[1] + uy * x + v[5] / h * sg * y); }, box = function (x1, x2, y1, y2, f) { return '<path d="M' + [q(x1, y1), q(x2, y1), q(x2, y2), q(x1, y2)].join(' L') + ' Z" fill="' + f + '" stroke="#1f2937" stroke-width="0.7"/>'; };
         if (inn) return '<path d="M' + q(0, 0) + ' L' + q(l, 0) + '" stroke="#1f2937" stroke-width="1.6" fill="none"/><path d="M' + q(1, Math.max(3, T)) + ' L' + q(l - 1, Math.max(3, T)) + (ang ? ' M' + q(1, A + 2) + ' L' + q(l - 1, A + 2) : '') + '" stroke="#1f2937" stroke-width="0.8" stroke-dasharray="3 2" fill="none"/>';
         if (!ang) return box(0, l, 0, T, '#c3d0de') + box(-A, 0, 0, T, '#8496aa') + box(l, l + A, 0, T, '#8496aa');   // 共板：板の折り＋両端の角の金具
-        if (c === 'T2') { var B = Math.max(T + 2, z[2] * px); return box(0, l, 0, B, '#e3e9f0') + box(0, l, 0, T, '#c3d0de') + box(-A, 0, 0, T, '#8496aa') + box(l, l + A, 0, T, '#8496aa') + '<path d="M' + q(0, B - 1) + ' L' + q(l, B - 1) + '" stroke="#1f2937" stroke-width="0.6" fill="none"/>'; }   // T2：差し込みの板のフランジ（TDCⅡ。板に沿う所 33）
         var r = '', n = Math.max(2, Math.ceil(l / px / 65)), st = l / n; while (st < 5) { st *= 2; } n = Math.max(2, Math.round(l / st)); if (A >= 3.4) for (var i = 0; i < n; i++) { var p = q(l * (i + 0.5) / n, T + (A - T) * 0.55).split(' '); r += '<circle cx="' + p[0] + '" cy="' + p[1] + '" r="' + f1(Math.max(0.6, Math.min(1.1, 4.5 * px))) + '" fill="#1f2937"/>'; }
+        if (c === 'T2') return box(0, l, 0, Math.max(A, z[2] * px), '#e3e9f0') + r + box(0, l, 0, T, '#c3d0de') + box(-A, 0, 0, T, '#8496aa') + box(l, l + A, 0, T, '#8496aa');   // T2＝ワンタッチフランジ（フカガワ TFD補強フランジ、カタログ vol.19 p.209）：共板と同じ立ち上がりと角の金具＋ダクトに沿う板をリベットかビスで留める。沿う板の幅は数字が無く、断面の絵の比から40
         return box(-T, l + T, 0, A, '#a3adb9') + r + box(-A, l + A, 0, T, '#5f6b79') + (c === 'ドン補' ? box(0, l, -Math.max(4, Math.min(8, 20 * px)), 0, '#eef2f6') : '');   // アングル：口の側の立ち上がり＋板に沿う面とリベット
       };
       var mid = inside(v[0] + ux * l / 2 - v[4] / h * 5, v[1] + uy * l / 2 - v[5] / h * 5) && inside(v[0] + ux * l / 2 + v[4] / h * 5, v[1] + uy * l / 2 + v[5] / h * 5);
