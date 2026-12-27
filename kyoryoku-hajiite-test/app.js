@@ -281,13 +281,19 @@
   }
   async function addPdfFiles(files) {
     await ready; // 前回の続きを読み終わってから入れる
-    var added = 0;
+    var added = 0, shirase = [], hajime1 = null;
     for (var i = 0; i < files.length; i++) {
       var f = files[i];
-      if (!/\.pdf$/i.test(f.name) && f.type !== 'application/pdf') { toast(f.name + ' は PDF ではありません', true); continue; }
-      var bytes = new Uint8Array(await f.arrayBuffer());
+      var shu = window.NTSM_ZUMEN ? window.NTSM_ZUMEN.shurui(f.name, f.type) : /\.pdf$/i.test(f.name) ? 'pdf' : '', cad = null, bytes, fname = f.name;
+      if (!shu) { toast(f.name + ' は図面として読めません（読めるのは PDF・写真・画像・JWW・DXF）', true); continue; }
+      if (shu === 'pdf') bytes = new Uint8Array(await f.arrayBuffer());
+      else {   // 画像・CAD は、ここで PDF に直す（2026-12-27）
+        toast(f.name + ' を読んでいます…'); await new Promise(function (r) { setTimeout(r, 60); });
+        try { cad = await window.NTSM_ZUMEN.pdfNi(f); } catch (e) { toast(f.name + '：' + e.message, true); continue; }
+        bytes = cad.bytes; fname = f.name.replace(/\.[^.]+$/, '') + '.pdf'; if (cad.msg) shirase.push(cad.msg);
+      }
       var key = nid('f');
-      S.pdfs[key] = { name: f.name, bytes: bytes, doc: null };
+      S.pdfs[key] = { name: fname, bytes: bytes, doc: null };
       var doc;
       try { doc = await loadDoc(key); } catch (e) { delete S.pdfs[key]; toast(f.name + ' を開けませんでした（' + e.message + '）', true); continue; }
       var pages = [1];
@@ -295,19 +301,21 @@
         pages = await pickPages(doc, f.name);
         if (!pages || !pages.length) { delete S.pdfs[key]; continue; }   // やめた：この PDF は入れない
       }
-      var okPut = await idbPut('pdf', key, { name: f.name, bytes: bytes });
+      var okPut = await idbPut('pdf', key, { name: fname, bytes: bytes });
       S.lastPdfPut = { key: key, ok: okPut, db: !!db, len: bytes.length };
-      var base = f.name.replace(/\.pdf$/i, '');
+      var base = shu === 'pdf' ? f.name.replace(/\.pdf$/i, '') : f.name.replace(/\.[^.]+$/, '');
       snap();
       for (var pi = 0; pi < pages.length; pi++) {
         var p = pages[pi];
-        var d = { id: nid('d'), pdf: key, page: p, name: doc.numPages > 1 ? base + ' (' + p + '枚目)' : base, scale: null };
+        var d = { id: nid('d'), pdf: key, page: p, name: doc.numPages > 1 ? base + ' (' + p + '枚目)' : base, scale: cad && cad.scale || null };
+        if (cad && cad.mado) d.mado = cad.mado;   // 紙の所（pt）。「全体」で出す
+        if (!hajime1) hajime1 = d.id;
         S.proj.drawings.push(d);
         if (!S.cur) S.cur = d.id;
         added++;
       }
     }
-    if (added) { changed(); await showDrawing(S.cur || S.proj.drawings[0].id); toast(added + '枚の図面を入れました。縮尺を合わせてください'); }
+    if (added) { changed(); await showDrawing(S.cur || S.proj.drawings[0].id); toast(added + '枚の図面を入れました。' + (shirase.length === 1 && added === 1 ? shirase[0] : shirase.length ? 'CAD の縮尺は入れてあります。寸法の分かる所で確かめてください' : '縮尺を合わせてください')); }
   }
 
   // ページを選ぶ窓：ページの絵を並べ、押して選ぶ（何枚でも）。2回押すと大きく見る。選んだページ番号の並び（やめたら null）を返す
@@ -390,9 +398,11 @@
     if (!d.scale) askScale(d);
   }
 
-  function fit() {
+  function fit(zenbu) {   // zenbu＝紙の外の図形も全部
     var w = $('viewWrap').clientWidth, h = $('viewWrap').clientHeight;
     if (!S.pageW) return;
+    var dm = curDrawing(), m = dm && dm.mado; S.fitMado = false;
+    if (m && !zenbu) { S.zoom = Math.min(w / m[2], h / m[3]) * 0.96; S.panX = (w - m[2] * S.zoom) / 2 - m[0] * S.zoom; S.panY = (h - m[3] * S.zoom) / 2 - m[1] * S.zoom; S.fitMado = S.zoom + '/' + S.panX; return; }
     S.zoom = Math.min(w / S.pageW, h / S.pageH) * 0.96;
     S.panX = (w - S.pageW * S.zoom) / 2; S.panY = (h - S.pageH * S.zoom) / 2;
   }
@@ -606,7 +616,7 @@
   function updateStatus() {
     var t = '', live = '';
     var d = curDrawing();
-    if (!d) t = '図面を入れる：「＋ 図面を追加」か、PDFをここへ引っぱる';
+    if (!d) t = '図面を入れる：「＋ 図面を追加」か、PDF・画像・JWW・DXFをここへ引っぱる';
     else if (S.calib) t = '縮尺合わせ：' + (S.calib.p1 ? '2点目' : '1点目') + 'をクリック／Esc やめる';
     else {
       var it = S.tracing ? itemById(S.curItem) : null, a;
@@ -1983,7 +1993,7 @@
     beginItem(it, null);
   }
   $('btnStart').onclick = startClick;
-  $('btnFit').onclick = function () { if (!S.base) return; fit(); saveView(); draw(); scheduleHi(); };   // 全体を表示（右クリックメニューから移した 2026-12-16）
+  $('btnFit').onclick = function () { if (!S.base) return; fit(S.fitMado === S.zoom + '/' + S.panX); saveView(); draw(); scheduleHi(); };   // 全体を表示（右クリックメニューから移した 2026-12-16）
   // 拾いを、右の欄・左のメニューで作った中身に直す（線・印はそのまま）
   function applyToItem(ed, it) {
     C.EXTRA.concat(['W', 'H', 'D', 'size', 'material', 'spec', 'specName', 'specRows', 'thick', 'insul', 'hinId', 'name', 'sizeType', 'calc', 'unit', 'cat']).forEach(function (k) { if (!(k in it)) delete ed[k]; });
@@ -3033,6 +3043,7 @@
   $('tglLeft').onclick = function () { togglePanel('L'); };
   $('tglRight').onclick = function () { togglePanel('R'); };
   updateToggles();
+  if (YUBI) $('filePdf').removeAttribute('accept');   // iPad は JWW・DXF の種類を知らず、選べなくなるため
   $('filePdf').onchange = function () { var fs = Array.prototype.slice.call($('filePdf').files); $('filePdf').value = ''; addPdfFiles(fs); };
   var vw = $('viewWrap');
   vw.addEventListener('dragover', function (e) { e.preventDefault(); vw.classList.add('drag'); });
@@ -3263,4 +3274,4 @@
   var ready = window.NTSM_READY = init();
 })();
 
-;(window.HJ_HAN = window.HJ_HAN || {})['app.js'] = 'hk20261227-18t12272007';
+;(window.HJ_HAN = window.HJ_HAN || {})['app.js'] = 'hk20261227-19t12272059';
