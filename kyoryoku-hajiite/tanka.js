@@ -283,4 +283,4 @@
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.HajiiteTanka = api;
 })(typeof window !== 'undefined' ? window : this);
 
-;(window.HJ_HAN = window.HJ_HAN || {})['tanka.js'] = 'hk20261227-19';
+;(window.HJ_HAN = window.HJ_HAN || {})['tanka.js'] = 'hk20261227-20';

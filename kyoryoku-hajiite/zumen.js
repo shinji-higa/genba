@@ -1,9 +1,9 @@
-/* 図面の読みこみ：画像・JWW・DXF を PDF に直す（2026-12-27 ユーザー「画像とCADデータも読み込めるようにして」）
+/* 図面の読みこみ：画像・JWW・JWC・DXF・DWG を PDF に直す（2026-12-27 ユーザー「画像とCADデータも読み込めるようにして」「DWGも欲しい」「古いのも読めるといい」）
    入れたときに1枚の PDF に直してから使うので、拾い・保存・ドライブ・集計は PDF と同じに動く。元のファイルは変えない・残さない。
    - 全部この端末の中で直す（どこにも送らない）。ほかの人の部品は使っていない（HEIC だけ、ポータルの heic-to.js を使う）
    - NTSM_ZUMEN.pdfNi(file) → { bytes, scale 縮尺の分母（CAD だけ）, msg }。読めないときは日本語の文で throw
    - 図形はいったん「紙の上の mm」に直す：{k:'l' 線,p:[x,y…]} {k:'f' ぬり,p,h 穴あり} {k:'t' 字}
-   - DWG は読まない（使える部品がどれも GPL で、配るアプリに入れられない）。JWC（古い Jw_cad）も読まない */
+   - DWG の中身を読むのは dwg.js（自分で書いた。人の部品は GPL ばかりで、配るアプリに入れられない） */
 (function (root) {
   'use strict';
   var MM = 72 / 25.4, PI = Math.PI;
@@ -90,6 +90,7 @@
       if (Array.isArray(e.d)) e.d = e.d.map(function (n) { return n * k; });
     });
   }
+  function mawari(a) { a %= 2 * PI; return a <= 1e-9 ? a + 2 * PI : a; }   // 0〜1回り
   // 円・だ円の弧 → 折れ線。rx・ry は半径、tilt は傾き、a0 から sw だけ回る
   function ko(cx, cy, rx, ry, tilt, a0, sw) {
     var n = Math.max(4, Math.min(96, Math.ceil(Math.abs(sw) / (PI / 24)))), p = [], ct = Math.cos(tilt), st = Math.sin(tilt);
@@ -171,13 +172,47 @@
       }
     }
     l.forEach(function (e) { if (!V(e)) return; dasu(e, [1, 0, 0, 1, 0, 0], 0); if (e.t !== 'moji') { var s = gl[e.gl & 15].s; kazu[s] = (kazu[s] || 0) + 1; } });
-    // 縮尺：いちばん多く使っている物。図面の枠だけ 1/1 の図面が多いので、ほかの縮尺があれば 1/1 は選ばない
+    return Object.assign(shakudo(kazu), { l: z, kami: KAMI[kami], ver: ver, n: l.length });
+  }
+  // ---------------- JWC（古い Jw_cad。DOS のころの形） ----------------
+  // 並びの説明は見つからないので、手元の本物88件と、同じ図面の JWW 約40組を突き合わせて調べた（2026-12-27）
+  // 頭（字）→ 縮尺の表（0x705）→ 線22バイト・円32バイト・文字24バイト → 文字の中身（0で区切る）→ 点12バイト。長さは「紙の幅＝518」。まん中が 259
+  // どのレイヤをかくしていたかの印は分かっていないので、全部のレイヤを出す
+  function jwc(u8) {
+    if (String.fromCharCode.apply(null, u8.subarray(0, 13)) !== 'jw_cad(c)data') hidoi('古い Jw_cad のファイル（JWC）ではありません');
+    var dv = new DataView(u8.buffer, u8.byteOffset, u8.byteLength), F = function (a) { return dv.getFloat32(a, true); }, sj = new TextDecoder('shift_jis');
+    var hd = String.fromCharCode.apply(null, u8.subarray(0xc7, 0x180)).split(',').map(Number), nl = hd[0], na = hd[1], nt = hd[2], np = hd[3], kami = KAMI[hd[11]] || KAMI[1], KOW = 'ファイルがこわれているか、途中で切れています';
+    if (![nl, na, nt, np].every(function (n) { return n >= 0 && n < 1e7; })) hidoi(KOW);
+    var ten = [0x955, 0x975].map(function (s) {   // 図形の始まりは2通り。円と文字の並びが筋の通る方（ずれた数を数える）
+      var a = s + nl * 22, t = a + na * 32, i, m = Math.min(na, 500), n = Math.min(nl, 500), bad = 0; if (t + nt * 24 > u8.length) return 1;
+      for (i = 0; i < m; i++, a += 32) if (!(F(a + 8) >= 0 && F(a + 8) < 1e6) || !(Math.abs(F(a)) < 1e6) || Math.abs(dv.getInt32(a + 14, true)) > 361 * 65536 || Math.abs(dv.getInt32(a + 18, true)) > 361 * 65536) bad++;
+      for (i = 0; i < n; i++) if (![0, 4, 8, 12].every(function (k) { return Math.abs(F(s + i * 22 + k)) < 1e6; }) || u8[s + i * 22 + 16] > 9) bad++;
+      if (nt && dv.getUint16(t + 16, true)) bad += (m + n) / 2 + 1; return bad / (m + n + 1);
+    }), at = ten[0] <= ten[1] ? 0x955 : 0x975; if (Math.min(ten[0], ten[1]) > .1) hidoi(KOW);
+    var K = kami[0] / 518, cy = 259 * kami[1] / kami[0], X = function (a) { return (F(a) - 259) * K; }, Y = function (a) { return (F(a) - cy) * K; }, z = [], kazu = {}, i, sc = [];
+    for (i = 0; i < 16; i++) sc.push(at === 0x975 ? F(0x705 + i * 4) : dv.getUint16(0x705 + i * 2, true));
+    var iro = function (a) { return JIRO[u8[a + 1]] || '0 0 0'; }, sen = function (a) { return [0, 0, 8, 1, 2, 4, 5, 6, 7, 1][u8[a]] || 0; }, kazo = function (a) { var s = sc[u8[a + 2] >> 4]; if (s > 0) kazu[s] = (kazu[s] || 0) + 1; };
+    for (i = 0; i < nl; i++, at += 22) { z.push({ k: 'l', p: [X(at), Y(at + 4), X(at + 8), Y(at + 12)], c: iro(at + 16), d: sen(at + 16) }); kazo(at + 16); }
+    for (i = 0; i < na; i++, at += 32) {
+      var r = F(at + 8) * K, d = PI / 180 / 65536, a0 = dv.getInt32(at + 14, true) * d, a1 = dv.getInt32(at + 18, true) * d - a0; while (a1 <= 1e-6) a1 += 2 * PI;
+      z.push({ k: 'l', p: ko(X(at), Y(at + 4), r, r * dv.getUint16(at + 12, true) / 10000, dv.getInt32(at + 22, true) * d, a0, a1), c: iro(at + 26), d: sen(at + 26) }); kazo(at + 26);
+    }
+    for (var q = at + nt * 24, i2 = 0; i2 < nt; i2++, at += 24) {
+      var e = q; while (e < u8.length && u8[e]) e++; var s = sj.decode(u8.subarray(q, e)), w = haba(s), x = X(at), y = Y(at + 4), dx = X(at + 8) - x, dy = Y(at + 12) - y, L = Math.hypot(dx, dy); q = e + 1;
+      var h = dv.getUint16(0x6db + (u8[at + 20] - 1) * 2, true) / 10; if (!(h > .3 && h < 200)) h = w ? L / w : 3;
+      if (w) z.push({ k: 't', x: x, y: y, h: h, r: L > .01 ? L / (w * h) : 1, a: L > .01 ? Math.atan2(dy, dx) : 0, t: s, c: '0 0 0' });
+    }
+    for (i = 0; i < np && q + 12 <= u8.length; i++, q += 12) z.push({ k: 'f', p: ko(X(q), Y(q + 4), .25, .25, 0, 0, 2 * PI), c: iro(q + 8) });
+    return Object.assign(shakudo(kazu), { l: z, kami: kami, n: z.length });
+  }
+  function shakudo(kazu) {   // 縮尺：いちばん多く使っている物。図面の枠だけ 1/1 の図面が多いので、ほかの縮尺があれば 1/1 は選ばない
     var ks = Object.keys(kazu).map(Number).filter(function (s) { return s > 0; }).sort(function (a, c) { return kazu[c] - kazu[a]; }), zen = ks.reduce(function (a, s) { return a + kazu[s]; }, 0);
     ks = ks.filter(function (s) { return kazu[s] > zen * .03; }); if (ks.length > 1 && ks.some(function (s) { return s !== 1; })) ks = ks.filter(function (s) { return s !== 1; });
-    return { l: z, kami: KAMI[kami], scale: ks[0] || null, hoka: ks.slice(1), ver: ver, n: l.length };
+    return { scale: ks[0] || null, hoka: ks.slice(1) };
   }
-  async function jwwPdf(u8) {
-    var r = jww(u8), h = hani(r.l); if (!h) hidoi('図面の中に、出せる線や字がありません（レイヤが全部かくれています）');
+  async function jwwPdf(u8) { return jwPdf(jww(u8)); }
+  async function jwPdf(r) {
+    var h = hani(r.l); if (!h) hidoi('図面の中に、出せる線や字がありません（レイヤが全部かくれています）');
     var k = r.kami || [841, 594], R = h.r, x0 = -k[0] / 2, y0 = -k[1] / 2, W = k[0], H = k[1];
     // 紙からはみ出した図形も見えるように広げる。紙よりずっと小さい・無い ときは図形に合わせる
     var a = Math.min(x0, R[0] - 5), c = Math.min(y0, R[1] - 5), e = Math.max(x0 + W, R[2] + 5), g = Math.max(y0 + H, R[3] + 5); if (W > 5000) { a = R[0] - 5; c = R[1] - 5; e = R[2] + 5; g = R[3] + 5; }
@@ -204,7 +239,9 @@
   function mtext(s) {
     return moKa(s.replace(/\\\\/g, '\u0001').replace(/\\P|\\X/g, '\n').replace(/\\~/g, ' ').replace(/\\S([^;]*);/g, function (m, x) { return x.replace(/[#^]/g, '/'); }).replace(/\\U\+/g, '\u0002').replace(/\\[ACHQTWFfpc][^;\\]*;/g, '').replace(/\\[LlOoKkN]/g, '').replace(/\\([{}])/g, function (m, x) { return x === '{' ? '\u0003' : '\u0004'; }).replace(/[{}]/g, '').replace(/\u0002/g, '\\U+')).replace(/\u0001/g, '\\').replace(/\u0003/g, '{').replace(/\u0004/g, '}');
   }
-  function dxf(u8) {
+  function dxf(u8) { return egaku(dxfYomu(u8)); }
+  function dwg(u8) { return egaku((root.NTSM_DWG || require('./dwg.js')).yomu(u8)); }
+  function dxfYomu(u8) {
     var head = new TextDecoder('latin1').decode(u8.subarray(0, 40000));
     if (/^AutoCAD Binary DXF/.test(head)) hidoi('字で書かれていない DXF（バイナリ）は読めません。CAD で「ASCII」の DXF にして書き出してください');
     if (!/^\s*(0|999)\r?\n/.test(head)) hidoi('DXF の形になっていません');
@@ -230,6 +267,11 @@
       } else if (sec === 'HEADER') { if (cd === 9) hv = va.trim(); else if (!(hv in hen)) hen[hv] = va.trim(); }
       else if (cur) { cur.c.push(cd); cur.v.push(va); }
     }
+    return { hen: hen, lay: lay, lt: lt, blk: blk, ent: ent, ver: ac, kowa: kowa };
+  }
+  // DXF・DWG の部品の並び → 図形（番号は DXF の決まり）
+  function egaku(D) {
+    var hen = D.hen, lay = D.lay, lt = D.lt, blk = D.blk, ent = D.ent, kowa = D.kowa;
     var G = function (e, c, d) { var k = e.c.indexOf(c); return k < 0 ? d : e.v[k]; }, n = function (e, c, d) { var k = e.c.indexOf(c), x = k < 0 ? NaN : parseFloat(e.v[k]); return isNaN(x) ? d || 0 : x; };
     var na = function (o) { var r = {}; Object.keys(o).forEach(function (k) { r[(G(o[k], 2, '') || '').trim().toUpperCase()] = o[k]; }); return r; };
     lay = na(lay); lt = na(lt); blk = na(blk);
@@ -296,8 +338,8 @@
       switch (e.t) {
         case 'LINE': sen(Q([x, y, n(e, 11), n(e, 21)])); break;
         case 'CIRCLE': sen(O(ko(x, y, r, r, 0, 0, 2 * PI))); break;
-        case 'ARC': a0 = n(e, 50) * PI / 180; a1 = n(e, 51) * PI / 180 - a0; while (a1 <= 1e-9) a1 += 2 * PI; sen(O(ko(x, y, r, r, 0, a0, a1))); break;
-        case 'ELLIPSE': var mx = n(e, 11), my = n(e, 21), ma = Math.hypot(mx, my), ry = ma * r * (n(e, 230, 1) < 0 ? -1 : 1); a0 = n(e, 41); a1 = n(e, 42, 2 * PI) - a0; while (a1 <= 1e-9) a1 += 2 * PI; sen(Q(ko(x, y, ma, ry, Math.atan2(my, mx), a0, a1))); break;
+        case 'ARC': a0 = n(e, 50) * PI / 180; a1 = n(e, 51) * PI / 180 - a0; a1 = mawari(a1); sen(O(ko(x, y, r, r, 0, a0, a1))); break;
+        case 'ELLIPSE': var mx = n(e, 11), my = n(e, 21), ma = Math.hypot(mx, my), ry = ma * r * (n(e, 230, 1) < 0 ? -1 : 1); a0 = n(e, 41); a1 = n(e, 42, 2 * PI) - a0; a1 = mawari(a1); sen(Q(ko(x, y, ma, ry, Math.atan2(my, mx), a0, a1))); break;
         case 'LWPOLYLINE':
           ps = []; bs = []; for (j = 0; j < e.c.length; j++) { var k = e.c[j]; if (k === 10) { ps.push([parseFloat(e.v[j]) || 0, 0]); bs.push(0); } else if (ps.length && k === 20) ps[ps.length - 1][1] = parseFloat(e.v[j]) || 0; else if (ps.length && k === 42) bs[bs.length - 1] = parseFloat(e.v[j]) || 0; }
           if (ps.length) sen(O(tsunagu(ps, bs, n(e, 70) & 1))); break;
@@ -328,6 +370,8 @@
             for (var q1 = 0; q1 < nc; q1++) for (var q2 = 0; q2 < nr; q2++) { var ox = q1 * n(e, 44), oy = q2 * n(e, 45); m = kakeru(kakeru(OCS, [ca * sx, sa * sx, -sa * sy, ca * sy, x + ox * ca - oy * sa, y + ox * sa + oy * ca]), [1, 0, 0, 1, -bx, -by]); bl.n.forEach(function (q, i) { dasu(q, m, ko2, fuka + 1, bl.n, i); }); }
           } else bl.n.forEach(function (q, i) { dasu(q, m, ko2, fuka + 1, bl.n, i); });
           break;
+        case 'MLINE': if (e.sen) e.sen.forEach(function (p) { if (e.toji) p = p.concat(p[0], p[1]); sen(Q(p)); }); else nai.MLINE = 1; break;   // 二重線（DWG だけ）
+        case 'ACAD_TABLE': if (blk[(G(e, 2, '') || '').trim().toUpperCase()]) dasu({ t: 'INSERT', c: e.c, v: e.v }, M, oya, fuka, list, idx); else nai.ACAD_TABLE = 1; break;
         case 'POINT': case 'VERTEX': case 'SEQEND': case 'ATTDEF': case 'VIEWPORT': break;
         default: if (/^[A-Z]/.test(e.t)) nai[e.t] = (nai[e.t] || 0) + 1; else kowa++;
       }
@@ -335,17 +379,18 @@
     var mo = ent.filter(function (e) { return n(e, 67) !== 1; }), I = [1, 0, 0, 1, 0, 0], kamiE = false;
     mo.forEach(function (e, i) { dasu(e, I, {}, 0, mo, i); });
     if (!z.length) { mo = ent.filter(function (e) { return n(e, 67) === 1; }); kamiE = z.length === 0 && mo.length > 0; mo.forEach(function (e, i) { dasu(e, I, {}, 0, mo, i); }); }
-    return { l: z, tani: { 5: 10, 6: 1000 }[+hen.$INSUNITS] || 1, nai: nai, kami: kamiE, ver: ac, kowa: kowa };
+    return { l: z, tani: { 5: 10, 6: 1000 }[+hen.$INSUNITS] || 1, nai: nai, kami: kamiE, ver: D.ver, kowa: kowa };
   }
   // 単位：インチ・フィートと書いてあっても mm として読む（AutoCAD の初めの設定がインチのままの図面。手元の本物14件が全部そうだった。2026-12-27）
   var BUNBO = [1, 2, 5, 10, 20, 30, 40, 50, 60, 100, 150, 200, 250, 300, 400, 500, 600, 800, 1000, 1200, 1500, 2000, 2500, 3000, 5000, 10000, 20000, 50000, 100000];
-  async function dxfPdf(u8) {
-    var r = dxf(u8), h = hani(r.l); if (!h) hidoi('図面の中に、出せる線や字がありません');
+  async function dxfPdf(u8) { return cadPdf(dxf(u8)); }
+  async function cadPdf(r) {
+    var h = hani(r.l); if (!h) hidoi(r.nai.MESH || r.nai['3DSOLID'] || r.nai.BODY ? '立体だけの図面なので読めません。CAD で平面の図にするか、PDF に書き出してから入れてください' : '図面の中に、出せる線や字がありません');
     var R = h.r, w = Math.max(1e-6, (R[2] - R[0]) * r.tani), t = Math.max(1e-6, (R[3] - R[1]) * r.tani); if (r.tani > 1 && Math.max(w, t) > 2e6) { w /= r.tani; t /= r.tani; r.tani = 1; }   // 2km を超えるなら、単位の書きまちがい
     var a = Math.max(w, t), c = Math.min(w, t);
     var S = r.kami ? 1 : BUNBO.find(function (s) { return a / s <= 841 * 1.03 && c / s <= 594 * 1.03; }) || Math.ceil(a / 841), k = r.tani / S;   // A1 に入るいちばん大きい縮尺
     ugokasu(h.l, -R[0] + 5 / k, -R[1] + 5 / k, k);
-    return { bytes: await zuPdf(h.l, w / S + 10, t / S + 10), scale: r.kami ? null : S, hoka: [], soto: h.soto, nai: r.nai, kowa: r.kowa, w: w / S + 10, h: t / S + 10, n: h.l.length };
+    return { bytes: await zuPdf(h.l, w / S + 10, t / S + 10), scale: r.kami ? null : S, jissun: 1, hoka: [], soto: h.soto, nai: r.nai, kowa: r.kowa, w: w / S + 10, h: t / S + 10, n: h.l.length };
   }
 
   // ---------------- 画像 ----------------
@@ -366,7 +411,7 @@
   }
 
   // 種類を見分ける（名前と、頭の数文字）
-  var KAKU = /\.(pdf|jww|dxf|jpe?g|png|heic|heif|webp|bmp|gif|tiff?)$/i;
+  var KAKU = /\.(pdf|jww|jwc|dxf|dwg|jpe?g|png|heic|heif|webp|bmp|gif|tiff?)$/i;
   function shurui(name, type) {
     var x = ((/\.([^.]+)$/.exec(name) || [])[1] || '').toLowerCase();
     if (x === 'pdf' || type === 'application/pdf') return 'pdf';
@@ -375,19 +420,18 @@
   }
   async function pdfNi(file) {
     var s = shurui(file.name, file.type);
-    if (s === 'dwg') hidoi('DWG はまだ読めません。CAD で DXF か PDF に書き出してから入れてください');
-    if (s === 'jwc') hidoi('古い Jw_cad の JWC は読めません。Jw_cad で開いて、JWW で保存し直してから入れてください');
     if (s === 'gazo') return gazoPdf(file);
     if (file.size > 150e6) hidoi('ファイルが大きすぎます（150MB まで）。CAD で PDF に書き出してから入れてください');
     var u = new Uint8Array(await file.arrayBuffer()), r;
-    try { r = s === 'jww' ? await jwwPdf(u) : await dxfPdf(u); } catch (e) { if (e instanceof RangeError) hidoi('ファイルがこわれているか、途中で切れています'); throw e; }
+    try { r = s === 'jww' || s === 'jwc' ? await jwPdf(s === 'jww' ? jww(u) : jwc(u)) : await cadPdf(s === 'dwg' ? dwg(u) : dxf(u)); } catch (e) { if (!e || e.constructor !== Error) hidoi('ファイルがこわれているか、途中で切れています'); throw e; }
     // 知らせる文：縮尺と、出していない物
-    var m = [], NA = { IMAGE: '画像', MESH: '立体', MULTILEADER: '引出し線', ACAD_PROXY_ENTITY: '専用の部品', OLE2FRAME: '貼った表' }, nk = Object.keys(r.nai || {}).filter(function (k) { return NA[k]; }).map(function (k) { return NA[k]; });
-    if (r.scale) m.push('縮尺 1/' + r.scale + ' を CAD から入れました' + (r.hoka.length ? '（1/' + r.hoka.join('・1/') + ' で描いた所もあります）' : ''));
+    var m = [], NA = { IMAGE: '画像', MESH: '立体', '3DSOLID': '立体', BODY: '立体', MULTILEADER: '引出し線', ACAD_PROXY_ENTITY: '専用の部品', OLE2FRAME: '貼った表', ACAD_TABLE: '表', MLINE: '二重線' }, nk = Object.keys(r.nai || {}).filter(function (k) { return NA[k]; }).map(function (k) { return NA[k]; }).filter(function (k, i, a) { return a.indexOf(k) === i; });
+    if (r.scale) m.push(r.jissun ? '実寸の図面なので、縮尺 1/' + r.scale + ' の絵にして入れました（図面の枠に書いた縮尺とは違うことがあります）' : '縮尺 1/' + r.scale + ' を CAD から入れました' + (r.hoka.length ? '（1/' + r.hoka.join('・1/') + ' で描いた所もあります）' : ''));
     if (r.soto) m.push('遠くに離れた図形 ' + r.soto + 'こは出していません'); if (nk.length) m.push(nk.join('・') + 'は出していません'); if (r.kowa) m.push('ファイルにこわれた所があり、欠けた線があるかもしれません');
+    if (s === 'jwc') m.push('かくしたレイヤの線も出ることがあります');
     if (r.scale) m.push('寸法の分かる所で1か所 確かめてください');
     r.msg = m.join('。'); return r;
   }
-  var api = { pdfNi: pdfNi, shurui: shurui, KAKU: KAKU, jww: jww, jwwPdf: jwwPdf, dxf: dxf, dxfPdf: dxfPdf };
+  var api = { pdfNi: pdfNi, shurui: shurui, KAKU: KAKU, jww: jww, jwc: jwc, jwwPdf: jwwPdf, jwPdf: jwPdf, dxf: dxf, dwg: dwg, dxfPdf: dxfPdf, cadPdf: cadPdf };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.NTSM_ZUMEN = api;
 })(typeof window !== 'undefined' ? window : this);
