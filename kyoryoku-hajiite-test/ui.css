@@ -327,10 +327,15 @@ html[data-theme=dark] #right #form .auto, html[data-theme=dark] #right #form .au
 #viewWrap .ptgl-fit::before { content: ''; width: 16px; height: 16px; background: currentColor; -webkit-mask: var(--i-maximize) center / contain no-repeat; mask: var(--i-maximize) center / contain no-repeat; }
 /* 拾っている間の操作：図面の下に浮かべる */
 /* 指で囲むときの選び方（iPad。2026-12-27）。指で使う端末だけに出す */
-#viewWrap #btnKake { display: none; left: 246px; top: 10px; width: 132px; height: 38px; padding: 0 8px; flex-direction: column; gap: 0; font-size: 13px; line-height: 1.2; white-space: nowrap; }
-.yubi #viewWrap.hani #btnKake { display: flex; }   /* 選び方は「範囲選択」を押している間だけ */
+#viewWrap #btnKake { display: none; left: 146px; top: 54px; width: 132px; height: 38px; padding: 0 8px; flex-direction: column; gap: 0; font-size: 13px; line-height: 1.2; white-space: nowrap; }
+:is(.yubi, .penm) #viewWrap.hani #btnKake { display: flex; }   /* 選び方は「範囲選択」を押している間だけ */
 #viewWrap #btnHani { display: none; left: 146px; top: 10px; width: 92px; height: 38px; padding: 0; font-size: 13.5px; white-space: nowrap; }
-.yubi #viewWrap #btnHani { display: flex; } #viewWrap:has(#empty:not([hidden])) :is(#btnKake, #btnHani) { display: none; }
+:is(.yubi, .penm) #viewWrap #btnHani { display: flex; } #viewWrap:has(#empty:not([hidden])) :is(#btnKake, #btnHani, #penKiri) { display: none; }
+/* マウス｜ペン・指 の切り替え（2026-12-27 ユーザー決定 案A） */
+#penKiri { position: absolute; z-index: 5; left: 146px; top: 10px; display: flex; height: 38px; box-sizing: border-box; border: 1px solid var(--aLine2); border-radius: 10px; overflow: hidden; background: var(--aCard); box-shadow: 0 2px 8px rgba(0,0,0,.22); }
+:is(.yubi, .penm) #penKiri { left: 246px; }
+#penKiri button { min-width: 72px; height: 100%; margin: 0; padding: 0 10px; border: 0; border-radius: 0; background: transparent; color: var(--aInk); font-size: 13.5px; white-space: nowrap; }
+#penKiri button.on { background: #0f766e; color: #fff; font-weight: 700; }
 #viewWrap #btnHani.on { background: #0f766e; border-color: #0f766e; color: #fff; }
 #viewWrap #btnKake small { font-size: 11.5px; font-weight: 600; }
 #viewWrap #btnKake.on { background: #0f766e; border-color: #0f766e; color: #fff; }
