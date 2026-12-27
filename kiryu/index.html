@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<!-- Copyright (c) 2026 エクスケアダクト. All rights reserved. 無断での複製・改変・再配布を禁じます。 -->
+<html lang="ja"><head><meta charset="utf-8">
+<title>気流の見える化</title>
+<meta name="robots" content="noindex, nofollow"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="気流"><link rel="icon" href="icon192.png"><link rel="apple-touch-icon" href="icon180.png"><link rel="manifest" href="manifest.json">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#1d2022);--ink:light-dark(#2b2f32,#eceeef);--sub:light-dark(#555c61,#b4babe);--line:light-dark(#a9afb3,#5c6469);--zone:light-dark(#eceeef,#2a2e31);--on:light-dark(#2b2f32,#eceeef);--onink:light-dark(#fff,#1d2022);--bar:#3f8fe8}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "BIZ UDPGothic","Hiragino Sans","Yu Gothic UI",Meiryo,sans-serif;overflow-x:clip}
+h1{font-size:24px;line-height:1.2;margin:0}h2{font-size:18px;line-height:1.3;margin:0 0 8px}p{margin:0}
+header{display:flex;flex-wrap:wrap;gap:4px 20px;align-items:center;padding:12px 16px}
+header p,.note{color:var(--sub);font-size:14px}
+button,input,select{font:inherit;color:inherit}
+button{min-height:44px;padding:0 14px;border:1px solid var(--line);border-radius:6px;background:var(--bg);cursor:pointer}
+button[aria-pressed=true]{background:var(--on);color:var(--onink);border-color:var(--on)}
+#riset{border-collapse:collapse;width:100%;margin-top:6px;font-variant-numeric:tabular-nums}#riset th,#riset td{padding:7px 8px 7px 0;text-align:right;border-bottom:1px solid var(--line);font-weight:400}#riset th:first-child{text-align:left}#riset thead th{font-size:14px;color:var(--sub)}#riseq{position:absolute;top:0;transform:translateX(-50%);background:var(--on);color:var(--onink);border-radius:6px;padding:2px 8px;font-size:14px;white-space:nowrap;pointer-events:none}.nm{width:9em;height:44px;font-size:16px;border:1px solid var(--line);border-radius:6px;background:var(--bg);padding:0 10px}button:disabled{color:var(--sub);cursor:default}:focus-visible{outline:3px solid #3f8fe8;outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+main{display:grid;grid-template-columns:minmax(0,1fr)}
+#stage{position:relative;background:#171a1c;color:#f3f4f4;height:clamp(400px,64vh,760px)}
+#scene{width:100%;height:100%;display:block;touch-action:pan-y;cursor:grab}
+#read{position:absolute;left:16px;top:12px;pointer-events:none;text-shadow:0 1px 5px #171a1c}
+#read b{display:block;font-size:clamp(46px,7vw,84px);line-height:1;font-weight:700}
+#read span{font-size:16px}#read strong{display:block;font-size:18px;margin-top:4px}#read small{display:block;font-size:14px;color:#d3d7d9}
+#prog{height:6px;width:180px;background:#454b4f;margin:6px 0}#prog i{display:block;height:100%;width:0;background:#f3f4f4}
+#key{padding:0 4px 8px;font-size:14px;display:flex;flex-wrap:wrap;gap:2px 14px;pointer-events:none}
+#key i{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:5px}
+#foot{position:absolute;left:12px;right:12px;bottom:12px;pointer-events:none}#views{gap:6px}#views button{pointer-events:auto}
+#views button{background:#2a2e31;color:#f3f4f4;border-color:#6b7479;padding:0 12px}
+#views button[aria-pressed=true]{background:#f3f4f4;color:#171a1c}
+#ctl{padding:12px 16px 20px}#pan{display:grid;gap:14px;align-content:start}
+#tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:12px}#tabs button{padding:6px 0;min-height:54px;line-height:1.3;font-weight:700}#tabs small{display:block;font-size:13px;letter-spacing:-.04em;font-weight:400;color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#tabs [aria-selected=true]{background:var(--on);color:var(--onink);border-color:var(--on)}#tabs [aria-selected=true] small{color:inherit}
+#mini{font-weight:700;margin-bottom:10px;position:sticky;top:0;z-index:3;background:var(--bg);padding:8px 0}
+#pre{display:grid;grid-template-columns:1fr 1fr;gap:8px}#pre button{padding:8px 10px;line-height:1.35;min-height:50px}
+.sub{margin-top:22px}.lb{font-size:14px;color:var(--sub);margin:12px 0 5px}.big{font-size:26px;line-height:1.3;font-weight:700}#items{max-height:200px;overflow-y:auto}
+details{margin-top:10px}summary{cursor:pointer;min-height:36px;display:flex;align-items:center;gap:8px;text-decoration:underline;text-underline-offset:4px;width:max-content}details p{max-width:44em}
+#heatt{display:grid;gap:2px}.hr{display:grid;grid-template-columns:8em minmax(0,1fr) 6.2em;gap:10px;align-items:center;min-height:32px;font-variant-numeric:tabular-nums}.hr i{display:block;height:14px;border-radius:0 4px 4px 0;background:var(--bar)}.hr.out i{background:var(--sub)}.hr span:last-child{text-align:right}.hr.sum{border-top:1px solid var(--line);font-weight:700;margin-top:4px;padding-top:4px}
+.f{display:grid;grid-template-columns:7em minmax(0,1fr) auto 2.7em;gap:10px;align-items:center;min-height:50px;font-size:15px}
+.st{display:flex;border:1px solid var(--line);border-radius:6px;overflow:hidden}.f .st button{border:0;border-radius:0;width:42px;padding:0;font-size:20px;line-height:1;touch-action:manipulation;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}.f .st button:active{background:var(--zone)}
+.f .er{grid-column:1/-1;margin:-4px 0 6px;color:var(--ink);font-weight:700}
+.f input[type=range]{width:100%;height:44px;margin:0;accent-color:var(--on)}
+.f input[type=number]{width:64px;height:44px;font-size:17px;text-align:center;border:0;border-inline:1px solid var(--line);border-radius:0;background:var(--bg);padding:0 2px;appearance:textfield;-moz-appearance:textfield}
+.f input::-webkit-inner-spin-button{display:none}
+.f>span:last-of-type{font-size:14px;color:var(--sub)}
+#plan [data-m]{touch-action:none}#plan{width:100%;background:var(--zone);display:block;touch-action:pan-y;max-height:300px}
+.low{display:flex;flex-direction:column;gap:34px;padding:24px 16px 32px}.col{display:contents}
+#fmap{width:100%;height:340px;display:block;margin-top:8px;touch-action:none;background:#eef1f3}#maph{margin-top:8px;font-weight:700}#fsz input{width:5.6em;height:44px;font-size:16px;text-align:right;border:1px solid var(--line);border-radius:6px;background:var(--bg)}.dot{display:inline-block;width:11px;height:11px;margin-right:4px}
+#mapbox.big{position:fixed;inset:0;z-index:9;background:var(--bg);padding:8px 12px;display:flex;flex-direction:column}#mapbox.big #fmap{flex:1;height:auto;min-height:0}
+#cut{width:100%;display:block;background:#171a1c}
+.scale{display:flex;align-items:center;gap:8px;font-size:14px;margin-top:6px}.scale i{flex:1;max-width:220px;height:12px;background:linear-gradient(90deg,#22282b,#7a3d12,#e0761f,#ffd9a0)}
+.b{display:grid;grid-template-columns:8.2em minmax(0,1fr) 5em;gap:10px;align-items:center;min-height:36px}
+.b div{height:18px;background:var(--zone)}.b div i{display:block;height:100%;background:var(--bar);border-radius:0 4px 4px 0}
+.b div{position:relative}.b div u{position:absolute;top:-4px;bottom:-4px;width:2px;background:var(--ink)}.b.now{font-weight:700}
+#find{font-size:17px;font-weight:700;margin-top:8px}
+table{border-collapse:collapse;width:100%;font-size:15px}td,th{text-align:left;padding:6px 10px 6px 0;border-bottom:1px solid var(--line);vertical-align:middle}
+footer{background:var(--zone);padding:18px 16px}footer ul{margin:0;padding-left:1.2em;columns:2 420px;gap:40px}footer li{margin-bottom:6px}
+[hidden]{display:none!important}
+@media(min-width:700px) and (max-width:1099px){#tabs{grid-template-columns:repeat(6,1fr)}#pan:not(.nop){grid-template-columns:1fr 1fr;gap:24px}#planb{position:sticky;top:48px;align-self:start}}
+@media(min-width:1100px){main{grid-template-columns:minmax(0,1fr) 500px}#stage{grid-column:1}#ctl{grid-column:2;grid-row:1/3;position:sticky;top:0;align-self:start;height:calc(100vh - 70px);min-height:520px;padding:8px 0 0 16px;margin-top:-8px;display:flex;flex-direction:column}#tabs{gap:4px;grid-template-columns:repeat(auto-fit,minmax(70px,1fr));padding-right:16px;margin-bottom:8px}#mini{position:static;padding:0;margin-bottom:6px}#pan{flex:1;min-height:0;grid-template-rows:auto minmax(0,1fr);gap:8px}#pan.nop{grid-template-rows:minmax(0,1fr)}#planb{padding-right:16px}#tps{overflow-y:auto;scrollbar-gutter:stable;padding:6px 16px 24px 0;border-top:1px solid var(--line)}#plan{max-height:min(300px,26vh)!important}.low{grid-column:1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:36px;align-items:start}.col{display:flex;flex-direction:column;gap:36px}}
+@media(min-width:1100px) and (max-width:1399px){#stage{height:clamp(440px,72vh,760px)}#read b{font-size:64px}.low{display:flex}.col{display:contents}.low>.col>section{width:100%}}
+@media(max-width:600px){#stage{height:500px}#views button{padding:0 10px}.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--line)}.stack td{border:0;padding:2px 0}#plan{max-height:210px}.big{font-size:23px}.f{grid-template-columns:minmax(0,1fr) auto 2.9em;gap:8px}.f input[type=range]{display:none}.f .st button{width:48px}.f input[type=number]{width:76px}}
+body.mada>:not(#lg){display:none!important}
+#lg{min-height:100dvh;display:grid;place-items:center;padding:20px 16px}#lg[hidden]{display:none}
+#lgF{width:100%;max-width:360px;text-align:center}#lgF h1{margin:10px 0 18px}#lgF img{border-radius:16px}
+#lgF label{display:block;text-align:left;font-weight:700;margin:12px 0 4px}#lgF input{width:100%;height:48px;font-size:17px;padding:0 12px;border:1px solid var(--line);border-radius:6px;background:var(--bg)}
+#lgF button{width:100%;min-height:50px;margin-top:18px;background:var(--on);color:var(--onink);font-weight:700}#lgF button:disabled{opacity:.6}
+#lgMsg{font-weight:700;margin-top:14px}#lgMsg:empty{display:none}#lgWho{margin-top:8px;overflow-wrap:anywhere}#lgF .note{margin-top:14px;text-align:left}
+#hitoW{margin-left:auto;display:flex;gap:6px 12px;align-items:center;flex-wrap:wrap;font-size:14px}#hitoW[hidden]{display:none}#hitoW button{min-height:40px;padding:0 12px}
+#atarashii{position:fixed;left:50%;bottom:calc(12px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:50;background:var(--on);color:var(--onink);max-width:94vw}#atarashii[hidden]{display:none}
+</style></head><body class="mada">
+<div id="lg" hidden><form id="lgF" novalidate><img src="icon192.png" alt="" width="72" height="72"><h1>気流の見える化</h1>
+<div id="lgIn"><label for="lgId">メールアドレス</label><input id="lgId" type="email" autocomplete="username" autocapitalize="off"><label for="lgPw">パスワード</label><input id="lgPw" type="password" autocomplete="current-password"><button id="lgBtn">ログイン</button></div>
+<p id="lgMsg" role="alert"></p>
+<div id="lgNg" hidden><p id="lgWho"></p><button id="lgOther" type="button">別のアカウントでログイン</button><p class="note">押すと、この端末の現場管理ポータルもログアウトになります。</p></div>
+<p class="note">現場管理ポータルと同じアカウントです。使えるのは「気流の見える化」の権限がある人だけです。</p></form></div>
+<button id="atarashii" type="button" hidden>新しい版があります（押すと入れ替わります。条件は残ります）</button>
+<header><h1>気流の見える化</h1><div class="row" id="modes"><button data-mode="suck">吸込み（厨房フード）</button><button data-mode="blow">吹出し（制気口）</button></div><p id="lead"></p><div id="hitoW" hidden><span>Ver.気流20261227-01</span><span id="hito"></span><button id="deru" type="button">ログアウト</button></div></header>
+<main>
+<section id="stage" aria-label="立体の図">
+  <canvas id="scene" role="img" aria-label="風と煙の流れの立体図"></canvas>
+  <div id="read"><span id="capn"></span><b id="cap">–</b><div id="prog"><i></i></div><strong id="ok" hidden></strong><small id="sub1"></small><small id="sub2"></small><small id="sub3"></small><small id="sub4"></small></div>
+  <div id="foot"><div id="key"></div>
+  <div id="views" class="row"><button data-v="0.55,0.22" id="vslant">斜め</button><button data-v="0,0.04">正面</button><button data-v="1.45,0.06">横</button><button data-v="0,1.35">上</button><button id="zin" aria-label="大きく">＋</button><button id="zout" aria-label="小さく">－</button><button id="pause">止める</button></div></div>
+</section>
+<section id="ctl" aria-label="条件の入力">
+  <div id="tabs" role="tablist"></div><p id="mini" hidden></p>
+  <div id="pan">
+  <div id="planb"><svg id="plan" role="img" aria-label="上から見た配置。物を指やマウスで動かせます"></svg><p class="note">上から見た図（上が奥）。<span id="plannote"></span>押すと直せて、引くと動きます。</p></div>
+  <div id="tps">
+  <div class="tp" data-tab="pre"><h2>近い見本を選ぶ</h2><p class="note" style="margin-bottom:10px">選んだ後で、ほかの見出しを押して寸法や風量を直します。前の条件は消えます。</p><div id="pre"></div></div>
+  <div class="tp" data-tab="hood"><h2>フード</h2><div id="g1"></div><button id="side" aria-pressed="false" style="margin-top:8px">左右に側板を付ける</button></div>
+  <div class="tp" data-tab="stove"><h2>こんろ</h2><div id="g2"></div><p class="note">「上へ上がる熱」の50％は仮の値です。機器の値が分かれば入れ替えてください。</p></div>
+  <div class="tp" data-tab="room"><h2 id="roomh"></h2><div id="g3" data-only="suck"></div><p id="pnote" class="note" hidden></p><div id="b3" data-only="blow"></div><div data-only="blow"><div id="ltb" hidden><p class="lb">照明の種類</p><div class="row" id="lts"></div><p class="note" id="ltn"></p></div></div>
+    <div data-only="blow"><h2 class="sub">図面から読む</h2><div class="row"><button id="ifcb">図面（IFC）を選ぶ</button><button id="ifcs">見本の図面を開く</button></div><input type="file" id="ifcf" accept=".ifc" hidden><p class="note" id="ifcm" style="margin-top:6px">レブロや Tfas で IFC の形で保存した図面を、部屋ごとに計算します。壁の無い設備だけの図面は、部屋の範囲を図の上で囲みます。ここへ引っぱって入れることもできます。図面はこの端末の中だけで読み、どこへも送りません。</p>
+    <div id="ifcv" hidden><div class="row" id="floors" style="margin-top:8px"></div><div class="row" id="rooms" style="margin-top:8px"></div>
+      <div id="mapbox"><p id="maph"></p><canvas id="fmap" role="img" aria-label="階の図。部屋を押すと選べます。範囲を囲むこともできます"></canvas>
+      <div class="row" style="margin-top:8px"><button id="mfr" aria-pressed="false">範囲を囲む</button><button id="mzi" aria-label="図を大きく">＋</button><button id="mzo" aria-label="図を小さく">－</button><button id="mall">全体</button><button id="mbig">画面いっぱいで見る</button></div>
+      <div class="row" id="fsz" hidden style="margin-top:8px"><label>幅 <input type="number" inputmode="numeric" id="fw" step="50"> mm</label><label>奥行 <input type="number" inputmode="numeric" id="fd" step="50"> mm</label><label>天井の高さ <input type="number" inputmode="numeric" id="fc" step="50"> mm</label></div>
+      <p class="note" style="margin-top:6px"><span class="dot" style="background:#1f6fd0"></span>吹出し <span class="dot" style="background:#c2410c"></span>吸込み。違うときは、印を押すと入れ替わります。<span class="dot" style="background:#f0a030"></span>窓</p></div></div></div>
+    <h2 class="sub">計算の細かさ</h2><div class="row" id="fine"></div><p class="note" id="finen" style="margin-top:6px"></p></div>
+  <div class="tp" data-tab="out"><h2>制気口</h2><div class="row" id="outs" style="margin-bottom:6px"></div><p id="osum" style="margin-bottom:6px"></p><p id="oname" class="note" style="margin-bottom:6px"></p><p class="lb">種類</p><div class="row" id="types" style="margin-bottom:6px"><button data-t="anemo">アネモ</button><button data-t="VHS">VHS</button><button data-t="HS">HS</button><button data-t="nozzle">ノズル</button><button data-t="line">ライン</button></div><div class="row" id="cones" style="margin-bottom:6px"><button data-c="C2">丸（C2）</button><button data-c="E2">角（E2）</button></div><div class="row" id="sizes" style="margin-bottom:6px"></div><div class="row" id="pats" style="margin-bottom:6px"><button data-f="90">水平</button><button data-f="0">垂直</button></div><div class="row" id="slots" style="margin-bottom:6px"></div><div class="row" id="noz" style="margin-bottom:6px"><button data-t="nozzle">首振り</button><button data-t="fixed">固定（角度なし）</button></div><p id="tnote" class="note" style="margin-bottom:6px"></p><p class="lb" id="facel">付ける面</p><div class="row" id="faces" style="margin-bottom:6px"><button data-face="top">天井</button><button data-face="left">左壁</button><button data-face="right">右壁</button><button data-face="back">奥壁</button><button data-face="front">手前壁</button></div><div class="row" id="rots" style="margin-bottom:6px"><button data-r="0">左右に長い</button><button data-r="1">奥へ長い</button></div><p class="lb">風量・大きさ・向き</p><div id="b1"></div><div id="b1s"></div><div id="b1d"></div><div id="b1l"></div><div id="b1f"></div><div id="b1h"></div><div id="b1i"></div><div id="b1t"></div><div id="b1w"></div><div id="b1v"></div><div id="b1z"></div><div id="b1c"></div><button id="odel" style="margin-top:6px"></button><h2 class="sub">指定場所（風を届けたい所）</h2><div id="b2"></div></div>
+  <div class="tp" data-tab="obj"><h2>置く物を選ぶ</h2><div class="row" id="adds"></div><div id="itemb" hidden><h2 class="sub">置いてある物</h2><div class="row" id="items"></div></div><div id="sel" hidden><h2 id="seln" style="margin-top:22px"></h2><div class="row" id="shp" style="margin-bottom:6px" hidden><button data-n="0">立つ</button><button data-n="1">座る</button><button id="turn">向きを変える</button></div><div id="winc" hidden><div class="row" id="wdir" style="margin-bottom:6px"></div><div class="row" id="wgl" style="margin-bottom:6px"></div><div class="row" style="margin-bottom:6px"><span class="row" id="wssn"></span><button id="wbl" aria-pressed="false">ブラインドを閉める</button></div><p class="note" id="wnote" style="margin-bottom:6px"></p></div><div id="rdb" hidden><p class="note" style="margin-bottom:4px">機器の種類（押すと、目安の熱と大きさが入ります）</p><div class="row" id="rds" style="margin-bottom:6px"></div><p class="note" style="margin-bottom:4px">厨房の機器</p><div class="row" id="rdk" style="margin-bottom:6px"></div><div class="row" id="rdf" style="margin-bottom:6px" hidden></div><p class="note" id="rdn" style="margin-bottom:6px"></p></div><div id="g4"></div><button id="del">この物をなくす</button></div><p class="note" id="exsum" style="margin-top:12px" hidden></p><div id="mkb" hidden><p class="lb">入口から入る空気</p><div class="row"><button data-n="0">室温の空気（となりの部屋）</button><button data-n="1">外の空気</button></div></div><div id="b8" hidden style="margin-top:6px"></div></div>
+  <div class="tp" data-tab="env"><div id="env"><h2>外に面している所</h2><div class="row" id="exs" style="margin-bottom:6px"></div><div id="wksb" hidden><p class="lb">外の壁の種類（U値は熱の通しやすさ、W/m²K。小さいほど断熱が良い）</p><div class="row" id="wks" style="margin-bottom:6px"></div><div id="b4w"></div><div id="wpsb"><p class="lb">外の壁の外側の色（日の熱の吸いやすさ）</p><div class="row" id="wps" style="margin-bottom:6px"></div></div></div><div id="rksb" hidden><p class="lb">屋根の種類</p><div class="row" id="rks" style="margin-bottom:6px"></div><div id="b4r"></div><div id="rpsb"><p class="lb">屋根の外側の色（日の熱の吸いやすさ）</p><div class="row" id="rps" style="margin-bottom:6px"></div></div></div><div id="tosb" hidden><h2 class="sub">外の温度</h2><div class="row" id="tos" style="margin-bottom:6px"></div><div id="b4"></div></div><div id="sunb" hidden><h2 class="sub">日当たり</h2><div class="row" style="margin-bottom:6px"><button id="sunon" aria-pressed="true">壁・屋根に日が当たる</button><button id="lagon" aria-pressed="true">壁が温まるまでの遅れ</button></div><div><div id="azb"><p class="lb">手前の壁が向く方位</p><div class="row" id="azs" style="margin-bottom:6px"></div></div><div id="b4s"></div><p class="note" id="sunn" style="margin-bottom:6px"></p></div></div></div><div id="tankb" hidden><h2 class="sub">床・間仕切り</h2><div id="tankk"><p class="lb">床の仕上げ</p><div class="row" id="fls"></div><p class="lb">間仕切り（外に面していない壁）</p><div class="row" id="pws"></div></div><div class="row" style="margin-top:10px"><button id="tankon" aria-pressed="true">床・間仕切りにたまる熱を入れる</button></div><p class="note" id="tankn" style="margin-top:6px"></p></div></div>
+  <div class="tp" data-tab="ac"><h2>制気口から出る風</h2><div class="row" id="circ"><button data-n="1">部屋の空気を冷やして戻す（ふつうの空調）</button><button data-n="0">外の空気を冷やして入れる</button></div>
+    <h2 class="sub">部屋を使う時間</h2><p class="note">夜は空調を止めるとみて、朝の立ち上がりを出します。</p><div id="b10"></div><div id="b11"></div><div id="useb"><p class="lb">人・機器・照明の熱</p><div class="row" id="uses"></div><div id="b7"></div></div>
+    <h2 class="sub">湿気と換気</h2><div id="b9"></div><button id="defs" hidden style="margin-top:6px">湿気と換気を、目安の値に戻す</button></div>
+  </div></div>
+</section>
+<div class="low">
+ <div class="col">
+  <section style="order:1"><h2 id="cuth"></h2><div class="row" style="margin-bottom:8px" id="planes"><button data-p="front" aria-pressed="true">正面から見た断面</button><button data-p="side" aria-pressed="false">横から見た断面</button></div>
+    <div class="row" id="cutk" hidden style="margin-bottom:8px"><button data-t="0" aria-pressed="true">風の速さ</button><button data-t="1" aria-pressed="false">温度</button></div><canvas id="cut" role="img" aria-label="断面の図"></canvas><div class="scale"><span id="tlo"></span><i id="ramp"></i><span id="thi"></span></div><p class="note" id="tip"></p></section>
+  <section data-only="blow" style="order:4"><div id="loadb"><h2 id="loadh"></h2><p id="load" class="big"></p><p id="loads"></p><details><summary>くわしく</summary><p id="loadn"></p></details></div>
+    <div id="heatb"><h2 class="sub">部屋に入る熱</h2><div id="heatt"></div><div class="row" style="margin-top:10px"><button id="toHot" hidden></button><button id="toEnd" hidden></button></div><details><summary>くわしく</summary><p id="heat" hidden></p></details></div></section>
+  <section style="order:6"><h2>結果を1枚のPDFにする</h2><div class="row"><input id="pdft" type="text" maxlength="60" placeholder="件名（空でもよい）" aria-label="件名" style="flex:1 1 220px;max-width:420px;height:44px;font-size:16px;border:1px solid var(--line);border-radius:6px;background:var(--bg);padding:0 10px"><button id="pdfb" disabled>PDFを保存</button></div><p class="note" id="pdfn" style="margin-top:6px"></p>
+    <p style="margin:12px 0 6px"><b>2つの案を並べた紙</b></p><div class="row"><button id="pinb" disabled>今の案を覚える</button><button id="cmpb" disabled>並べたPDFを保存</button><span style="flex-basis:100%;height:0"></span><input class="nm" id="nma" type="text" maxlength="16" aria-label="左の案の名前"><input class="nm" id="nmb" type="text" maxlength="16" aria-label="右の案の名前"></div><p class="note" id="cmpn" style="margin:6px 0"></p><div id="pdfv" hidden style="margin-top:8px"><button id="pdfs" hidden style="margin-bottom:8px;background:var(--on);color:var(--onink)">PDFを保存・送る</button><img id="pdfi" alt="PDFの中身" style="display:block;width:100%;max-width:640px;border:1px solid var(--line)"></div></section>
+ </div>
+ <div class="col">
+  <section style="order:2"><h2 id="barh"></h2><div id="bars"></div><p id="find"></p><p class="note" id="barn"></p></section>
+  <section style="order:3" id="hsec" hidden><h2>フードの排気を変えると、どれだけ吸えるか</h2><div id="hbars"></div><p id="hfind" style="font-size:17px;font-weight:700;margin-top:8px"></p><p class="note">フードの下の機器から上がる熱気のうち、フードに入った割合です。制気口の風量は今のままです。棒を押すと、その排気の風量になります。</p></section>
+  <section id="riseb" style="order:5"><h2>夜に空調を止めた後の、朝の立ち上がり</h2><p id="rise"></p><div id="risek"><p id="risej"></p><table id="riset"></table><p style="margin:14px 0 2px"><b id="risel"></b></p><div id="risec" style="position:relative"><svg id="rises" role="img" style="display:block;width:100%;touch-action:pan-y"></svg><div id="riseq" hidden></div></div></div><details><summary>くわしく</summary><p id="risen"></p><p class="note" id="risem" style="margin-top:6px"></p></details></section>
+  <section style="order:7"><div class="row" style="margin-bottom:8px"><h2 style="margin:0">条件の記録</h2><button id="keep">今の条件と結果を記録</button></div>
+    <table class="stack"><thead><tr><th>条件</th><th>結果</th><th>温度</th><th></th></tr></thead><tbody id="log"></tbody></table><p class="note" id="nolog">まだ記録はありません。この端末の中だけに残ります。</p></section>
+ </div>
+</div>
+</main>
+<footer><h2>この計算で分かること・分からないこと</h2><p>検討の目安です。法律や条例で決まっている必要風量の判定には使えません。実際の現場で測った値とは、まだ比べていません。</p><details><summary>計算の決まりと、確かめた結果</summary><ul>
+<li data-only="suck">熱い空気が上がる量は、換気の設計で使われる公式と比べて、高さ0.6〜1.5mで0.82〜1.06倍でした。</li>
+<li data-only="suck">計算の細かさ（10cmと8cm）で、吸える割合が5ポイントほど変わりました。</li>
+<li data-only="suck">部屋は幅4m・奥行3m。奥は壁、左右と手前は開いていて、空気が自由に入る前提です。横風は左から右へ吹き、このときだけ手前からの出入りはありません。</li>
+<li data-only="suck">排気口はフードの天板の中央に1つです。グリスフィルター、給気口、鍋の形、ふきこぼれや炎は入っていません。</li>
+<li data-only="suck">吸える割合は、直近15秒の「排気口へ入った煙÷出た煙」です。</li>
+<li data-only="blow">「届いた」の目安0.25 m/sは、三菱電機のカタログの到達距離（残風速0.25 m/s）などで使われている値です。変えられます。</li>
+<li data-only="blow">物のない広い所では、まっすぐ吹いた風の中心の速さが、ASHRAE（米国の空調の学会）の公式と比べて1〜6mで0.84〜1.08倍でした。</li>
+<li data-only="blow">制気口の種類は、代表的なアネモ・VHS・HS・ノズル・ラインの5つです。画面で増やせるのは6つまで、図面からは24個までです。</li>
+<li data-only="blow">図の上で囲んだ範囲は、まわりが壁の、閉じた部屋として計算します。本当は続いている所も、囲んだ線で止まります。吹出しと吸込みは、つながっているダクトの用途から見分けます。</li>
+<li data-only="blow">ラインの風が出る幅は、空研工業のカタログ（VTL・VL）の有効面積から、スロット1本につき19.5mmです。図面では、名前（BL-D など）か幅から本数を見分けます。羽根付きの KL は、同じカタログの番号ごとの有効面積を使います（KL の届く距離は、カタログと比べていません）。ほかのメーカーの有効面積とは比べていません。風の届き方も同じカタログの距離（風が0.5 m/sに落ちる所、室温と同じ温度の風）に合わせてあり、マス7.5〜14cmで0.87〜1.06倍（23通り）でした。</li>
+<li data-only="blow">アネモの首の内径・外側の寸法と、風の届き方は、空研工業のカタログ（C2・E2）に合わせています。カタログの距離（風が0.5 m/sに落ちる所、室温と同じ温度の風）と比べて、マス10cmで0.87〜1.20倍、13cmで0.80〜1.27倍（19通り）でした。垂直に10℃冷たい風を吹くと、カタログの0.65〜0.79倍と短めに出ました（10℃温かい風は0.98〜1.11倍）。水平と垂直の間の角度はカタログに無く、間をつないだ計算です。協立エアテックのC2は、首の内径が2〜3mm大きいだけです。</li>
+<li data-only="blow">同じサイズのアネモでも、届く距離はメーカーや品物で違います。協立エアテックの距離や、オート形・天井汚染防止形とは比べていません。</li>
+<li data-only="blow">真下に吹くラインは、米国の設計資料（UFC 3-410-01）の公式と比べて、1〜3.5mで0.86〜1.20倍でした。傾けると天井に引き寄せられ、45度では天井に沿って流れました。引き寄せられ方は、実物とは比べていません。</li>
+<li data-only="blow">丸い口から30度に傾けて吹いた計算は、口から2〜3.5mの中心の速さが、まっすぐ吹くときの公式の5〜7割でした。</li>
+<li data-only="blow">制気口を2つ並べてくっつけた計算は、同じ面積の1つの口と比べて、中心の風の速さが0.88〜0.99倍でした（1〜6m）。</li>
+<li data-only="blow">「来ている風」の％は、指定場所の20cm以内に来た印を、出てきた制気口ごとに数えた、おおよその割合です。口の位置は計算のマスに合わせるため、最大でマスの半分ずれます。左右対称に置いても、「早い」では7：3ほどに片寄ることがありました。</li>
+<li data-only="blow">図面（IFC）からは、壁・天井・梁・家具・制気口の位置と寸法、書いてあれば風量を読みます。外に面した窓は、日射と、ガラスを伝わる熱に使います（枠も含めた寸法をガラスとみるので、少し多めです）。ドアと窓は閉まっている扱いです。梁や家具は、外側の寸法の箱に直しています。斜めや丸い物は大きめになります。</li>
+<li data-only="blow">図面の吸込み口が複数のとき、どこからどれだけ吸うかは計算が決めます。図面の還気の風量には合わせていません。</li>
+<li data-only="blow">図面の読み込みは、自作の見本と、レブロ2026・Tfas14 が書き出した図面で確かめています。計算の答えを、現場で測った値とは比べていません。</li>
+<li data-only="blow">四方が壁の部屋で、吸込み口から同じ量が出ていきます。部屋の平均の温度は、入れた室温のまま保たれる前提です。すき間風、となりの部屋や床から伝わる熱、人の動きは入っていません。</li>
+<li data-only="blow">人の熱は、椅子でパソコン作業をする人の値です（26℃で1人60W。汗の分の60Wは、必要な冷房の能力にだけ入れます）。4割がまわりの空気を直接温め、6割は放射で床や壁を温めてから空気へ移るとしています。</li>
+<li data-only="blow">日射は、よく晴れた日の太陽の高さと向きから計算した値で、雲や隣の建物の影は入っていません。床の日なたは、横へのずれを省いて描いています。ガラスを通る割合は、IBECs の BESTwindowDB の値です。</li>
+<li data-only="blow">外の壁・屋根・窓ガラスを伝わる熱は、面積×U値（熱の通しやすさ）×外と室温の差です。日が当たる壁・屋根は、外の温度を「外の温度＋日射×吸いやすさ×0.04」に上げて計算します（よく晴れた日の大阪あたり。となりの建物の影は入っていません）。厚い壁ほど、熱が遅れて、弱くなって入ります。その遅れは、壁の材料の厚さと重さから、同じ天気が毎日続くとして計算します（室温は1日じゅう同じとします）。U値だけを変えたときは、先に選んだ種類の重さのままです。外の温度は15時が最高の、なめらかな上がり下がりとみます。「いちばん暑くなる時刻」（冬は、いちばん寒くなる時刻）は、部屋の空気に入る熱の合計（床や間仕切りにたまる分・出てくる分も）を0〜23時で比べて決めます。人・機器・照明の熱は、使う時間を決めなければ1日じゅう同じとみます。夜に空へ熱が逃げて冷える分も入っていません。外側の色の値は目安の表からで、最初は「コンクリートのまま」を仮に入れてあります。</li>
+<li data-only="blow">床・間仕切り・天井にたまる熱：日射や、人・機器・照明・壁から放射で出た熱は、まず床や壁を温め、時間をかけて空気へ出ます。面の材料の厚さと重さから、同じ天気と使い方が毎日続くとして計算します（室温は1日じゅう同じとします。夜に止めて室温が動く分は、「朝の立ち上がり」だけに入れています）。面を薄く切って時間を進める別の計算と、差は0.5％ほどでした。米国の空調の学会（ASHRAE）の表とは、放射の熱のうち3時間後までに出てくる分が、表の41〜82％に対して45〜73％で、軽い部屋では表より遅めに出ます。棚・机・機器などの物と、OAフロアの板にたまる分は入っていません。コンクリートの床は150mm、カーペットは7mm、木の床は合板12mm、せっこうボードは12.5mm、天井は9.5mmの板とみた仮の値です。</li>
+<li data-only="blow">U値は、ガラスが BESTwindowDB、壁が建築研究所の計算式とコンクリートの値、ALC が設計で使われる熱伝導率0.17から出した値です。鉄板1枚は、板の分を0とみています。外の温度35.7℃・1.8℃は、建築設備設計基準（令和3年版）の大阪の値です。</li>
+<li data-only="blow">熱のうち、放射で床や壁へ行く割合は、米国の空調の学会（ASHRAE）の値です：人60％、吊り下げの蛍光灯57％、ファンのある事務機器10％・無い事務機器30％、外の壁46％、屋根60％、窓ガラスとブラインドの内側33％（遮熱Low-E は46％）、ブラインドの無い窓の日射100％。残りは、すぐ空気を温めます。機器は、種類を選ぶまでは「ファンのある事務機器」とみます。</li>
+<li data-only="blow">LED照明は、アイオワ州立大学が器具を実測した値です（種類ごとに1〜6台の平均）。使う電気のうち放射は、吊り下げ58％・埋め込み37％・ダウンライト16％・高天井46％。部屋に入るのは、埋め込みとダウンライトが47％で、残りは天井裏へ行きます。天井裏の熱が、天井板を通って部屋へ戻る分は入っていません。</li>
+<li data-only="blow">厨房の機器の放射の割合は、米国の国立研究所（NREL）の報告書の値です（電気／ガス）：グリドル39／18％、フライヤー36／23％、オーブン22／8％、スチーマー10／10％、コンロ10／11％、焼き物器35／12％。目安の熱は、米国の省エネ基準（ENERGY STAR）の待機中の上限で、基準に合わない古い機種はもっと大きくなります。コンロと焼き物器は全開のときの定格です。</li>
+<li data-only="blow">フードは、機器から上がる熱気に印を付けて、フードに吸い込まれた分の割合を出します。フードの35cmほど外まで出た熱気は、漏れたと数えます。同じこんろ・フードで「吸込み」の画面と比べると、吸えた割合の差は、95％以上吸える風量で0〜5ポイント、足りない風量で4〜9ポイント（こちらが少なめ）でした（6通り、マス10cm）。フードの天板から上は、天井までふさがっている形です。吸う所は天板の中央に1つで、グリスフィルター、鍋の形、フードに付いた給気は入っていません。排気で出ていく分の空気は、壁に仮に置いた戸口（幅900×高さ2,000mm）から入ります。制気口の風が「部屋の空気を冷やして戻す」物なら排気と同じ量、「外の空気を冷やして入れる」物なら足りない分だけです。入口の空気は、室温の空気か外の空気かを選べます。風の計算に入れるのは温度の分だけで、湿気の分は必要な冷房の能力にだけ入れます。</li>
+<li data-only="blow">必要な冷房の能力は、部屋の熱・外の空気・人の汗を、時刻ごとに足して、いちばん大きい時刻を出した目安です。外の湿気は大阪の設計用の値（夏は18.1〜19.3 g/kg、冬は2.5 g/kg）、換気は1人あたり毎時30m³、人の汗は1人120Wから温度の分を引いた値です。機器から出る湯気は、温度の分に含めています。すき間風、床やとなりの部屋から伝わる熱、ダクトやファンの熱、余裕は入っていません。夜に止めた後の朝の分は、「朝の立ち上がり」に別に出します。機種の能力は外と室内の温度で変わるので、カタログの能力表で確かめてください。</li>
+<li data-only="blow">朝の立ち上がりは、空調を止めて室温が動く分だけ、床・壁・天井・家具に出入りする熱を5分ずつ計算した目安です。同じ天気が毎日続くとみます。夜のすき間風（1時間に0.2回）と、家具の量（木25mmの板を床の半分の広さ）は仮の値です。となりの部屋との出入り、壁や家具が吸う湿気、機種の立ち上がりの遅れは入っていません。建築設備設計基準（平成27年版）の、朝の分を見込む係数（最大1.1倍）より大きく出る条件が多くあります。</li>
+<li data-only="blow">事務機器の目安の熱は、米国の国立研究所が使っているところを測った値から決めました（パソコン50〜70W、ノート20〜40W、モニター20〜60Wの真ん中。コピー機は古い機種の平均225W）。モーターの放射50％は、技術資料のサイトの値です。</li>
+<li data-only="blow">熱で上がる空気の量は、公式と比べて、熱源の0.4m上で約1.8〜2.2倍、0.8〜2m上で0.7〜1.9倍でした（計算のマス10〜13cm）。人のように小さい熱では多めに出ます。</li>
+<li data-only="blow">「早い」と「細かい」で、指定場所の風の速さが1割ほど変わりました。風が垂れ壁や棚のふちをかすめる配置では、2倍ほど変わることがあります。そのときは「細かい」でも確かめてください。</li>
+<li data-only="blow">冷風・温風では風がゆれるので、数字は直近30秒の平均です（温度差なしは15秒）。それでも時間とともに変わることがあります。</li>
+<li data-only="blow">「風の道のり」は、制気口から風に乗せた印のうち、指定場所の20cm以内を通った物の、長さがまん中の1本です。</li>
+</ul></details></footer>
+<script>var APP_VER = 'Ver.気流20261227-01', KIRYU_FILES = ["sim.js","scene.js","ifc.js","sample.js","engine.js","report.js","app.js"];</script><script type="module" src="login.js?v=20261227-01"></script>
+</body></html>
