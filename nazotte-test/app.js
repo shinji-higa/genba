@@ -609,8 +609,15 @@
     else if (S.calib) t = '縮尺合わせ：' + (S.calib.p1 ? '2点目' : '1点目') + 'をクリック／Esc やめる';
     else {
       var it = S.tracing ? itemById(S.curItem) : null, a;
+      var yb = document.body.classList.contains('yubi');
       if (S.box) a = S.box.touch ? ['囲んではなす', boxCross() ? '今は 掛かった物も選ぶ' : '今は 囲んだ物だけ選ぶ', '選び方は 図面の上のボタンで切り替え'] : ['囲んではなす', boxCross() ? '今は 掛かった物も選ぶ' : '今は 囲んだ物だけ選ぶ', '右ボタンかスペース 切り替え', 'Esc やめる'];
-      else if (S.multi && document.body.classList.contains('yubi')) a = ['下の帯で まとめて変える・消す', 'やめる 選ぶのをやめる'];
+      else if (S.multi && yb) a = ['下の帯で まとめて変える・消す', 'やめる 選ぶのをやめる'];
+      else if (yb && S.hani) a = ['1本指で囲む まとめて選ぶ', '2本指 大きさと移動', '「範囲選択」をもう一度押す 終わる'];
+      else if (yb && S.selSeg) a = ['下の「消す」で消す', '何もない所を押す 選ぶのをやめる'];
+      else if (yb && it && isCount(it)) a = ['押す 1つ数える', '2本指 大きさと移動'];
+      else if (yb && it && S.last) a = ['押す 次の点', '2本指 大きさと移動', '下のボタンで 立上り・区切る'];
+      else if (yb && it) a = ['押す 引きはじめる', '2本指 大きさと移動', '線を押す 選ぶ'];
+      else if (yb) a = ['押す 選んでいる資材で拾いはじめる', '2本指 大きさと移動', '線を押す 選ぶ'];
       else if (S.multi) a = ['下の帯で まとめて変える', 'Delete 消す', 'Ctrl＋囲む 足す', 'Shift＋囲む 外す', 'Esc やめる'];
       else if (S.selSeg) a = ['Delete 消す', 'Esc 選ぶのをやめる'];
       else if (it && isCount(it)) a = ['クリック 1つ数える', '置いた点をクリック 選ぶ', 'Esc 終わる'];
@@ -618,13 +625,14 @@
       else if (it) a = ['クリック 引きはじめる', '線・点をクリック 選ぶ', '右クリック 中身を変える', 'Esc 終わる'];
       // 資材の欄は右にある（動かせる）ので「左の資材」とは言わない（2026-12-21 ユーザー「なぞって君の方も直して」）
       else a = ['クリック 選んでいる資材で拾いはじめる', '線・点をクリック 選ぶ', '長押しして囲む まとめて選ぶ', '右クリック 資材を選ぶ'];
-      if (S.undo.length) a.push('Ctrl+Z 戻す');
-      if (S.redo.length) a.push('Ctrl+Y 進む');
+      if (S.undo.length && !yb) a.push('Ctrl+Z 戻す');
+      if (S.redo.length && !yb) a.push('Ctrl+Y 進む');
       t = (it ? '拾い中：' + itemTitle(it) + '　' : '') + a.join(' ／ ');
       if (it) live = qtyText(it, C.itemQty(it, d.scale || 0));
     }
     $('modeText').textContent = t;
     $('liveText').textContent = live;
+    hiroku();
   }
 
   // ---------------- マウス ----------------
@@ -1181,21 +1189,60 @@
     ctx.lineWidth = 2; ctx.strokeStyle = cr ? '#0f766e' : '#2f55d4'; if (cr) ctx.setLineDash([8, 5]); ctx.strokeRect(x, y, w, h); ctx.restore();
     label((S.box.rem ? '外す：' : S.box.add ? '足す：' : '') + (cr ? '掛かった物も選ぶ' : '囲んだ物だけ選ぶ'), x + 4, Math.max(18, y - 8), cr ? '#0f766e' : '#2f55d4');
   }
-  // 指（iPad）：1本指の長押しで囲む。長押しになる前に動かしたときは今までどおり
+  // 指・ペン（iPad。2026-12-27 ユーザー「範囲選択ができませんでした」「図面が小さくなる」）：
+  //   2本指＝図面を大きく・小さく・動かす　1本指で動かす＝図面を動かす（「範囲選択」を押してあるときは囲む）　長押ししてから動かす＝囲む　押すだけ＝クリック
+  //   ページの送りに取られないように、図面の上の指の動きは全部ここで受ける（ui.css の touch-action: none も要る）
+  var G2 = null;   // 今の指の動き。{ n 指の数, x, y まん中, d 2本の間, ugoku 動いたか }
   function tPt(e) { var r = cv.getBoundingClientRect(), t = e.touches[0] || e.changedTouches[0]; return { x: t.clientX - r.left, y: t.clientY - r.top }; }
-  try { if (matchMedia('(pointer: coarse)').matches) yubi(); } catch (e) { }
-  cv.addEventListener('touchstart', function (e) { if (!document.body.classList.contains('yubi')) yubi(); if (e.touches.length !== 1) { holdOff(); if (S.box) { S.box = null; draw(); } return; } holdOn(tPt(e), e, 450); }, { passive: true });
+  function tMid(e) { var r = cv.getBoundingClientRect(), a = e.touches[0], b = e.touches[1] || a; return { n: Math.min(2, e.touches.length), x: (a.clientX + b.clientX) / 2 - r.left, y: (a.clientY + b.clientY) / 2 - r.top, d: Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY) }; }
+  var YUBI = false; try { YUBI = matchMedia('(pointer: coarse)').matches; } catch (e) { }   // 指がおもな端末（iPad）。画面に触れるだけのPCでは、欄を勝手にしまわない
+  if (YUBI) yubi();
+  cv.addEventListener('touchstart', function (e) {
+    if (!document.body.classList.contains('yubi')) yubi();
+    var u = !!(G2 && G2.ugoku); G2 = tMid(e); G2.ugoku = u || G2.n > 1;
+    if (G2.n > 1) { holdOff(); if (S.box) { S.box = null; draw(); } hideCtx(); return; }
+    holdOn(tPt(e), e, 450);
+  }, { passive: true });
   cv.addEventListener('touchmove', function (e) {
+    e.preventDefault(); if (!G2 || !S.base) return;
     var p = tPt(e);
-    if (S.box) { e.preventDefault(); boxMove(p); return; }
-    if (S.hold && Math.hypot(p.x - S.hold.x, p.y - S.hold.y) > 10) holdOff();
+    if (S.box) { boxMove(p); return; }
+    var m = tMid(e);
+    if (m.n !== G2.n) { m.ugoku = G2.ugoku; G2 = m; return; }
+    if (!G2.ugoku) {
+      if (Math.hypot(m.x - G2.x, m.y - G2.y) <= 10) return;   // 押しただけの、指のぶれ
+      if (S.hani && S.hold) { boxStart(); boxMove(p); return; }
+      holdOff(); hideCtx(); G2.ugoku = true;
+    }
+    var w = s2w(G2.x, G2.y), z = m.n > 1 && G2.d > 0 ? Math.max(0.05, Math.min(40, S.zoom * m.d / G2.d)) : S.zoom;
+    S.zoom = z; S.panX = m.x - w.x * z; S.panY = m.y - w.y * z; m.ugoku = true; G2 = m; draw();
   }, { passive: false });
   cv.addEventListener('touchend', function (e) {
-    holdOff(); if (!S.box) return;
-    e.preventDefault();   // このあとの「クリック」で点を置かない
-    if (S.box.moved) boxEnd(); else { S.box = null; draw(); toast('長押ししたまま、指を動かして囲んでください'); }
+    holdOff();
+    if (S.box) {
+      e.preventDefault(); G2 = null;   // このあとの「クリック」で点を置かない
+      if (S.box.moved) boxEnd(); else { S.box = null; draw(); toast('長押ししたまま、指を動かして囲んでください'); }
+      return;
+    }
+    if (G2 && G2.ugoku) { e.preventDefault(); if (e.touches.length) { G2 = tMid(e); G2.ugoku = true; } else { G2 = null; saveView(); scheduleHi(); } }
+    else G2 = null;
   }, { passive: false });
-  cv.addEventListener('touchcancel', function () { holdOff(); if (S.box) { S.box = null; draw(); } });
+  cv.addEventListener('touchcancel', function () { holdOff(); G2 = null; if (S.box) { S.box = null; draw(); } });
+  // 「範囲選択」を押すと、長押ししなくても1本指で囲める。もう一度押すまで続く
+  function haniSet(on) {
+    if (on && S.calib) return toast('先に縮尺合わせを終わらせてください', true);
+    if (on && S.tracing) stopTracing(true);
+    S.hani = on; $('viewWrap').classList.toggle('hani', on); $('btnHani').classList.toggle('on', on); $('btnHani').setAttribute('aria-pressed', String(on)); draw();
+  }
+  $('btnHani').onclick = function () { haniSet(!S.hani); };
+  // iPad は図面を広く：図面があれば左の欄をしまい、拾っている間は右の欄もしまう（‹ › でいつでも出せる）
+  var hiroL = false, hiroR = false;
+  function hiroku() {
+    if (!YUBI) return;
+    var m = document.querySelector('main'), l = !!curDrawing(), r = !!S.tracing;
+    if (l !== hiroL) { hiroL = l; if (m.classList.contains('hideL') !== l) { togglePanel('L'); setTimeout(function () { if (S.base) { fit(); saveView(); draw(); scheduleHi(); } }, 0); } }
+    if (r !== hiroR) { hiroR = r; if (m.classList.contains('hideR') !== r) togglePanel('R'); }
+  }
 
   // ---------------- キー ----------------
   window.addEventListener('keydown', function (e) {
@@ -2345,7 +2392,7 @@
   function saveFile() {
     if (!S.proj.drawings.length) return toast('まだ図面がありません', true);
     if (!driveOk()) return savePC();
-    choose('どこに保存しますか？', [['ドライブの物件（DBNTSM／物件）に保存', saveDrive], ['場所を選んでPCに保存', savePC]]);
+    choose('どこに保存しますか？', [['ドライブの物件（なぞって君データ／物件）に保存', saveDrive], ['場所を選んでPCに保存', savePC]]);
   }
   function usedPdfKeys() { var u = {}; S.proj.drawings.forEach(function (d) { u[d.pdf] = 1; }); return Object.keys(u); }
   async function buildSave() {
@@ -2359,7 +2406,7 @@
     var fn = no + (S.proj.name || '拾い') + '_' + ymd() + '.hiroi.json';
     return { text: text, fn: fn, nameHint: nameHint };
   }
-  // ドライブの物件フォルダ（DBNTSM／物件／<客先>／<物件番号_物件名>）に保存する。図面はまだドライブに無い物だけ1枚ずつ送る（2026-12-11）
+  // ドライブの物件フォルダ（なぞって君データ／物件／<客先>／<物件番号_物件名>）に保存する。図面はまだドライブに無い物だけ1枚ずつ送る（2026-12-11）
   async function saveDrive() {
     await rememberCurrent();
     var hiroi = JSON.stringify({ app: 'nazotte-hiroi', ver: 2, savedAt: new Date().toISOString(), appVer: VER, proj: S.proj, pdfs: {}, master: S.master });
@@ -2405,7 +2452,7 @@
   // 開く：ドライブを使える人は「物件管理」（PLANEST と同じ考え方）。ほかの人は今までどおりPCのファイルを開く
   $('btnOpen').onclick = function () { if (!driveOk()) return $('fileProj').click(); openBk(); };
 
-  // ---------------- 物件管理（ドライブの DBNTSM／物件 の一覧。2026-12-11） ----------------
+  // ---------------- 物件管理（ドライブの なぞって君データ／物件 の一覧。2026-12-11） ----------------
   var BK = null, BK_CLIENT = '', BK_SEL = '', NO_CLIENT = '客先なし';
   function fmtDay(t) { var d = new Date(t); return d.getFullYear() + '/' + (d.getMonth() + 1) + '/' + d.getDate(); }
   function fmtKouki(a, b) { var f = function (s) { return s ? s.replace(/-/g, '/') : ''; }; return a || b ? f(a) + '〜' + f(b) : ''; }
@@ -2552,7 +2599,7 @@
     $('infoOk').textContent = isNew ? 'この物件で始める' : '保存して閉じる';
     $('infoNote').innerHTML = (isNew ? '今の拾いは閉じます。残すときは、先に「保存」を押してください。<br>' : '') +
       '<b>物件番号のほかは空のままでも拾えます</b>（あとで上の「物件情報」から入れられます）。物件番号は 26-12-11-001 の形で自動で付きます' +
-      (driveOk() ? '。ドライブに保存すると DBNTSM／物件／<客先>／<物件番号_物件名> に入ります（同じ番号の物件があれば付け直します）' : '');
+      (driveOk() ? '。ドライブに保存すると なぞって君データ／物件／<客先>／<物件番号_物件名> に入ります（同じ番号の物件があれば付け直します）' : '');
     INF.forEach(function (f) { $(f[0]).value = info[f[1]] || ''; });
     $('inName').value = isNew ? '' : (S.proj.name || '');
     var tk = (TEMPLATE && TEMPLATE.kouji) || [], cur = isNew ? tk : (S.proj.master.kouji || []);
@@ -2791,9 +2838,9 @@
     if (!(await commitMaster())) return;
     try { await idbPut('kv', 'template', JSON.stringify(S.proj.master)); TEMPLATE = cloneMaster(S.proj.master); } catch (e) { }
     MW = buildMW(S.master); // 続けて直せるように
-    toast('この登録を、新しい現場の「ひな形（きほん）」にしました' + (driveOk() ? '。ドライブ（DBNTSM／ひな形）にも入れています…' : ''));
+    toast('この登録を、新しい現場の「ひな形（きほん）」にしました' + (driveOk() ? '。ドライブ（なぞって君データ／ひな形）にも入れています…' : ''));
     // ドライブを使える人は、ひな形をドライブにも入れる（別の端末でも同じひな形で始まる。2026-12-11）
-    if (driveOk()) window.NTSM.drive('hinaSave', { hina: S.proj.master }).then(function () { toast('ひな形をドライブ（DBNTSM／ひな形）にも入れました'); }).catch(function (e) { toast('ひな形をドライブに入れられませんでした：' + e.message, true); });
+    if (driveOk()) window.NTSM.drive('hinaSave', { hina: S.proj.master }).then(function () { toast('ひな形をドライブ（なぞって君データ／ひな形）にも入れました'); }).catch(function (e) { toast('ひな形をドライブに入れられませんでした：' + e.message, true); });
   };
   $('masterRecall').onclick = function () {
     var v = $('masterLib').value, src, label;
@@ -2839,7 +2886,7 @@
 
   // ---------------- はじめ ----------------
   var TEMPLATE = null; // 新しい現場のきほんの登録（ひな形）
-  // ドライブを使える人は、ドライブのひな形（DBNTSM／ひな形）を使う。ログインでドライブが使えるとわかったときに login.js から呼ばれる（2026-12-11）
+  // ドライブを使える人は、ドライブのひな形（なぞって君データ／ひな形）を使う。ログインでドライブが使えるとわかったときに login.js から呼ばれる（2026-12-11）
   window.NTSM_onDrive = async function () {
     try { var r = await window.NTSM.drive('hinaGet'); if (r.hina) { TEMPLATE = cleanMaster(r.hina); await idbPut('kv', 'template', JSON.stringify(TEMPLATE)); } } catch (e) { }
   };

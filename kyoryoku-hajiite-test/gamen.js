@@ -3,7 +3,7 @@
  * Copyright (c) 2026 エクスケアダクト. All rights reserved.
  * 社外秘。許可なく複製・改変・再配布・解析・他システムへの流用を禁じます。
  *
- * 拾いの画面は なぞって君Web をそのまま使う（公開.js が写すときに、ここへつなぐ所だけ足す）。
+ * 拾いの画面は なぞって君 をそのまま使う（公開.js が写すときに、ここへつなぐ所だけ足す）。
  * 単価はこの中に書かない。ログインした人に見積の権限があるときだけ、はじいて君専用のサーバーから受け取る。
  * 見積（単価の控え入り）は拾いのファイルには入れない。はじいて君データ／物件 に別に保存する。
  *
@@ -223,7 +223,7 @@
   var jik = document.createElement('section'); jik.id = 'hjJik'; jik.hidden = true; sho.after(jik);
   var te = document.createElement('section'); te.id = 'hjTe'; te.hidden = true; mainH.after(te);   // 手拾い入力（打ち込み欄と、手で足した物の一覧）
   function tab(t) {
-    G.tab = t; $('hjVp').content = t === 'hiroi' ? 'width=980' : 'width=device-width, initial-scale=1';   // iPad・スマホ：拾いは なぞって君 と同じ幅、見積は画面の幅に合わせる
+    G.tab = t; $('hjVp').content = t === 'hiroi' ? NTSM_VP() : 'width=device-width, initial-scale=1';   // iPad・スマホ：拾いは なぞって君 と同じ幅、見積は画面の幅に合わせる
     mainH.style.display = t === 'hiroi' ? '' : 'none'; box.hidden = t !== 'mitsu'; sho.hidden = t !== 'sho'; jik.hidden = t !== 'jik'; te.hidden = t !== 'te'; sm.hidden = t !== 'sum'; if ($('sumPane')) $('sumPane').hidden = t !== 'sum'; if (t === 'te') G.teReset = true; document.body.setAttribute('data-hj-tab', t);
     document.body.classList.toggle('hj-on', t !== 'hiroi');
     Array.prototype.forEach.call(nav.children, function (b) { b.classList.toggle('on', b.getAttribute('data-t') === t); });
@@ -1207,7 +1207,7 @@
   });
 
   // ---------------- 集計の画面（2026-12-23 ユーザー「拾い内集計タブ削除、代わりに手拾いと見積の間に集計タブ」「集計は拾い手拾い両方」「手拾いと拾いで両方で分けれるように。基本は両方で」） ----------------
-  // 足し方・画面は なぞって君Web の shukei.js（なぞって君の手入力と同じ部品。12-23 ユーザー「なぞって君も拾い・手入力・集計まで」）。ここでは はじいて君の手拾い入力（M.tasu）を渡すだけ
+  // 足し方・画面は なぞって君 の shukei.js（なぞって君の手入力と同じ部品。12-23 ユーザー「なぞって君も拾い・手入力・集計まで」）。ここでは はじいて君の手拾い入力（M.tasu）を渡すだけ
   var NS = window.NtShukei; NS.teZen = function () { return G.M ? G.M.tasu : []; }; NS.na = '手拾い入力'; NS.dake = '手拾いだけ'; NS.moji = Mi.moji;
   var sm = document.createElement('section'); sm.id = 'hjSum'; sm.hidden = true; te.after(sm); NS.gamen(sm);
   function sumDasu() { NS.dasu(); }
@@ -1219,4 +1219,4 @@
   window.NTSM_READY.then(function () { if (!G.M) load(); });
 })();
 
-;(window.HJ_HAN = window.HJ_HAN || {})['gamen.js'] = 'hk20261227-16t12271759';
+;(window.HJ_HAN = window.HJ_HAN || {})['gamen.js'] = 'hk20261227-17t12271914';
