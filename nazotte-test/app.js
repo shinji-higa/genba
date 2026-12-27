@@ -2582,7 +2582,7 @@
       }
       BK = null;   // 物件の一覧の控えを古くする
       hozonZumi(); toast('保存しました：' + r.path + (renum ? '（物件番号 ' + renum + ' はほかの物件と同じだったので ' + r.no + ' にしました）' : ''));
-    } catch (e) { toast('ドライブに保存できませんでした：' + e.message, true); }
+    } catch (e) { toast('ドライブに保存できませんでした：' + e.message + (e.net ? '。中身はこの端末に残っています。つながってから、もう一度「保存」を押してください' : ''), true); }
   }
   async function savePC() {
     var b = await buildSave(), text = b.text, fn = b.fn, nameHint = b.nameHint;

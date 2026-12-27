@@ -2587,7 +2587,7 @@
       var hjE = hj ? await hj : 'x'; if (hjE || renum) hjE = await hjS();
       if (hjE) throw new Error('拾いは保存できましたが、見積が保存できませんでした（' + hjE + '）。もう一度「保存」を押してください');
       hozonZumi(); toast('保存しました：' + r.path + (renum ? '（物件番号 ' + renum + ' はほかの物件と同じだったので ' + r.no + ' にしました）' : ''));
-    } catch (e) { toast('クラウドに保存できませんでした：' + e.message, true); }
+    } catch (e) { toast('クラウドに保存できませんでした：' + e.message + (e.net ? '。中身はこの端末に残っています。つながってから、もう一度「保存」を押してください' : ''), true); }
   }
   async function savePC() {
     var b; try { b = await buildSave(); } catch (e) { return toast('PCに保存できませんでした：' + e.message, true); }
@@ -3274,4 +3274,4 @@
   var ready = window.NTSM_READY = init();
 })();
 
-;(window.HJ_HAN = window.HJ_HAN || {})['app.js'] = 'hk20261227-20t12272139';
+;(window.HJ_HAN = window.HJ_HAN || {})['app.js'] = 'hk20261227-21t12272211';

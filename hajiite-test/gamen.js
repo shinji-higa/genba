@@ -36,18 +36,35 @@
     if (!m) yomu();
     return m;
   }
-  // 単価表を受け取る（端末の中にはしまわない）
+  // 単価表を受け取る（単価の数字は、端末の中にはしまわない）
+  // ネットが無いときも手拾いを使えるように、品名・サイズなどの選ぶ物だけを端末に残す（単価は「有る」の印の 1 に替える）。1つだけで毎回上書き。
+  // G.kari＝その選ぶ物だけで動いている印。計算はしない（印の 1 を単価として見積に入れないため）。2026-12-27 ユーザー「繋がってなくても使いたいね」
+  function erabiDake(book) {
+    var o = {}; Object.keys(book).forEach(function (f) { o[f] = {}; Object.keys(book[f]).forEach(function (s) { o[f][s] = book[f][s].map(function (r) {
+      var x = Array.prototype.slice.call(r); for (var i = 11; i < 18 && i < x.length; i++) x[i] = Number(x[i]) > 0 ? 1 : 0;
+      ['ita', 'jisha', 'genDake'].forEach(function (k) { if (r[k]) x[k] = true; }); return x;
+    }); }); }); return o;
+  }
+  function tkOf(book, fuka) { return new T.Tanka(book, { fuka: fuka, atsu: function (ik, D) { return C.itemThickness({ ik: ik, zai: 'maru', D: D }); } }); }
+  function chui() {   // 見積・見積書・実行予算に出す注意（ネットが無いとき）
+    if (G.kari) return '<span class="na">ネットにつながっていないので、金額は出せません。</span>つながると自動で出ます。手拾い入力は使えます。';
+    return window.NTSM_NET && window.NTSM_NET.off ? '<span class="na">ネットにつながっていません。</span>単価や、ほかの端末で直した分が最新か、確かめられません。客先に出す前に、つなげてから見直してください。' : '';
+  }
+  function netKiku(go) { if (!window.NTSM_NET.off) return go(); UI.modal('<p>' + chui() + '</p><p>このまま出しますか？</p>', function () { setTimeout(go, 50); }, 'このまま出す'); }   // ネットが無いときは、見積書・実行予算を出す前に確かめる
   function yomu(force) {
-    if (G.loading || (G.tk && !force)) return G.loading || Promise.resolve();
+    if (G.loading || (G.tk && !G.kari && !force)) return G.loading || Promise.resolve();
     G.err = '';
     G.loading = (async function () {
       try {
-        var kr = srv('keihiGet').catch(function (e) { UI.toast('経費の初めの率を読めませんでした。' + (Mi.kara() ? '率は空のままです：' : '決まった率で出しています：') + e.message, true); return null; }), x = await srv('tanka', { ita: 1 }); if (window.HJ_KAI) { G.kaiT = x; x = { tanka: window.HajiiteHyo.kasaneru(x.tanka, 't', x.v), genka: window.HajiiteHyo.kasaneru(x.genka, 'g', x.v) }; if (window.HajiiteTorikomi) window.HajiiteTorikomi.jsec(G.kaiT.j); }
+        var kr = srv('keihiGet').catch(function (e) { if (!e.net) UI.toast('経費の初めの率を読めませんでした。' + (Mi.kara() ? '率は空のままです：' : '決まった率で出しています：') + e.message, true); return null; }), x = await srv('tanka', { ita: 1 }); if (window.HJ_KAI) { G.kaiT = x; x = { tanka: window.HajiiteHyo.kasaneru(x.tanka, 't', x.v), genka: window.HajiiteHyo.kasaneru(x.genka, 'g', x.v) }; if (window.HajiiteTorikomi) window.HajiiteTorikomi.jsec(G.kaiT.j); }
         var h = window.HajiiteHyo.hodoku(x.tanka, x.genka, window.HajiiteYobina, window.HJ_KAI ? G.kaiT.j : null);
         kr = await kr; if (kr) { G.keihi = Mi.ritsuOf(kr.d); G.genR = Yo.ritsuOf(kr.d && kr.d.gen); }
-        G.tk = new T.Tanka(h.book, { fuka: x.genka && x.genka['フカガワ'], atsu: function (ik, D) { return C.itemThickness({ ik: ik, zai: 'maru', D: D }); } });   // 丸ダクトの原価はフカガワの仕切値（版3）
+        G.tk = tkOf(h.book, x.genka && x.genka['フカガワ']); G.kari = false; kv('erabi', erabiDake(h.book));   // 丸ダクトの原価はフカガワの仕切値（版3）
         if (h.komatta.length) UI.toast('単価表に読めない所があります：' + h.komatta[0] + (h.komatta.length > 1 ? '（ほか ' + (h.komatta.length - 1) + '件）' : ''), true);
-      } catch (e) { G.err = '単価表を読めませんでした：' + e.message; }
+      } catch (e) {
+        G.err = '単価表を読めませんでした：' + e.message;
+        if (e.net && !G.tk) { var eb = await kv('erabi'); if (eb) { G.tk = tkOf(eb); G.kari = true; } }
+      }
       G.loading = null;
       if (G.tab !== 'hiroi') dasu();
     })();
@@ -192,11 +209,15 @@
 
   // ---------------- 計算 ----------------
   function keisan() {
-    if (!G.tk || !G.M) { G.R = G.J = null; return null; }
+    if (!G.tk || G.kari || !G.M) { G.R = G.J = null; return null; }
     var ds = S.proj.drawings.filter(function (d) { return d.scale; });
     var k = G.M.keihi; if (k && k.on && !k.r && G.keihi) { k.r = Object.assign({}, G.keihi.r); k.un = Object.assign({}, G.keihi.un); }   // 初めの率を見積に控える（あとで初めの率を変えても、この見積は変わらない）
     var j = G.M.jikko; if (G.genR && !(j && j.r)) G.M.jikko = Object.assign({ te: {}, kin: {} }, j, { r: Object.assign({}, G.genR.r), tan: j && j.tan != null ? j.tan : G.genR.tan });   // 実行予算の率も同じ
     G.R = Mi.tsukuru(C, G.tk, G.M, ds, S.proj.items, S.proj.master && S.proj.master.kouji); G.M.kotei = G.R.kotei; G.J = Yo.tsukuru(G.R, G.M); return G.R;
+  }
+  // ネットが無いとき（G.kari）の手拾いの一覧用：見積の写しで行を作り、段・品名・単位だけを使う（単価は印の 1 なので、金額は出さない・見積には入れない）
+  function kariGyo() {
+    var l = []; try { Mi.tsukuru(C, G.tk, JSON.parse(JSON.stringify(G.M)), S.proj.drawings.filter(function (d) { return d.scale; }), S.proj.items, S.proj.master && S.proj.master.kouji).groups.forEach(function (g) { g.rows.forEach(function (x) { l.push(x); }); }); } catch (e) { l = []; } return l;
   }
   function zenGyo() { var l = []; if (G.R) G.R.groups.forEach(function (g) { g.rows.forEach(function (x) { l.push(x); }); }); return l; }
   function sagasu(id) { return zenGyo().find(function (x) { return x.id === id; }) || null; }
@@ -227,7 +248,7 @@
     mainH.style.display = t === 'hiroi' ? '' : 'none'; box.hidden = t !== 'mitsu'; sho.hidden = t !== 'sho'; jik.hidden = t !== 'jik'; te.hidden = t !== 'te'; sm.hidden = t !== 'sum'; if ($('sumPane')) $('sumPane').hidden = t !== 'sum'; if (t === 'te') G.teReset = true; document.body.setAttribute('data-hj-tab', t);
     document.body.classList.toggle('hj-on', t !== 'hiroi');
     Array.prototype.forEach.call(nav.children, function (b) { b.classList.toggle('on', b.getAttribute('data-t') === t); });
-    if (t === 'hiroi') window.dispatchEvent(new Event('resize')); else if (t === 'sum') sumDasu(); else { if (!G.tk) yomu(); dasu(); }
+    if (t === 'hiroi') window.dispatchEvent(new Event('resize')); else if (t === 'sum') sumDasu(); else { if (!G.tk || G.kari) yomu(); dasu(); }
   }
   // なぞって君のキー操作（Delete・U・D など）は、見積の画面では動かさない。Ctrl+S（保存）だけ通す
   document.addEventListener('keydown', function (e) {
@@ -254,7 +275,8 @@
     tree(R); bar(R);
     kakeRan(R);
     var ms = [], ns = S.proj.drawings.filter(function (d) { return !d.scale && S.proj.items.some(function (i) { return i.drawingId === d.id; }); });
-    if (G.err) ms.push('<span class="na">' + esc(G.err) + '</span> <button type="button" data-a="yomu">もう一度読む</button>');
+    var ch = chui(); if (ch) ms.push(ch);
+    if (G.err && !G.kari) ms.push('<span class="na">' + esc(G.err) + '</span> <button type="button" data-a="yomu">もう一度読む</button>');
     else if (!G.tk) ms.push('単価表を読んでいます…（5秒ほどかかります）');
     if (G.yomi === 'yomu') ms.push('前の見積を読んでいます…');
     if (G.yomi === 'ng') ms.push('<span class="na">ドライブの前の見積を読めませんでした：' + esc(G.yomiErr) + '</span> <button type="button" data-a="yomiM">もう一度読む</button>');
@@ -840,7 +862,7 @@
   // ---------------- 手拾い入力のタブ（2026-12-17 ユーザー「拾いタブと見積タブの間に手拾い入力追加してそこにまとめようか」） ----------------
   function teByoga() {
     var R = keisan(); if (!G.M) return; var ms = [];
-    if (G.err) ms.push('<span class="na">' + esc(G.err) + '</span>'); else if (!G.tk) ms.push('単価表を読んでいます…（5秒ほどかかります）');
+    if (G.kari) ms.push('ネットにつながっていません。手拾いは入れられます。金額は、つながると出ます。'); else if (G.err) ms.push('<span class="na">' + esc(G.err) + '</span>'); else if (!G.tk) ms.push('単価表を読んでいます…（5秒ほどかかります）');
     if (G.yomi === 'yomu') ms.push('前の見積を読んでいます…');
     $('hjTeMsg').innerHTML = ms.map(function (m) { return '<div>' + m + '</div>'; }).join('');
     if (G.teEdit && (G.entKey !== G.M.key || !G.M.tasu.some(function (t) { return t.id === G.teEdit; }))) { if (G.entKey === G.M.key) edOwari(true); else G.teEdit = G.teMae = null; G.teReset = true; }   // 直している物が消えた・別の見積を開いた
@@ -849,7 +871,7 @@
   }
   function teList(R) {
     if (G.teSelKey !== G.M.key) { G.teSel = {}; G.teSelKey = G.M.key; }   // 別の見積を開いたら選びは外す
-    var rows = zenGyo(), by = {}, n = 0, h = '', aru = {}; G.M.tasu.forEach(function (t) { aru[t.id] = 1; }); Object.keys(G.teSel).forEach(function (k) { if (!aru[k]) delete G.teSel[k]; }); var ns = Object.keys(G.teSel).length;
+    var rows = G.kari ? kariGyo() : zenGyo(), by = {}, n = 0, h = '', aru = {}; G.M.tasu.forEach(function (t) { aru[t.id] = 1; }); Object.keys(G.teSel).forEach(function (k) { if (!aru[k]) delete G.teSel[k]; }); var ns = Object.keys(G.teSel).length;
     G.M.tasu.forEach(function (t) { var k = JSON.stringify(t.kubun || ['', '', '']); (by[k] = by[k] || []).push(t); });
     var jun = (R ? R.groups.map(function (g) { return g.key; }) : []).concat(Object.keys(by)).filter(function (k, i, a) { return by[k] && a.indexOf(k) === i; });
     jun.forEach(function (k) {
@@ -869,7 +891,7 @@
   }
   // 製作・取付の単価は見積で分かるので出さず、手拾いで入れた掛率（仕入れ 定価×）と売値掛率（売値 定価×）を ％ で出す（2026-12-21 ユーザー「製作単価と取付単価は見積でわかるので必要ないです。掛率と売値掛率を表示して、％でね」）
   function teP(v) { v = Number(v); return v > 0 ? Math.round(v * 1000) / 10 + '%' : ''; }
-  function teKin(y, dake) { return !y ? '' : y.moji ? esc(y.moji) : y.status !== 'ok' ? joutai(y) : (dake ? yen(y.kin) : '<span class="hint">拾いと同じ行に合算</span>') + (y.shi ? ' <span class="te">支給</span>' : ''); }
+  function teKin(y, dake) { return G.kari || !y ? '' : y.moji ? esc(y.moji) : y.status !== 'ok' ? joutai(y) : (dake ? yen(y.kin) : '<span class="hint">拾いと同じ行に合算</span>') + (y.shi ? ' <span class="te">支給</span>' : ''); }
   te.addEventListener('click', function (e) {
     var ck = e.target.closest('#hjTeList td.sk, #hjTeList th.sk');
     if (ck) {   // チェック（枠のどこを押しても）
@@ -1158,6 +1180,7 @@
   function teKi(t, x) { if (x.kiki) t.kiki = x.kiki; if (x.kgr) t.kgr = x.kgr; if (x.kur) t.kur = x.kur; if (x.kiban) t.kiban = x.kiban; if (x.fuzoku) t.fuzoku = x.fuzoku; return t; }   // 型番・機番・付帯品は足す物に持たせる（見積の行より先に決まる）
   function pv() {
     var p = $('hjPv'); if (!p) return; var x = yomiE(); if (x.err) { p.innerHTML = '<span class="hint">' + esc(x.err) + '</span>'; return; }
+    if (G.kari) { p.innerHTML = '<span class="hint">金額は、ネットにつながると出ます</span>'; return; }
     var r = tameshi(x); if (!r) { p.innerHTML = '<span class="na">' + (G.kd === 'round' && G.M.opt.tsugi === 'ritsu' && G.M.opt.use !== 'sei' ? '継手は「直管×率」なので、見積には同上継手類にまとめて出ます' : 'この段は販売のみなので、取付だけの物は見積に出ません') + '</span>'; return; } var t = x.g && x.g.kind === 'rect' ? (x.g.thick == null ? '板厚が表の外' : x.g.thick + 't') + '　' + kazu(x.g.qty) + '㎡　' : r.men ? '1台 ' + kazu(r.men.m2) + '㎡　' : '';
     p.innerHTML = t + (r.status === 'ok' ? '製作 <b>' + yen(r.sei || 0) + '</b>　' + (G.M.opt.use === 'sei' ? '' : '取付 <b>' + yen(r.tori || 0) + '</b>　') + '金額 <b>' + yen(r.kin) + '</b>' + (x.jikan ? '　＋ 実管 ' + esc(x.jikan.size) + ' も一緒に足します' : '') : r.status === 'erabu' ? '<span class="er">● 足したあとで選びます（' + esc(Object.keys(r.need).join('・')) + '）</span>' : '<span class="na">× 単価なし（足したあとで単価を入れられます）</span>');
   }
@@ -1214,9 +1237,10 @@
 
   var kt = 0; function kawatta() { clearTimeout(kt); kt = setTimeout(dasu, 60); }   // 拾い・物件情報が変わったとき（app.js から）
   window.NTSM_MADA = function () { return !!(G.M && G.M.at > 0 && G.M.at !== G.M.hozonAt); };   // 見積に保存していない所があるか（上の帯の印）
-  window.HAJIITE = { kengen: kengen, kawatta: kawatta, load: load, save: save, G: G, keisan: keisan, naosu: naosu, ato: ato, srv: srv, kikiYomu: kikiYomu, yomu: yomu, modosu: modosu, susumu: susumu, ima: ima, tab: tab, yen: yen, kazu: kazu, kubunKazu: kubunKazu, kubunKae: kubunKae, kubunNamae: kubunNamae, kubunMada: kubunMada, katachi: katachi, pcDasu: pcDasu, pcIreru: pcIreru };
+  window.NTSM_NET.kiku.push(function (off) { if (!off && G.tab !== undefined && (G.kari || (G.err && !G.tk))) yomu(true).then(function () { if (G.tab === 'te') pv(); }); if (/^(mitsu|te|sho|jik)$/.test(G.tab)) dasu(); });   // つながったら単価を受け取って金額を出す
+  window.HAJIITE = { chui: chui, netKiku: netKiku, kengen: kengen, kawatta: kawatta, load: load, save: save, G: G, keisan: keisan, naosu: naosu, ato: ato, srv: srv, kikiYomu: kikiYomu, yomu: yomu, modosu: modosu, susumu: susumu, ima: ima, tab: tab, yen: yen, kazu: kazu, kubunKazu: kubunKazu, kubunKae: kubunKae, kubunNamae: kubunNamae, kubunMada: kubunMada, katachi: katachi, pcDasu: pcDasu, pcIreru: pcIreru };
   tab('hiroi');
   window.NTSM_READY.then(function () { if (!G.M) load(); });
 })();
 
-;(window.HJ_HAN = window.HJ_HAN || {})['gamen.js'] = 'h20261227-16t12272139';
+;(window.HJ_HAN = window.HJ_HAN || {})['gamen.js'] = 'h20261227-17t12272211';
