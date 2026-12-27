@@ -36,12 +36,12 @@
   var LSP = IS_TEST ? 'hajiite_test_' : 'hajiite_';   // 試し用は ntsm_test_settings など
 
   // ---------------- 設定（このパソコンに保存） ----------------
-  var SET = { theme: 'auto', uiScale: 1, lineWidth: 1, labelFont: 13, invert: false, floatMode: 'compact', ctx: {}, boxUp: 100, vbSize: 'm' };
+  var SET = { theme: 'auto', uiScale: 1, lineWidth: 1, labelFont: 13, invert: false, floatMode: 'compact', ctx: {}, boxUp: 100, vbSize: 'm', boxKake: false };
   function loadSettings() {
     try {
       var s = JSON.parse(localStorage.getItem(LSP + 'settings') || '{}');
       var fm = (s.floatMode === 'full' || s.floatMode === 'min') ? s.floatMode : 'compact';
-      SET = { theme: s.theme === 'dark' || s.theme === 'light' ? s.theme : 'auto', uiScale: Number(s.uiScale) || 1, lineWidth: Number(s.lineWidth) || 1, labelFont: Number(s.labelFont) || 13, invert: !!s.invert, floatMode: fm, ctx: s.ctx || {}, boxUp: s.boxUp == null ? 100 : Number(s.boxUp) || 0, vbSize: /^[sl]$/.test(s.vbSize) ? s.vbSize : 'm' };
+      SET = { theme: s.theme === 'dark' || s.theme === 'light' ? s.theme : 'auto', uiScale: Number(s.uiScale) || 1, lineWidth: Number(s.lineWidth) || 1, labelFont: Number(s.labelFont) || 13, invert: !!s.invert, boxKake: !!s.boxKake, floatMode: fm, ctx: s.ctx || {}, boxUp: s.boxUp == null ? 100 : Number(s.boxUp) || 0, vbSize: /^[sl]$/.test(s.vbSize) ? s.vbSize : 'm' };
     } catch (e) { }
   }
   function saveSettings() { try { localStorage.setItem(LSP + 'settings', JSON.stringify(SET)); } catch (e) { } }
@@ -522,7 +522,7 @@
     var d = curDrawing();
     var showLen = $('showLen').checked, showSize = $('showSize').checked, showOther = $('showOther').checked;
     var items = S.proj.items.filter(function (it) { return it.drawingId === S.cur && (showOther || it.id === S.curItem); });
-    hiDraw();
+    hiDraw(); mulDraw();
     items.forEach(function (it) {
       var on = it.id === S.curItem;
       var col = it.color;
@@ -583,6 +583,7 @@
       ctx.beginPath(); ctx.moveTo(c1.x, c1.y); ctx.lineTo(c2.x, c2.y); ctx.lineWidth = 2; ctx.strokeStyle = '#d00000'; ctx.stroke();
       ctx.beginPath(); ctx.arc(c1.x, c1.y, 5, 0, Math.PI * 2); ctx.fillStyle = '#d00000'; ctx.fill();
     }
+    boxDraw();
     updateStatus();
   }
 
@@ -594,12 +595,15 @@
     else if (S.calib) t = '縮尺合わせ：' + (S.calib.p1 ? '2点目' : '1点目') + 'をクリック／Esc やめる';
     else {
       var it = S.tracing ? itemById(S.curItem) : null, a;
-      if (S.selSeg) a = ['Delete 消す', 'Esc 選ぶのをやめる'];
+      if (S.box) a = S.box.touch ? ['囲んではなす', boxCross() ? '今は 掛かった物も選ぶ' : '今は 囲んだ物だけ選ぶ', '選び方は 図面の上のボタンで切り替え'] : ['囲んではなす', boxCross() ? '今は 掛かった物も選ぶ' : '今は 囲んだ物だけ選ぶ', '右ボタンかスペース 切り替え', 'Esc やめる'];
+      else if (S.multi && document.body.classList.contains('yubi')) a = ['下の帯で まとめて変える・消す', 'やめる 選ぶのをやめる'];
+      else if (S.multi) a = ['下の帯で まとめて変える', 'Delete 消す', 'Ctrl＋囲む 足す', 'Shift＋囲む 外す', 'Esc やめる'];
+      else if (S.selSeg) a = ['Delete 消す', 'Esc 選ぶのをやめる'];
       else if (it && isCount(it)) a = ['クリック 1つ数える', '置いた点をクリック 選ぶ', 'Esc 終わる'];
       else if (it && S.last) a = ['クリック 次の点', '押したまま上下 立上り・立下り', '右クリック 中身を変える', 'Esc 区切る'];
       else if (it) a = ['クリック 引きはじめる', '線・点をクリック 選ぶ', '右クリック 中身を変える', 'Esc 終わる'];
       // 資材の欄は右にある（動かせる）ので「左の資材」とは言わない（2026-12-21 ユーザー「なぞって君の方も直して」）
-      else a = ['クリック 選んでいる資材で拾いはじめる', '線・点をクリック 選ぶ', '右クリック 資材を選ぶ'];
+      else a = ['クリック 選んでいる資材で拾いはじめる', '線・点をクリック 選ぶ', '長押しして囲む まとめて選ぶ', '右クリック 資材を選ぶ'];
       if (S.undo.length) a.push('Ctrl+Z 戻す');
       if (S.redo.length) a.push('Ctrl+Y 進む');
       t = (it ? '拾い中：' + itemTitle(it) + '　' : '') + a.join(' ／ ');
@@ -625,6 +629,8 @@
   }, { passive: false });
   cv.addEventListener('mousedown', function (e) {
     var p = evPt(e);
+    if (S.box) { if (e.button === 2) { S.box.flip = !S.box.flip; draw(); } return; }   // 囲んでいる間の右クリック：選び方を切り替え
+    if (e.button === 2 && S.hold) { boxStart(); S.box.flip = true; draw(); return; }   // 左を押したまま右も押した＝左右ドラッグ：掛かった物も選ぶ
     S.down = { x: p.x, y: p.y, px: S.panX, py: S.panY, btn: e.button };
     S.panning = e.button === 1; // 移動（パン）は中ボタンだけ
     if (e.button === 1) e.preventDefault();
@@ -633,6 +639,7 @@
       var it0 = itemById(S.curItem);
       if (it0 && !isCount(it0)) S.riseG = { sx: p.x, sy: p.y, cx: e.clientX, cy: e.clientY, at: s2w(p.x, p.y), dir: null };
     }
+    if (e.button === 0) { holdOn(p, e, 400); if ((e.buttons & 2) && S.hold) { boxStart(); S.box.flip = true; draw(); } } else holdOff();   // 右を先に押していても、左右ドラッグ
   });
   function cancelRiseG() { if (S.riseG) { S.riseG = null; hideRiseHint(); } }
   function showRiseHint() {
@@ -648,6 +655,9 @@
     if (!S.base) return;
     var p = evPt(e);
     S.ctrl = e.ctrlKey;
+    if (S.box && !S.box.touch && !(e.buttons & 1)) { boxYame(); return; }   // 画面の外などで、はなしたのに気づけなかったとき
+    if (S.box) { boxMove(p); return; }
+    if (S.hold && Math.hypot(p.x - S.hold.x, p.y - S.hold.y) > (S.tracing ? 8 : 16)) { if (S.tracing) holdOff(); else { boxStart(); boxMove(p); return; } }   // 長押しを待たずに動かしても囲める（拾っている最中は長押しだけ。数えている時の手ぶれで囲みにならないように。拾っていない時も、16px までの手ぶれはふつうのクリック）
     // 立上り／立下りジェスチャー（左ボタンを押しながら上下にずらす）
     if (S.riseG) {
       var gy = p.y - S.riseG.sy;
@@ -664,6 +674,13 @@
     if (e.target === cv) { S.mouse = s2w(p.x, p.y); draw(); }
   });
   window.addEventListener('mouseup', function (e) {
+    if (S.box) {
+      if (e.button !== 0) return;
+      if (S.box.moved) { S.down = null; S.panning = false; boxEnd(); return; }
+      if (S.box.flip) { S.box = null; S.down = null; draw(); return; }   // 左右を押しただけ：何もしない
+      S.box = null;   // 動かさずにはなした：ふつうのクリック（ゆっくり押す人のため）
+    }
+    holdOff();
     // 立上り／立下りジェスチャーの確定
     if (S.riseG) {
       var gdir = S.riseG.dir, gat = S.riseG.at;
@@ -706,6 +723,12 @@
     var it = S.tracing ? itemById(S.curItem) : null;
     if (it && !isCount(it) && S.last) { addPoint(it, w, e); return; }
     var hit = hitTest(w);
+    if (S.multi) {   // 範囲で選んでいるとき：Ctrl＋クリックで足す、Shift＋クリックで外す、ただのクリックは選び直し（何もない所ならやめる）
+      var one = hit && [{ itemId: hit.itemId, type: hit.type, o: itemById(hit.itemId)[GEO[hit.type]][hit.idx] }];
+      if (one && (e.ctrlKey || e.shiftKey)) { mulSetSel(mulMix(one, e.ctrlKey, e.shiftKey)); return; }
+      if (hit) { S.selSeg = hit; S.curItem = hit.itemId; }
+      mulSetSel(null); return;
+    }
     if (hit && (hit.type !== 'seg' || !(it && isCount(it)))) {
       var onEnd = hit.type === 'seg' && !(it && isCount(it)) && (e.ctrlKey || snapEnd(w));
       if (!onEnd) {
@@ -719,7 +742,7 @@
     if (S.selSeg) { S.selSeg = null; renderLists(); draw(); return; }
     if (!it) {   // まだ何も拾っていない：左で選んでいる資材で拾いはじめる
       var d = curDrawing(); if (!d) return;
-      if (S.editId) return;
+      if (S.editId) { toast('拾いを直している途中です。右の欄の「選んだ拾いをこの内容に直す」か「直すのをやめる」を押してください', true); return; }
       var fi = formItem(), err = formError(fi);
       if (err) return toast(err, true);
       if (!d.scale) { askScale(d); return; }
@@ -740,6 +763,7 @@
   // 右クリック（2026-12-16 ユーザー「いちいち拾う部材選んでボタン押すってのがすごく手間」→「それで作って」）
   function rightClick(w, e) {
     if (S.calib) return;
+    if (S.multi) mulSetSel(null);
     var hit = hitTest(w), hitIt = hit && itemById(hit.itemId);
     if (S.tracing) {   // 拾っている最中
       var cur = itemById(S.curItem);
@@ -778,7 +802,7 @@
     var btns = mode === 'trace' ? [['go', 'この中身で続ける', 'go'], ['brk', 'ここで区切る'], ['no', 'キャンセル']]
       : mode === 'edit' ? [['go', '直す', 'go'], ['no', 'やめる']]
       : [['go', 'この中身で拾いはじめる', 'go'], ['no', 'キャンセル']];
-    var pk = pickHtml(head, btns, mode === 'edit' ? '仕様・材質などは、右の欄で直して「選んだ拾いをこの内容に直す」を押します' : '');
+    var pk = pickHtml(head, btns, mode === 'edit' ? '種類・仕様・材質などは、右の欄で直して「選んだ拾いをこの内容に直す」を押します' : '');
     if (!pk) return;
     PKM = { mode: mode, edId: edId || null };
     m.classList.add('pick');
@@ -894,7 +918,7 @@
     draw1();
     m.querySelector('[data-pk=go]').onclick = pickGo;
     var bk = m.querySelector('[data-pk=brk]'); if (bk) bk.onclick = function () { hideCtx(); S.last = null; draw(); toast('ここで区切りました。次に押した所から続けます'); };
-    m.querySelector('[data-pk=no]').onclick = function () { hideCtx(); };
+    m.querySelector('[data-pk=no]').onclick = function () { hideCtx(); if (PKM && PKM.mode === 'edit') editYame(); };
   }
   // 窓の「この中身で拾いはじめる」「この中身で続ける」「直す」（一覧を2回押す・Enter でも）
   function pickGo() {
@@ -951,6 +975,7 @@
     return best;
   }
   function deleteSel() {
+    if (S.multi) { mulDelete(); return; }
     var s = S.selSeg; if (!s) return;
     var it = itemById(s.itemId); if (!it) return;
     snap();
@@ -960,9 +985,208 @@
     S.selSeg = null; changed(); draw(); toast('消しました（Ctrl+Z で戻せます）');
   }
 
+  // ---------------- 範囲選択（2026-12-27 ユーザー「クリック長押しで範囲選択」「レブロの範囲選択方法採用します」） ----------------
+  // 長押し（または押したまま動かす）→ 囲んではなす。左ドラッグ＝全部入った物だけ、左右ドラッグ（左を押したまま右も押す）＝掛かった物も。スペースでも切り替え（2026-12-27 ユーザー。囲む向きは関係なし）。指には右ボタンが無いので、図面の上の切り替えボタン #btnKake で選ぶ（2026-12-27 ユーザー「ipadは切り替えの方がいいかな」。SET.boxKake に覚える）。
+  // Ctrl を押しながら＝足す、Shift を押しながら＝外す。選ぶのは線・点・印の1つずつ（拾いの一部だけを変えると、その分が別の拾いに分かれる）。
+  // S.multi は [{ itemId, type:'seg'|'rise'|'count', o:線や点そのもの }]。物そのもので見分けるので、戻す・消すで無くなった物は自動で外れる（mulCheck）
+  var GEO = { seg: 'segs', rise: 'rises', count: 'counts' };
+  function holdOff() { if (S.hold) { clearTimeout(S.hold.t); S.hold = null; } }
+  function holdOn(p, e, ms) {
+    holdOff();
+    var it = S.tracing ? itemById(S.curItem) : null;
+    if (!S.base || S.calib || (it && !isCount(it) && S.last)) return;   // 線を引いている途中は、押したまま上下＝立上り・立下り
+    S.hold = { x: p.x, y: p.y, add: !!e.ctrlKey, rem: !!e.shiftKey, touch: !!e.touches, t: setTimeout(boxStart, ms) };
+  }
+  function boxStart() {
+    var h = S.hold; if (!h) return;
+    holdOff(); cancelRiseG(); hideCtx();
+    var w = s2w(h.x, h.y);
+    S.box = { x0: w.x, y0: w.y, x1: w.x, y1: w.y, sx: h.x, sy: h.y, add: h.add, rem: h.rem, touch: h.touch, flip: h.touch && SET.boxKake, moved: false };
+    draw();
+  }
+  function boxMove(p) {
+    var b = S.box, w = s2w(p.x, p.y); b.x1 = w.x; b.y1 = w.y;
+    if (Math.hypot(p.x - b.sx, p.y - b.sy) > 6) b.moved = true;
+    draw();
+  }
+  function boxYame() { holdOff(); if (S.box) { S.box = null; S.down = null; draw(); } }
+  window.addEventListener('blur', boxYame);   // ほかの窓に移ったら、囲むのをやめる
+  function boxCross() { var b = S.box; return !!b.flip; }
+  function kakeBtn() { var b = $('btnKake'); if (!b) return; b.innerHTML = '<small>囲む</small>' + (SET.boxKake ? '掛かった物も' : '囲んだ物だけ'); b.classList.toggle('on', !!SET.boxKake); b.setAttribute('aria-pressed', String(!!SET.boxKake)); }
+  if ($('btnKake')) $('btnKake').onclick = function () { SET.boxKake = !SET.boxKake; saveSettings(); kakeBtn(); };   // 知らせの文は出さない（ボタンを隠すため）
+  function yubi() { document.body.classList.add('yubi'); kakeBtn(); }   // 指で使う端末だけ、切り替えボタンを出す   // 掛かった物も選ぶか
+  function segInBox(sg, r) {   // 線が範囲に掛かっているか
+    var t0 = 0, t1 = 1, dx = sg.x2 - sg.x1, dy = sg.y2 - sg.y1;
+    return [[-dx, sg.x1 - r.l], [dx, r.r - sg.x1], [-dy, sg.y1 - r.t], [dy, r.b - sg.y1]].every(function (q) {
+      if (!q[0]) return q[1] >= 0;
+      var t = q[1] / q[0]; if (q[0] < 0) t0 = Math.max(t0, t); else t1 = Math.min(t1, t);
+      return t0 <= t1;
+    });
+  }
+  function boxPick() {
+    var b = S.box, r = { l: Math.min(b.x0, b.x1), r: Math.max(b.x0, b.x1), t: Math.min(b.y0, b.y1), b: Math.max(b.y0, b.y1) }, cr = boxCross(), out = [], all = $('showOther').checked;
+    var inn = function (x, y) { return x >= r.l && x <= r.r && y >= r.t && y <= r.b; };
+    S.proj.items.forEach(function (it) {
+      if (it.drawingId !== S.cur || (!all && it.id !== S.curItem)) return;
+      (it.segs || []).forEach(function (sg) { if (cr ? segInBox(sg, r) : inn(sg.x1, sg.y1) && inn(sg.x2, sg.y2)) out.push({ itemId: it.id, type: 'seg', o: sg }); });
+      ['rise', 'count'].forEach(function (ty) { (it[GEO[ty]] || []).forEach(function (c) { if (inn(c.x, c.y)) out.push({ itemId: it.id, type: ty, o: c }); }); });
+    });
+    return out;
+  }
+  function mulHas(l, o) { return (l || []).some(function (m) { return m.o === o; }); }
+  function mulMix(pick, add, rem) {   // 今の選びに、足す・外す
+    var now = S.multi || [];
+    if (rem) return now.filter(function (m) { return !mulHas(pick, m.o); });
+    if (add) return now.concat(pick.filter(function (m) { return !mulHas(now, m.o); }));
+    return pick;
+  }
+  function boxEnd() {
+    var b = S.box, l = mulMix(boxPick(), b.add, b.rem);
+    S.box = null;
+    if (S.tracing) stopTracing(true);
+    S.selSeg = null; S.hiItem = null; S.editId = null; mulSetSel(l);
+    if (!l.length && !b.rem) toast('囲んだ中に、拾った線・点がありません');
+  }
+  function mulSetSel(l) { S.multi = l && l.length ? l : null; renderForm(); renderLists(); draw(); }
+  function mulCheck() {   // 消えた物・ほかの図面の物を外して、帯を描き直す
+    if (S.multi) {
+      S.multi = S.multi.filter(function (m) { var it = itemById(m.itemId); return it && it.drawingId === S.cur && (it[GEO[m.type]] || []).indexOf(m.o) >= 0; });
+      if (!S.multi.length) S.multi = null;
+    }
+    mulBar();
+  }
+  // 拾いごとに分ける。all＝その拾いの全部が選ばれている
+  function mulGroups() {
+    var g = {}, l = [];
+    (S.multi || []).forEach(function (m) { if (!g[m.itemId]) l.push(g[m.itemId] = { it: itemById(m.itemId), ms: [] }); g[m.itemId].ms.push(m); });
+    l.forEach(function (x) { x.all = x.ms.length === ['segs', 'rises', 'counts'].reduce(function (a, k) { return a + (x.it[k] || []).length; }, 0); });
+    return l;
+  }
+  // 選んだ分だけを別の拾いに分ける。なぞるダクトの付属のダンパーは「その拾いで何台か」なので、元の拾いに残す
+  function mulSplit(g) {
+    if (g.all) return g.it;
+    var it = g.it, c = {}; Object.keys(it).forEach(function (k) { if (!/^(segs|rises|counts)$/.test(k)) c[k] = it[k]; });
+    var nw = JSON.parse(JSON.stringify(c)); nw.id = nid('i'); if (it.kind !== 'hin') delete nw.fz;
+    ['seg', 'rise', 'count'].forEach(function (ty) {
+      var k = GEO[ty], on = function (o) { return mulHas(g.ms, o); };
+      nw[k] = (it[k] || []).filter(on); it[k] = (it[k] || []).filter(function (o) { return !on(o); });
+    });
+    g.ms.forEach(function (m) { m.itemId = nw.id; });
+    S.proj.items.splice(S.proj.items.indexOf(it) + 1, 0, nw);
+    return nw;
+  }
+  // 帯で変えられる項目：[鍵, 名前, その拾いに当てはまるか, 今の値, 入れ方, 選ぶ物]
+  function mulFields() {
+    var L = selLists(), names = function (l) { return [['', '（なし）']].concat(l.map(function (n) { return [n, n]; })); };
+    var kf = function (k, i, n, list) { return { k: k, n: n, add: list, ok: function () { return true; }, get: function (it) { return C.kubunOf(it, curDrawing())[i]; }, set: function (it, v) { it[k] = v; }, o: names(L[list]).concat([[ADD, '＋ ' + n + 'を足す…']]) }; };
+    var sf = function (kind, n) {
+      return { k: 'spec_' + kind, n: n, ok: function (it) { return !!it.spec && (it.kind === kind || kind === 'rect' && it.kind === 'hin' && !it.ik); }, get: function (it) { return it.spec; },
+        set: function (it, v) { var sp = C.findSpec(kind, v); if (!sp) return; it.spec = v; it.specName = sp.name; it.specRows = rowsForSave(sp.rows); }, o: (C.SPECS[kind] || []).map(function (s) { return [s.id, s.name]; }) };
+    };
+    var tf = function (k, n, o) { return { k: k, n: n, ok: function (it) { return tkFieldsOf(it.kind, it.kind === 'hin' ? hinById(it.hinId) || it : null).indexOf(k) >= 0; }, get: function (it) { return it[k] ? String(it[k]) : ''; }, set: function (it, v) { if (!v) delete it[k]; else it[k] = k === 'shikyu' ? 1 : v; }, o: o }; };
+    return [kf('kouji', 0, '工事区分', 'kouji'), kf('kb', 1, '区分', 'kubun'), kf('system', 2, '系統', 'system'), shuF(), sf('rect', '仕様（角）'), sf('round', '仕様（丸）'),
+      { k: 'material', n: '材質', ok: function (it) { return it.kind === 'rect' || it.kind === 'round' || (it.kind === 'hin' && !!it.zai); }, get: function (it) { return it.material || ''; }, set: function (it, v) { it.material = v; }, o: MATERIALS.map(function (m) { return [m, m]; }) },
+      tf('shiage', '仕上', [['', 'なし']].concat(C.TUKU.shiage.map(function (x) { return [x, x]; }))), tf('shikyu', '支給品', [['', 'なし'], ['1', '支給品']])];
+  }
+  // 種類：丸ダクトの直管とフレキを入れ替える（2026-12-27 社内の要望）。径・高所など・支給品はそのまま
+  function shuF() {
+    return { k: 'shurui', n: '種類', ok: function (it) { return it.kind === 'round' || it.kind === 'flex'; }, get: function (it) { return it.kind === 'round' ? 'round' : 'f:' + (it.fk || (it.insul ? '保温付' : '保温なし')); },
+      set: function (it, v) {
+        if (v === 'round') {
+          var f = S.form.round, sp = C.findSpec('round', f.spec) || C.SPECS.round[0]; ['insul', 'fk'].forEach(function (k) { delete it[k]; });
+          it.kind = 'round'; it.spec = sp.id; it.specName = sp.name; it.specRows = rowsForSave(sp.rows); it.material = f.material || MATERIALS[0]; it.thick = null; return;
+        }
+        ['spec', 'specName', 'specRows', 'material', 'thick', 'shiage', 'fz', 'fk'].forEach(function (k) { delete it[k]; });
+        v = v.slice(2); it.kind = 'flex'; it.insul = v === '保温付'; if (C.FLEX.indexOf(v) >= 0) it.fk = v;
+      }, o: [['round', '丸ダクト（直管）']].concat(flexList().map(function (x) { return Array.isArray(x) ? ['f:' + x[0], x[1]] : ['f:' + x, x]; })) };
+  }
+  function mulText() { var n = { seg: 0, rise: 0, count: 0 }; S.multi.forEach(function (m) { n[m.type]++; }); return [n.seg && '線 ' + n.seg + '本', n.rise && '立上り・立下り ' + n.rise, n.count && '点 ' + n.count + '個'].filter(Boolean).join('・'); }
+  var IRO = '\u0003iro';
+  function mulBar() {
+    var b = $('mulBar'); if (!b) return;
+    b.hidden = !S.multi; $('viewWrap').classList.toggle('mul', !!S.multi);
+    if (!S.multi) { b.innerHTML = ''; return; }
+    var gs = mulGroups(), h = '<div class="hd"><b class="n">' + mulText() + '<small>を選択中</small></b><button type="button" class="del" id="mulDel">消す</button><button type="button" id="mulNo">やめる</button></div><div class="fs">';
+    mulFields().forEach(function (f) {
+      var its = gs.filter(function (g) { return f.ok(g.it); }); if (!its.length) return;
+      var vs = its.map(function (g) { return f.get(g.it) || ''; }), same = vs.every(function (v) { return v === vs[0]; }), o = f.o.slice();
+      if (!same) o.unshift([IRO, '（いろいろ）']); else if (!o.some(function (x) { return x[0] === vs[0]; })) o.unshift([vs[0], vs[0] ? (f.k.indexOf('spec_') === 0 ? C.specName(its[0].it) : vs[0]) || '（登録から消した仕様）' : '（なし）']);
+      h += '<label><span>' + f.n + '</span><select data-mul="' + f.k + '">' + opts(o, same ? vs[0] : IRO) + '</select></label>';
+    });
+    b.innerHTML = h + '</div>';
+    Array.prototype.forEach.call(b.querySelectorAll('[data-mul]'), function (s) {
+      s.onchange = function () {
+        var f = mulFields().find(function (x) { return x.k === s.getAttribute('data-mul'); }), v = s.value; if (v === IRO) return;
+        s.blur();
+        if (v === ADD) { mulBar(); addSelName(f.add, f.n, function (n) { mulApply(f, n); }); return; }
+        mulApply(f, v);
+      };
+    });
+    $('mulDel').onclick = mulDelete; $('mulNo').onclick = function () { mulSetSel(null); };
+  }
+  function mulApply(f, v) {
+    if (!S.multi) return;
+    var gs = mulGroups(), no = 0, ng = 0, dm = 0, todo = gs.filter(function (g) {
+      if (!f.ok(g.it)) { no += g.ms.length; return false; }
+      if ((f.get(g.it) || '') === v) return false;
+      var t = JSON.parse(JSON.stringify(g.it)), had = C.itemThickness(t) != null || f.k === 'shurui', dn = damperN(t); f.set(t, v);
+      if (had && t.kind !== 'flex' && C.itemThickness(t) == null) { ng += g.ms.length; return false; }   // 板厚が決まらなくなる物は変えない
+      if (f.k === 'shurui' && g.all) dm += dn - damperN(t);
+      return true;
+    }), n = 0;
+    if (todo.length) { snap(); todo.forEach(function (g) { n += g.ms.length; f.set(mulSplit(g), v); }); }
+    changed(); draw();
+    var nm = (f.o.find(function (x) { return x[0] === v; }) || [0, v])[1];
+    toast((n ? f.n + 'を「' + nm + '」に変えました（' + n + 'か所。Ctrl+Z で戻せます）' : '変わる物がありません') + (no ? '　' + no + 'か所は' + f.n + 'が無い物なので、そのままです' : '') + (ng ? '　' + ng + 'か所は板厚が決まらなくなるので、そのままです' : '') + (dm ? '　付いていたダンパー ' + dm + '台は外れました' : ''), !!ng || !!dm);
+  }
+  function mulDelete() {
+    if (!S.multi) return;
+    var gs = mulGroups(), t = mulText(); snap();
+    gs.forEach(function (g) {
+      if (g.all) { S.proj.items = S.proj.items.filter(function (x) { return x !== g.it; }); if (S.curItem === g.it.id) S.curItem = null; return; }
+      g.ms.forEach(function (m) { var l = g.it[GEO[m.type]]; l.splice(l.indexOf(m.o), 1); });
+    });
+    S.multi = null; S.selSeg = null; changed(); draw(); toast(t + 'を消しました（Ctrl+Z で戻せます）');
+  }
+  function mulDraw() {   // 選んでいる物を黄色く。囲んでいる間は、はなしたら選ばれる物を出す
+    var l = S.box ? mulMix(boxPick(), S.box.add, S.box.rem) : S.multi; if (!l || !l.length) return;
+    ctx.save(); ctx.globalAlpha = 0.75; ctx.strokeStyle = ctx.fillStyle = '#ffd400'; ctx.lineCap = 'round'; ctx.lineWidth = 18;
+    l.forEach(function (m) {
+      if (m.type === 'seg') { var a = w2s({ x: m.o.x1, y: m.o.y1 }), b = w2s({ x: m.o.x2, y: m.o.y2 }); ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke(); }
+      else { var q = w2s(m.o); ctx.beginPath(); ctx.arc(q.x, q.y, 17, 0, Math.PI * 2); ctx.fill(); }
+    });
+    ctx.restore();
+  }
+  function boxDraw() {
+    $('viewWrap').classList.toggle('kakomu', !!S.box);
+    if (!S.box) return;
+    var a = w2s({ x: S.box.x0, y: S.box.y0 }), b = w2s({ x: S.box.x1, y: S.box.y1 }), cr = boxCross();
+    if (!S.box.moved) { ctx.beginPath(); ctx.arc(a.x, a.y, 16, 0, Math.PI * 2); ctx.lineWidth = 3; ctx.strokeStyle = '#0f766e'; ctx.stroke(); return; }
+    var x = Math.min(a.x, b.x), y = Math.min(a.y, b.y), w = Math.abs(a.x - b.x), h = Math.abs(a.y - b.y);
+    ctx.save(); ctx.fillStyle = cr ? 'rgba(15,118,110,.14)' : 'rgba(47,85,212,.12)'; ctx.fillRect(x, y, w, h);
+    ctx.lineWidth = 2; ctx.strokeStyle = cr ? '#0f766e' : '#2f55d4'; if (cr) ctx.setLineDash([8, 5]); ctx.strokeRect(x, y, w, h); ctx.restore();
+    label((S.box.rem ? '外す：' : S.box.add ? '足す：' : '') + (cr ? '掛かった物も選ぶ' : '囲んだ物だけ選ぶ'), x + 4, Math.max(18, y - 8), cr ? '#0f766e' : '#2f55d4');
+  }
+  // 指（iPad）：1本指の長押しで囲む。長押しになる前に動かしたときは今までどおり
+  function tPt(e) { var r = cv.getBoundingClientRect(), t = e.touches[0] || e.changedTouches[0]; return { x: t.clientX - r.left, y: t.clientY - r.top }; }
+  try { if (matchMedia('(pointer: coarse)').matches) yubi(); } catch (e) { }
+  cv.addEventListener('touchstart', function (e) { if (!document.body.classList.contains('yubi')) yubi(); if (e.touches.length !== 1) { holdOff(); if (S.box) { S.box = null; draw(); } return; } holdOn(tPt(e), e, 450); }, { passive: true });
+  cv.addEventListener('touchmove', function (e) {
+    var p = tPt(e);
+    if (S.box) { e.preventDefault(); boxMove(p); return; }
+    if (S.hold && Math.hypot(p.x - S.hold.x, p.y - S.hold.y) > 10) holdOff();
+  }, { passive: false });
+  cv.addEventListener('touchend', function (e) {
+    holdOff(); if (!S.box) return;
+    e.preventDefault();   // このあとの「クリック」で点を置かない
+    if (S.box.moved) boxEnd(); else { S.box = null; draw(); toast('長押ししたまま、指を動かして囲んでください'); }
+  }, { passive: false });
+  cv.addEventListener('touchcancel', function () { holdOff(); if (S.box) { S.box = null; draw(); } });
+
   // ---------------- キー ----------------
   window.addEventListener('keydown', function (e) {
     if (!$('modal').hidden) return;
+    if (S.box && (e.key === ' ' || e.key === 'Escape')) { e.preventDefault(); if (e.key === ' ') S.box.flip = !S.box.flip; else { S.box = null; S.down = null; } draw(); return; }
     if (!$('sumPane').hidden && $('sumPane').classList.contains('modal')) { if (e.key === 'Escape') $('sumPane').hidden = true; return; }
     var inInput = /INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName);
     if (e.ctrlKey && (e.key === 'z' || e.key === 'Z')) { if (!inInput) { e.preventDefault(); undo(); } return; }
@@ -975,6 +1199,8 @@
       if (inInput) document.activeElement.blur();
       if (S.calib) { S.calib = null; draw(); return; }
       // Esc：まず選んだのをやめる → 引いている線を区切る（資材はそのまま。次に押した所から引きはじめる）→ もう一度で拾いを終わる（2026-12-17 ユーザー「Esc で区切る」）
+      if (S.multi) { mulSetSel(null); return; }
+      if (S.editId) { editYame(); return; }
       if (S.selSeg) { S.selSeg = null; renderLists(); draw(); return; }
       if (S.tracing && S.last) { S.last = null; draw(); return; }
       if (S.tracing) { stopTracing(); return; }
@@ -1044,11 +1270,12 @@
   }
   function partKey() { return S.kind === 'hin' ? S.form.hin.hinId : S.kind; }
   // その部材に付ける項目（2026-12-12。らくらくで付いている部材に合わせた）
-  function tkFields() {
-    if (S.kind === 'rect') return ['kosho', 'boshin', 'shiage', 'haze', 'uchi', 'shikyu'];
-    if (S.kind === 'round') return ['kosho', 'boshin', 'shiage', 'shikyu'];
-    if (S.kind === 'flex') return ['kosho', 'boshin', 'shikyu'];
-    var hm = hinById(S.form.hin.hinId); if (!hm) return [];
+  function tkFields() { return tkFieldsOf(S.kind, S.kind === 'hin' ? hinById(S.form.hin.hinId) : null); }
+  function tkFieldsOf(kind, hm) {
+    if (kind === 'rect') return ['kosho', 'boshin', 'shiage', 'haze', 'uchi', 'shikyu'];
+    if (kind === 'round') return ['kosho', 'boshin', 'shiage', 'shikyu'];
+    if (kind === 'flex') return ['kosho', 'boshin', 'shikyu'];
+    if (!hm) return [];
     var c = C.hinCat(hm), b = hm.bun || '';
     if (c === 'rect') return b === '箱・消音' || hm.zai ? ['kosho', 'boshin', 'shiage', 'haze', 'uchi', 'shikyu'] : ['kosho', 'shikyu'];
     if (c === 'round') return ['kosho', 'boshin', 'shiage', 'shikyu'];
@@ -1331,6 +1558,7 @@
     });
     if ($('fHinAdd')) $('fHinAdd').onclick = addHinHere;
     readForm();
+    $('btnEditNo').hidden = !S.editId;
     $('btnStart').textContent = S.editId ? '選んだ拾いをこの内容に直す' : (S.tracing ? 'このサイズに切り替えて続ける (F9)' : 'この資材で拾いはじめる');
   }
   function readForm() {
@@ -1464,11 +1692,25 @@
     }
     showTabs(); renderForm();
   }
+  // 「直す」の途中で種類を替えたら、直すのを続ける（スパイラルで拾った物を保温フレキに、など。2026-12-27 社内の要望）。サイズ・高所など・ダンパーは、替えた先にもあれば引き継ぐ
+  function tabKae(tab) {
+    var ed = S.editId && itemById(S.editId); if (!ed) S.editId = null;
+    setTab(tab); if (!ed) return;
+    var f = S.form[S.kind], pk = partKey();
+    ['W', 'H', 'D'].forEach(function (k) { if (k in f && ed[k] > 0) f[k] = ed[k]; });
+    if ('material' in f && ed.material && MATERIALS.indexOf(ed.material) >= 0) f.material = ed.material;
+    S.tk[pk] = {}; tkFields().forEach(function (k) { if (ed[k]) S.tk[pk][k] = ed[k]; });
+    if (fzKinds().indexOf('damper') >= 0) S.fz[pk] = fzLoad(ed.fz); else delete S.fz[pk];
+    renderForm();
+  }
+  function editYame() { if (!S.editId) return; S.editId = null; if (S.kind !== 'hin') delete S.fz[S.kind]; renderForm(); renderLists(); draw(); }
+  $('btnEditNo').onclick = editYame;
+  function damperN(it) { return ((it.fz && it.fz.damper) || []).reduce(function (a, d) { return a + (Number(d.q) || 0); }, 0); }
   Array.prototype.forEach.call($('kinds').querySelectorAll('button'), function (b) {
-    b.onclick = function () { if (S.tracing) stopTracing(); S.editId = null; setTab(b.getAttribute('data-tab')); };
+    b.onclick = function () { if (S.tracing) stopTracing(); tabKae(b.getAttribute('data-tab')); };
   });
   Array.prototype.forEach.call($('cats').querySelectorAll('button'), function (b) {
-    b.onclick = function () { if (S.tracing) stopTracing(); S.editId = null; var g = b.getAttribute('data-g'); setTab(g === 'duct' ? lastDuctTab : g); };
+    b.onclick = function () { if (S.tracing) stopTracing(); var g = b.getAttribute('data-g'); tabKae(g === 'duct' ? lastDuctTab : g); };
   });
   // 拾う資材の欄で品目を足す（ダクトのその他・機器・配管・保温・その他。2026-12-11 ユーザー指示）。この物件の登録に入る
   function addHinHere() {
@@ -1522,7 +1764,8 @@
     if (err) return toast(err, true);
     if (S.editId) {
       var ed = itemById(S.editId);
-      if (ed) { snap(); applyToItem(ed, it); changed(); toast('直しました：' + itemTitle(ed)); }
+      if (ed && isCount(ed) !== isCount(it)) return toast(isCount(ed) ? '数えた物は、線でなぞる物（ダクト・フレキなど）には変えられません' : '線でなぞった物は、数える物（制気口・ダンパーなど）には変えられません', true);
+      if (ed) { var dn = damperN(ed) - damperN(it), kn0 = ed.kind !== it.kind; snap(); applyToItem(ed, it); changed(); toast('直しました：' + itemTitle(ed) + (kn0 && dn > 0 ? '　付いていたダンパー ' + dn + '台は外れました（Ctrl+Z で戻せます）' : ''), kn0 && dn > 0); }
       S.editId = null; if (S.kind !== 'hin') delete S.fz[S.kind]; renderForm(); draw(); return;
     }
     if (S.tracing) { switchSize(); return; }
@@ -1533,13 +1776,13 @@
   $('btnFit').onclick = function () { if (!S.base) return; fit(); saveView(); draw(); scheduleHi(); };   // 全体を表示（右クリックメニューから移した 2026-12-16）
   // 拾いを、右の欄・左のメニューで作った中身に直す（線・印はそのまま）
   function applyToItem(ed, it) {
-    C.EXTRA.concat(['W', 'H', 'D', 'size', 'material', 'spec', 'specName', 'specRows', 'thick']).forEach(function (k) { if (!(k in it)) delete ed[k]; });
+    C.EXTRA.concat(['W', 'H', 'D', 'size', 'material', 'spec', 'specName', 'specRows', 'thick', 'insul', 'hinId', 'name', 'sizeType', 'calc', 'unit', 'cat']).forEach(function (k) { if (!(k in it)) delete ed[k]; });
     Object.keys(it).forEach(function (k) { ed[k] = it[k]; });
     if (!ed.color) ed.color = autoColor();
   }
 
   function beginItem(it, fromPt) {
-    snap();
+    snap(); S.multi = null;
     var same = S.proj.items.find(function (x) { return x.drawingId === S.cur && sameSpec(x, it); });
     var item = Object.assign({ id: nid('i'), drawingId: S.cur, segs: [], rises: [], counts: [] }, it);
     // 線の色：自分で選んでいればそれ、なければ同じ部材と同色、それもなければ自動
@@ -1630,7 +1873,7 @@
     var d = curDrawing();
     $('scaleBox').style.display = d ? '' : 'none';
     if (d && document.activeElement !== $('scaleIn')) $('scaleIn').value = d.scale || '';
-    renderDrawBox(); renderSelBar();
+    renderDrawBox(); renderSelBar(); mulCheck();
 
     $('btnItemBulk').hidden = !S.proj.items.length;
     var il = $('itemList');
@@ -1666,7 +1909,7 @@
           return;
         }
         if (S.tracing) stopTracing(true);
-        S.curItem = id; S.selSeg = null; hiStart(id);
+        S.curItem = id; S.selSeg = null; S.multi = null; hiStart(id);
         if (op === 'cont') { if (!d.scale) return askScale(d); S.tracing = true; S.last = null; loadFormFrom(it); toast('「' + itemTitle(it) + '」に続けて拾います'); }
         if (op === 'edit') {   // 直す窓（2026-12-16 ユーザー「直す窓を出す」）
           S.editId = id; loadFormFrom(it); renderLists(); draw();
@@ -2669,7 +2912,7 @@
   function saveApply() { saveSettings(); applySettings(); draw(); }
   $('btnSettings').onclick = function () { renderSettings(); $('setPane').hidden = false; };
   $('setClose').onclick = function () { $('setPane').hidden = true; };
-  $('setReset').onclick = function () { SET = { theme: 'auto', uiScale: 1, lineWidth: 1, labelFont: 13, invert: false, floatMode: 'compact', ctx: {}, boxUp: 100, vbSize: 'm' }; saveSettings(); applySettings(); renderSettings(); draw(); toast('設定を最初に戻しました'); };
+  $('setReset').onclick = function () { SET = { theme: 'auto', uiScale: 1, lineWidth: 1, labelFont: 13, invert: false, floatMode: 'compact', ctx: {}, boxUp: 100, vbSize: 'm', boxKake: false }; saveSettings(); kakeBtn(); applySettings(); renderSettings(); draw(); toast('設定を最初に戻しました'); };
 
   // ===== フィードバック（要望・不具合を開発へ送る） =====
   (function () {
@@ -2808,4 +3051,4 @@
   var ready = window.NTSM_READY = init();
 })();
 
-;(window.HJ_HAN = window.HJ_HAN || {})['app.js'] = 'h20261227-03';
+;(window.HJ_HAN = window.HJ_HAN || {})['app.js'] = 'h20261227-08';

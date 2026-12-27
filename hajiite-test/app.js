@@ -742,7 +742,7 @@
     if (S.selSeg) { S.selSeg = null; renderLists(); draw(); return; }
     if (!it) {   // まだ何も拾っていない：左で選んでいる資材で拾いはじめる
       var d = curDrawing(); if (!d) return;
-      if (S.editId) return;
+      if (S.editId) { toast('拾いを直している途中です。右の欄の「選んだ拾いをこの内容に直す」か「直すのをやめる」を押してください', true); return; }
       var fi = formItem(), err = formError(fi);
       if (err) return toast(err, true);
       if (!d.scale) { askScale(d); return; }
@@ -802,7 +802,7 @@
     var btns = mode === 'trace' ? [['go', 'この中身で続ける', 'go'], ['brk', 'ここで区切る'], ['no', 'キャンセル']]
       : mode === 'edit' ? [['go', '直す', 'go'], ['no', 'やめる']]
       : [['go', 'この中身で拾いはじめる', 'go'], ['no', 'キャンセル']];
-    var pk = pickHtml(head, btns, mode === 'edit' ? '仕様・材質などは、右の欄で直して「選んだ拾いをこの内容に直す」を押します' : '');
+    var pk = pickHtml(head, btns, mode === 'edit' ? '種類・仕様・材質などは、右の欄で直して「選んだ拾いをこの内容に直す」を押します' : '');
     if (!pk) return;
     PKM = { mode: mode, edId: edId || null };
     m.classList.add('pick');
@@ -918,7 +918,7 @@
     draw1();
     m.querySelector('[data-pk=go]').onclick = pickGo;
     var bk = m.querySelector('[data-pk=brk]'); if (bk) bk.onclick = function () { hideCtx(); S.last = null; draw(); toast('ここで区切りました。次に押した所から続けます'); };
-    m.querySelector('[data-pk=no]').onclick = function () { hideCtx(); };
+    m.querySelector('[data-pk=no]').onclick = function () { hideCtx(); if (PKM && PKM.mode === 'edit') editYame(); };
   }
   // 窓の「この中身で拾いはじめる」「この中身で続ける」「直す」（一覧を2回押す・Enter でも）
   function pickGo() {
@@ -1084,9 +1084,21 @@
         set: function (it, v) { var sp = C.findSpec(kind, v); if (!sp) return; it.spec = v; it.specName = sp.name; it.specRows = rowsForSave(sp.rows); }, o: (C.SPECS[kind] || []).map(function (s) { return [s.id, s.name]; }) };
     };
     var tf = function (k, n, o) { return { k: k, n: n, ok: function (it) { return tkFieldsOf(it.kind, it.kind === 'hin' ? hinById(it.hinId) || it : null).indexOf(k) >= 0; }, get: function (it) { return it[k] ? String(it[k]) : ''; }, set: function (it, v) { if (!v) delete it[k]; else it[k] = k === 'shikyu' ? 1 : v; }, o: o }; };
-    return [kf('kouji', 0, '工事区分', 'kouji'), kf('kb', 1, '区分', 'kubun'), kf('system', 2, '系統', 'system'), sf('rect', '仕様（角）'), sf('round', '仕様（丸）'),
+    return [kf('kouji', 0, '工事区分', 'kouji'), kf('kb', 1, '区分', 'kubun'), kf('system', 2, '系統', 'system'), shuF(), sf('rect', '仕様（角）'), sf('round', '仕様（丸）'),
       { k: 'material', n: '材質', ok: function (it) { return it.kind === 'rect' || it.kind === 'round' || (it.kind === 'hin' && !!it.zai); }, get: function (it) { return it.material || ''; }, set: function (it, v) { it.material = v; }, o: MATERIALS.map(function (m) { return [m, m]; }) },
       tf('shiage', '仕上', [['', 'なし']].concat(C.TUKU.shiage.map(function (x) { return [x, x]; }))), tf('shikyu', '支給品', [['', 'なし'], ['1', '支給品']])];
+  }
+  // 種類：丸ダクトの直管とフレキを入れ替える（2026-12-27 社内の要望）。径・高所など・支給品はそのまま
+  function shuF() {
+    return { k: 'shurui', n: '種類', ok: function (it) { return it.kind === 'round' || it.kind === 'flex'; }, get: function (it) { return it.kind === 'round' ? 'round' : 'f:' + (it.fk || (it.insul ? '保温付' : '保温なし')); },
+      set: function (it, v) {
+        if (v === 'round') {
+          var f = S.form.round, sp = C.findSpec('round', f.spec) || C.SPECS.round[0]; ['insul', 'fk'].forEach(function (k) { delete it[k]; });
+          it.kind = 'round'; it.spec = sp.id; it.specName = sp.name; it.specRows = rowsForSave(sp.rows); it.material = f.material || MATERIALS[0]; it.thick = null; return;
+        }
+        ['spec', 'specName', 'specRows', 'material', 'thick', 'shiage', 'fz', 'fk'].forEach(function (k) { delete it[k]; });
+        v = v.slice(2); it.kind = 'flex'; it.insul = v === '保温付'; if (C.FLEX.indexOf(v) >= 0) it.fk = v;
+      }, o: [['round', '丸ダクト（直管）']].concat(flexList().map(function (x) { return Array.isArray(x) ? ['f:' + x[0], x[1]] : ['f:' + x, x]; })) };
   }
   function mulText() { var n = { seg: 0, rise: 0, count: 0 }; S.multi.forEach(function (m) { n[m.type]++; }); return [n.seg && '線 ' + n.seg + '本', n.rise && '立上り・立下り ' + n.rise, n.count && '点 ' + n.count + '個'].filter(Boolean).join('・'); }
   var IRO = '\u0003iro';
@@ -1114,17 +1126,18 @@
   }
   function mulApply(f, v) {
     if (!S.multi) return;
-    var gs = mulGroups(), no = 0, ng = 0, todo = gs.filter(function (g) {
+    var gs = mulGroups(), no = 0, ng = 0, dm = 0, todo = gs.filter(function (g) {
       if (!f.ok(g.it)) { no += g.ms.length; return false; }
       if ((f.get(g.it) || '') === v) return false;
-      var t = JSON.parse(JSON.stringify(g.it)), had = C.itemThickness(t) != null; f.set(t, v);
-      if (had && C.itemThickness(t) == null) { ng += g.ms.length; return false; }   // 板厚が決まらなくなる物は変えない
+      var t = JSON.parse(JSON.stringify(g.it)), had = C.itemThickness(t) != null || f.k === 'shurui', dn = damperN(t); f.set(t, v);
+      if (had && t.kind !== 'flex' && C.itemThickness(t) == null) { ng += g.ms.length; return false; }   // 板厚が決まらなくなる物は変えない
+      if (f.k === 'shurui' && g.all) dm += dn - damperN(t);
       return true;
     }), n = 0;
     if (todo.length) { snap(); todo.forEach(function (g) { n += g.ms.length; f.set(mulSplit(g), v); }); }
     changed(); draw();
     var nm = (f.o.find(function (x) { return x[0] === v; }) || [0, v])[1];
-    toast((n ? f.n + 'を「' + nm + '」に変えました（' + n + 'か所。Ctrl+Z で戻せます）' : '変わる物がありません') + (no ? '　' + no + 'か所は' + f.n + 'が無い物なので、そのままです' : '') + (ng ? '　' + ng + 'か所は板厚が決まらなくなるので、そのままです' : ''), !!ng);
+    toast((n ? f.n + 'を「' + nm + '」に変えました（' + n + 'か所。Ctrl+Z で戻せます）' : '変わる物がありません') + (no ? '　' + no + 'か所は' + f.n + 'が無い物なので、そのままです' : '') + (ng ? '　' + ng + 'か所は板厚が決まらなくなるので、そのままです' : '') + (dm ? '　付いていたダンパー ' + dm + '台は外れました' : ''), !!ng || !!dm);
   }
   function mulDelete() {
     if (!S.multi) return;
@@ -1187,6 +1200,7 @@
       if (S.calib) { S.calib = null; draw(); return; }
       // Esc：まず選んだのをやめる → 引いている線を区切る（資材はそのまま。次に押した所から引きはじめる）→ もう一度で拾いを終わる（2026-12-17 ユーザー「Esc で区切る」）
       if (S.multi) { mulSetSel(null); return; }
+      if (S.editId) { editYame(); return; }
       if (S.selSeg) { S.selSeg = null; renderLists(); draw(); return; }
       if (S.tracing && S.last) { S.last = null; draw(); return; }
       if (S.tracing) { stopTracing(); return; }
@@ -1544,6 +1558,7 @@
     });
     if ($('fHinAdd')) $('fHinAdd').onclick = addHinHere;
     readForm();
+    $('btnEditNo').hidden = !S.editId;
     $('btnStart').textContent = S.editId ? '選んだ拾いをこの内容に直す' : (S.tracing ? 'このサイズに切り替えて続ける (F9)' : 'この資材で拾いはじめる');
   }
   function readForm() {
@@ -1677,11 +1692,25 @@
     }
     showTabs(); renderForm();
   }
+  // 「直す」の途中で種類を替えたら、直すのを続ける（スパイラルで拾った物を保温フレキに、など。2026-12-27 社内の要望）。サイズ・高所など・ダンパーは、替えた先にもあれば引き継ぐ
+  function tabKae(tab) {
+    var ed = S.editId && itemById(S.editId); if (!ed) S.editId = null;
+    setTab(tab); if (!ed) return;
+    var f = S.form[S.kind], pk = partKey();
+    ['W', 'H', 'D'].forEach(function (k) { if (k in f && ed[k] > 0) f[k] = ed[k]; });
+    if ('material' in f && ed.material && MATERIALS.indexOf(ed.material) >= 0) f.material = ed.material;
+    S.tk[pk] = {}; tkFields().forEach(function (k) { if (ed[k]) S.tk[pk][k] = ed[k]; });
+    if (fzKinds().indexOf('damper') >= 0) S.fz[pk] = fzLoad(ed.fz); else delete S.fz[pk];
+    renderForm();
+  }
+  function editYame() { if (!S.editId) return; S.editId = null; if (S.kind !== 'hin') delete S.fz[S.kind]; renderForm(); renderLists(); draw(); }
+  $('btnEditNo').onclick = editYame;
+  function damperN(it) { return ((it.fz && it.fz.damper) || []).reduce(function (a, d) { return a + (Number(d.q) || 0); }, 0); }
   Array.prototype.forEach.call($('kinds').querySelectorAll('button'), function (b) {
-    b.onclick = function () { if (S.tracing) stopTracing(); S.editId = null; setTab(b.getAttribute('data-tab')); };
+    b.onclick = function () { if (S.tracing) stopTracing(); tabKae(b.getAttribute('data-tab')); };
   });
   Array.prototype.forEach.call($('cats').querySelectorAll('button'), function (b) {
-    b.onclick = function () { if (S.tracing) stopTracing(); S.editId = null; var g = b.getAttribute('data-g'); setTab(g === 'duct' ? lastDuctTab : g); };
+    b.onclick = function () { if (S.tracing) stopTracing(); var g = b.getAttribute('data-g'); tabKae(g === 'duct' ? lastDuctTab : g); };
   });
   // 拾う資材の欄で品目を足す（ダクトのその他・機器・配管・保温・その他。2026-12-11 ユーザー指示）。この物件の登録に入る
   function addHinHere() {
@@ -1735,7 +1764,8 @@
     if (err) return toast(err, true);
     if (S.editId) {
       var ed = itemById(S.editId);
-      if (ed) { snap(); applyToItem(ed, it); changed(); toast('直しました：' + itemTitle(ed)); }
+      if (ed && isCount(ed) !== isCount(it)) return toast(isCount(ed) ? '数えた物は、線でなぞる物（ダクト・フレキなど）には変えられません' : '線でなぞった物は、数える物（制気口・ダンパーなど）には変えられません', true);
+      if (ed) { var dn = damperN(ed) - damperN(it), kn0 = ed.kind !== it.kind; snap(); applyToItem(ed, it); changed(); toast('直しました：' + itemTitle(ed) + (kn0 && dn > 0 ? '　付いていたダンパー ' + dn + '台は外れました（Ctrl+Z で戻せます）' : ''), kn0 && dn > 0); }
       S.editId = null; if (S.kind !== 'hin') delete S.fz[S.kind]; renderForm(); draw(); return;
     }
     if (S.tracing) { switchSize(); return; }
@@ -1746,7 +1776,7 @@
   $('btnFit').onclick = function () { if (!S.base) return; fit(); saveView(); draw(); scheduleHi(); };   // 全体を表示（右クリックメニューから移した 2026-12-16）
   // 拾いを、右の欄・左のメニューで作った中身に直す（線・印はそのまま）
   function applyToItem(ed, it) {
-    C.EXTRA.concat(['W', 'H', 'D', 'size', 'material', 'spec', 'specName', 'specRows', 'thick']).forEach(function (k) { if (!(k in it)) delete ed[k]; });
+    C.EXTRA.concat(['W', 'H', 'D', 'size', 'material', 'spec', 'specName', 'specRows', 'thick', 'insul', 'hinId', 'name', 'sizeType', 'calc', 'unit', 'cat']).forEach(function (k) { if (!(k in it)) delete ed[k]; });
     Object.keys(it).forEach(function (k) { ed[k] = it[k]; });
     if (!ed.color) ed.color = autoColor();
   }
@@ -3021,4 +3051,4 @@
   var ready = window.NTSM_READY = init();
 })();
 
-;(window.HJ_HAN = window.HJ_HAN || {})['app.js'] = 'h20261227-07t12271238';
+;(window.HJ_HAN = window.HJ_HAN || {})['app.js'] = 'h20261227-08t12271250';

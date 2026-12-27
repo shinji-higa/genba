@@ -279,7 +279,7 @@ main #left, main #right { background: var(--aBg); color: var(--aInk); font-size:
 .uiRTab button { flex: 1; height: 42px; padding: 0 4px; border: 0; border-bottom: 3px solid transparent; border-radius: 0; background: none; color: var(--aInk2); font-size: 14px; font-weight: 800; box-shadow: none; }
 .uiRTab button:hover { background: none; color: var(--aInk); }
 .uiRTab button.on { color: var(--aInk); border-bottom-color: var(--aAc); }
-#right.uiT2:not(.floating) > :is(#selBox, #cats, #kinds, #form, #btnStart) { display: none !important; }
+#right.uiT2:not(.floating) > :is(#selBox, #cats, #kinds, #form, #btnStart, #btnEditNo) { display: none !important; }
 #right:not(.uiT2):not(.floating) > :is(.itH, #itemList) { display: none !important; }
 /* 入れる所（工事区分・区分・系統） */
 #right #selBox { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 8px; margin: 0 0 12px; padding: 10px 12px; border: 1px solid var(--aLine2); border-radius: 12px; background: var(--aCard); box-shadow: none; }
@@ -310,6 +310,7 @@ html[data-theme=dark] #right .cats { background: #0b1220; }
 #right #form .auto { border: 0; border-radius: 10px; background: var(--aAcL); color: var(--aAcD); font-size: 13px; }
 html[data-theme=dark] #right #form .auto, html[data-theme=dark] #right #form .auto b { color: #99f6e4; }
 #right #btnStart { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; height: 50px; margin: 0 0 12px; border: 0; border-radius: 12px; background: var(--aAc); color: #fff; font-size: 16px; font-weight: 800; box-shadow: none; --ic: var(--i-pencil-ruler); }
+#right #btnEditNo { display: block; width: 100%; height: 40px; margin: 0 0 10px; border: 1px solid var(--aLine2); border-radius: 10px; background: var(--aCard); color: var(--aInk); font-size: 14px; font-weight: 700; } #right #btnEditNo[hidden] { display: none; }   /* 直している間だけ */
 #right #btnStart::before { content: ''; flex: none; width: 20px; height: 20px; background: currentColor; -webkit-mask: var(--ic) center / contain no-repeat; mask: var(--ic) center / contain no-repeat; }
 #right #btnStart:hover { background: var(--aAcD); filter: none; }
 #right:not(.floating) #btnStart { position: sticky; bottom: 10px; z-index: 2; box-shadow: 0 0 0 10px var(--aBg), 0 6px 16px 10px var(--aBg); }   /* 右の欄が長くても、いつも見える所に止める */
@@ -325,8 +326,26 @@ html[data-theme=dark] #right #form .auto, html[data-theme=dark] #right #form .au
 #viewWrap .ptgl-fit { left: 56px; top: 10px; width: auto; height: 38px; gap: 6px; padding: 0 12px; writing-mode: horizontal-tb; letter-spacing: 0; font-size: 13.5px; }
 #viewWrap .ptgl-fit::before { content: ''; width: 16px; height: 16px; background: currentColor; -webkit-mask: var(--i-maximize) center / contain no-repeat; mask: var(--i-maximize) center / contain no-repeat; }
 /* 拾っている間の操作：図面の下に浮かべる */
+/* 指で囲むときの選び方（iPad。2026-12-27）。指で使う端末だけに出す */
+#viewWrap #btnKake { display: none; left: 146px; top: 10px; width: 132px; height: 38px; padding: 0 8px; flex-direction: column; gap: 0; font-size: 13px; line-height: 1.2; white-space: nowrap; }
+.yubi #viewWrap #btnKake { display: flex; } #viewWrap:has(#empty:not([hidden])) #btnKake { display: none; }
+#viewWrap #btnKake small { font-size: 11.5px; font-weight: 600; }
+#viewWrap #btnKake.on { background: #0f766e; border-color: #0f766e; color: #fff; }
 #viewWrap .vbtns { position: absolute; z-index: 5; left: 50%; bottom: 14px; transform: translateX(-50%); display: flex; gap: 2px; max-width: calc(100% - 20px); margin: 0; padding: 5px; overflow-x: auto; border-radius: 14px; background: rgba(17,24,39,.94); box-shadow: 0 6px 20px rgba(0,0,0,.35); scrollbar-width: none; }
-#viewWrap:has(#empty:not([hidden])) .vbtns { display: none; }
+#viewWrap:has(#empty:not([hidden])) .vbtns, #viewWrap.mul .vbtns { display: none; }
+/* 範囲選択の帯（選んでいる間だけ、図面の下のボタンの代わりに出る。2026-12-27） */
+#view { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+#mulBar { position: absolute; z-index: 5; left: 50%; bottom: 8px; transform: translateX(-50%); box-sizing: border-box; width: min(860px, calc(100% - 16px)); padding: 7px 10px 9px; border-radius: 12px; background: rgba(17,24,39,.96); color: #f3f4f6; box-shadow: 0 6px 20px rgba(0,0,0,.35); }
+#mulBar[hidden] { display: none; }
+#viewWrap.kakomu #mulBar { opacity: .2; }   /* 囲んでいる間は、下の図面が見えるように薄く */
+body:has(#viewWrap.mul) #toast { top: 70px; bottom: auto; }   /* 知らせの文が帯に重ならないように上へ */
+#mulBar .hd { display: flex; align-items: center; gap: 8px; } #mulBar .hd .n { flex: 1; min-width: 0; font-size: 14.5px; } #mulBar .hd small { font-size: 12.5px; font-weight: 600; margin-left: 3px; color: #cbd5e1; }
+#mulBar .fs { display: grid; grid-template-columns: repeat(auto-fit, minmax(92px, 1fr)); gap: 6px; margin-top: 5px; }
+#mulBar label { display: block; min-width: 0; margin: 0; } #mulBar label span { display: block; font-size: 12px; font-weight: 700; color: #cbd5e1; white-space: nowrap; }
+#mulBar select { width: 100%; min-width: 0; height: 32px; min-height: 0; font-size: 13px; background-color: #fff; color: #111827; border: 1px solid #64748b; border-radius: 7px; padding: 2px 4px; text-overflow: ellipsis; }
+#mulBar button { flex: none; min-height: 30px; padding: 3px 14px; border: 1px solid #64748b; border-radius: 8px; background: none; color: #f3f4f6; font-size: 13.5px; font-weight: 700; box-shadow: none; white-space: nowrap; }
+#mulBar button.del { background: #c81e1e; border-color: #c81e1e; }
+@media (pointer: coarse) { #mulBar select { height: 40px; } #mulBar button { min-height: 40px; } }
 #viewWrap .vbtns button { flex: none; display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 54px; padding: 5px 8px 4px; border: 0; border-radius: 10px; background: none; color: #f3f4f6; font-size: 12.5px; font-weight: 700; line-height: 1.15; white-space: nowrap; box-shadow: none; }
 #viewWrap .vbtns button::before { content: ''; width: 20px; height: 20px; background: currentColor; -webkit-mask: var(--ic) center / contain no-repeat; mask: var(--ic) center / contain no-repeat; }
 #viewWrap .vbtns button small { font-size: 12px; font-weight: 600; color: #cbd5e1; }
