@@ -182,7 +182,7 @@
   const lib = u => libs[u] || (libs[u] = new Promise((ok, ng) => { const s = document.createElement('script'); s.src = u; s.onload = ok; s.onerror = () => { delete libs[u]; ng(new Error('部品を読み込めませんでした。電波のある所でもう一度お試しください。')); }; document.head.appendChild(s); }));
   const col = n => A.C.f.collection(A.C.db, 'sites', A.C.s.id, n), ref = (n, id) => id ? A.C.f.doc(col(n), id) : A.C.f.doc(col(n));
   const who = () => ({ by: A.C.me.uid, byName: A.C.me.name || A.C.me.uid });
-  const denied = e => e && e.code === 'permission-denied' ? '権限がありません。' : (e && e.message) || '保存できませんでした。';
+  const denied = e => e && e.code === 'permission-denied' ? '権限がありません。' : /Invalid PDF|PasswordException|No password/i.test(String(e && (e.name + e.message))) ? 'このPDFは開けません（壊れているか、パスワードが付いています）。' : (e && e.message) || '保存できませんでした。';
   const call = (fn, a) => A.C.host.call(fn, a);
   const PH = new Map();
   const photo = p => { if (!PH.has(p)) PH.set(p, call('getDenpyoPhotos', [A.C.host.site, [p]]).then(r => { const u = (r.photos || {})[p]; if (!u) PH.delete(p); return u || ''; }).catch(() => { PH.delete(p); return ''; })); return PH.get(p); };
