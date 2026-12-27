@@ -91,7 +91,7 @@
     "Cクリップ": {"i":"p208_296_305","p":208,"d":"共板フランジをつなぐ"},
     "ボルトクリップⅡ": {"i":"p208_424_331","p":208,"d":"Lクリップより強く締めたいとき"},
     "TFD補強フランジ": {"i":"p209-5","p":209,"d":"ダクトの中間の補強"},
-    "ワンタッチフランジ": {"i":"p209-5","p":209,"d":"現場でL寸を合わせるときのフランジ。リベットかビスで留める"},
+    "ワンタッチフランジ": {"i":"p209-5","p":209,"d":"現場でL寸を合わせるときのフランジ（TFD補強フランジ）。リベットかビスで留める"},
     "補強板": {"i":"p209-2","p":209,"d":"共板フランジの内側に付けて補強"},
     "ガイドベーン": {"i":"p209-7","p":209,"d":"エルボの中の案内羽根"},
     "ガイド枠": {"i":"p209-7","p":209,"d":"ガイドベーンを付ける枠"},
@@ -240,7 +240,7 @@
       CONS.forEach(function (g, gi) {
         if (g.g === 'フリー入力') return;
         g.list.forEach(function (p, pi) {
-          if (HIDE.indexOf(p.n) >= 0) return;
+          if (p.old || HIDE.indexOf(p.n) >= 0) return;
           var us = usesOf(g, p), at = q ? 0 : us.indexOf(use), c = ITEMS[p.n] || {};
           if (at < 0) return;
           if (q && norm(g.g + p.n + (p.d || '') + (c.d || '') + U.filter(function (u) { return us.indexOf(u[0]) >= 0; }).map(function (u) { return u[1]; }).join('') + (p.s || []).join(' ') + (p.mats || []).map(function (m) { return m.m + (/ステンレス/.test(m.m) ? 'sus' : '') + m.s.join(' '); }).join(' ')).indexOf(q) < 0) return;
