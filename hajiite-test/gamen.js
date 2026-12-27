@@ -55,7 +55,7 @@
   }
 
   // ---------------- 見積の中身（この端末の控えと、ドライブ） ----------------
-  var DB = null, TEST = /^\/(hajiite|kyoryoku-hajiite)-test\//.test(location.pathname), DBN = (window.HJ_KAI ? 'hajiitek' : 'hajiite') + (TEST ? '-test-mitsu' : '-mitsu');
+  var DB = null, TEST = /^\/(hajiite|kyoryoku-hajiite)-test\//.test(location.pathname), DBN = (window.HJ_KAI ? 'hajiitek' : 'hajiite') + (TEST ? '-test-mitsu' : '-mitsu') + (window.NTSM_NUSHI ? window.NTSM_NUSHI.s : '');   // 人ごとに別（app.js の NTSM_NUSHI）
   function db() {
     return DB || (DB = new Promise(function (res) {
       try {
@@ -1212,4 +1212,4 @@
   window.NTSM_READY.then(function () { if (!G.M) load(); });
 })();
 
-;(window.HJ_HAN = window.HJ_HAN || {})['gamen.js'] = 'h20261227-10t12271418';
+;(window.HJ_HAN = window.HJ_HAN || {})['gamen.js'] = 'h20261227-11t12271433';

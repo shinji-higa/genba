@@ -159,8 +159,10 @@ function start() {
   const kawatta = async a => {
     if (a !== auth) return;   // 使っていない方のログインの動きは見ない
     const u = a.currentUser;
-    if (!u) { me = null; haitta = ''; showLogin(); return; }
+    const nu = window.NTSM_NUSHI, id = u ? (a === kyo ? 'k:' : '') + u.uid : '';   // 端末の中にしまう物を人ごとに分ける（app.js）
+    if (!u) { const deta = haitta; me = null; haitta = ''; nu.deru(); showLogin(); if (deta) location.reload(); return; }   // 出たら開き直して、その人の図面を画面から無くす
     if (haitta === u.uid) return; haitta = u.uid;
+    if (nu.chigau(id) && ov) ov.style.display = '';   // 前の人の図面が後ろに見えないように隠す
     busy(true);
     try {
       const x = await readMe(u);
@@ -169,6 +171,7 @@ function start() {
       me = x;
       const ng = await (window.HAJIITE || window.NTSM_TAN).kengen(u.uid);   // 使ってよいかと端末の登録（サーバーが決める）
       if (ng) { me = null; showDenied(u.email || u.uid, ng); return; }
+      if (nu.hairu(id)) { location.reload(); return; }   // 人が替わった。その人の「前回の続き」で開き直す
       if (ov) ov.style.display = 'none';
       busy(false); msg('');
       addLogoutBtn(x.name);

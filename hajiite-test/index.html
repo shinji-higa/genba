@@ -13,11 +13,11 @@
 <link rel="icon" href="hajiite192.png">
 <link rel="apple-touch-icon" href="hajiite180.png">
 <link rel="manifest" href="manifest.json">
-<link rel="stylesheet" href="kyotsu.css?v=h20261227-10t12271418">
-<link id="appcss" rel="stylesheet" href="app.css?v=h20261227-10t12271418">
-<link rel="stylesheet" href="hajiite.css?v=h20261227-10t12271418">
-<link rel="stylesheet" href="kyotsu_icon.css?v=h20261227-10t12271418">
-<link rel="stylesheet" href="ui.css?v=h20261227-10t12271418">
+<link rel="stylesheet" href="kyotsu.css?v=h20261227-11t12271433">
+<link id="appcss" rel="stylesheet" href="app.css?v=h20261227-11t12271433">
+<link rel="stylesheet" href="hajiite.css?v=h20261227-11t12271433">
+<link rel="stylesheet" href="kyotsu_icon.css?v=h20261227-11t12271433">
+<link rel="stylesheet" href="ui.css?v=h20261227-11t12271433">
 </head>
 <body>
 <header id="top">
@@ -46,7 +46,7 @@
   <button id="btnUpd" title="新しい版が出ているときは、押すと入れ替わります。拾いデータや登録は消えません">新しい版にする</button>
   <button id="btnFeedback">フィードバック</button>
   <button id="btnHelp">使い方</button>
-  <div class="mVer">版 <span id="ver"></span><br>拾いの部品 <span id="verNz">なぞって20261227-07</span></div>
+  <div class="mVer">版 <span id="ver"></span><br>拾いの部品 <span id="verNz">なぞって20261227-08</span></div>
 </div>
 
 <main>
@@ -272,7 +272,7 @@
 <script src="lib/xlsx.full.min.js"></script>
 <script>
 /* 版番号。公開するとき（公開.js）は、下の ?v= もこの番号にそろえる */
-var APP_VER = 'Ver.はじいて20261227-10（試し 12/27 14:18）';   // なぞって君 Ver.なぞって20261227-07 の写し
+var APP_VER = 'Ver.はじいて20261227-11（試し 12/27 14:33）';   // なぞって君 Ver.なぞって20261227-08 の写し
 /* 新しい版の知らせ（ポータルと同じ）：表に出たときと10分ごとに、公開中の版番号を確かめる。押すと端末の控えを入れ替えて開き直す */
 (function () {
   var CACHE = location.pathname.split('/').filter(Boolean)[0] + '-shell-v1';   // nazotte-shell-v1（試し用は nazotte-test-shell-v1）。sw.js と同じ名前
@@ -302,33 +302,33 @@ var APP_VER = 'Ver.はじいて20261227-10（試し 12/27 14:18）';   // なぞ
   window.NTSM_VER = { refresh: async function () { try { await refreshShell(); } catch (e) { } location.reload(); }, check: function () { checkVer(true); } };
   document.addEventListener('visibilitychange', function () { checkVer(); });
   setInterval(function () { checkVer(); }, 600000);
-  setTimeout(function () { var h = window.HJ_HAN || {}; if (["calc.js","app.js","tanka.js","ate.js","hyo.js","yobina.js","mitsu.js","yosan.js","kiki.js","gamen.js","settei.js","sho.js","yosan_gamen.js","kyaku.js","kanri.js"].some(function (f) { return h[f] !== 'h20261227-10t12271418'; })) showUpdate(); checkVer(); }, 3000);
+  setTimeout(function () { var h = window.HJ_HAN || {}; if (["calc.js","app.js","tanka.js","ate.js","hyo.js","yobina.js","mitsu.js","yosan.js","kiki.js","gamen.js","settei.js","sho.js","yosan_gamen.js","kyaku.js","kanri.js"].some(function (f) { return h[f] !== 'h20261227-11t12271433'; })) showUpdate(); checkVer(); }, 3000);
   if ('serviceWorker' in navigator && location.protocol === 'https:') {
     navigator.serviceWorker.register('sw.js').catch(function () { });
     navigator.serviceWorker.addEventListener('message', function (e) { if (e.data && e.data.type === 'nazotte-update') checkVer(true); });
   }
 })();
 </script>
-<script src="calc.js?v=h20261227-10t12271418"></script>
-<script src="shukei.js?v=h20261227-10t12271418"></script>
-<script src="app.js?v=h20261227-10t12271418"></script>
-<script src="tanmatsu.js?v=h20261227-10t12271418"></script>
-<script src="tanka.js?v=h20261227-10t12271418"></script>
-<script src="ate.js?v=h20261227-10t12271418"></script>
-<script src="hyo.js?v=h20261227-10t12271418"></script>
-<script src="yobina.js?v=h20261227-10t12271418"></script>
-<script src="mitsu.js?v=h20261227-10t12271418"></script>
-<script src="yosan.js?v=h20261227-10t12271418"></script>
-<script src="kiki.js?v=h20261227-10t12271418"></script>
-<script src="gamen.js?v=h20261227-10t12271418"></script>
-<script src="settei.js?v=h20261227-10t12271418"></script>
-<script src="sho.js?v=h20261227-10t12271418"></script>
-<script src="yosan_gamen.js?v=h20261227-10t12271418"></script>
-<script src="kyaku.js?v=h20261227-10t12271418"></script>
-<script src="kanri.js?v=h20261227-10t12271418"></script>
-<script src="ui.js?v=h20261227-10t12271418"></script>
-<script type="module" src="login.js?v=h20261227-10t12271418"></script>
-<div id="ntestLabel" style="position:fixed;bottom:8px;left:50%;transform:translateX(-50%);z-index:99999;pointer-events:none;background:#c00;color:#fff;font-weight:800;font-size:12px;padding:2px 10px;border-radius:10px;white-space:nowrap">試し用（本番ではありません）12/27 14:18</div>
+<script src="calc.js?v=h20261227-11t12271433"></script>
+<script src="shukei.js?v=h20261227-11t12271433"></script>
+<script src="app.js?v=h20261227-11t12271433"></script>
+<script src="tanmatsu.js?v=h20261227-11t12271433"></script>
+<script src="tanka.js?v=h20261227-11t12271433"></script>
+<script src="ate.js?v=h20261227-11t12271433"></script>
+<script src="hyo.js?v=h20261227-11t12271433"></script>
+<script src="yobina.js?v=h20261227-11t12271433"></script>
+<script src="mitsu.js?v=h20261227-11t12271433"></script>
+<script src="yosan.js?v=h20261227-11t12271433"></script>
+<script src="kiki.js?v=h20261227-11t12271433"></script>
+<script src="gamen.js?v=h20261227-11t12271433"></script>
+<script src="settei.js?v=h20261227-11t12271433"></script>
+<script src="sho.js?v=h20261227-11t12271433"></script>
+<script src="yosan_gamen.js?v=h20261227-11t12271433"></script>
+<script src="kyaku.js?v=h20261227-11t12271433"></script>
+<script src="kanri.js?v=h20261227-11t12271433"></script>
+<script src="ui.js?v=h20261227-11t12271433"></script>
+<script type="module" src="login.js?v=h20261227-11t12271433"></script>
+<div id="ntestLabel" style="position:fixed;bottom:8px;left:50%;transform:translateX(-50%);z-index:99999;pointer-events:none;background:#c00;color:#fff;font-weight:800;font-size:12px;padding:2px 10px;border-radius:10px;white-space:nowrap">試し用（本番ではありません）12/27 14:33</div>
 <script>setTimeout(function () { var l = document.getElementById('ntestLabel'); if (l) l.remove(); }, 4000);</script>
 </body>
 </html>

@@ -34,6 +34,20 @@
   // 試し用（/nazotte-test/）は、端末の中にしまう物（前回の続き・登録・ひな形・設定・フィードバックの書きかけ）を本番と別にする（2026-12-11 ユーザー指示）
   var IS_TEST = /^\/kyoryoku-hajiite-test\//.test(location.pathname);
   var LSP = IS_TEST ? 'hajiitek_test_' : 'hajiitek_';   // 試し用は ntsm_test_settings など
+  /* 端末の中にしまう物（前回の続き・図面・見積・登録・設定・フィードバックの書きかけ）は人ごとに別にする（2026-12-27 ユーザー「前回の続きを人ごとに分けて」。
+     同じブラウザを別の人が使っても、前の人の図面が見えないように）。前からの物は、最初に入った人の物になる。
+     <LSP>nushi＝{ 人: しまう場所の尾 }、<LSP>ima＝今の人（空＝だれも入っていない。何も無い場所を開く）。人が替わったら login.js がページを開き直す */
+  var NUSHI = window.NTSM_NUSHI = (function (K) {
+    function yomu() { try { return JSON.parse(localStorage.getItem(K + 'nushi')) || {}; } catch (e) { return {}; } }
+    function kaku(k, v) { try { localStorage.setItem(K + k, v); } catch (e) { } }
+    var ima = null; try { ima = localStorage.getItem(K + 'ima'); } catch (e) { }
+    var o = { s: ima === null ? '' : ima === '' ? '_nashi' : (yomu()[ima] || '') };
+    o.chigau = function (id) { var m = yomu(); return (id in m ? m[id] : Object.keys(m).length ? null : '') !== o.s; };   // 今開いている場所が、この人の物でないか
+    o.hairu = function (id) { var m = yomu(); if (!(id in m)) { var n = Object.keys(m).length; m[id] = n ? '_' + (n + 1) : ''; kaku('nushi', JSON.stringify(m)); } kaku('ima', id); return m[id] !== o.s; };   // 返り true＝開き直しが要る
+    o.deru = function () { kaku('ima', ''); };
+    return o;
+  })(LSP);
+  LSP += NUSHI.s;
 
   // ---------------- 設定（このパソコンに保存） ----------------
   var SET = { theme: 'auto', uiScale: 1, lineWidth: 1, labelFont: 13, invert: false, floatMode: 'compact', ctx: {}, boxUp: 100, vbSize: 'm', boxKake: false };
@@ -175,6 +189,7 @@
   // ---------------- 保存（このパソコンの中：IndexedDB） ----------------
   var db = null;
   var DB_NAME = IS_TEST ? 'hajiitek-test-hiroi' : 'hajiitek-hiroi';   // 試し用は別の場所（上の IS_TEST）
+  DB_NAME += NUSHI.s;   // 人ごとに別
   function openDb() {
     return new Promise(function (res) {
       try {
@@ -3053,4 +3068,4 @@
   var ready = window.NTSM_READY = init();
 })();
 
-;(window.HJ_HAN = window.HJ_HAN || {})['app.js'] = 'hk20261227-10t12271418';
+;(window.HJ_HAN = window.HJ_HAN || {})['app.js'] = 'hk20261227-11t12271433';
