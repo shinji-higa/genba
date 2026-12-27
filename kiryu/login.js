@@ -1,6 +1,6 @@
-/* 気流の見える化（自社のサイト） — ログイン
+/* かぜよみ君（自社のサイト） — ログイン
  * Copyright (c) 2026 エクスケアダクト. All rights reserved. 社外秘。
- * 現場管理ポータルと同じアカウントで入る。入れるのは、マスターと、ポータルの「人の管理」で「気流の見える化」（users の canKiryu）が付いた人だけ。
+ * 現場管理ポータルと同じアカウントで入る。入れるのは、マスターと、ポータルの「人の管理」で「かぜよみ君」（users の canKiryu）が付いた人だけ。
  * 計算の部品（app.js など）は、入れると分かってから読み込む。条件と記録は、この端末の中だけに人ごとに分けて残す。
  */
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
@@ -51,7 +51,7 @@ onAuthStateChanged(auth, async u => {
   haitta = u.uid;
   try {
     const x = await kengen(u);
-    if (!x.ok) return hairenai(u.email || u.uid, '「気流の見える化」の権限がありません。使うときは管理者に連絡してください。');
+    if (!x.ok) return hairenai(u.email || u.uid, '「かぜよみ君」の権限がありません。使うときは管理者に連絡してください。');
     await hajimeru(u, x);
   } catch (e) { hairenai(u.email || u.uid, e.message); }
 });

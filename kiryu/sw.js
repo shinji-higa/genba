@@ -1,4 +1,4 @@
-/* 気流の見える化：電波がなくても開くための控え。つながるときはいつも新しい物を使い、つながらないときだけ控えを出す */
+/* かぜよみ君：電波がなくても開くための控え。つながるときはいつも新しい物を使い、つながらないときだけ控えを出す */
 const C = 'kiryu-v1', BASE = new URL('./', self.location.href).pathname, FB = 'https://www.gstatic.com/firebasejs/';
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
