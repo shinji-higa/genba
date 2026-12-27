@@ -5,6 +5,7 @@
  *
  *  - 3つのアプリで同じ部品。どのアプリかは window.NTSM_AP（'k'＝はじいて君 協力会社用、'h'＝はじいて君 弊社用、無し＝なぞって君）
  *  - 決めるのはサーバー（gas-hajiite の 端末.js・アカウント.js）。ここは、断られたときに画面を隠して、番号を入れる窓・「終了しました」の窓を出すだけ
+ *  - マスターは制限なし（2026-12-27 ユーザー決定）
  *  - 登録は1人3台、外せるのは7日で5回まで。同時に使えるのは1台で、新しく開いた方が使え、古い方は自動で終わる（ポータルはログアウトさせない）
  *  - 端末の鍵は localStorage「ntsm_tan:<人>」。同じブラウザの中だけ（別のブラウザは別の1台）
  *
@@ -14,7 +15,7 @@
 (function (root) {
   'use strict';
   var EXEC = 'https://script.google.com/macros/s/AKfycbw3SjhNCuCu3UKwGPo6vcAz8RSW7xg9ecbUhNSBw6f3dvkrn9O7Xq2OFQ8iCRTgmBevhQ/exec';   // はじいて君専用のサーバー
-  var AP = root.NTSM_AP || 'n', UI = root.NTSM_UI, esc = UI.esc, $ = function (id) { return document.getElementById(id); }, W = null, ato = 0;
+  var AP = root.NTSM_AP || 'n', UI = root.NTSM_UI, esc = UI.esc, $ = function (id) { return document.getElementById(id); }, W = null, ato = 0, MA = false;   // MA＝マスター（端末の制限なし）
   function me() { return (root.NTSM && root.NTSM.me && root.NTSM.me()) || {}; }
   function uid() { var m = me(); return m.uid ? (m.kyo ? 'k:' : '') + m.uid : ''; }
   function kagi(v) { var k = 'ntsm_tan:' + uid(); if (v) localStorage.setItem(k, v); return localStorage.getItem(k) || ''; }
@@ -27,8 +28,8 @@
 
   // ---------------- サーバー ----------------
   async function call(action, d) {
-    var o = Object.assign({ tan: { k: kagi() } }, AP === 'k' ? { kai: 1 } : AP === 'n' ? { ap: 'n' } : {}, me().kyo || AP === 'k' ? { kyo: 1 } : {}, d), x;
-    if (root.HAJIITE_TEST) { x = await root.HAJIITE_TEST(action, o); if (!x || x.ok !== false) return x; }   // 画面の試験用（公開のアプリには無い）
+    var o = Object.assign({ tan: { k: kagi(), n: namae() } }, AP === 'k' ? { kai: 1 } : AP === 'n' ? { ap: 'n' } : {}, me().kyo || AP === 'k' ? { kyo: 1 } : {}, d), x;
+    if (root.HAJIITE_TEST) { x = await root.HAJIITE_TEST(action, o); if (!x || x.ok !== false) return uke(action, x); }   // 画面の試験用（公開のアプリには無い）
     else {
       var idToken = await root.NTSM.idToken();
       var r = await fetch(EXEC, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(Object.assign({ action: action, idToken: idToken }, o)), redirect: 'follow' });
@@ -42,8 +43,9 @@
       return call(action, d);
     }
     if (!x || !x.ok) throw Object.assign(new Error((x && x.error) || 'サーバーでエラーが出ました'), { denied: !!(x && x.denied), tan: x && x.tan });
-    return x;
+    return uke(action, x);
   }
+  function uke(action, x) { if (action === 'ok' && x) { MA = !!x.m; $('btnTanmatsu').hidden = MA; } return x; }
 
   // ---------------- 画面を隠す窓（終わるまで、頼んだ操作は待つ） ----------------
   function machi(x) {
@@ -96,7 +98,7 @@
   async function shirase() { if (W || document.hidden || !uid() || !kagi() || Date.now() - ato < 8000) return; ato = Date.now(); try { await call('tanIkiru'); } catch (e) { if (e.denied) location.reload(); } }   // 電波が無いときは、そのまま使える。停止されたら開き直す
   setInterval(shirase, 60000); document.addEventListener('visibilitychange', shirase); root.addEventListener('focus', shirase);
   // 操作の記録（1人50件まで。サーバーが古い物から消す）。失敗しても操作は止めない
-  function shirusu(s, na) { if (uid() && kagi() && !W) call('tanDasu', { s: s, na: String(na || '').slice(0, 60) }).catch(function () { }); }
+  function shirusu(s, na) { if (uid() && (kagi() || MA) && !W) call('tanDasu', { s: s, na: String(na || '').slice(0, 60) }).catch(function () { }); }
   root.addEventListener('beforeprint', function () { shirusu('出力', '印刷：' + document.title); });
   document.addEventListener('click', function (e) { var a = e.target && e.target.closest && e.target.closest('a[download]'); if (a) shirusu('出力', a.download); }, true);
   if (root.showSaveFilePicker) { var moto = root.showSaveFilePicker; root.showSaveFilePicker = async function (o) { var f = await moto.apply(root, arguments); shirusu('出力', f && f.name); return f; }; }

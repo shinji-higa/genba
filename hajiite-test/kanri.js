@@ -41,7 +41,7 @@
   function hito(u, kyo) { return K.r.hito.filter(function (x) { return x.uid === u && x.kyo === kyo; })[0]; }
   function gyo(p, k) {
     var ap = p.kyo ? [p.ap.k && 'はじいて君', p.ap.n && 'なぞって君'] : [(p.isMaster || p.canHajiite) && 'はじいて君', (p.isMaster || p.canHiroi) && 'なぞって君'], d = p.d || [];
-    return '<tr data-u="' + esc(p.uid) + '" data-k="' + (p.kyo ? 1 : 0) + '" tabindex="0"><td><b>' + esc(p.na || p.uid) + '</b><small>' + esc(p.uid) + '</small></td><td class="c2">' + (ap.filter(Boolean).join('・') || 'なし') + '</td><td class="c3">' + d.length + '台' + (d.some(function (x) { return x.now; }) ? '（使用中）' : '') + '</td><td class="c4">' + toki(p.saigo) + '</td><td class="c5">' + ban(jotai(p, k)) + '</td></tr>';
+    return '<tr data-u="' + esc(p.uid) + '" data-k="' + (p.kyo ? 1 : 0) + '" tabindex="0"><td><b>' + esc(p.na || p.uid) + '</b><small>' + esc(p.uid) + '</small></td><td class="c2">' + (ap.filter(Boolean).join('・') || 'なし') + '</td><td class="c3">' + (p.isMaster ? '制限なし' : d.length + '台' + (d.some(function (x) { return x.now; }) ? '（使用中）' : '')) + '</td><td class="c4">' + toki(p.saigo) + '</td><td class="c5">' + ban(jotai(p, k)) + '</td></tr>';
   }
   var ATAMA = '<thead><tr><th>名前</th><th class="c2">使えるアプリ</th><th class="c3">端末</th><th class="c4">最後に使った</th><th class="c5">状態</th></tr></thead>';
   function shaL() { return K.sha.filter(function (s) { return s.isMaster || s.canHajiite || s.canHiroi || hito(s.uid, false); }).map(function (s) { return Object.assign({}, hito(s.uid, false) || {}, s); }); }
@@ -72,11 +72,11 @@
     var s = kyo ? null : K.sha.filter(function (x) { return x.uid === u; })[0], p = Object.assign({ ap: {}, d: [], nokori: K.r.kai }, u ? hito(u, kyo) : { ap: { k: true } }, s || {}), jibun = u && !kyo && u === root.NTSM.me().uid; K.p = p;
     kaku('<div class="kyC"><h3>' + (u ? esc(p.na || u) : '人を足す') + (u ? '<span>' + esc(u) + '</span>' : '') + '</h3><div data-n>' +
       (kyo ? '<div class="knF"><label>会社<select id="knCo">' + K.r.kaisha.map(function (k) { return '<option' + (k.na === p.co ? ' selected' : '') + '>' + esc(k.na) + '</option>'; }).join('') + '</select></label><label>名前<input id="knNa" maxlength="40" autocomplete="off" value="' + esc(p.na || '') + '"></label>' + (u ? '' : '<label>メールアドレス（ログインに使う）<input id="knMl" type="email" autocomplete="off"></label><label>初めのパスワード（6文字以上）<input id="knPw" type="text" autocomplete="off"></label>') + '<label>使用期限（空欄は無期限）<input id="knKg" type="date" value="' + esc(p.kigen || '') + '"></label></div>'
-        : '<div class="knF"><label>使用期限（空欄は無期限）<input id="knKg" type="date" value="' + esc(p.kigen || '') + '"' + (jibun ? ' disabled' : '') + '></label></div>') +
+        : p.isMaster ? '<p>マスターは、端末の登録・台数・同時使用・使用期限の制限がありません。</p>' : '<div class="knF"><label>使用期限（空欄は無期限）<input id="knKg" type="date" value="' + esc(p.kigen || '') + '"' + (jibun ? ' disabled' : '') + '></label></div>') +
       '<h4>使えるアプリ</h4>' + (kyo ? ck('knK', 'はじいて君（協力会社用）', p.ap.k) + ck('knN', 'なぞって君', p.ap.n) : p.isMaster ? '<p>マスターなので、全部使えます。</p>' : ck('knK', 'はじいて君（弊社用）', p.canHajiite) + ck('knT', '弊社の単価を見せる（はじいて君で金額が出ます）', p.canTanka) + ck('knN', 'なぞって君', p.canHiroi)) +
-      (u && !jibun ? '<h4>停止</h4>' + ck('knTo', '停止する（はじいて君・なぞって君に入れなくなります）', p.tome) : '') + '</div><div class="knG"><button type="button" class="go" id="knOk">' + (u ? '保存' : '足す') + '</button><span id="knS" role="status"></span></div>' + (u || !kyo ? '' : '<p>足したあと、メールアドレスと初めのパスワードを本人に伝えてください。初めてのログインで、本人がパスワードを変えます。</p>') + '</div>' +
+      (u && !p.isMaster ? '<h4>停止</h4>' + ck('knTo', '停止する（はじいて君・なぞって君に入れなくなります）', p.tome) : '') + '</div><div class="knG"' + (p.isMaster ? ' hidden' : '') + '><button type="button" class="go" id="knOk">' + (u ? '保存' : '足す') + '</button><span id="knS" role="status"></span></div>' + (u || !kyo ? '' : '<p>足したあと、メールアドレスと初めのパスワードを本人に伝えてください。初めてのログインで、本人がパスワードを変えます。</p>') + '</div>' +
       (u ? '<div class="knY">' + (kyo ? '<div class="kyC"><h3>パスワード</h3>' + (p.hatsu ? '<p>まだ初めのパスワードのままです。</p>' : '') + '<div class="knF1"><label>新しいパスワード（6文字以上）<input id="knP2" type="text" autocomplete="off"></label><button type="button" id="knPx">変える</button></div><p>変えると、次のログインで本人にもう一度変えてもらいます。</p><button type="button" id="knMx">本人に設定のメールを送る</button></div>' : '') +
-        '<div class="kyC"><h3>登録した端末（' + p.d.length + '台／' + K.r.dai + '台まで）</h3>' + (p.d.length ? p.d.map(function (d) { return '<div class="tanR"><span><b>' + esc(d.n) + '</b><small>' + (d.now ? '使用中' : '最後に使った：' + toki(d.t)) + '</small></span></div>'; }).join('') + '<p>本人が外せるのは、あと' + p.nokori + '回です（7日で' + K.r.kai + '回まで）。</p><button type="button" id="knDx">端末を全部解除</button>' : '<p>登録した端末はありません。</p>') + '</div></div>' +
+        (p.isMaster ? '' : '<div class="kyC"><h3>登録した端末（' + p.d.length + '台／' + K.r.dai + '台まで）</h3>' + (p.d.length ? p.d.map(function (d) { return '<div class="tanR"><span><b>' + esc(d.n) + '</b><small>' + (d.now ? '使用中' : '最後に使った：' + toki(d.t)) + '</small></span></div>'; }).join('') + '<p>本人が外せるのは、あと' + p.nokori + '回です（7日で' + K.r.kai + '回まで）。</p><button type="button" id="knDx">端末を全部解除</button>' : '<p>登録した端末はありません。</p>') + '</div>') + '</div>' +
         '<div class="kyC"><h3>操作の記録<span>新しい50件</span></h3><div id="knKi">読んでいます…</div></div>' : ''));
     $('knOk').onclick = function () { suru(this, '保存しています', async function () {
       var x; if (kyo) { x = await H.srv('acHito', { atarashii: u ? 0 : 1, uid: u || $('knMl').value, na: $('knNa').value, co: $('knCo').value, pass: u ? '' : $('knPw').value, kigen: $('knKg').value, apk: $('knK').checked ? 1 : 0, apn: $('knN').checked ? 1 : 0, tome: u && $('knTo').checked ? 1 : 0 }); }
@@ -98,4 +98,4 @@
   root.HajiiteKanri = { dasu: dasu, hiraku: hiraku };
 })(window);
 
-;(window.HJ_HAN = window.HJ_HAN || {})['kanri.js'] = 'h20261227-09t12271413';
+;(window.HJ_HAN = window.HJ_HAN || {})['kanri.js'] = 'h20261227-10t12271418';
