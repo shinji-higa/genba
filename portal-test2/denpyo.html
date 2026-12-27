@@ -6395,11 +6395,12 @@
     var used = S.items.map(function (x) { return String(x.no).trim(); }); do n++; while (used.indexOf(p + n) >= 0); return p + n;
   }
   /* 接続：前の部材と同じ種類と鋼材を初めから。切・閉止板は引き継がない（その口は初めの接続のまま） */
+  /* 正FG も引き継がない（ユーザー 2026-12-27「正FGは連続して使わない」）。その口は、前の部材のもう片方の口の接続にする */
   function carry(it) {
-    var b = S.items.filter(function (x) { return (x.joints || []).length && x.type !== 'canvas'; }).pop(); if (!b) return;
+    var b = S.items.filter(function (x) { return (x.joints || []).some(function (j) { return j && j !== '正FG'; }) && x.type !== 'canvas'; }).pop(); if (!b) return;
     it.joints = it.joints.map(function (j, i) {
-      var q = i < b.joints.length ? i : 0, v = b.joints[q], st = (b.st || [])[q] || {};
-      if (!v || st.cap || (jointChips(it, i).indexOf(v) < 0 && (['T2', '正FG'].indexOf(v) < 0 || (it.type === 'f_kmaru' && (i === 1 || v === 'T2'))))) return j;
+      var ng = function (x) { var y = b.joints[x]; return !y || y === '正FG' || y === '切' || ((b.st || [])[x] || {}).cap; }, q = i < b.joints.length ? i : 0; if (b.joints[q] === '正FG') b.joints.some(function (y, x) { if (ng(x)) return false; q = x; return true; }); var v = b.joints[q], st = (b.st || [])[q] || {};
+      if (!v || st.cap || v === '正FG' || (jointChips(it, i).indexOf(v) < 0 && (v !== 'T2' || it.type === 'f_kmaru'))) return j;
       if (st.size || st.mat) { it.st = it.st || []; it.st[i] = { size: st.size || '', mat: st.mat || '' }; }
       return v;
     });
