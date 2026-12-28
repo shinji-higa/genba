@@ -219,7 +219,8 @@
     const { root, C } = A, n = zLeft(); let h = `<div class="sg-seg"><button type="button" data-t="shin" class="${A.tab === 'shin' ? 'on' : ''}">進捗</button><button type="button" data-t="zesei" class="${A.tab === 'zesei' ? 'on' : ''}"><span>是正</span>${n ? `<span class="sg-n">${n}</span>` : ''}</button></div>`;
     if (A.tab === 'shin') {
       if (C.mgr) h += '<div class="sg-row"><button type="button" class="sg-btn main" data-x="add">＋ 図面を登録</button></div>'; else h += '<div style="height:12px"></div>';
-      h += A.sheets.length ? '<div class="sg-cards">' + A.sheets.map(m => { const d = doneOf(m), z = pinsOf(m.id, 'Z').filter(p => p.state !== '確認済み').length; return `<button type="button" class="sg-card" data-s="${m.id}"><img alt="" src="${esc(m.thumb || '')}"><div><b data-i18n-skip>${esc(m.name)}</b><div class="p"><strong>${per((m.pct || {})[d.id] || 0, m.tot)}</strong>${skip(d.name)}${z ? `<span style="flex:1"></span><span>是正</span><span class="sg-n" style="margin:0">${z}</span>` : ''}</div>${bar(m)}<div class="sg-sub" style="margin-top:6px">${m.paintAt ? md(m.paintAt) + '　' + skip(m.paintByName || '') : 'まだなぞっていません'}</div></div></button>`; }).join('') + '</div>'
+      const maps = A.sheets.filter(m => !m.noMap);   // noMap：図面の無い是正の入れ物（事業者パトロールの ×。2026-12-28）
+      h += maps.length ? '<div class="sg-cards">' + maps.map(m => { const d = doneOf(m), z = pinsOf(m.id, 'Z').filter(p => p.state !== '確認済み').length; return `<button type="button" class="sg-card" data-s="${m.id}"><img alt="" src="${esc(m.thumb || '')}"><div><b data-i18n-skip>${esc(m.name)}</b><div class="p"><strong>${per((m.pct || {})[d.id] || 0, m.tot)}</strong>${skip(d.name)}${z ? `<span style="flex:1"></span><span>是正</span><span class="sg-n" style="margin:0">${z}</span>` : ''}</div>${bar(m)}<div class="sg-sub" style="margin-top:6px">${m.paintAt ? md(m.paintAt) + '　' + skip(m.paintByName || '') : 'まだなぞっていません'}</div></div></button>`; }).join('') + '</div>'
         : `<div class="sg-none">${C.mgr ? '図面がまだありません。「＋ 図面を登録」から、資料タブの図面（PDF）を選んでください。' : '図面がまだありません。図面は現場管理者が登録します。'}</div>`;
     } else {
       const all = A.pins.filter(p => p.t === 'Z' && sheetOf(p.sheet)), cos = [...new Set(all.map(z => z.co || ''))].sort((a, b) => a.localeCompare(b, 'ja'));
@@ -234,7 +235,7 @@
     root.onclick = e => {
       const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
       if (d.t) { A.tab = mount.tab = d.t; home(); } else if (d.st) { A.st = d.st; home(); } else if ('co' in d) { A.co = d.co; home(); }
-      else if (d.s) openSheet(d.s, 'shin'); else if (d.z) { const z = A.pins.find(p => p.id === d.z); openSheet(z.sheet, 'zesei', z.id); }
+      else if (d.s) openSheet(d.s, 'shin'); else if (d.z) { const z = A.pins.find(p => p.id === d.z); if ((sheetOf(z.sheet) || {}).noMap) pinForm(z); else openSheet(z.sheet, 'zesei', z.id); }
       else if (d.x === 'add') wizard(); else if (d.x === 'pdf') pdfForm();
     };
   }
@@ -430,7 +431,7 @@
         : `<div style="font-size:17px;font-weight:700;white-space:pre-wrap" data-i18n-skip>${esc(p.text)}</div><div style="margin-top:8px">${line('業者', p.co)}${line('担当の人', p.person)}${line('期限', due(p.due))}</div><label class="k">直す前の写真</label><div class="ph1"></div>`) + (isNew ? '' : '<label class="k">直した後の写真</label><div class="ph2"></div>')
         : '<label class="k">写真</label><div class="ph1"></div><label class="k">メモ</label>' + (g ? `<textarea class="text" maxlength="500">${esc(d.text)}</textarea>` : `<div style="white-space:pre-wrap" data-i18n-skip>${esc(p.text || '')}</div>`)) +
       (isNew ? '' : `<div class="sg-sub" style="margin-top:12px"><div><span>書いた人</span>　${skip(p.byName)}　${md(p.at)}</div>${p.fixedAt ? `<div><span>直した人</span>　${skip(p.fixedByName)}　${md(p.fixedAt)}</div>` : ''}${p.okAt ? `<div><span>確認した人</span>　${skip(p.okByName)}　${md(p.okAt)}</div>` : ''}</div>`) +
-      `<div class="sg-foot">${g && !isNew ? '<button type="button" class="sg-btn ng" data-x="del">消す</button>' : ''}${g ? '<button type="button" class="sg-btn" data-x="move">場所を直す</button>' : ''}<span class="sp"></span>${canFix && p.state === '未' ? '<button type="button" class="sg-btn ok" data-x="fix">「直した」にする</button>' : ''}${canFix && !g && p.state === '直した' ? '<button type="button" class="sg-btn main" data-x="fix">写真を足す</button>' : ''}${g && canFix && p.state === '直した' ? '<button type="button" class="sg-btn" data-x="back">「未」に戻す</button><button type="button" class="sg-btn ok" data-x="okz">「確認済み」にする</button>' : ''}${g && Z && p.state === '確認済み' ? '<button type="button" class="sg-btn" data-x="unok">「直した」に戻す</button>' : ''}${g ? '<button type="button" class="sg-btn main" data-x="save">保存</button>' : ''}</div>`);
+      `<div class="sg-foot">${g && !isNew ? '<button type="button" class="sg-btn ng" data-x="del">消す</button>' : ''}${g && S ? '<button type="button" class="sg-btn" data-x="move">場所を直す</button>' : ''}<span class="sp"></span>${canFix && p.state === '未' ? '<button type="button" class="sg-btn ok" data-x="fix">「直した」にする</button>' : ''}${canFix && !g && p.state === '直した' ? '<button type="button" class="sg-btn main" data-x="fix">写真を足す</button>' : ''}${g && canFix && p.state === '直した' ? '<button type="button" class="sg-btn" data-x="back">「未」に戻す</button><button type="button" class="sg-btn ok" data-x="okz">「確認済み」にする</button>' : ''}${g && Z && p.state === '確認済み' ? '<button type="button" class="sg-btn" data-x="unok">「直した」に戻す</button>' : ''}${g ? '<button type="button" class="sg-btn main" data-x="save">保存</button>' : ''}</div>`);
     const q = s => f.querySelector(s), first = JSON.stringify(d);
     photoBox(q('.ph1'), d.photos, g, () => true); if (q('.ph2')) photoBox(q('.ph2'), d.after, g || canFix, x => g || typeof x !== 'string');
     const read = () => { ['text', 'co', 'person', 'due'].forEach(k => { if (q('.' + k)) d[k] = q('.' + k).value.trim(); }); return d; };
@@ -455,13 +456,13 @@
         if (isNew) {
           const r = ref('shinPins'), sr = ref('shinchoku', p.sheet), k = Z ? 'zN' : 'pN'; let no = 0;
           await C.f.runTransaction(C.db, async t => { const s = await t.get(sr); if (!s.exists() || s.data().deleted) throw new Error('この図面は、ほかの人が外しました。'); no = (s.data()[k] || 0) + 1; t.update(sr, { [k]: no }); t.set(r, { t: p.t, sheet: p.sheet, no, ...o, ...(Z ? { state: '未' } : {}), ...me, at: now, deleted: false }); });
-          if (A && A.S === S) S.pin = r.id;
+          if (S && A && A.S === S) S.pin = r.id;
         } else {
           if (x === 'fix') Object.assign(o, fixed); if (x === 'back') o.state = '未'; if (x === 'unok') o.state = '直した';
           if (x === 'okz') Object.assign(o, { state: '確認済み', okBy: me.by, okByName: me.byName, okAt: now });
           C.fire(C.f.updateDoc(ref('shinPins', p.id), { ...o, updated: now }), p.t + p.no + ' の保存');
         }
-        f.remove(); if (A && A.S === S) { showPins(); side(); }
+        f.remove(); if (S && A && A.S === S) { showPins(); side(); }
       } catch (er) { busy = false; b.disabled = false; C.alert(denied(er)); }
     };
   }
@@ -571,7 +572,7 @@
   function paper(W, H) { const c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, W, H); x.fillStyle = '#111'; x.textBaseline = 'alphabetic'; return { c, x, W, H }; }
   async function zPages(co, list) {
     const a = A, W = 1654, H = 2339, m = 100, out = [], today = new Date(), left = list.filter(z => z.state !== '確認済み').length; let miss = 0;
-    const ids = [...new Set(list.map(z => z.sheet))].map(sheetOf).filter(Boolean), PG = Math.ceil(list.length / 4), all = PG + ids.length;
+    const ids = [...new Set(list.map(z => z.sheet))].map(sheetOf).filter(s => s && !s.noMap), PG = Math.ceil(list.length / 4), all = PG + ids.length;
     const foot = p => { F(p.x, 24); p.x.fillStyle = '#333'; p.x.textAlign = 'center'; p.x.fillText((out.length + 1) + ' / ' + all, p.W / 2, p.H - 46); p.x.textAlign = 'left'; out.push(p.c); };
     for (let g = 0; g < PG; g++) {
       const p = paper(W, H), x = p.x; F(x, 52, 1); x.fillText('是正一覧', m, 140); F(x, 26); x.textAlign = 'right'; x.fillText(today.getFullYear() + '年' + (today.getMonth() + 1) + '月' + today.getDate() + '日', W - m, 140); x.textAlign = 'left';
