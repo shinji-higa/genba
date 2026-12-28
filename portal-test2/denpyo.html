@@ -5016,7 +5016,7 @@
     function onEdInput(e) {
       var t = e.target;
       // 寸法は最大9999（整数部4桁まで）。はみ出した桁は入れない
-      var cap = function (v, neg) { v = v.replace(neg ? /[^\d.\-]/g : /[^\d.]/g, '').replace(/(?!^)-/g, ''); var m = v.match(/^(-?)(\d*)(\.?\d*)/); var r = m ? m[1] + m[2].slice(0, 4) + m[3].slice(0, 2) : ''; if (r !== t.value) t.value = r; return r; };
+      var cap = function (v, neg) { v = v.replace(neg ? /[^\d.\-]/g : /[^\d.]/g, '').replace(/(?!^)-/g, ''); var m = v.match(/^(-?)(\d*)(\.?\d*)/); var r = m ? m[1] + m[2].slice(0, 4) + m[3].slice(0, t.getAttribute('data-d') === 'M2' ? 3 : 2) : ''; if (r !== t.value) t.value = r; return r; };
       if (t.hasAttribute('data-d')) {
         var dk = t.getAttribute('data-d');
         ED.d[dk] = cap(t.value, !(ED.type === 'f_kigu' && /ﾋｮｯﾄｺ/.test(kindOf(ED))));   // マイナスは先頭だけ（ホッパーのA・器具短管 直の内曲）。内ﾋｮｯﾄｺはマイナスなし（ユーザー指示 2026-10-27）        // FAirCAM の形：手で入れた欄を覚えて、関係する欄を自動で埋める（手で入れた欄は上書きしない）
@@ -6782,6 +6782,7 @@
   function sfKeys(it) {
     var o = {}, on = function (i) { return (it.joints || [])[i] === '正FG'; }, a = function (l) { l.forEach(function (k) { if (it.d[k] != null) o[k] = 1; }); };
     if (it.type === 'straight') { if ((on(0) || on(1)) && oneSide(it) < 0) a(['W', 'H']); }
+    else if (it.type === 'canvas') { if (on(0) && on(1)) a(cvRound(it) ? ['W'] : ['W', 'H']); }   // キャンバスは両側とも正FG のときだけ（ユーザー 2026-12-28）
     else if (it.type === 'f_hop') { if (on(0)) a(['W1', 'H1']); if (on(1)) a(kindOf(it) === 'ハゴイタ' ? ['W2', 'H1'] : ['W2', 'H2']); }
     else if (R3[it.type]) { if (on(0)) a(['W1', 'H1']); if (on(1)) a(['W2', it.d.H2 == null ? 'H1' : 'H2']); }
     else if (it.type === 'f_kmaru' || it.type === 'f_hood') { if (on(0)) a(['W1', 'H1']); }
@@ -6801,7 +6802,7 @@
     if (isBr(it)) { it.sf = m; ch = ch.concat(splitS(it, nW, skip)); brOutR(it); }
     if (Object.keys(m).length) it.sf = m; else delete it.sf; if (ch.length) { outR(it); if (it.type === 'f_kmaru' || it.type === 'f_hood') ['H1', 'L1', 'R1', 'C2'].forEach(function (k) { fxAuto(it, k).forEach(function (c) { var e = document.querySelector('#edForm [data-d="' + c + '"]'); if (e) e.value = it.d[c]; }); }); } return ch;
   }
-  var sfNote = function () { if (isCv() && ED.joints.indexOf('正FG') >= 0) return '正FG：キャンバスの寸法は引いていません'; if (someSf(ED)) return '正FG でない口があるので、寸法は 5 引いていません'; if (oneSide(ED) >= 0 && !ED.sfOld) return '片側正FG：決定でホッパー' + (num(ED.d.W) > 5 && num(ED.d.H) > 5 ? ' ' + ED.d.W + '×' + ED.d.H + '→' + (num(ED.d.W) - 5) + '×' + (num(ED.d.H) - 5) : 'になります'); var m = ED.sf || {}, a = Object.keys(m).filter(function (k) { return m[k][0] && m[k][1] === ED.d[k]; }).map(function (k) { return m[k].join('→'); }).filter(function (x, i, l) { return l.indexOf(x) === i; }); return a.length ? '正FG：' + a.join('、') + ' にしました' : ''; };
+  var sfNote = function () { if (isCv() && ED.joints.indexOf('正FG') >= 0 && !allSf(ED)) return '片側だけ正FGなので、寸法は 5 引いていません'; if (someSf(ED)) return '正FG でない口があるので、寸法は 5 引いていません'; if (oneSide(ED) >= 0 && !ED.sfOld) return '片側正FG：決定でホッパー' + (num(ED.d.W) > 5 && num(ED.d.H) > 5 ? ' ' + ED.d.W + '×' + ED.d.H + '→' + (num(ED.d.W) - 5) + '×' + (num(ED.d.H) - 5) : 'になります'); var m = ED.sf || {}, a = Object.keys(m).filter(function (k) { return m[k][0] && m[k][1] === ED.d[k]; }).map(function (k) { return m[k].join('→'); }).filter(function (x, i, l) { return l.indexOf(x) === i; }); return a.length ? '正FG：' + a.join('、') + ' にしました' : ''; };
   var typing = function () { if (isOn()) return !fresh && !bg.classList.contains('opt') ? cur : ''; var a = document.activeElement; return a && a.closest && a.closest('#edForm') && a.getAttribute('data-d') || ''; };
   $('edForm').addEventListener('change', function (e) { if (ED && !isOn() && e.target.hasAttribute('data-d')) { var c = sfg(''); if (c.length) { refreshEd(); if (sfNote()) toast(sfNote()); } } });
   commitItem = function () { var ae = document.activeElement; if (ae && ae.closest && ae.closest('#edForm')) ae.blur(); if (isOn() || (ED && TY[ED.type])) sfg(''); var h = toHop(), n = S.items.length, no = ED && ED.no; if (ED) delete ED.sfOld; o0.commitItem(); if (h && !isOn()) toast('NO ' + no + ' は片側だけ正FGなので、ホッパーで入れました'); };
