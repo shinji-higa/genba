@@ -221,6 +221,40 @@
       var c = ITEMS[x.p.n] || {}, sub = c.d || x.p.d || '';
       return '<button type="button" class="cat-row" onclick="pickCons(' + x.gi + ',' + x.pi + ')">' + (c.i ? img(c.i) : '<span class="cat-none">写真なし</span>') + '<span class="b"><b>' + e(x.p.n) + '</b>' + (sub ? '<small>' + e(sub) + '</small>' : '') + '</span></button>';
     };
+    /* お気に入り（2026-12-28 ユーザー決定：品名とサイズまで・自分だけ）。☆は入力欄の「決定」の横、並ぶのは選ぶ画面のいちばん上。保存はポータルの画面（index.html の consFavs） */
+    var FAV = {}, FH = null, favAll = false, FMAX = 100, FTOP = 6; try { FH = window.parent !== window && window.parent.consFavs || null; } catch (x) {}
+    var favKey = function (it) { return [it.g, it.n, it.maker, it.name, it.mat, it.spec].map(function (v) { return String(v || '').trim(); }).join('|'); };
+    var favs = function () { return Object.keys(FAV).map(function (k) { return { k: k, v: FAV[k] }; }).sort(function (a, b) { return (a.v.at || 0) - (b.v.at || 0); }); };
+    var favGet = function () { return FH ? FH.load().then(function (m) { FAV = m || {}; }).catch(function () {}) : Promise.resolve(); };
+    var favSet = function (it, on) {
+      var k = favKey(it); if (on && !FAV[k] && Object.keys(FAV).length >= FMAX) { toast('お気に入りは' + FMAX + '品までです'); return false; }
+      if (on) FAV[k] = { g: it.g, n: it.n, free: !!it.free, maker: it.maker || '', name: it.name || '', mat: it.mat || '', spec: it.spec || '', unit: it.unit || '', at: it.at || Date.now() }; else delete FAV[k];
+      FH.set(k, on ? FAV[k] : null); return true;
+    };
+    var favBtn = function () { var b = $('edFav'); if (!b || !ED) return; var on = !!FAV[favKey(ED.it)]; b.textContent = (on ? '★' : '☆') + ' お気に入り'; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); };
+    window.catFav = function (i) {   // 並んだ品を押した：サイズまで入った入力欄を開く（あとは数だけ）
+      var v = favShown[i].v; closeSheet('pickerBg');
+      ED = { it: { id: uid(), g: v.g, n: v.n, free: !!v.free, maker: v.maker, name: v.name, mat: v.mat, spec: v.spec, qty: 1, unit: v.unit, memo: '' }, index: -1 }; fitUnit(); window.openEditor();
+    };
+    window.catFavOff = function (i, b) {   // 並んだ品の★：外す。押しまちがいは、もう一度押せば戻る（次に開くまで並べておく）
+      var v = favShown[i].v, on = !FAV[favKey(v)]; if (!favSet(v, on)) return; b.textContent = on ? '★' : '☆'; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); toast(on ? 'お気に入りに戻しました' : 'お気に入りから外しました');
+    };
+    window.catFavAll = function () { favAll = true; window.renderPick(); };
+    var favShown = [], favHtml = function () {
+      if (!FH) return ''; favShown = favs(); var n = favShown.length, l = favAll || n <= FTOP + 1 ? favShown : favShown.slice(0, FTOP);
+      return '<div class="cat-t">★ お気に入り</div>' + (n ? '<div class="cat-l cat-fl">' + l.map(function (x, i) {
+        var v = x.v, c = ITEMS[v.n] || {}, s = [v.mat, v.spec].filter(Boolean).join('　');
+        return '<div class="cat-fv"><button type="button" class="cat-row" onclick="catFav(' + i + ')">' + (c.i ? img(c.i) : '<span class="cat-none">写真なし</span>') + '<span class="b"><b>' + e(v.free ? [v.maker, v.name].filter(Boolean).join('　') : v.n) + '</b>' + (s ? '<small>' + e(s) + '</small>' : '') + '</span></button><button type="button" class="cat-st on" aria-pressed="true" aria-label="お気に入りから外す" onclick="catFavOff(' + i + ',this)">★</button></div>';
+      }).join('') + '</div>' + (l.length < n ? '<button type="button" class="btn btn-sub cat-fa" onclick="catFavAll()">ほかの ' + (n - l.length) + ' 品も出す</button>' : '') : '<p class="cat-fn">サイズを選ぶ画面の「☆ お気に入り」を押すと、ここに並びます。</p>');
+    };
+    if (FH) {
+      $('edOk').insertAdjacentHTML('beforebegin', '<button type="button" class="btn btn-sub cat-fb" id="edFav"></button>');
+      $('edFav').onclick = function () {
+        var it = ED.it, on = !FAV[favKey(it)]; if (on && it.free && !String(it.name || '').trim()) { toast('品名を入れてください'); return; }
+        if (favSet(it, on)) { favBtn(); toast(on ? 'お気に入りに入れました' : 'お気に入りから外しました'); }
+      };
+      $('edForm').addEventListener('input', favBtn); favGet();
+    }
     window.catUse = function (u) { use = u; $('consFind').value = ''; window.renderPick(); document.querySelector('#pickerBg .sheet-b').scrollTop = 0; };
     window.catFree = function () { var gi = CONS.findIndex(function (g) { return g.g === 'フリー入力'; }); pickCons(gi, 0); };
     window.catOther = function () { use = '*'; PICK_G = 'その他'; PICK_S = ''; window.renderSub(); window.renderPick(); document.querySelector('#pickerBg .sheet-b').scrollTop = 0; };
@@ -232,7 +266,7 @@
       }
       PICK_G = ''; $('consSub').style.display = 'none';
       if (!q && !use) {
-        $('consPick').innerHTML = '<div class="cat-t">何に使いますか？</div><div class="cat-g">' + U.map(function (u) { return '<button type="button" onclick="catUse(\'' + u[0] + '\')">' + img(u[3]) + '<b>' + e(u[1]) + '</b><small>' + e(u[2]) + '</small></button>'; }).join('') + '</div>' +
+        $('consPick').innerHTML = favHtml() + '<div class="cat-t">何に使いますか？</div><div class="cat-g">' + U.map(function (u) { return '<button type="button" onclick="catUse(\'' + u[0] + '\')">' + img(u[3]) + '<b>' + e(u[1]) + '</b><small>' + e(u[2]) + '</small></button>'; }).join('') + '</div>' +
           '<div class="cat-f"><button type="button" class="btn btn-sub" onclick="catFree()">自由に入力する</button><button type="button" class="btn btn-sub" onclick="catOther()">ふだん出していない品</button></div>';
         return;
       }
@@ -252,7 +286,7 @@
       $('consPick').innerHTML = back + '<b>' + (q ? '見つかった品　' + hit.length : e(name)) + '</b></div>' + (hit.length ? '<div class="cat-l">' + hit.map(row).join('') + '</div>' :
         '<div class="empty">見つかりません。<br><button type="button" class="btn btn-sub" style="margin-top:10px;" onclick="catFree()">自由に入力する</button></div>');
     };
-    window.openPicker = function () { use = ''; PICK_G = ''; oldOpen(); };
+    window.openPicker = function () { use = ''; PICK_G = ''; favAll = false; oldOpen(); var k = Object.keys(FAV).sort().join(); favGet().then(function () { if (Object.keys(FAV).sort().join() !== k && !use && !$('consFind').value && $('pickerBg').classList.contains('open')) window.renderPick(); }); };   // ほかの端末で足した物も出す
     window.backToPicker = function () { var u = use, q = $('consFind').value, st = document.querySelector('#pickerBg .sheet-b').scrollTop; closeSheet('editorBg'); oldOpen(); use = u; $('consFind').value = q; if (u === '*') { PICK_G = 'その他'; window.renderSub(); } window.renderPick(); document.querySelector('#pickerBg .sheet-b').scrollTop = st; };   // 見ていた所へ戻る
     // 1つの品で選べる物を全部並べる。mat・spec＝注文に入る値、M＝材質、U＝使い方、b・s＝ボタンの字
     var words = function (v) {
@@ -301,7 +335,7 @@
       return h;
     };
     window.openEditor = function () {
-      oldEd();
+      oldEd(); favBtn();
       var it = ED.it, c = ITEMS[it.n]; if (it.free) return;
       var p = consProd(it.g, it.n);
       if (p && (p.mats || (p.s || []).length)) {
