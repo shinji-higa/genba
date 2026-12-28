@@ -290,6 +290,7 @@
       </div>
       <div class="flow-filter-scroll" id="flowFilters" style="margin-bottom: 12px;"></div>
     </div>
+    <div id="patHome"></div>
     <div id="siteCardsContainer"></div>
   </div>
   <div id="panelNewSite" class="view-panel"></div>
@@ -330,7 +331,7 @@ auth.languageCode = 'ja';   // パスワード再設定のメールと画面を�
 // 端末の控え（電波なしでも見られる）は1つのタブだけが持つ。2つ目からのタブは、開いている間だけの控えでサーバーと直接やりとりする。
 // 前は全部のタブで控えを分け合っていて、サーバーとやりとりするタブが裏にあると、ほかのタブに最新が届くまで約28秒待っていた（2026-11-05 確認）
 const db = initializeFirestore(app, { localCache: persistentLocalCache({ tabManager: persistentSingleTabManager() }) });
-const APP_VER = 'Ver.ポータル20261228-02';
+const APP_VER = 'Ver.ポータル20261228-03';
 /* 更新の内容（2026-11-16 ユーザー指示）。新しい Ver に入れ替わったあと最初に開いたとき、まだ見ていない Ver の分を窓で出す。設定の「更新履歴を見る」でも全部見られる。
    載せるもの（2026-11-16 ユーザー決定）：増えた機能／使う人が気づく不具合の直し（困っていた・報告が来たもの。裏の直しは載せない）／押す場所や使い方が変わる見た目の変更（色や大きさだけの変更は載せない）。
    1項目は短い1〜2文、です・ます、日本語と es（スペイン語）。who：all＝全員、mgr＝現場管理者とマスターだけ（この2つだけ）。
@@ -564,7 +565,7 @@ setInterval(() => upPump(), 30000);
 async function refreshShell() {
   if (!window.caches) return;
   const c = await caches.open('portal-shell-v1');
-  await Promise.all(['./', 'app.css', 'i18n.js', 'denpyo.html', 'maru.html', 'cons.html', 'kana.html', 'hood.html', 'kanagu.html', 'tsuika.html', 'daicho.html', 'memo.html', 'todoke.html', 'editor.js', 'picker.js', 'shinchoku.js', 'pv-pinch.js'].concat(document.documentElement.classList.contains('ui2') ? ['kyotsu.css', 'kyotsu_icon.css', 'ui2.css', 'ui2.js', 'ui2_order.css', 'ui2_order.js', 'ui2_cat.js', 'ui2_dark.css'].concat(['maru', 'cons', 'hood', 'kanagu', 'kana', 'tsuika', 'memo', 'todoke', 'denpyo'].map(x => 'ui2_dark_' + x + '.css')) : []).map(async u => {
+  await Promise.all(['./', 'app.css', 'i18n.js', 'denpyo.html', 'maru.html', 'cons.html', 'kana.html', 'hood.html', 'kanagu.html', 'tsuika.html', 'daicho.html', 'memo.html', 'todoke.html', 'editor.js', 'picker.js', 'shinchoku.js', 'patrol.js', 'patrol_bg.webp', 'pv-pinch.js'].concat(document.documentElement.classList.contains('ui2') ? ['kyotsu.css', 'kyotsu_icon.css', 'ui2.css', 'ui2.js', 'ui2_order.css', 'ui2_order.js', 'ui2_cat.js', 'ui2_dark.css'].concat(['maru', 'cons', 'hood', 'kanagu', 'kana', 'tsuika', 'memo', 'todoke', 'denpyo'].map(x => 'ui2_dark_' + x + '.css')) : []).map(async u => {
     try { const r = await fetch(u + '?check=' + Date.now(), { cache: 'no-store' }); if (r.ok) await c.put(u, r); } catch (e) {}
   }));
 }
@@ -694,7 +695,7 @@ function show(panel, title, back, backLabel) {
   window.scrollTo(0, 0);
 }
 $('back').onclick = () => { if (backTo) backTo(); };
-const stopWatch = () => { if (stop) { stop(); stop = null; } xStop(); if (window.Shin) Shin.dispose(); };
+const stopWatch = () => { if (stop) { stop(); stop = null; } xStop(); if (window.Shin) Shin.dispose(); if (window.Patrol) Patrol.dispose(); };
 /* 入力された文の表示。訳は保存のあとにサーバーが作り、同じ文書の tr に入る（{ src, out, of }）。見ている人の言語と違う文は訳を出し、「原文」で元の文を開ける。
    mine：自分のコメントは元の文のまま出して「翻訳を見る」で訳を開ける。訳がまだ無いときと、元の文が直されたあとは、元の文を出す */
 const trOk = (text, tr) => tr && tr.out && tr.of === text ? tr : null;
@@ -3291,7 +3292,7 @@ const O_KIND = {
   tokka: { host: 'todokeHost', src: 'todoke.html?t=tokka&v=3', title: '有機溶剤・特定化学物質持込使用届', word: '届', log: '特定化学', fn: 'Todoke' },
   kyatatsu: { host: 'todokeHost', src: 'todoke.html?t=kyatatsu&v=3', title: '脚立使用許可願い', word: '願い', log: '脚立', fn: 'Todoke' }
 };
-const TD_FOLDER = { mochikomi: '持込機械等使用届', tokka: '有機溶剤・特定化学物質持込使用届', kyatatsu: '脚立使用許可願い' };   // 資料タブの「安全書類」の中のフォルダ（2026-12-07 ユーザー決定：届ごとのフォルダ）
+const TD_FOLDER = { mochikomi: '持込機械等使用届', tokka: '有機溶剤・特定化学物質持込使用届', kyatatsu: '脚立使用許可願い', patrol: '事業者パトロール' };   // 資料タブの「安全書類」の中のフォルダ（2026-12-07 ユーザー決定：届ごとのフォルダ）
 const TD_TEST = /\/portal-test2?\//.test(location.pathname) || /^(localhost|127\.0\.0\.1)$/.test(location.hostname);   // 試し用URL・確認用画面は、安全書類契約書アプリの試しの版で作る
 let tdMasters = null;   // 届の選ぶ欄（DBEXD の機械・薬品・作業員・会社）。開いている間は10分おぼえる
 /* 届の一覧を速く出す（2026-12-10 ユーザー「1と2でお願い」）
@@ -3338,6 +3339,7 @@ function gOpen(s) {
 }
 function oOpen(s) {
   if (window.Shin) Shin.dispose();
+  if (window.Patrol) Patrol.dispose();
   const btn = (k, ic, t, sub) => '<button type="button" class="order-btn' + (k ? ' on' : '') + '"' + (k ? ' data-o="' + k + '"' : ' disabled') + '><span class="order-ic">' + ic + '</span><span class="order-t">' + t + '</span><span class="order-s">' + sub + '</span></button>';
   /* 注文資料タブの中の分け方（2026-12-07 ユーザー指示：「注文書」「各種書類」「安全書類」。安全書類は準備中で押せない。追加変更報告は各種書類） */
   const cat = (c, t) => '<button type="button" class="o-cat' + (oCat === c ? ' active' : '') + '"' + (c ? ' data-cat="' + c + '"' : ' disabled') + '>' + t + '</button>';
@@ -3349,12 +3351,12 @@ function oOpen(s) {
   const body = oCat === 'docs'
     ? btn('tsuika', '📝', '追加変更報告', '写真・PDF1枚＋コメント') + btn('daicho', '📷', '写真台帳', '写真を並べてPDFに') + btn('memo', '✏️', 'メモ', '方眼紙・写真・PDFに書く')
     : oCat === 'safety'
-    ? btn('mochikomi', '🔌', '持込機械等使用届', '機械と点検表') + btn('tokka', '🧪', '有機溶剤・特定化学物質持込使用届', '薬品・SDS付き') + btn('kyatatsu', '🪜', '脚立使用許可願い', '2m未満の脚立')
+    ? btn('mochikomi', '🔌', '持込機械等使用届', '機械と点検表') + btn('tokka', '🧪', '有機溶剤・特定化学物質持込使用届', '薬品・SDS付き') + btn('kyatatsu', '🪜', '脚立使用許可願い', '2m未満の脚立') + btn('patrol', '🦺', '事業者パトロール', '点検・職長サイン')
     : btn('maru', '◯', '丸ダクト注文', '注文書の入力') + (kakuOff() ? btn('', '▢', '角ダクト注文', '準備中') : btn('kaku', '▢', '角ダクト注文', '製作伝票の入力')) + btn('cons', '🧰', '消耗品注文', '注文書の入力') + btn('kana', '📎', '添付して工場へ提出', 'PDF・写真を添付') + btn('hood', '🍳', 'フード注文', '厨房フードの寸法を入力') + btn('kanagu', '🔩', '金物注文', 'テンプレートから入力') + btn('', '🌀', 'ダンパー', '準備中') + btn('', '📦', '内張チャンバー・ボックス', '準備中');
   const soon = U2() ? [...body.matchAll(/<button[^>]* disabled>.*?<span class="order-t">(.*?)<\/span>.*?<\/button>/g)] : [], live = soon.reduce((h, m) => h.replace(m[0], ''), body);   // 新しい見た目：まだ使えない物は下の1行にまとめる
   $('oRoot').innerHTML = cats + '<div class="order-grid">' + live + '</div>' + (soon.length ? '<div class="u2-soon"><b>準備中</b>' + soon.map(m => '<span>' + m[1] + '</span>').join('') + '</div>' : '');
   bindCats();
-  $('oRoot').querySelectorAll('[data-o]').forEach(b => { b.onclick = () => oShow(s, b.dataset.o); });
+  $('oRoot').querySelectorAll('[data-o]').forEach(b => { b.onclick = () => b.dataset.o === 'patrol' ? patOpen(s) : oShow(s, b.dataset.o); });
   // 電波が切れても一覧・会社の情報・ダクト仕様が出るように、電波のあるうちに読んで端末に控える
   if (!isOffline()) {
     getDocs(collection(db, 'sites', s.id, 'orders')).catch(() => {});
@@ -3362,6 +3364,31 @@ function oOpen(s) {
     getDocs(collection(db, 'ductSpecs')).catch(() => {});
   }
 }
+/* 事業者パトロール（2026-12-28）。中身は patrol.js（使うときに読み込む）。始めるのはマスターだけ、点検者は現場の担当でない人も選べる。
+   頼まれた人（点検者・職長）には、現場選択の上に「あなたへのお願い」を出す。patrols は、サインが済んでPDFを保存したら消える */
+let patP = null, patTodo = [];
+const patLoad = () => patP = patP || new Promise((ok, ng) => { const c = document.createElement('script'); c.src = 'patrol.js'; c.onload = ok; c.onerror = () => { patP = null; c.remove(); ng(new Error('読み込めませんでした。電波のある所で開き直してください。')); }; document.head.appendChild(c); });
+const patC = s => ({
+  me, db, offline: isOffline, confirm: uiConfirm, alert: uiAlert, f: { collection, doc, getDoc, getDocs, setDoc, updateDoc, deleteDoc, onSnapshot, runTransaction, query, where },
+  back: () => { if (s) oOpen(s); },
+  notify: o => fire(setDoc(doc(collection(db, 'notices')), { type: 'patrol', by: me.uid, byName: me.name || me.uid, at: Date.now(), mentions: [], ...o }), 'お知らせ'),
+  store: (site, b64, name, info) => oHost((allSites || []).find(x => x.id === site) || { id: site, siteName: '' }, 'shin').call('storeTodokePdf', ['patrol', b64, name, { patrol: info }]),
+  pdfs: async site => { const q = query(collection(db, 'sites', site, 'files'), where('todokePdf', '==', 'patrol')); return (await oRead(() => getDocs(q), () => getDocsFromCache(q))).docs.map(d => ({ id: d.id, ...d.data() })).filter(f => !f.deleted); },
+  openPdf: f => viewerOpen([f], 0),
+  people: async x => {   // マスターが選ぶとき：点検者＝マスター・新規現場追加者・この現場の現場管理者、職長＝この現場の現場管理者・マスター
+    const [us, cs] = await Promise.all([getDocs(collection(db, 'users')), getDocs(collection(db, 'companies'))]), nm = {}; cs.docs.forEach(d => { nm[d.id] = d.data().name || ''; });
+    const EX = 'エクスケアダクト株式会社', mg = u => (x.roles || {})[u] === '現場管理者';
+    const l = us.docs.map(d => { const u = d.data(), h = homeOf(u.group), co = h === 'エクスケア' ? EX : h === 'Other' ? '' : nm[h] || gLabel(h); return { id: d.id, name: u.name || d.id, master: u.isMaster === true, add: u.canAddSite === true, co, co2: co === EX ? '' : co }; }).sort((a, b) => (b.id === me.uid) - (a.id === me.uid) || mg(b.id) - mg(a.id) || a.name.localeCompare(b.name, 'ja'));
+    return { ins: l.filter(p => p.master || p.add || mg(p.id)), fore: l.filter(p => p.master || mg(p.id)), masters: l.filter(p => p.master).map(p => p.id) };
+  }
+});
+function patOpen(s) {
+  if (isPractice(s)) { uiAlert('練習用現場では、事業者パトロールは使えません。'); return; }
+  const root = $('oRoot'); root.innerHTML = '<div id="patRoot"><div style="padding:26px 8px; text-align:center;">読み込んでいます…</div></div>';
+  patLoad().then(() => { if ($('patRoot')) Patrol.list($('patRoot'), s, patC(s)); }).catch(e => { if ($('patRoot')) $('patRoot').innerHTML = '<div style="padding:26px 8px; text-align:center;">' + esc(e.message) + '</div>'; });
+}
+function patHome() { const b = $('patHome'); if (!b) return; if (!patTodo.length || !me) { b.innerHTML = ''; return; } patLoad().then(() => { if (me) Patrol.home(b, patTodo, patC()); }).catch(() => {}); }
+function patWatch() { nUnsub.push(onSnapshot(query(collection(db, 'patrols'), where('people', 'array-contains', me.uid)), q => { patTodo = q.docs.map(d => ({ id: d.id, ...d.data() })).filter(d => (d.state === 'サイン' ? d.foreman : d.inspector) === me.uid); patHome(); }, () => {})); }
 let oCat = 'order';   // 注文資料タブで選んでいる分け（注文書＝order／各種書類＝docs／安全書類＝safety／進捗・是正＝shin）。報告書を閉じても同じ分けのまま
 function oShow(s, k) {
   const K = O_KIND[k];
@@ -3732,7 +3759,7 @@ function oHost(s, k) {
       return {};
     },
     /* 届の PDF を資料タブの「安全書類／<届の名前>」へ（無ければ作る）。同じ名前があれば（2）を付ける。工場へは出さない・お知らせなし */
-    async storeTodokePdf(type, b64, fileName) {
+    async storeTodokePdf(type, b64, fileName, extra) {
       if (isOffline()) throw new Error('PDFの保存は、電波のある所で行ってください。');
       const sub = TD_FOLDER[type]; if (!sub) throw new Error('届の種類がちがいます。');
       const fc = col('folders'), fs = (await getDocs(fc)).docs.map(d => ({ id: d.id, ...d.data() })).filter(f => f.kind === 'doc' && !f.deleted);
@@ -3750,7 +3777,7 @@ function oHost(s, k) {
       const blob = new Blob([Uint8Array.from(atob(b64), c => c.charCodeAt(0))], { type: 'application/pdf' }), ref = doc(col('files')), path = 'sites/' + s.id + '/' + ref.id + '/' + name, r = stRef(storage, path);
       await uploadBytesResumable(r, blob, { contentType: 'application/pdf' });
       const url = await getDownloadURL(r);
-      await setDoc(ref, { kind: 'doc', folder: fid, name, mime: 'application/pdf', size: blob.size, thumb: '', by: me.uid, byName: me.name || me.uid, at: Date.now(), driveId: '', url, path, uploading: false, deleted: false, comment: '', todokePdf: type });
+      await setDoc(ref, { kind: 'doc', folder: fid, name, mime: 'application/pdf', size: blob.size, thumb: '', by: me.uid, byName: me.name || me.uid, at: Date.now(), driveId: '', url, path, uploading: false, deleted: false, comment: '', todokePdf: type, ...(extra || {}) });
       return { message: '「資料 / 安全書類 / ' + sub + '」に「' + name + '」を保存しました。', url, pdfId: ref.id, folderId: fid, name };
     },
     /* 工場へ提出：PDF を資料の選んだフォルダへ。前の版は削除の印を付ける（今の現場管理の削除フォルダと同じ扱い） */
@@ -5267,7 +5294,7 @@ async function setOpen(cat) {
 /* ---------- お知らせ（見た目は今の現場管理と同じ）----------
    現場の人とマスターに届く。自分の操作は自分には出さない。30日より古いものは出さない。未読は現場カードにも出す（案 E）。
    音の出る通知（アプリを閉じていても届くもの）はまだ入れていない */
-const N_TYPES = { report: '報告', photo: '写真', doc: '資料', site: '現場情報', health: '体調', leave: '有給' };
+const N_TYPES = { report: '報告', photo: '写真', doc: '資料', site: '現場情報', health: '体調', leave: '有給', patrol: 'パトロール' };
 const clip = (s, n) => { s = String(s || ''); return s.length > n ? s.slice(0, n) + '…' : s; };
 let nItems = [], nReads = { all: 0, ids: {} }, nUnsub = [], nFilter = 'all', nSort = 'date', nAsc = false, nLimit = 30, nActor = '';
 const nIsRead = it => (it.at || 0) <= (nReads.all || 0) || !!(nReads.ids || {})[it.id];
@@ -5335,6 +5362,10 @@ function goTry() {
 }
 // お知らせを開く（一覧の「開く」と、スマホに届いた通知を押したとき）
 function nOpenIt(it) {
+  if (it.type === 'patrol') {   // パトロールの依頼は、現場の担当でない人にも届くので、現場を開かずに直接出す
+    if (it.go && it.go.t === 'patrol') { patLoad().then(() => Patrol.open(it.go.id, patC())).catch(e => uiAlert(e.message)); return; }
+    if (!(allSites || []).some(s => s.id === it.site)) { uiAlert(it.text); return; }
+  }
   if (it.site) nGo(it); else if (it.type === 'leave') dOpen(); else hGo(it);
 }
 let nOpenLast = { id: '', at: 0 };
@@ -5419,9 +5450,10 @@ async function relCheck(firstHere) {
   const list = RELEASES.filter(r => relVer(r) > seen && relVer(r) <= verNo(APP_VER) && relItems(r).length);
   if (list.length) relShow(list, '更新のお知らせ');
 }
-function nStop() { nUnsub.forEach(f => f()); nUnsub = []; nItems = []; }
+function nStop() { nUnsub.forEach(f => f()); nUnsub = []; nItems = []; patTodo = []; patHome(); }
 function nStart() {
   nStop();
+  patWatch();
   document.querySelector('.app-container').classList.add('has-footer');
   const since = Date.now() - 30 * 86400000, c = collection(db, 'notices');
   const q = me.isMaster ? query(c, where('at', '>', since), orderBy('at', 'desc'), limit(300)) : query(c, where('members', 'array-contains', me.uid), where('at', '>', since), orderBy('at', 'desc'), limit(300));
@@ -5478,7 +5510,7 @@ $('btnFooterNotices').onclick = () => {
   nRender();
 };
 let nSite = '';
-const N_IC = { report: 'message-square-text', photo: 'camera', doc: 'folder-open', site: 'building-2', health: 'heart-pulse', leave: 'sun' };
+const N_IC = { report: 'message-square-text', photo: 'camera', doc: 'folder-open', site: 'building-2', health: 'heart-pulse', leave: 'sun', patrol: 'clipboard-list' };
 const nGroup = it => it.site ? it.siteName || '' : N_TYPES[it.type] || 'お知らせ';
 function u2NRender() {
   const mine = nMine(), un = mine.filter(it => !nIsRead(it)).length;

@@ -400,6 +400,41 @@ Object.assign(I18N_ES, {
   '注文資料': 'Pedidos y documentos', '各種資料作成': 'Crear documentos', '🗂 各種資料作成': '🗂 Crear documentos', '追加変更報告など': 'Informe de adicionales, etc.',
   '← 注文資料へ戻る': '← Volver a pedidos y documentos', '各種書類': 'Documentos varios', '安全書類': 'Documentos de seguridad', '追加変更報告': 'Informe de adicionales y cambios', '写真台帳': 'Álbum de fotos de obra', '写真を並べてPDFに': 'Ordenar fotos en un PDF', '写真・PDF1枚＋コメント': '1 foto o PDF + comentario', '方眼紙・写真・PDFに書く': 'Escribir en cuadrícula, foto o PDF'
 });
+/* ---------- 2026-12-28 事業者パトロール（点検者・職長が見る所。元の表は日本語のまま） ---------- */
+Object.assign(I18N_ES, {
+  "事業者パトロール": "Inspección de seguridad", "点検・職長サイン": "Inspección y firma del capataz", "新しいパトロール": "Nueva inspección", "＋ 新しいパトロール": "＋ Nueva inspección", "パトロール": "Inspección",
+  "あなたへのお願い": "Pendiente para usted", "パトロールの点検": "Hacer la inspección", "パトロールのサイン": "Firmar la inspección", "点検を入れる": "Llenar", "サインする": "Firmar",
+  "点検者": "Inspector", "職長": "Capataz", "職長（サインする人）": "Capataz (quien firma)", "（自分）": " (yo)", "3次の会社（あれば）": "Empresa de 3.er nivel (si hay)", "点検を始める": "Empezar la inspección", "点検を頼む": "Pedir la inspección",
+  "この現場に、点検者のほかに現場管理者・マスターがいません。「担当」で足してください。": "En esta obra no hay otro encargado ni administrador además del inspector. Agréguelo en «Encargados».",
+  "サイン待ち": "Falta la firma", "点検中": "En inspección", "完了": "Terminado", "もう一度知らせる": "Avisar otra vez", "取り消す": "Cancelar inspección", "表を見る": "Ver la hoja", "表を全部見る": "Ver toda la hoja", "PDFを開く": "Abrir PDF", "直す": "Corregir",
+  "パトロールはまだありません。": "Todavía no hay inspecciones.", "パトロールはまだありません。始めるのはマスターです。": "Todavía no hay inspecciones. Las empieza el administrador.",
+  "当日の作業員数": "Número de trabajadores del día", "労務・安全衛生 書類の状況": "Documentos laborales y de seguridad", "書類はそろっている": "Los documentos están completos", "状況": "Situación", "本日の作業": "Trabajo de hoy",
+  "点検項目（職長に聞く）": "Puntos a revisar (preguntar al capataz)", "全部 ○": "Todo ○", "内容": "Detalle", "＋ 内容を書く": "＋ Escribir detalle", "内容を書く": "Escribir detalle", "指導・教育・是正の内容": "Indicaciones, instrucción o corrección", "是正にも入れる": "Agregar también a Correcciones",
+  "朝礼時の作業内容とあってますか？": "¿El trabajo coincide con lo dicho en la reunión de la mañana?", "作業足場は打合せ通りですか？": "¿El andamio está como se acordó?", "ひとりKYの項目は適切ですか？": "¿Es adecuado el análisis individual de peligros (KY)?", "危険作業は何ですか？": "¿Qué trabajos peligrosos hay?", "予定外作業は報告しましたか？": "¿Se informaron los trabajos no previstos?", "社会保険加入状況は適切ですか？": "¿Está en regla el seguro social?",
+  "指導事項、その他": "Indicaciones y otros", "直近の安全衛生協議会資料よりの現場作業員への指導事項、その他": "Indicaciones a los trabajadores según el último consejo de seguridad, y otros",
+  "職長にサインを頼む": "Pedir la firma al capataz", "サインを頼む": "Pedir la firma", "パトロール表": "Hoja de inspección", "作っています…": "Creando…", "× の項目はありません。": "No hay puntos con ×.", "（サインのあと、是正に入ります）": "(después de firmar pasa a Correcciones)",
+  "職長サイン": "Firma del capataz", "サインを書く": "Escribir la firma", "書き直す": "Escribir de nuevo", "サインして送る": "Firmar y enviar", "サイン（氏名）を書いてください": "Escriba su firma (nombre)", "サインしました": "Ya firmé", "記入例（この大きさで横1行に）": "Ejemplo (de este tamaño, en una línea)",
+  "PDFを作っています…": "Creando el PDF…", "PDFを保存しています…": "Guardando el PDF…", "是正に入れています…": "Agregando a Correcciones…",
+  "当日の作業員数を入れてください。": "Escriba el número de trabajadores del día.", "「労務・安全衛生 書類の状況」の ○× を押してください。": "Marque ○ o × en «Documentos laborales y de seguridad».", "「労務・安全衛生 書類の状況」が × です。状況を書いてください。": "Marcó × en «Documentos laborales y de seguridad». Escriba la situación.", "本日の作業を入れてください。": "Escriba el trabajo de hoy.", "日付を入れてください。": "Ponga la fecha.",
+  "電波のある所で行ってください。入れた内容は、この端末に残っています。": "Hágalo donde haya señal. Lo que escribió sigue guardado en este dispositivo.", "このパトロールは、もう済んでいるか、取り消されています。": "Esta inspección ya terminó o fue cancelada.", "職長のサインを待っています。": "Se espera la firma del capataz.", "点検者が入れているところです。": "El inspector la está llenando.",
+  "点検に戻して直します。職長には、もう一度サインを頼んでください。": "Vuelve a la inspección para corregirla. Pida otra vez la firma al capataz.", "このパトロールを取り消します。入れた内容も消えます。よろしいですか？": "Se cancelará esta inspección y se borrará lo escrito. ¿Continuar?", "練習用現場では、事業者パトロールは使えません。": "En la obra de práctica no se puede usar la inspección de seguridad.",
+  "事業者パトロールの点検をお願いします。": "Por favor haga la inspección de seguridad."
+});
+{
+  const Q = ['朝礼時の作業内容とあってますか？', '作業足場は打合せ通りですか？', 'ひとりKYの項目は適切ですか？', '危険作業は何ですか？', '予定外作業は報告しましたか？', '社会保険加入状況は適切ですか？'];
+  Q.forEach(q => { I18N_ES['「' + q + '」の ○× を押してください。'] = 'Marque ○ o × en «' + I18N_ES[q] + '».'; I18N_ES['「' + q + '」が × です。内容を書いてください。'] = 'Marcó × en «' + I18N_ES[q] + '». Escriba el detalle.'; });
+}
+I18N_ES_RE.unshift(
+  [/^(.+) さんに頼みました。$/, 'Se pidió la inspección a $1.'],
+  [/^(.+) さんに、サインを頼みます。$/, 'Se pedirá la firma a $1.'],
+  [/^(.+) さんに、サインを頼みました。$/, 'Se pidió la firma a $1.'],
+  [/^(.+) さんに知らせました。$/, 'Se avisó a $1.'],
+  [/^× (\d+)件$/, '× $1'],
+  [/^事業者パトロールのサインをお願いします。（点検者 (.+)）$/, 'Por favor firme la inspección de seguridad. (Inspector: $1)'],
+  [/^事業者パトロールの職長サインが済みました。「(.+)」$/, 'El capataz ya firmó la inspección de seguridad. «$1»'],
+  [/^サインを送りました。\n「(.+)」を、資料の「安全書類／事業者パトロール」に保存しました。$/, 'Firma enviada.\n«$1» se guardó en Documentos («安全書類／事業者パトロール»).'],
+  [/^サインを送りました。\n「(.+)」を、資料の「安全書類／事業者パトロール」に保存しました。\n是正に (\d+)件入れました。$/, 'Firma enviada.\n«$1» se guardó en Documentos («安全書類／事業者パトロール»).\nSe agregaron $2 a Correcciones.']
+);
 /* ---------- 2026-12-27 進捗状況（進捗・是正）。担当者（現場管理者ではない人）が見る所 ---------- */
 Object.assign(I18N_ES, {
   "工務": "Gestión",
