@@ -330,7 +330,7 @@ auth.languageCode = 'ja';   // パスワード再設定のメールと画面を�
 // 端末の控え（電波なしでも見られる）は1つのタブだけが持つ。2つ目からのタブは、開いている間だけの控えでサーバーと直接やりとりする。
 // 前は全部のタブで控えを分け合っていて、サーバーとやりとりするタブが裏にあると、ほかのタブに最新が届くまで約28秒待っていた（2026-11-05 確認）
 const db = initializeFirestore(app, { localCache: persistentLocalCache({ tabManager: persistentSingleTabManager() }) });
-const APP_VER = 'Ver.ポータル20261228-01';
+const APP_VER = 'Ver.ポータル20261228-02';
 /* 更新の内容（2026-11-16 ユーザー指示）。新しい Ver に入れ替わったあと最初に開いたとき、まだ見ていない Ver の分を窓で出す。設定の「更新履歴を見る」でも全部見られる。
    載せるもの（2026-11-16 ユーザー決定）：増えた機能／使う人が気づく不具合の直し（困っていた・報告が来たもの。裏の直しは載せない）／押す場所や使い方が変わる見た目の変更（色や大きさだけの変更は載せない）。
    1項目は短い1〜2文、です・ます、日本語と es（スペイン語）。who：all＝全員、mgr＝現場管理者とマスターだけ（この2つだけ）。
@@ -340,6 +340,8 @@ const APP_VER = 'Ver.ポータル20261228-01';
    画像（img）：押す場所が変わったもの・新しいボタンができたものだけ、その所に赤い枠を付けた画面の画像を rel/ に置いて付ける（名前・電話番号は見本にする。ユーザー決定 2026-11-16）。
    本番に入れるときは、いちばん上の ver: 'NEXT' を本当の Ver（APP_VER と同じ）に、date をその日に書きかえる */
 const RELEASES = [
+  { ver: 'Ver.ポータル20261228-02', date: '2026/12/28', items: [
+    { who: 'all', k: 'new', ja: '消耗品注文に「お気に入り」ができました。よく使う品をサイズまで選んで「☆ お気に入り」を押すと、次からは「消耗品を選ぶ」のいちばん上から選べます。', es: 'El pedido de consumibles ahora tiene «お気に入り» (favoritos). Elija un producto que usa mucho con su medida y toque «☆ お気に入り»; la próxima vez aparecerá arriba de todo en «消耗品を選ぶ» (elegir consumible).' } ] },
   { ver: 'Ver.20261226-03', date: '2026/12/26', items: [
     { who: 'all', k: 'new', ja: 'FKワイヤーフレキ・SLフレキ・SL-Aフレキに、写真を付けました。', es: 'Se agregaron fotos a los ductos flexibles «FKワイヤーフレキ», «SLフレキ» y «SL-Aフレキ».' } ] },
   { ver: 'Ver.20261226-02', date: '2026/12/26', items: [
@@ -3387,6 +3389,12 @@ window.catPack = big => {
     Object.keys(ix).forEach(k => { const s = 4 + h + ix[k][0]; o[k] = URL.createObjectURL(b.slice(s, s + ix[k][1], 'image/webp')); });
     return o;
   }).catch(e => { delete catGot[n]; throw e; });
+};
+/* 消耗品のお気に入り（2026-12-28 ユーザー決定：品名とサイズまで・自分だけ）：本人だけが読み書きできる push/{uid} の consFav に、1品ずつ足し書きする（ほかの端末で足した物を消さない）。100品まで（画面側で止める） */
+window.consFavs = {
+  load: () => me ? oRead(() => getDoc(pushRef()), () => getDocFromCache(pushRef())).then(d => (d.exists() && d.data().consFav) || {}) : Promise.resolve({}),
+  // 注文の画面（iframe）で作った物は Firestore が断るので、こちらで写し直す
+  set: (k, v) => { if (me) fire(setDoc(pushRef(), { consFav: { [k]: v ? JSON.parse(JSON.stringify(v)) : deleteField() } }, { merge: true }), 'お気に入り'); }
 };
 const stFetch = u => fetch(u);   // Storage の写真を読む（確認用画面/serve.js が localhost 用に書き換える）
 // 写真・資料の中身を読むときは必ずこれを使う。一度画面に出した写真は端末の控えに「中身を読めない形」で入っていて、そのまま取ると失敗する（2026-12-25 不具合報告「写真が読みこまない」）。失敗したら控えを通らずに取り直す
