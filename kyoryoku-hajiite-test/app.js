@@ -441,8 +441,10 @@
      初めはオフ。オンにすると、図面の中の線の 端・角 → 交わる所 → 線の上 の順に合わせる（sen.js）。写真・スキャンの図面には線が無いので使えない */
   function senK() { var d = curDrawing(); return d ? [d.pdf, d.page, JSON.stringify(d.so || 0)].join('|') : ''; }
   function kyuAmi() { return SET.kyu && S.sen && S.sen.k === senK() ? S.sen.ami : null; }
+  var ATARI = 1; window.addEventListener('pointerdown', function (e) { ATARI = e.pointerType === 'touch' ? 2 : 1; }, true);   // 指はずれやすいので、吸い付く広さを2倍にする（2026-12-28）
+  function kyuHiro(px, m) { return Math.min(m * ATARI, px * ATARI / S.zoom); }
   function kyuTen(w) {   // 近くの 端・角・交わる所。無ければそのまま
-    var A = kyuAmi(), t = A && (window.NTSM_SEN.tikai(A, w.x, w.y, Math.min(30, 10 / S.zoom)) || window.NTSM_SEN.ue(A, w.x, w.y, Math.min(24, 6 / S.zoom))); return t ? { p: { x: t.x, y: t.y }, kyu: t.k } : { p: w };
+    var A = kyuAmi(), t = A && (window.NTSM_SEN.tikai(A, w.x, w.y, kyuHiro(10, 30)) || window.NTSM_SEN.ue(A, w.x, w.y, kyuHiro(6, 24))); return t ? { p: { x: t.x, y: t.y }, kyu: t.k } : { p: w };
   }
   function kyuSirusi(t) {   // 合わせた所の印：端・角は四角、交わる所は×、線の上はひし形
     var q = w2s(t.p), r = 8; ctx.save(); ctx.lineWidth = 2.5; ctx.strokeStyle = '#d0008f'; ctx.beginPath();
@@ -687,7 +689,7 @@
   function placePoint(w, ctrl, px) {
     var se = snapEnd(w, px);
     if (se) return { p: se, snapped: true };
-    var A = ctrl ? null : kyuAmi(), r = Math.min(30, (px || 10) / S.zoom), tooi = function (t) { return t && !(S.last && Math.hypot(t.x - S.last.x, t.y - S.last.y) * S.zoom < 4); };
+    var A = ctrl ? null : kyuAmi(), r = px ? Math.min(30, px / S.zoom) : kyuHiro(10, 30), tooi = function (t) { return t && !(S.last && Math.hypot(t.x - S.last.x, t.y - S.last.y) * S.zoom < 4); };
     if (A) { var t1 = window.NTSM_SEN.tikai(A, w.x, w.y, r); if (tooi(t1)) return { p: { x: t1.x, y: t1.y }, snapped: true, kyu: t1.k }; }
     var q = S.last && !ctrl ? C.snapAngle(S.last, w, Number($('angleStep').value)) : null;
     if (A) { var p1 = q || w, t2 = window.NTSM_SEN.ue(A, p1.x, p1.y, r * .8, S.last); if (tooi(t2)) return { p: { x: t2.x, y: t2.y }, snapped: true, kyu: t2.k }; }
@@ -2807,6 +2809,11 @@
   // kyosei＝ほかの端末の方が新しくても上書きする（kyogo で選んだとき）
   async function saveDrive(kyosei) {
     await rememberCurrent();
+    if (kyosei !== true && S.proj.driveId && !S.proj.han && !(S.proj.hanT || []).length) {
+      var pj = S.proj; toast('クラウドに保存しています…');
+      try { var fu = await furuiMiru(); } catch (e) { toast('クラウドに保存できませんでした：' + e.message + (e.net ? '。中身はこの端末に残っています。つながってから、もう一度「保存」を押してください' : ''), true); return; }
+      if (S.proj !== pj) return; if (fu) { $('toast').hidden = true; kyogo(fu); return; }
+    }
     var ima = S.hozonIma = { han: newId('h'), moto: kyosei === true ? null : [S.proj.han].concat(S.proj.hanT || []).filter(Boolean) };   // 開いたときの印（han）と、送ったが返事が来なかった印（hanT。続けて失敗したときのために、並びで持つ）
     var maeT = [].concat(S.proj.hanT || []); S.proj.hanT = maeT.concat(ima.han).slice(-9); await idbPut('kv', 'current', JSON.stringify(S.proj));
     var hiroi = JSON.stringify({ app: 'nazotte-hiroi', ver: 2, savedAt: new Date().toISOString(), appVer: VER, proj: S.proj, pdfs: {}, master: S.master });
@@ -2867,7 +2874,7 @@
     catch (e) { $('bkMsg').textContent = '読めませんでした：' + e.message; if (!BK) BK = []; }
     renderBk();
   }
-  function openBk() { BK_SEL = ''; $('bkPane').hidden = false; renderBk(); loadBk(false); setTimeout(function () { $('bkSearch').focus(); }, 30); }
+  function openBk() { BK_SEL = ''; $('bkPane').hidden = false; renderBk(); loadBk(false); if (!YUBI) setTimeout(function () { $('bkSearch').focus(); }, 30); }   // 指で使う端末では、キーボードが出て一覧が隠れるので、入れる欄を選ばない（2026-12-28）
   function renderBk() {
     var list = BK || [], q = $('bkSearch').value.trim().toLowerCase(), cnt = {};
     list.forEach(function (e) { cnt[e.client] = (cnt[e.client] || 0) + 1; });
@@ -2920,9 +2927,19 @@
       ['両方残す（この端末の分を、別の物件として保存）', async function () { if (await fukusei('（この端末の分）', true)) saveDrive(); }], hiraku,
       ['この端末の分で上書きする（クラウドの新しい方は消えます）', function () { saveDrive(true); }]].concat(hajime ? [['あとで決める', function () { }]] : []));
   }
+  // 印（han）がまだ無い物件＝12/28 の版で一度も保存していない物件：印では比べられないので、クラウドの中身と比べる。
+  // 同じ（この端末が最後に保存した・開いた物のまま）なら null、違えば kyogo に渡す物を返す（2026-12-28。古い物が残った端末からの保存で、ほかの端末の分が消えるのを防ぐ）
+  async function furuiMiru() {
+    var P = S.proj, g = await window.NTSM.drive('bukkenGet', { id: P.driveId }), o = JSON.parse(g.hiroi), p = o.proj;
+    p.info = Object.assign(blankInfo(), p.info || {}, g.info || {}); if (g.info && g.info.name != null) p.name = g.info.name; delete p.info.name; if (!p.master && o.master) p.master = o.master; p = fixProj(p);
+    var omo = function (x) { return JSON.stringify([x.name || '', x.info, x.items, x.te, x.drawings.map(function (d) { return [d.id, d.pdf, d.page, d.name, d.scale]; }), x.kubunList, x.keitouList]); }, sg = sigOf(p);
+    if (sg === P.hozon || sg === sigOf(P) || omo(p) === omo(P)) { if (g.han && S.proj === P) P.han = g.han; return null; }
+    return { at: g.at || Date.parse(o.savedAt) || 0, na: g.na || '' };
+  }
   var hanAt = 0;
   async function hanMiru() {   // 続きを開いたときと、しばらく離れてから戻ったときに、クラウドの方が新しくなっていないかを見る
-    var id = S.proj.driveId; if (!id || !S.proj.han || !driveOk()) return; hanAt = Date.now();
+    var id = S.proj.driveId; if (!id || !driveOk()) return; hanAt = Date.now();
+    if (!S.proj.han) { if (!(S.proj.hanT || []).length) try { var f = await furuiMiru(); if (f && S.proj.driveId === id && $('modal').hidden && !S.tracing) kyogo(f, true); } catch (e) { } return; }
     try { var r = await window.NTSM.drive('bukkenHan', { id: id }); if (S.proj.driveId === id && r.han && r.han !== S.proj.han && [].concat(S.proj.hanT || []).indexOf(r.han) < 0 && $('modal').hidden && !S.tracing) kyogo(r, true); } catch (e) { }
   }
   document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible' && hanAt && Date.now() - hanAt > 600000) hanMiru(); });
@@ -3560,4 +3577,4 @@
   var ready = window.NTSM_READY = init();
 })();
 
-;(window.HJ_HAN = window.HJ_HAN || {})['app.js'] = 'hk20261228-01t12280736';
+;(window.HJ_HAN = window.HJ_HAN || {})['app.js'] = 'hk20261228-02t12281241';

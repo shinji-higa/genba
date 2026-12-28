@@ -98,4 +98,4 @@
   root.HajiiteKanri = { dasu: dasu, hiraku: hiraku };
 })(window);
 
-;(window.HJ_HAN = window.HJ_HAN || {})['kanri.js'] = 'h20261228-01t12280736';
+;(window.HJ_HAN = window.HJ_HAN || {})['kanri.js'] = 'h20261228-02t12281241';
