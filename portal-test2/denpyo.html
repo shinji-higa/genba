@@ -6908,7 +6908,7 @@
   /* 紙の図を読みやすく（ユーザー 2026-12-29「もっと考えてわかりやすく見た目を整えて」）。過去の自社の注文書と同じく、線は細く・数字は大きく。
      サイズ・長さ・上下は太字の大きい字、ほかの寸法は普通の字の2段だけ。縦向きの字は横向きに。90°は「90° R=200」と1つに書き、角の細い線をなくす。入力画面の図は変えない */
   var BIG = 12.5, MID = 10, THIN = { '2': 1.4, '2.6': 2.4, '1.7': 1.4, '1.4': 1.2 };
-  var bigT = function (t) { var c = t.textContent.replace(/\s/g, ''); return /^[\d.]+×[\d.]+$|^φ[\d.]+$/.test(c) || /^[\d.]+L$/.test(c) || /^(地平|天平|上下芯)$|^地(地|上|下)/.test(c); };
+  var bigT = function (t) { var c = t.textContent.replace(/\s/g, ''); return /^[\d.]+×[\d.]+$|^φ[\d.]+$/.test(c) || (/^[\d.]+φ$/.test(c) && t.closest('[data-km]')) || /^[\d.]+L$/.test(c) || /^(地平|天平|上下芯)$|^地(地|上|下)/.test(c); };
   function neat(svg) {
     var at = function (e, n) { return +e.getAttribute(n); }, all = function (q, r) { return [].slice.call((r || svg).querySelectorAll(q)); }, bb = function (e) { var b = e.getBBox(); return [b.x, b.y, b.x + b.width, b.y + b.height]; };
     // 90° と R を1つに
@@ -6919,6 +6919,12 @@
       var r9 = near(Rs.filter(function (e) { return !e._r9; }), function (e) { var b = bb(e); return Math.hypot((b[0] + b[2]) / 2 - x, (b[1] + b[3]) / 2 - y); }, 70), arc = near(all('path').filter(function (e) { return e.getAttribute('stroke-width') === '0.6'; }), function (e) { var b = bb(e); return Math.hypot((b[0] + b[2]) / 2 - x, (b[1] + b[3]) / 2 - y); }, 30); if (!r9 || !arc) return;
       all('line').forEach(function (l) { if (at(l, 'stroke-width') === 0.5 && !l.closest('[data-sp]') && (Math.hypot(at(l, 'x1') - x, at(l, 'y1') - y) < 0.3 || Math.hypot(at(l, 'x2') - x, at(l, 'y2') - y) < 0.3)) l.remove(); });
       r9[0]._r9 = 1; if (r9[0].getAttribute('text-anchor') === 'middle') { r9[0].setAttribute('x', f1(at(r9[0], 'x') + 14)); all('tspan[x]', r9[0]).forEach(function (q) { q.setAttribute('x', f1(at(q, 'x') + 14)); }); } r9[0].insertBefore(document.createTextNode('90° '), r9[0].firstChild); dot.remove(); arc[0].remove(); (t.closest('[data-sp]') || t).remove();
+    });
+    // 角丸の丸の径：正面図と側面図のすき間が狭いと、寸法の字が正面図の線に当たる。寸法線をやめて、丸の口の印のすぐ横に「200φ」を太字で置く（ほかの部材の W×H と同じ。ユーザー 2026-12-29）
+    if (svg.hasAttribute('data-km')) all('[data-sp="d"]').forEach(function (g) {
+      var t = all('text', g)[0], l = all('line', g).filter(function (e) { return at(e, 'stroke-width') > 0.5; })[0]; if (!t || !l || !/^[\d.]+φ$/.test(t.textContent)) return; var mx = (at(l, 'x1') + at(l, 'x2')) / 2, my = at(l, 'y1'), j = null, d9 = 60;
+      all('[data-sp="j"]').forEach(function (e) { var b = bb(e), d = Math.hypot((b[0] + b[2]) / 2 - mx, (b[1] + b[3]) / 2 - my); if (d < d9) { d9 = d; j = b; } }); if (!j) return;
+      all('line,circle', g).forEach(function (e) { e.remove(); }); t.removeAttribute('transform'); t.setAttribute('text-anchor', 'start'); t.setAttribute('x', f1(j[2] + 4)); t.setAttribute('y', f1((j[1] + j[3]) / 2 + 4)); g.setAttribute('data-sp', 't');
     });
     // 「FG」の印は T と同じ丸に（過去の自社の注文書と同じ）
     all('rect').forEach(function (r) { var t = r.nextElementSibling; if (at(r, 'height') !== 15 || !t || t.tagName !== 'text' || t.textContent !== 'FG') return; var x = at(r, 'x') + at(r, 'width') / 2, y = at(r, 'y') + 7.5; r.setAttribute('x', f1(x - 8.5)); r.setAttribute('y', f1(y - 8.5)); r.setAttribute('width', 17); r.setAttribute('height', 17); r.setAttribute('rx', 8.5); r.setAttribute('ry', 8.5); });
@@ -6959,7 +6965,7 @@
     // 形の線を点にしておく（印や寸法線が当たらないか見るため）
     var pts = []; geo.forEach(function (e) { [].forEach.call(e.tagName === 'g' ? e.querySelectorAll('path,line,rect,circle') : [e], function (p) { if (p.getAttribute('class') === 'kqm0' || !p.getTotalLength) return; var l = p.getTotalLength(), n = Math.min(160, Math.ceil(l / 3)); for (var i = 0; i <= n; i++) { var q = p.getPointAtLength(l * i / n); pts.push([q.x, q.y]); } }); });
     // 字の大きさをそろえ、灰色の字は黒く（FAXで消えないように）
-    var noBig = !U0 && !ann.some(function (g) { return g.getAttribute('data-sp') !== 'j' && [].some.call(g.querySelectorAll('text'), bigT); });   // 箱・板など、W×H の字が無い部材は、寸法線の数字が主役
+    var noBig = !U0 && !ann.some(function (g) { return g.getAttribute('data-sp') !== 'j' && [].some.call(g.querySelectorAll('text'), function (t) { return bigT(t) && !/\dφ$/.test(t.textContent); }); });   // 箱・板など、W×H の字が無い部材は、寸法線の数字が主役
     ann.forEach(function (g) { [].forEach.call(g.querySelectorAll('text'), function (t) { if (U0) t.setAttribute('font-size', at(t, 'font-size') < 9 && g.getAttribute('data-sp') !== 'd' ? 8.5 : FS); else {
       var big = g.getAttribute('data-sp') !== 'j' && (bigT(t) || (noBig && g.getAttribute('data-sp') === 'd' && [].some.call(g.querySelectorAll('line'), function (l) { return at(l, 'stroke-width') > 0.5 && Math.hypot(at(l, 'x1') - at(l, 'x2'), at(l, 'y1') - at(l, 'y2')) > 26; }))), z = big ? BIG : /面\d?$/.test(t.textContent) ? 8.5 : MID, n0 = 0; t.setAttribute('font-size', z); if (big) t.setAttribute('font-weight', '700'); if (/面\d?$/.test(t.textContent)) t.style.stroke = 'none';
       [].forEach.call(t.children, function (c) { if (c.hasAttribute('dy') && n0++ >= 0) c.setAttribute('dy', f1(z * 1.08)); }); } if (/^#[2-9a](.)\1|^#[2-9a](.)[2-9a]\2[2-9a]\2$/.test(t.getAttribute('fill') || '') && !/^#(1a|2a|d)/.test(t.getAttribute('fill'))) t.setAttribute('fill', '#111'); }); });
@@ -6973,7 +6979,7 @@
           return o;
         }
       }
-      o.b = bbx(g); o.c = [(o.b[0] + o.b[2]) / 2, (o.b[1] + o.b[3]) / 2]; o.sz = o.k === 't' && /\d×\d/.test(g.textContent); return o;
+      o.b = bbx(g); o.c = [(o.b[0] + o.b[2]) / 2, (o.b[1] + o.b[3]) / 2]; o.sz = o.k === 't' && (/\d×\d/.test(g.textContent) || (svg.hasAttribute('data-km') && /φ$/.test(g.textContent))); return o;
     });
     // 札の枠とその字は一緒に動かす
     items.forEach(function (b) { if (b.k !== 'b') return; items.forEach(function (t) { if (t.k === 't' && t.c[0] > b.b[0] && t.c[0] < b.b[2] && t.c[1] > b.b[1] && t.c[1] < b.b[3]) { t.own = b; } }); });
@@ -6993,7 +6999,7 @@
       var side = function (r) { var ex = [C[0] - (r[0] + r[2]) / 2, (r[0] + r[2]) / 2 - C[2], C[1] - (r[1] + r[3]) / 2, (r[1] + r[3]) / 2 - C[3]], m = Math.max.apply(null, ex), i = ex.indexOf(m); return m < 0 ? null : [i > 1 ? 1 : 0, i % 2 ? 1 : -1, m]; };
       var free = function (i, o, gap) { var c = M(o.c[0], o.c[1]), r = mv(o.b, [c[0] - o.c[0], c[1] - o.c[1]]), s = side(r), d = [c[0] - o.c[0], c[1] - o.c[1]]; if (s) { var z = slide([r], s[0], s[1], o.k === 'j' ? 2.5 : o.sz && !U0 ? 3 : 0.5, gap, Math.max(0, o.k === 'j' ? s[2] + (s[0] ? C[3] - C[1] : C[2] - C[0]) * 0.45 : (s[0] ? (s[1] < 0 ? C[1] - r[3] : r[1] - C[3]) : (s[1] < 0 ? C[0] - r[2] : r[0] - C[2])) - gap), o.k === 'j' ? 'j' : o.sz); d[s[0]] += z; r = mv(r, s[0] ? [0, z] : [z, 0]); } put.push(r); tot = uni(tot, r); R[i] = d; };
       // ①形の中の字 ②接続の印（口のそば）③寸法線 ④W×H などの字
-      items.forEach(function (o, i) { if (o.k === 'd' || o.own || side(mv(o.b, [0, 0]).map(function (v, n) { var c = M(o.c[0], o.c[1]); return v + (n % 2 ? c[1] - o.c[1] : c[0] - o.c[0]); }))) return; var ac = anc(o), c = M(ac[0], ac[1]); R[i] = [c[0] - ac[0], c[1] - ac[1]]; var r0 = mv(o.b, R[i]), ws = !U0 && o.sz ? 1 : 0, r1 = function (r) { return ws ? [r[0] - 1, r[1], r[2] + 1, r[3]] : U0 ? [r[0] + 1, r[1] + 2, r[2] - 1, r[3] - 2] : [r[0], r[1] + 1.5, r[2], r[3] - 1.5]; }; if ((o.k === 't' || !U0 && o.k === 'j') && !/°/.test(o.g.textContent) && bad([r1(r0)], 0.5, 0.8)) { var hitd = null; for (var rr = 1; rr <= (ws ? 28 : U0 ? 11 : 20) && !hitd; rr++) for (var an = 0; an < 16 && !hitd; an++) { var dd = [rr * Math.cos(an * Math.PI / 8), rr * Math.sin(an * Math.PI / 8)]; if (!bad([r1(mv(r0, dd))], 0.5, 0.8)) hitd = dd; } if (hitd) R[i] = [R[i][0] + hitd[0], R[i][1] + hitd[1]]; } var rp = r1(mv(o.b, R[i])); put.push(rp); });
+      items.forEach(function (o, i) { if (o.k === 'd' || o.own || side(mv(o.b, [0, 0]).map(function (v, n) { var c = M(o.c[0], o.c[1]); return v + (n % 2 ? c[1] - o.c[1] : c[0] - o.c[0]); }))) return; var ac = anc(o), c = M(ac[0], ac[1]); R[i] = [c[0] - ac[0], c[1] - ac[1]]; var r0 = mv(o.b, R[i]), ws = !U0 && o.sz ? 1 : 0, kj = o.k === 'j' && svg.hasAttribute('data-km'), g1 = kj ? 2.6 : 0.8, r1 = function (r) { return kj ? r : ws ? [r[0] - 1, r[1], r[2] + 1, r[3]] : U0 ? [r[0] + 1, r[1] + 2, r[2] - 1, r[3] - 2] : [r[0], r[1] + 1.5, r[2], r[3] - 1.5]; }; if ((o.k === 't' || !U0 && o.k === 'j') && !/°/.test(o.g.textContent) && bad([r1(r0)], 0.5, g1)) { var hitd = null; for (var rr = 1; rr <= (ws || kj ? 28 : U0 ? 11 : 20) && !hitd; rr++) for (var an = 0; an < 16 && !hitd; an++) { var dd = [rr * Math.cos(an * Math.PI / 8), rr * Math.sin(an * Math.PI / 8)]; if (!bad([r1(mv(r0, dd))], 0.5, g1)) hitd = dd; } if (hitd) R[i] = [R[i][0] + hitd[0], R[i][1] + hitd[1]]; } var rp = r1(mv(o.b, R[i])); put.push(rp); });
       items.forEach(function (o, i) { if (o.k === 'j' && !R[i]) free(i, o, 3.5); });
       items.forEach(function (o, i) { if (o.k !== 'd' && !o.own && !R[i] && !o.sz && o.nb <= 14) free(i, o, 3); });   // 形のすぐ横の小さい寸法は、寸法線より内側に
       var ds = []; items.forEach(function (o, i) {
@@ -7048,7 +7054,7 @@
   slipMovesApply = function (root) {
     root.querySelectorAll('.dp-cell-b svg').forEach(function (svg) {
       var it = slipItemOf(svg); if (!it || it.type === 'other' || svg.hasAttribute('data-bal')) return; var W = svg.clientWidth, H = svg.clientHeight; if (W < 20 || H < 20) return;
-      var k = W + ' ' + H + ' ' + svg.innerHTML, c = BAL[k], raw = svg.innerHTML; spPrep(svg);
+      var k = W + ' ' + H + ' ' + svg.innerHTML, c = BAL[k], raw = svg.innerHTML; spPrep(svg); if (it.type === 'f_kmaru') svg.setAttribute('data-km', '1');
       if (c) { svg.innerHTML = c[0]; svg.setAttribute('data-bal', c[1]); return; }
       try { if (!balance(svg, W, H)) throw 0; if (++BALN > 400) { BAL = {}; BALN = 0; } BAL[k] = [svg.innerHTML, svg.getAttribute('data-bal')]; } catch (e) { svg.innerHTML = raw; svg.removeAttribute('data-spp'); svg.removeAttribute('data-bal'); }   // うまく置けないときは前のまま
     }); sma0(root);
