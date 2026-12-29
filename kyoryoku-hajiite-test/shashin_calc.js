@@ -201,14 +201,11 @@
   async function shiro(b, w, h) {
     var s = Math.max(8, Math.round(Math.max(w, h) / 90)), gw = Math.ceil(w / s) + 1, gh = Math.ceil(h / s) + 1, g = [0, 1, 2].map(function () { return new Float32Array(gw * gh); }), st = Math.max(1, s >> 4), x, y, c, i, j;
     for (y = 0; y < gh; y++) { for (x = 0; x < gw; x++) { var hs = [new Uint16Array(64), new Uint16Array(64), new Uint16Array(64)], n = 0; for (j = Math.max(0, (y - .5) * s | 0); j < Math.min(h, (y + .5) * s); j += st) for (i = Math.max(0, (x - .5) * s | 0); i < Math.min(w, (x + .5) * s); i += st) { var o = (j * w + i) * 4; if (b[o + 3]) { n++; hs[0][b[o] >> 2]++; hs[1][b[o + 1] >> 2]++; hs[2][b[o + 2] >> 2]++; } } for (c = 0; c < 3; c++) { if (n < 6) { g[c][y * gw + x] = 0; continue; } var k = n * .15, v = 63; while (v && (k -= hs[c][v]) > 0) v--; g[c][y * gw + x] = v * 4 + 2; } } await yasumi(); }
+    // 塗りつぶし・太い字だけのます目（となりの6割より暗い）は、となりの紙の明るさに合わせる。影はなだらかなので、そのます目のまま。3色まとめて決める（別々に決めると、灰色の柱に色が付く）
+    var n3 = gw * gh, aw = new Float32Array(n3); for (x = 0; x < n3; x++) aw[x] = g[0][x] + g[1][x] + g[2][x];
+    for (var z = 0; z < 7; z++) { var u = aw.slice(), gu = g.map(function (q) { return q.slice(); }); for (y = 0; y < gh; y++) for (x = 0; x < gw; x++) { var m = 0, mi = 0, k0 = y * gw + x; for (j = -1; j < 2; j++) for (i = -1; i < 2; i++) { var yy = y + j, xx = x + i; if (yy >= 0 && xx >= 0 && yy < gh && xx < gw && u[yy * gw + xx] > m) { m = u[yy * gw + xx]; mi = yy * gw + xx; } } if (u[k0] < m * .6) { aw[k0] = m; for (c = 0; c < 3; c++) g[c][k0] = gu[c][mi]; } } }
     for (c = 0; c < 3; c++) {
-      var a = g[c], t = new Float32Array(a.length), zen = Array.from(a).filter(Boolean).sort(function (p, q) { return p - q; }), mid = zen[zen.length >> 1] || 255;
-      // 塗りつぶし・太い字だけのます目（となりの半分より暗い）は、となりの紙の明るさに合わせる。影はなだらかなので、そのます目の明るさのまま
-      for (x = 0; x < a.length; x++) t[x] = a[x];
-      for (var z = 0; z < 7; z++) { var u = t.slice(); for (y = 0; y < gh; y++) for (x = 0; x < gw; x++) { var m = 0; for (j = -1; j < 2; j++) for (i = -1; i < 2; i++) { var yy = y + j, xx = x + i; if (yy >= 0 && xx >= 0 && yy < gh && xx < gw) m = Math.max(m, u[yy * gw + xx]); } if (u[y * gw + x] < m * .52) t[y * gw + x] = m * .97; } }
-      for (x = 0; x < t.length; x++) if (!t[x]) t[x] = mid;
-      for (var r = 0; r < 1; r++) { var q = new Float32Array(t.length); for (y = 0; y < gh; y++) for (x = 0; x < gw; x++) { var S = 0, N = 0; for (j = -1; j < 2; j++) for (i = -1; i < 2; i++) { yy = y + j; xx = x + i; if (yy >= 0 && xx >= 0 && yy < gh && xx < gw) { S += t[yy * gw + xx]; N++; } } q[y * gw + x] = S / N; } t = q; }
-      g[c] = t.map(function (v) { return Math.max(40, v); });
+      var t = g[c], q = new Float32Array(n3); for (y = 0; y < gh; y++) for (x = 0; x < gw; x++) { var S = 0, N = 0; for (j = -1; j < 2; j++) for (i = -1; i < 2; i++) { yy = y + j; xx = x + i; if (yy >= 0 && xx >= 0 && yy < gh && xx < gw && t[yy * gw + xx]) { S += t[yy * gw + xx]; N++; } } q[y * gw + x] = Math.max(40, N ? S / N : 200); } g[c] = q;
     }
     var lut = new Uint8ClampedArray(1025); for (i = 0; i <= 1024; i++) lut[i] = 255 * Math.pow(Math.max(0, Math.min(1, (i / 1024 - .18) / (.87 - .18))), 1.15);   // 紙の9割より明るい所は真っ白、線は濃く
     for (y = 0; y < h; y++) {
