@@ -538,11 +538,11 @@
   function summarize(drawings, items) {
     var dmap = {};
     drawings.forEach(function (d) { dmap[d.id] = d; });
-    var rect = {}, round = {}, flex = {}, hin = {}, warn = [];
-    function add(map, key, base, f) { if (!map[key]) map[key] = base; f(map[key]); }
+    var rect = {}, round = {}, flex = {}, hin = {}, warn = [], ima = null;
+    function add(map, key, base, f) { if (!map[key]) { map[key] = base; base.ids = []; } var r = map[key]; if (r.ids.indexOf(ima) < 0) r.ids.push(ima); f(r); }   // ids＝その行の元になった拾い（集計の行から図面へ飛ぶため。2026-12-29）
     items.reduce(function (a, it) { return a.concat(bunkai(it)); }, []).forEach(function (it) {
       var d = dmap[it.drawingId]; if (!d) return;
-      var q = itemQty(it, Number(d.scale) || 0);
+      var q = itemQty(it, Number(d.scale) || 0); ima = it.oya || it.id;
       var t = itemThickness(it), tk = tukuText(it);
       if ((it.kind === 'rect' || it.kind === 'round' || it.atsu || it.ik) && t == null) warn.push({ item: it, msg: '板厚が表の外です（' + sizeText(it) + '）' });
       if (it.kind === 'rect') {
@@ -633,4 +633,4 @@
   else root.HiroiCalc = api;
 })(typeof window !== 'undefined' ? window : this);
 
-;(window.HJ_HAN = window.HJ_HAN || {})['calc.js'] = 'hk20261228-03';
+;(window.HJ_HAN = window.HJ_HAN || {})['calc.js'] = 'hk20261229-04';
