@@ -240,7 +240,7 @@
         var x = p[0], y = p[1], mx = 0, my = 0, u, v; for (v = -13; v <= 13; v++) { var k = (y + v) * w + x, l = Math.floor(Math.sqrt(182 - v * v)); for (u = -l; u <= l; u++) { var z = a.d[k + u]; mx += u * z; my += v * z; } }
         var m = Math.hypot(mx, my) || 1, c = mx / m, t = my / m, D = new Int32Array(8);
         for (i = 0; i < 256; i++) { var j = i * 4, x1 = KUMI[j], y1 = KUMI[j + 1], x2 = KUMI[j + 2], y2 = KUMI[j + 3], A = b.d[(y + Math.round(t * x1 + c * y1)) * w + x + Math.round(c * x1 - t * y1)], B = b.d[(y + Math.round(t * x2 + c * y2)) * w + x + Math.round(c * x2 - t * y2)]; if (A < B) D[i >> 5] |= 1 << (i & 31); }
-        o.push({ x: (x + .5) * sx - .5, y: (y + .5) * sy - .5, s: s, D: D });
+        o.push({ x: (x + .5) * sx - .5, y: (y + .5) * sy - .5, s: s, c: c, t: t, D: D });
       }); await yasumi();
     } return o;
   }
@@ -249,6 +249,57 @@
     var o = [], fA = new Int32Array(A.length * 8), i, j; A.forEach(function (a, i) { fA.set(a.D, i * 8); });
     for (i = 0; i < B.length; i++) { var D = B[i].D, b1 = 999, b2 = 999, k = -1; for (j = 0; j < A.length; j++) { var p = j * 8, d = bit(D[0] ^ fA[p]) + bit(D[1] ^ fA[p + 1]); if (d > 34 && d > b2) continue; d += bit(D[2] ^ fA[p + 2]) + bit(D[3] ^ fA[p + 3]); if (d >= b2 && d > 60) continue; d += bit(D[4] ^ fA[p + 4]) + bit(D[5] ^ fA[p + 5]) + bit(D[6] ^ fA[p + 6]) + bit(D[7] ^ fA[p + 7]); if (d < b1) { if (k < 0 || Math.hypot(A[k].x - A[j].x, A[k].y - A[j].y) > 6) b2 = b1; b1 = d; k = j; } else if (d < b2 && Math.hypot(A[k].x - A[j].x, A[k].y - A[j].y) > 6) b2 = d; } if (k >= 0 && b1 < 72 && b1 < b2 * .85) o.push({ a: [A[k].x, A[k].y], b: [B[i].x, B[i].y], d: b1 }); if (!(i & 63)) await yasumi(); }
     return o;
+  }
+  // B の1つずつに、似た A を3つまで（同じ形が並ぶ図面では、似た所がいくつもある。捨てずに残して、全体で合う重ね方を選ぶ）
+  async function kouho(A, B) {
+    var o = [], fA = new Int32Array(A.length * 8), i, j, n; A.forEach(function (a, i) { fA.set(a.D, i * 8); });
+    for (i = 0; i < B.length; i++) {
+      var D = B[i].D, L = []; for (j = 0; j < A.length; j++) {
+        var p = j * 8, g = L.length < 3 ? 80 : L[2][0], d = bit(D[0] ^ fA[p]) + bit(D[1] ^ fA[p + 1]) + bit(D[2] ^ fA[p + 2]); if (d >= g) continue; d += bit(D[3] ^ fA[p + 3]) + bit(D[4] ^ fA[p + 4]); if (d >= g) continue; d += bit(D[5] ^ fA[p + 5]) + bit(D[6] ^ fA[p + 6]) + bit(D[7] ^ fA[p + 7]); if (d >= g) continue;
+        for (n = 0; n < L.length; n++) if (Math.abs(A[L[n][1]].x - A[j].x) + Math.abs(A[L[n][1]].y - A[j].y) < 8) break;   // 同じ所の大きさ違いは1つに
+        if (n < L.length) { if (L[n][0] <= d) continue; L.splice(n, 1); } L.push([d, j]); L.sort(function (a, b) { return a[0] - b[0]; }); if (L.length > 3) L.pop();
+      }
+      L.forEach(function (l) { var a = A[l[1]], b = B[i], k = a.s / b.s; o.push({ a: [a.x, a.y], b: [b.x, b.y], d: l[0], i: i, p: k * (a.c * b.c + a.t * b.t), q: k * (a.t * b.c - a.c * b.t) }); }); if (!(i & 63)) await yasumi();
+    } return o;
+  }
+  function affin(I) {   // 3組以上から、ずれがいちばん小さい平行四辺形の変換
+    var n = I.length, mx = 0, my = 0, u = 0, v = 0; I.forEach(function (m) { mx += m.b[0]; my += m.b[1]; u += m.a[0]; v += m.a[1]; }); mx /= n; my /= n; u /= n; v /= n; var xx = 0, xy = 0, yy = 0, ux = 0, uy = 0, vx = 0, vy = 0;
+    I.forEach(function (m) { var x = m.b[0] - mx, y = m.b[1] - my, p = m.a[0] - u, q = m.a[1] - v; xx += x * x; xy += x * y; yy += y * y; ux += p * x; uy += p * y; vx += q * x; vy += q * y; }); var t = xx * yy - xy * xy; if (!(t > 1e-6 * (xx + yy) * (xx + yy))) return null;
+    var a = (ux * yy - uy * xy) / t, b = (uy * xx - ux * xy) / t, c = (vx * yy - vy * xy) / t, d = (vy * xx - vx * xy) / t; return [a, b, u - a * mx - b * my, c, d, v - c * mx - d * my, 0, 0, 1];
+  }
+  var YUBI = 55;   // 指で押すと、ねらった所からずれる。押した所は目安にして、まわりの絵で正しい所に合わせる（長い方 1300 の絵での点数。2026-12-29 ユーザー「スナップできる前提じゃない？」）
+  function ataru(H, S, d) { if (!S) return true; var t = 0; S.forEach(function (s) { var p = kake(H, s.b[0], s.b[1]); t += Math.min(200, Math.hypot(p[0] - s.a[0], p[1] - s.a[1])); }); return t / S.length < d * (S.length > 1 ? 1.3 : 1); }   // 人が押した同じ所に合う重ね方か
+  // 似た組の1つずつから重ね方（大きさ・向き・場所）を仮に決め、ほかの組がどれだけ合うかを数える。合う数の多い、別々の重ね方を返す
+  async function kasanekata(M, sb, shirushi) {
+    var n = M.length, X = new Float32Array(n), Y = new Float32Array(n), U = new Float32Array(n), V = new Float32Array(n), I = new Int32Array(n), L = [], i, j; M.forEach(function (m, k) { X[k] = m.b[0]; Y[k] = m.b[1]; U[k] = m.a[0]; V[k] = m.a[1]; I[k] = m.i; });
+    for (i = 0; i < n; i++) { var m = M[i], p = m.p, q = m.q, e = m.a[0] - p * m.b[0] + q * m.b[1], f = m.a[1] - q * m.b[0] - p * m.b[1], c = 0, l = -1; for (j = 0; j < n; j++) { var dx = p * X[j] - q * Y[j] + e - U[j]; if (dx > 24 || dx < -24) continue; var dy = q * X[j] + p * Y[j] + f - V[j]; if (dy > 24 || dy < -24 || I[j] === l) continue; l = I[j]; c++; } if (c >= 6 && ataru([p, -q, e, q, p, f, 0, 0, 1], shirushi, YUBI)) L.push({ c: c, H: [p, -q, e, q, p, f, 0, 0, 1] }); if (!(i & 63)) await yasumi(); }
+    L.sort(function (a, b) { return b.c - a.c; }); var T = [[sb.w * .5, sb.h * .5], [sb.w * .2, sb.h * .2], [sb.w * .8, sb.h * .8]], onaji = function (A, B, d) { return T.every(function (t) { var a = kake(A, t[0], t[1]), b = kake(B, t[0], t[1]); return Math.hypot(a[0] - b[0], a[1] - b[1]) < d; }); }, O = [], R = [];
+    for (i = 0; i < L.length && O.length < 150; i++) if (!O.some(function (o) { return onaji(o.H, L[i].H, 14); })) O.push(L[i]);
+    for (i = 0; i < O.length; i++) {
+      var H = O[i].H, In = null, th = [24, 18, 13, 9, 7, 5, 5]; for (j = 0; j < th.length && H; j++) { l = {}; M.forEach(function (m) { var z = zureH(H, m); if (z < th[j] && (!l[m.i] || z < l[m.i][0])) l[m.i] = [z, m]; }); In = Object.keys(l).map(function (k) { return l[k][1]; }); if (In.length < 8) { H = null; break; } H = j < 3 ? affin(In) : homo(In.map(function (m) { return m.b; }), In.map(function (m) { return m.a; })); }
+      if (H && mottomo(H, sb) && ataru(H, shirushi, YUBI) && !R.some(function (r) { return onaji(r.H, H, 6) && (r.n >= In.length || !(r.n = In.length) || (r.H = H)); })) R.push({ H: H, n: In.length }); await yasumi();
+    }
+    return R.sort(function (a, b) { return b.n - a.n; }).slice(0, 8);
+  }
+  // 2枚の細かさ（縮尺）をそろえる。片方が寄って撮ってあると、同じ点数では同じ絵に見えない（2026-12-29 ユーザー「写真の縮尺が同じで考えてないかな？」）
+  function soroe(A, B, H) {
+    var c = kake(H, B.w / 2, B.h / 2), G = gyaku(H), n = 0, t = 0; for (var i = 1; i < 6; i++) for (var j = 1; j < 6; j++) { var x = B.w * i / 6, y = B.h * j / 6, p = kake(H, x, y); if (p[2] * c[2] <= 0 || p[0] < 0 || p[1] < 0 || p[0] > A.w || p[1] > A.h) continue; var u = kake(H, x + 1, y), v = kake(H, x, y + 1); t += Math.log(Math.abs((u[0] - p[0]) * (v[1] - p[1]) - (u[1] - p[1]) * (v[0] - p[0])) + 1e-9) / 2; n++; }
+    var k = n ? Math.exp(t / n) : 1, a = k > 1.2 ? 1 / k : 1, b = k < 1 / 1.2 ? k : 1; if (!G || a * b < .1) a = b = 1;
+    var P = a < 1 ? chiisaku(A, Math.round(A.w * a), Math.round(A.h * a)) : A, Q = b < 1 ? chiisaku(B, Math.round(B.w * b), Math.round(B.h * b)) : B, ax = P.w / A.w, ay = P.h / A.h, bx = Q.w / B.w, by = Q.h / B.h;
+    return { A: P, B: Q, H: kakeru([ax, 0, 0, 0, ay, 0, 0, 0, 1], kakeru(H, [1 / bx, 0, 0, 0, 1 / by, 0, 0, 0, 1])), moto: function (T) { return kakeru([1 / ax, 0, 0, 0, 1 / ay, 0, 0, 0, 1], kakeru(T, [bx, 0, 0, 0, by, 0, 0, 0, 1])); } };
+  }
+  // 重ね方の確かめ：重なった所の目じるしの うち、まわりの絵が本当に同じ物の割合。両方の写真から見る
+  async function tashika(a, b, H, pa, pb) {
+    var o = soroe(a, b, H); if (o.A !== a) { a = o.A; pa = chirasu(kado(bokasu(a), 12), a.w, a.h, 400); } if (o.B !== b) { b = o.B; pb = chirasu(kado(bokasu(b), 12), b.w, b.h, 400); } H = o.H;
+    var G = gyaku(H), x = await warai(a, b, G, pa), y = await warai(b, a, H, pb); return { x: x, y: y, n: Math.min(x[1], y[1]), v: Math.min(x[0], y[0]) };
+  }
+  async function warai(A, B, G, P) {   // A の点のまわり（17×17）を、B の同じ所（±4）とくらべる
+    var R = 8, r = 4, w = 2 * R + 1, n = w * w, S = w + 2 * r, F = new Float32Array(S * S), ok = 0, su = 0; for (var t = 0; t < P.length; t++) {
+      var p = P[t], x, y, s1 = 0, s2 = 0, q = kake(G, p[0], p[1]), de = false; if (p[0] < R || p[1] < R || p[0] >= A.w - R || p[1] >= A.h - R || q[2] * G[8] <= 0 || q[0] < 15 || q[1] < 15 || q[0] > B.w - 16 || q[1] > B.h - 16) continue;
+      for (y = 0; y < S && !de; y++) for (x = 0; x < S; x++) { q = kake(G, p[0] - R - r + x, p[1] - R - r + y); if ((F[y * S + x] = yomu(B, q[0], q[1])) < 0) { de = true; break; } } if (de) continue;
+      for (y = -R; y <= R; y++) for (x = -R; x <= R; x++) { var v = A.d[(p[1] + y) * A.w + p[0] + x]; s1 += v; s2 += v * v; } var mt = s1 / n, vt = Math.sqrt(Math.max(1, s2 - s1 * s1 / n)), bm = -1, a, b; if (vt < 60) continue; su++;
+      for (b = 0; b <= 2 * r && bm < .75; b++) for (a = 0; a <= 2 * r; a++) { var f1 = 0, f2 = 0, ft = 0; for (y = 0; y < w; y++) { var k = (y + b) * S + a, l = (p[1] - R + y) * A.w + p[0] - R; for (x = 0; x < w; x++) { v = F[k + x]; f1 += v; f2 += v * v; ft += v * A.d[l + x]; } } var c = (ft - f1 * mt) / (vt * Math.sqrt(Math.max(1, f2 - f1 * f1 / n))); if (c > bm) bm = c; } if (bm >= .75) ok++; if (!(t & 15)) await yasumi();
+    } return [su ? ok / su : 0, su];
   }
   function zureH(H, m) { var p = kake(H, m.b[0], m.b[1]); return Math.hypot(p[0] - m.a[0], p[1] - m.a[1]); }
   function ransac(M, th, kai) {   // はずれを捨てて、b→a の変換を出す
@@ -278,22 +329,30 @@
       if (bm < .72) continue; var dx = 0, dy = 0; if (bx > 0 && bx < N - 1) { var l1 = C[by * N + bx - 1], l2 = C[by * N + bx + 1]; dx = (l1 - l2) / 2 / (l1 + l2 - 2 * bm || 1); } if (by > 0 && by < N - 1) { l1 = C[(by - 1) * N + bx]; l2 = C[(by + 1) * N + bx]; dy = (l1 - l2) / 2 / (l1 + l2 - 2 * bm || 1); }
       q = kake(G, p[0] + bx - r + dx, p[1] + by - r + dy); M.push({ a: [p[0], p[1]], b: [q[0], q[1]] }); if (!(t & 7)) await yasumi();
     }
-    var o = ransac(M, 2, 600); return o && o.In.length >= 14 && o.In.length > M.length * .3 && mottomo(o.H, B) ? { H: o.H, n: o.In.length, zure: o.In.reduce(function (s, m) { return s + zureH(o.H, m); }, 0) / o.In.length } : null;
+    var o = ransac(M, 2, 600); if (o && o.In.length < M.length * .75) [5, 10].forEach(function (h) { var e = ransac(M, h, 400); if (e && e.In.length > o.In.length * 1.25) o = e; }); return o && o.In.length >= 14 && o.In.length > M.length * .3 && mottomo(o.H, B) ? { H: o.H, n: o.In.length, zure: o.In.reduce(function (s, m) { return s + zureH(o.H, m); }, 0) / o.In.length } : null;
   }
   // a・b＝写真（{data,width,height}、長い方 1800 くらい）。→ {H: b の点→a の点, n, zure} か null（自動では合わない）
-  async function awaseru(a, b) {
+  async function awaseru(a, b, shirushi) {
     var A = hai(a), B = hai(b), k = Math.min(1, 1300 / Math.max(A.w, A.h)), l = Math.min(1, 1300 / Math.max(B.w, B.h)), sa = chiisaku(A, Math.round(A.w * k), Math.round(A.h * k)), sb = chiisaku(B, Math.round(B.w * l), Math.round(B.h * l));
-    var M = await kumiawase(await tokucho(sa, 900), await tokucho(sb, 900)); await yasumi(); var r = ransac(M, 4, 4000); if (!r || r.In.length < 12 || !mottomo(r.H, sb)) return null;
+    var ta = await tokucho(sa, 900), tb = await tokucho(sb, 900), M = await kumiawase(ta, tb), L = [], r = ransac(M, 4, 1500); await yasumi(); var sh = shirushi && shirushi.map(function (s) { return { a: [s.a[0] * k, s.a[1] * k], b: [s.b[0] * l, s.b[1] * l] }; }); if (r && r.In.length >= 12 && mottomo(r.H, sb) && ataru(r.H, sh, YUBI)) L.push({ H: r.H, n: r.In.length });
+    L = L.concat(await kasanekata(await kouho(ta, tb), sb, sh)); var pa = chirasu(kado(bokasu(sa), 12), sa.w, sa.h, 400), pb = chirasu(kado(bokasu(sb), 12), sb.w, sb.h, 400);
+    for (var i = 0; i < L.length; i++) L[i].t = await tashika(sa, sb, L[i].H, pa, pb); L.sort(function (a, b) { return b.t.v - a.t.v; }); if (root._L !== undefined) root._L = L.map(function (l) { return [l.n, +l.t.v.toFixed(2), l.t.n, l.H]; });
+    r = L[0]; if (!r || r.t.n < 15 || r.t.v < (sh ? .4 : .55)) return null;
+    // 同じ形が並ぶ図面で、1つずれた重ね方も同じくらい合うときは、決めない（まちがってつなぐより、人に1か所押してもらう）
+    if (!sh && L.some(function (q) { return q.t.n >= 15 && q.t.v > r.t.v - .1 && [[.5, .5], [.25, .25], [.75, .75], [.25, .75], [.75, .25]].every(function (t) { var x = kake(r.H, t[0] * sb.w, t[1] * sb.h), y = kake(q.H, t[0] * sb.w, t[1] * sb.h); return Math.hypot(x[0] - y[0], x[1] - y[1]) > 40; }); })) return null;
     var s = seidoS(A, B, r.H, k, l); return await s;
   }
   async function seidoS(A, B, H, k, l) {   // 小さい絵の変換 H を大きい絵の点に直し、2回合わせ直す
-    var T = kakeru([1 / k, 0, 0, 0, 1 / k, 0, 0, 0, 1], kakeru(H, [l, 0, 0, 0, l, 0, 0, 0, 1])), P = kado(bokasu(A), 12), s = await seido(A, B, T, 9, P); if (!s) return null;
-    return await seido(A, B, s.H, 3, P) || s;
+    var T = kakeru([1 / k, 0, 0, 0, 1 / k, 0, 0, 0, 1], kakeru(H, [l, 0, 0, 0, l, 0, 0, 0, 1])), o = soroe(A, B, T); A = o.A; B = o.B; var P = kado(bokasu(A), 12), s = await seido(A, B, o.H, 9, P); if (!s) return null;
+    s = await seido(A, B, s.H, 3, P) || s; s.H = o.moto(s.H); return s;
   }
   // 人が押した4組（A・B の点）から。押した所のずれは、まわりの絵で直す
   async function awaseruTe(a, b, pa, pb) {
     var H = homo(pb, pa), A = hai(a), B = hai(b); if (!H || !mottomo(H, B)) return null;
-    var P = kado(bokasu(A), 12), s = await seido(A, B, H, 16, P); if (s) { s = await seido(A, B, s.H, 3, P) || s; return s; }
+    var z = await awaseru(a, b, pa.map(function (p, i) { return { a: p, b: pb[i] }; })); if (z) return z;   // まず、4か所に近い重ね方を自動でさがす
+    // だめなら、小さい絵で大きなずれを先に直す
+    await [.3, .5].reduce(function (p, h) { return p.then(async function () { var x = chiisaku(A, Math.round(A.w * h), Math.round(A.h * h)), y = chiisaku(B, Math.round(B.w * h), Math.round(B.h * h)), q = soroe(x, y, kakeru([h, 0, 0, 0, h, 0, 0, 0, 1], kakeru(H, [1 / h, 0, 0, 0, 1 / h, 0, 0, 0, 1]))), u = await seido(q.A, q.B, q.H, 16); if (u) H = kakeru([1 / h, 0, 0, 0, 1 / h, 0, 0, 0, 1], kakeru(q.moto(u.H), [h, 0, 0, 0, h, 0, 0, 0, 1])); }); }, Promise.resolve());
+    var o = soroe(A, B, H); A = o.A; B = o.B; var P = kado(bokasu(A), 12), s = await seido(A, B, o.H, 16, P); if (s) { s = await seido(A, B, s.H, 3, P) || s; s.H = o.moto(s.H); return s; }
     return { H: H, n: 4, zure: null };
   }
 
