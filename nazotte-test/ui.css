@@ -11,7 +11,7 @@ html[data-theme=dark] { --aAuB: #334155; --aAuT: #e2e8f0;
   --teal-d: #5eead4; --teal-l: #2dd4bf; --bg: var(--kBg); --panel: var(--kCard); --soft: var(--kSoft); --ink: var(--kInk); --ink2: var(--kInk2); --mut: #a8b3c4; --line: var(--kLine2); --line2: var(--kLine); --danger: #fca5a5; --warn: #fcd34d; --tealwash: #17383a; --bluewash: #172a4a; }
 
 /* アイコン：<button> の頭に ::before で字の色の絵を出す（字は変えない＝押す所・試験はそのまま） */
-:is(#btnXlsx, #sumPdf, #updLoad, #masterRecall, #masterToTemplate, #hjBar [data-a=modosu], #hjBar [data-a=susumu], #hjBar [data-a=nara], #hjJBar [data-y=modosu], #hjBar [data-a=yominaosu], #hjBar [data-a=mFuku], #hjBar [data-a=mKesu], #hjTot button.go, #hjEnt .kd button[data-kd], #hjEnt .fl .go, #hjTe .hjTeSel [data-a=teSelFuku], #hjTe .hjTeSel [data-a=teSelKesu])::before {
+:is(#btnXlsx, :is(#sumPdf, #sumZu), #updLoad, #masterRecall, #masterToTemplate, #hjBar [data-a=modosu], #hjBar [data-a=susumu], #hjBar [data-a=nara], #hjJBar [data-y=modosu], #hjBar [data-a=yominaosu], #hjBar [data-a=mFuku], #hjBar [data-a=mKesu], #hjTot button.go, #hjEnt .kd button[data-kd], #hjEnt .fl .go, #hjTe .hjTeSel [data-a=teSelFuku], #hjTe .hjTeSel [data-a=teSelKesu])::before {
   content: ''; display: inline-block; flex: none; width: 18px; height: 18px; background: currentColor; -webkit-mask: var(--ic) center / contain no-repeat; mask: var(--ic) center / contain no-repeat; }
 
 /* ---------- 左の帯（ui.js が #uiRail を作り、画面の切り替え・新規・開く・保存・登録・集計・設定を入れる）。窓（z-index 10〜）より下に置く ---------- */
@@ -230,7 +230,7 @@ html[data-theme=dark] #uiSB .uiSbK { background: #64748b; } html[data-theme=dark
 #hjSum .sumTabs button.on { background: var(--aRail); color: #fff; }
 #hjSum .hjSumW { display: inline-flex; align-items: center; gap: 6px; margin-left: 12px; }
 #hjSum .hjSumL { font-size: 13px; font-weight: 700; color: var(--aInk2); white-space: nowrap; }
-#hjSum #btnXlsx, #hjSum #sumPdf { border-radius: 10px; }
+#hjSum #btnXlsx, #hjSum :is(#sumPdf, #sumZu) { border-radius: 10px; }
 /* 集計の表は横いっぱい（2026-12-23 ユーザー「集計の右の余白がもったいないね」。max-width で止めない） */
 #hjSum #sumBody .sumNote { margin: 4px 0 10px; font-size: 14px; color: var(--aInk2); }
 #hjSum #sumBody h3.kb { margin: 22px 0 6px; padding: 8px 12px; border-radius: 10px; background: var(--aRail); font-size: 15px; }
@@ -453,9 +453,9 @@ body:has(#kyakuPane:not([hidden]), #setteiPane:not([hidden])) #uiRail #btnMore {
 .modal button.go:hover, .modal button.strong:hover, #updLoad:hover, #masterToTemplate:hover, .pkBt button.go:hover, #loginBtn:hover { background: var(--aAcD) !important; filter: none; }
 .modal textarea, .modal input:not([type=checkbox]):not([type=radio]):not([type=range]), .modal select { border: 1px solid var(--aLine); border-radius: 8px; background: var(--aCard); color: var(--aInk); }
 .modal button:not(.go):not(.strong):not(.on) { border-color: var(--aLine); }
-#updLoad, #masterRecall, #masterToTemplate, #sumPdf { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 38px; padding: 0 14px; border-radius: 10px; font-weight: 700; }
+#updLoad, #masterRecall, #masterToTemplate, :is(#sumPdf, #sumZu) { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 38px; padding: 0 14px; border-radius: 10px; font-weight: 700; }
 #btnXlsx { align-items: center; gap: 6px; } body[data-hj-tab=sum] #btnXlsx { display: inline-flex; }
-#sumPdf { --ic: var(--i-printer); } #updLoad { --ic: var(--i-refresh-cw); } #masterRecall { --ic: var(--i-folder-open); } #masterToTemplate { --ic: var(--i-save); } #hjJBar [data-y=modosu] { --ic: var(--i-undo-2); }
+:is(#sumPdf, #sumZu) { --ic: var(--i-printer); } #updLoad { --ic: var(--i-refresh-cw); } #masterRecall { --ic: var(--i-folder-open); } #masterToTemplate { --ic: var(--i-save); } #hjJBar [data-y=modosu] { --ic: var(--i-undo-2); }
 /* 登録の切り替え：ほかの画面と同じ丸い札 */
 .modal .tabs { gap: 8px; flex-wrap: wrap; border-bottom: 0; }
 .modal .tabs button { min-height: 38px; padding: 0 16px; border: 1px solid var(--aLine); border-radius: 999px; background: var(--aCard); color: var(--aInk); font-size: 14px; font-weight: 700; }
@@ -510,10 +510,11 @@ html[data-theme=dark] #right .uiRTab button.on:not(.go):not(.strong) { border-bo
 :is(.yubi, .penm) #viewWrap #btnKyu { left: 402px; }
 #viewWrap #btnKyu.on { background: #0f766e; border-color: #0f766e; color: #fff; font-weight: 700; }
 #viewWrap:has(#empty:not([hidden])) #btnKyu { display: none; }
-#kuraBar { position: absolute; z-index: 5; left: 50%; top: 56px; transform: translateX(-50%); box-sizing: border-box; width: max-content; max-width: calc(100% - 16px); display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px 10px; padding: 7px 12px; border-radius: 12px; background: #fff; color: #111827; box-shadow: 0 3px 12px rgba(0,0,0,.35); font-size: 14px; }
-#kuraBar[hidden] { display: none; } #viewWrap.hani #kuraBar { top: 100px; }
-#kuraBar i { font-style: normal; font-weight: 800; color: #000; } #kuraBar i.r { color: #e00000; } #kuraBar i.b { color: #0a50ff; }
-#kuraBar button { min-height: 32px; padding: 3px 12px; border: 1px solid #64748b; border-radius: 8px; background: #fff; color: #111827; font-size: 13px; font-weight: 700; white-space: nowrap; }
+#zuObi { position: absolute; z-index: 5; left: 8px; right: 8px; top: 56px; display: flex; flex-direction: column; align-items: center; gap: 6px; pointer-events: none; } #zuObi > * { pointer-events: auto; }
+:is(#kuraBar, #zuBar, #sunBar) { box-sizing: border-box; width: max-content; max-width: 100%; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px 10px; padding: 7px 12px; border-radius: 12px; background: #fff; color: #111827; box-shadow: 0 3px 12px rgba(0,0,0,.35); font-size: 14px; }
+:is(#kuraBar, #zuBar, #sunBar)[hidden] { display: none; } #viewWrap.hani #zuObi { top: 100px; }
+:is(#kuraBar, #zuBar) i { font-style: normal; font-weight: 800; color: #000; } #zuBar i.o { color: #b85f00; } :is(#kuraBar, #zuBar) i.r { color: #e00000; } #kuraBar i.b { color: #0a50ff; }
+:is(#kuraBar, #zuBar, #sunBar) button { min-height: 32px; padding: 3px 12px; border: 1px solid #64748b; border-radius: 8px; background: #fff; color: #111827; font-size: 13px; font-weight: 700; white-space: nowrap; }
 #saikin { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0 0 12px; } #saikin[hidden] { display: none; }
 #saikin .sh { flex: 0 0 100%; font-size: 12.5px; font-weight: 700; color: var(--aInk2); }
 #saikin button { display: inline-flex; align-items: center; gap: 5px; max-width: 100%; min-height: 34px; margin: 0; padding: 4px 10px; border: 1px solid var(--aLine); border-radius: 9px; background: var(--aCard); color: var(--aInk); font-size: 13.5px; font-weight: 700; text-align: left; }
@@ -524,5 +525,12 @@ html[data-theme=dark] #right .uiRTab button.on:not(.go):not(.strong) { border-bo
 .utL .n { flex: 1; min-width: 0; font-weight: 700; overflow-wrap: anywhere; } .utL .n small { display: block; font-size: 12px; font-weight: 600; color: var(--aInk2); } .utL input[type=text] { flex: none; width: 110px; }
 .utS input { display: block; width: 100%; margin-top: 5px; box-sizing: border-box; }
 #mulBar .hd { flex-wrap: wrap; }
-@media (pointer: coarse) { #saikin button { min-height: 42px; } #kuraBar button { min-height: 40px; } #soL label { padding: 8px 2px; } }
-@media (max-width: 700px) { #viewWrap #btnKyu, :is(.yubi, .penm) #viewWrap #btnKyu { left: 10px; top: 54px; } #kuraBar { top: 98px; } }
+@media (pointer: coarse) { #saikin button { min-height: 42px; } :is(#kuraBar, #zuBar, #sunBar) button { min-height: 42px; } #soL label { padding: 8px 2px; } }
+@media (max-width: 700px) { #viewWrap #btnKyu, :is(.yubi, .penm) #viewWrap #btnKyu { left: 10px; top: 54px; } #zuObi { top: 98px; } }
+/* 2026-12-29：帯の中の細かい字と、いちばん押すボタン・サイズの候補・同じ記号・集計の行 */
+#zuBar small { display: block; font-size: 12.5px; font-weight: 600; color: #374151; }
+:is(#kuraBar, #zuBar, #sunBar) button.go, #sunBar button { background: #0f766e; border-color: #0f766e; color: #fff; }
+#sunBar button { font-size: 16px; padding: 4px 16px; } #sunBar b { font-size: 13px; }
+#right #btnOnaji { width: 100%; min-height: 42px; margin: 0 0 10px; padding: 6px 10px; border: 1px solid var(--aLine2); border-radius: 12px; background: var(--aCard); color: var(--aInk); font-size: 14px; font-weight: 700; } #right #btnOnaji[hidden], #right.uiT2:not(.floating) > #btnOnaji { display: none; }
+#sumBody tr.tobu { cursor: pointer; } #sumBody tr.tobu:hover td { background: var(--aSoft); }
+@media (max-width: 1180px) { :is(.yubi, .penm) main:not(.hideL):not(.hideR) #viewWrap #btnKyu { left: 10px; top: 54px; } :is(.yubi, .penm) main:not(.hideL):not(.hideR) #zuObi { top: 100px; } }   /* 左右の欄を両方出した iPad の幅では、右はしの「›」に重なるので下の段へ */

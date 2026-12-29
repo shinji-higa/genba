@@ -6,7 +6,7 @@
  * 見積書の会社の欄（社名・〒・住所・TEL・FAX・ほかの行・ロゴ・角印・印鑑3人まで）を「☰ その他」→「会社の設定」で直す。
  *  - 2026-12-23 ユーザー「見積その会社情報を設定内で変更できるようにします。印鑑も登録制（請求管理同様の登録の仕方）で３人まで押せるように、枠付き。
  *    会社角印登録も。ロゴも登録制で設定からアップデートするように。会社情報は簡単に配置を調整・重ねるなどできるように。担当者は作成者で。」
- *  - 決めたこと：印の枠は作成者が見積書ごとに押す・押さないを選ぶ（承認の手順はなし）／配置は設定で1つ、全部の見積書に同じ／
+ *  - 決めたこと：印の枠は作成者が見積書ごとに押す・押さないを選ぶ（枠に「承認する人」を結び付けると、本人が承認するまで印は出ない。2026-12-29）／配置は設定で1つ、全部の見積書に同じ／
  *    置き場は はじいて君データ／設定／会社.json（サーバー gas-hajiite。公開の場所には置かない）／住所の初めは 5丁目10-16（請求管理と同じ）
  *  - 配置は表紙の紙（794×1122px）の左上からの px。設定の画面で、紙の見本の上をつかんで動かす・右下の角で大きさを変える
  *
@@ -54,7 +54,7 @@
     var s = shikiOf(k) || shikiOf(d && d.shiki) || SHIKI[0], c = iroOf(d, s.k), u2 = hex(rgb(c.usu).map(function (v) { return 255 - (255 - v) * .46; }));   // u2＝もっと薄い色（工事の見出しの行・備考）
     return { k: s.k, cls: 'sk sk-' + s.k + (c.usu === '#ffffff' ? '' : ' sk-iro'), st: '--koi:' + c.koi + ';--koiM:' + mojiIro(c.koi) + ';--usu:' + c.usu + ';--usuM:' + mojiIro(c.usu) + ';--usu2:' + u2 + ';--usu2M:' + mojiIro(u2) };
   }
-  function inban0() { return { label: '', name: '', img: '', hajime: false, mm: 12 }; }   // mm＝印の本当の大きさ（初めは個人の印 12mm）
+  function inban0() { return { label: '', name: '', img: '', hajime: false, mm: 12, hito: null }; }   // mm＝印の本当の大きさ（初めは個人の印 12mm）
   // まだ設定が無いとき：前の見積書（会社.js）の社名・ロゴ、住所は 5丁目10-16（2026-12-23 ユーザー「請求管理と同じ」）
   function hajime(moto) {
     moto = moto || {};
@@ -107,13 +107,43 @@
     d.inban.forEach(function (b, i) { o[i] = sho['in' + i] == null ? !!b.hajime : !!sho['in' + i]; }); return o;
   }
 
-  var api = { PX: PX, mmYomu: mmYomu, HAI0: HAI0, NA: NA, KIND: KIND, hajime: hajime, seiri: seiri, gyo: gyo, sou: sou, osuOf: osuOf, tsukau: tsukau, SHIKI: SHIKI, shikiOf: shikiOf, iroOf: iroOf, mojiIro: mojiIro, kami: kami };
+  // ---------------- 見積の承認（2026-12-29 ユーザー決定。記録を書くのはサーバー gas-hajiite の shonin_） ----------------
+  // 中身の指紋（SHA-256）。見積書に出る字と金額が1つでも変わると別の物になる
+  function sha256(s) {
+    var b = typeof TextEncoder !== 'undefined' ? Array.from(new TextEncoder().encode(s)) : Array.prototype.slice.call(Buffer.from(s)), L = b.length, K = [], H = [], p = 2, i, j;
+    var fr = function (x) { return ((x - Math.floor(x)) * 4294967296) | 0; }; while (K.length < 64) { for (i = 2; i * i <= p && p % i; i++); if (i * i > p) { if (H.length < 8) H.push(fr(Math.pow(p, 1 / 2))); K.push(fr(Math.pow(p, 1 / 3))); } p++; }
+    b.push(128); while (b.length % 64 !== 56) b.push(0); var bl = [Math.floor(L / 536870912), (L << 3) >>> 0]; bl.forEach(function (v) { b.push(v >>> 24 & 255, v >>> 16 & 255, v >>> 8 & 255, v & 255); });
+    var w = new Int32Array(64), ro = function (x, n) { return x >>> n | x << 32 - n; };
+    for (i = 0; i < b.length; i += 64) {
+      var h = H.slice(); for (j = 0; j < 64; j++) {
+        if (j < 16) w[j] = b[i + j * 4] << 24 | b[i + j * 4 + 1] << 16 | b[i + j * 4 + 2] << 8 | b[i + j * 4 + 3]; else { var a = w[j - 15], c = w[j - 2]; w[j] = w[j - 16] + (ro(a, 7) ^ ro(a, 18) ^ a >>> 3) + w[j - 7] + (ro(c, 17) ^ ro(c, 19) ^ c >>> 10); }
+        var t1 = (h[7] + (ro(h[4], 6) ^ ro(h[4], 11) ^ ro(h[4], 25)) + (h[4] & h[5] ^ ~h[4] & h[6]) + K[j] + w[j]) | 0, t2 = ((ro(h[0], 2) ^ ro(h[0], 13) ^ ro(h[0], 22)) + (h[0] & h[1] ^ h[0] & h[2] ^ h[1] & h[2])) | 0;
+        h = [(t1 + t2) | 0, h[0], h[1], h[2], (h[3] + t1) | 0, h[4], h[5], h[6]];
+      } for (j = 0; j < 8; j++) H[j] = (H[j] + h[j]) | 0;
+    }
+    return H.map(function (v) { return ('0000000' + (v >>> 0).toString(16)).slice(-8); }).join('');
+  }
+  // n＝見積書に出す中身（sho.js の naka）、s＝見積書ごとの設定（M.sho）、R＝見積書の区分けにした計算結果。書式（色と形）・角印・担当は入れない（変えても承認は外れない）
+  function yubi(n, s, R) {
+    var y = function (v) { return typeof v === 'number' ? Math.round(v * 100) / 100 : v == null || v === false ? '' : v; }; s = s || {};
+    return sha256(JSON.stringify([1, ['to', 'mei', 'no', 'basho', 'kouki', 'kigen', 'harai', 'biko', 'tokki', 'nebiki', 'pH', 'pU', 'pM', 'wkb', 'wsys'].map(function (k) { return y(n[k]); }), y(s.hi), [0, 1, 2].map(function (i) { return s['in' + i] == null ? '' : !!s['in' + i]; }), y(R.kei),
+      R.groups.map(function (g) { return [g.name, g.sub, y(g.kei), g.secs.map(function (e) { return [e.name, y(e.kei), e.rows.map(function (x) { return ['name', 'spec', 'qty', 'unit', 'sei', 'tori', 'kSei', 'kTori', 'kin', 'moji', 'shi', 'mono', 'off', 'status', 'kino', 'fz'].map(function (k) { return y(x[k]); }); })]; })]; })]));
+  }
+  // 承認の様子。d＝会社の設定、sho＝M.sho、sl＝サーバーの記録、h＝今の指紋。返り：{ tsuka 結び付けが1つでもある, yo 承認がいる枠, sumi { 枠: 記録 }, ok 承認済み, mi 未承認, furui 外れた記録, osu 枠ごとの押す・押さない }
+  function shonin(d, sho, sl, h) {
+    var b = d.inban, r = {}, fu = [], rec = null; [0, 1, 2].forEach(function (i) { var x = (sl || {})[i]; if (!x) return; if (x.h === h && b[i].hito && b[i].hito.id === x.id) { r[i] = x; rec = rec || x; } else fu.push(x); });
+    var osu = osuOf(d, sho); if (rec) [0, 1, 2].forEach(function (i) { if ((sho || {})['in' + i] == null) osu[i] = !!rec.f[i]; });   // 承認のあとで会社の設定の「初めから押す」を変えても、承認した見積は変わらない
+    var yo = [0, 1, 2].filter(function (i) { return osu[i] && b[i].hito && tsukau(b[i]) && (!rec || rec.yo.indexOf(i) >= 0); }), ok = yo.length > 0 && yo.every(function (i) { return r[i]; });
+    return { tsuka: b.some(function (x) { return x.hito; }), yo: yo, sumi: r, ok: ok, mi: yo.length > 0 && !ok, furui: fu, osu: osu };
+  }
+
+  var api = { sha256: sha256, yubi: yubi, shonin: shonin, PX: PX, mmYomu: mmYomu, HAI0: HAI0, NA: NA, KIND: KIND, hajime: hajime, seiri: seiri, gyo: gyo, sou: sou, osuOf: osuOf, tsukau: tsukau, SHIKI: SHIKI, shikiOf: shikiOf, iroOf: iroOf, mojiIro: mojiIro, kami: kami };
   if (node) { module.exports = api; return; }
   root.HajiiteSettei = api;
 
   // ---------------- 画面 ----------------
   var H = root.HAJIITE, UI = root.NTSM_UI, $ = function (id) { return document.getElementById(id); };
-  var ST = { d: null, at: 0, moto: null, load: null, nao: false, sel: null, z: .7, kakunin: false };
+  var ST = { d: null, at: 0, moto: null, load: null, nao: false, sel: null, z: .7, kakunin: false, hito: { l: [], kan: true } };
   // 会社の設定を読む（見積書と設定の画面の両方が使う。1回読んだら控える）
   function yomu(force) {
     if (ST.d && !force) return Promise.resolve(ST.d);
@@ -130,8 +160,22 @@
   var W = null;   // 直している写し
 
   function hiraku() {
-    P.hidden = false; $('stIma').textContent = '見積書の会社の欄'; $('stF').innerHTML = '<p>読んでいます…</p>'; $('stPv').innerHTML = ''; $('stBar').innerHTML = '';
-    yomu(true).then(function (d) { W = JSON.parse(JSON.stringify(d)); ST.nao = false; ST.sel = null; form(); mihon(); }, function (e) { $('stF').innerHTML = '<p class="na">会社の設定を読めませんでした：' + UI.esc(e.message) + '</p>'; });
+    P.hidden = false; $('stIma').textContent = '見積書の会社の欄'; $('stF').innerHTML = '<p>読んでいます…</p>'; $('stPv').innerHTML = ''; $('stBar').innerHTML = ''; $('stSave').hidden = true;
+    Promise.all([yomu(true), hitoYomu()]).then(function (a) { var d = a[0]; ST.hito = a[1]; ST.miru = !ST.hito.kan; $('stSave').hidden = ST.miru; W = JSON.parse(JSON.stringify(d)); ST.nao = false; ST.sel = null; form(); mihon(); }, function (e) { $('stF').innerHTML = '<p class="na">会社の設定を読めませんでした：' + UI.esc(e.message) + '</p>'; });
+  }
+  // 承認する人に選べる人と、この画面で直してよいか（協力会社用は app管理者だけ。サーバーも同じように断る。2026-12-29）
+  async function hitoYomu() {
+    var x; try { x = await H.srv('shoninHito'); } catch (e) { return { l: [], kan: !root.HJ_KAI, ng: '権限を確かめられませんでした（' + e.message + '）。閉じて開き直してください。' }; }
+    x.l = x.l || []; if (!root.HJ_KAI) x.kan = true;
+    if (x.kan && !root.HJ_KAI && $('btnKanri') && root.HajiiteKanri) try { (await root.HajiiteKanri.shain()).forEach(function (s) { if ((s.isMaster || s.canHajiite && s.canTanka) && !x.l.some(function (y) { return y.id === s.uid; })) x.l.push({ id: s.uid, na: s.na || s.uid }); }); } catch (e) { }   // マスターは、まだ開いたことのない社員も選べる
+    return x;
+  }
+  function miruWake() {   // 見るだけの人に出すわけ
+    var h = ST.hito, l = h.kanri || []; return h.ng || (l.length ? '見るだけです。会社の設定を変えられるのは、app管理者（' + l.join('、') + '）だけです。' : '見るだけです。会社の設定を変えられる人（app管理者）が、まだ決まっていません。エクスケアダクトに連絡してください。');
+  }
+  function hitoRan(b, i) {
+    var e = UI.esc, l = ST.hito.l.slice(), c = b.hito; if (c && !l.some(function (x) { return x.id === c.id; })) l.push(c);
+    return '<label>承認する人（本人だけが押せる）<select data-i="' + i + '" data-p="hito"><option value="">決めない（作成者が押す）</option>' + l.map(function (x) { return '<option value="' + e(x.id) + '"' + (c && c.id === x.id ? ' selected' : '') + '>' + e(x.na) + '</option>'; }).join('') + '</select></label>';
   }
   function tojiru() {
     if (ST.nao) { UI.modal('<p>直した所を保存していません。保存しないで閉じますか？</p>', function () { ST.nao = false; P.hidden = true; }, '保存しないで閉じる'); return; }
@@ -146,19 +190,20 @@
   }
   function form() {
     var e = UI.esc, I = function (k, lb, ph) { return '<label>' + lb + '<input data-w="' + k + '" value="' + e(W[k]) + '"' + (ph ? ' placeholder="' + ph + '"' : '') + '></label>'; };
-    $('stF').innerHTML = (ST.hajime ? '<p class="stHj">まだ保存していません。' + (root.HJ_KAI ? '自分の会社の住所・電話・ロゴ・印を入れてください。' : '前の見積書の社名・ロゴと、請求管理と同じ住所で始めています。') + '</p>' : '') +
+    $('stF').innerHTML = (ST.miru ? '<p class="stHj">' + e(miruWake()) + '</p>' : ST.hajime ? '<p class="stHj">まだ保存していません。' + (root.HJ_KAI ? '自分の会社の住所・電話・ロゴ・印を入れてください。' : '前の見積書の社名・ロゴと、請求管理と同じ住所で始めています。') + '</p>' : '') +
       '<h2>見積書の書式と色</h2><div class="stSk">' + SHIKI.map(function (s) { var c = iroOf(W, s.k), on = W.shiki === s.k; return '<button type="button" data-sk="' + s.k + '" aria-pressed="' + on + '"><i data-kj="' + s.k + '" style="background:linear-gradient(' + c.koi + ' 55%,' + c.usu + ' 55%)"></i>' + s.na + '</button>'; }).join('') + '</div>' + iroRan() +
       '<p class="hint">表紙・工事内訳書・内訳明細書に効きます。右の見本を下に送ると、3枚とも見られます。見積書ごとに書式を変えるときは、見積書の画面の左の欄で選びます。色は書式ごとに覚えます。</p>' +
       '<h2>会社の情報</h2>' + I('name', '社名') + '<div class="stRow">' + I('zip', '〒', root.HJ_KAI ? '530-0001' : '661-0961') + I('tel', 'TEL') + I('fax', 'FAX') + '</div>' + I('addr', '住所') +
       '<label>ほかの行（1行ずつ。例：登録番号）<textarea data-w="hoka" rows="2">' + e(W.hoka) + '</textarea></label>' +
       '<h2>ロゴ・角印</h2><div class="stGs">' + gz('logo', W.logo, 'ロゴなし', 'ロゴ（PNG か JPEG）') + gz('kaku', W.kaku, '角印なし', '角印（背景が透明な PNG）', mmOf(W.hai.kaku.w)) + '</div>' +
-      '<h2>印鑑（3人まで。表紙に枠付きで出ます）</h2><p class="hint">枠の名前を入れた所だけ、枠が出ます。左から 1・2・3 の順。見積書ごとに、左の欄で押す・押さないを選べます。</p>' +
+      '<h2>印鑑（3人まで。表紙に枠付きで出ます）</h2><p class="hint">枠の名前を入れた所だけ、枠が出ます。左から 1・2・3 の順。見積書ごとに、左の欄で押す・押さないを選べます。<br>「承認する人」を決めた枠は、本人が見積書の画面で「承認する」を押すと印が出ます。押す枠が全部そろうまでは、見積書に「未承認」と入り、角印も出ません。</p>' +
       W.inban.map(function (b, i) {
-        return '<div class="stIn"><b>' + (i + 1) + '</b><div class="stInL"><div class="stRow"><label>枠の名前<input data-i="' + i + '" data-p="label" value="' + e(b.label) + '" placeholder="例：担当・確認・承認"></label><label>名前<input data-i="' + i + '" data-p="name" value="' + e(b.name) + '" placeholder="例：比嘉 伸治"></label></div>' +
-          '<label class="ck"><input type="checkbox" data-i="' + i + '" data-p="hajime"' + (b.hajime ? ' checked' : '') + '>新しい見積書で、初めから押す</label></div>' + gz('in' + i, b.img, '印なし', '印（背景が透明な PNG）', b.mm) + '</div>';
+        return '<div class="stIn"><b>' + (i + 1) + '</b><div class="stInL"><div class="stRow"><label>枠の名前<input data-i="' + i + '" data-p="label" value="' + e(b.label) + '" placeholder="例：担当・確認・承認"></label><label>名前<input data-i="' + i + '" data-p="name" value="' + e(b.name) + '" placeholder="例：山田 太郎"></label></div>' +
+          '<label class="ck"><input type="checkbox" data-i="' + i + '" data-p="hajime"' + (b.hajime ? ' checked' : '') + '>新しい見積書で、初めから押す</label>' + hitoRan(b, i) + '</div>' + gz('in' + i, b.img, '印なし', '印（背景が透明な PNG）', b.mm) + '</div>';
       }).join('') +
       '<p class="hint">印は本当の大きさ（mm）で表紙に出ます。画像に書かれた細かさ（電子印鑑は 300dpi）か、ファイル名の「○mm」から読みます。違うときは大きさの欄を直してください。</p><p class="hint">画像は選ぶか、欄に落とすとすぐ見本に出ます（保存を押すまでは見積書は変わりません）。公開の場所には置かず、はじいて君を使える人だけが読める所に入れます。</p>';
     var c = iroOf(W, W.shiki); Array.prototype.forEach.call($('stF').querySelectorAll('.stIro'), function (b) { waAwase(b, c[b.getAttribute('data-iro')]); });
+    $('stF').classList.toggle('miru', !!ST.miru); if (ST.miru) Array.prototype.forEach.call($('stF').querySelectorAll('input,textarea,select,button'), function (t) { t.disabled = true; });
   }
   // 色の欄：色を見て選ぶ・RGB の数字（0〜255）。文字の色は変えない
   function iroRan() {
@@ -216,7 +261,7 @@
     var S = root.HAJIITE_SHO, pv = $('stPv'), w = pv.clientWidth - 44;   // 左右の余白と、縦のスクロールの幅
     ST.z = Math.max(.3, Math.min(1, w / 794));   // 紙は右の幅に合わせる（前はこの式が上の説明の中に入っていて、いつも 0.7 倍だった。2026-12-23 直した）
     pv.style.setProperty('--stZ', ST.z);
-    pv.innerHTML = '<div class="pw">' + S.hyoshiMihon(W, { edit: true, sel: ST.sel, tanto: tanto() }) + '</div>' + S.nakaMihon(W).map(function (p) { return '<div class="pw">' + p + '</div>'; }).join('');
+    pv.innerHTML = '<div class="pw">' + S.hyoshiMihon(W, { edit: !ST.miru, sel: ST.sel, tanto: tanto() }) + '</div>' + S.nakaMihon(W).map(function (p) { return '<div class="pw">' + p + '</div>'; }).join('');
     bar();
   }
   function sou1() {   // 層だけ描き直す（つかんで動かしている間）
@@ -224,7 +269,7 @@
     L.outerHTML = sou(W, { edit: true, sel: ST.sel, tanto: tanto(), osu: { kaku: true, 0: true, 1: true, 2: true } }); bar();
   }
   function bar() {
-    var k = ST.sel, h = k && W.hai[k], e = UI.esc;
+    var k = ST.sel, h = k && W.hai[k], e = UI.esc; if (ST.miru) { $('stBar').innerHTML = ''; return; }
     $('stBar').innerHTML = (k ? '<b>' + NA[k] + '</b><label>横<input data-h="x" value="' + h.x + '" inputmode="decimal"></label><label>縦<input data-h="y" value="' + h.y + '" inputmode="decimal"></label>' + (KIND[k] === 'w' ? '<label>' + (k === 'kaku' ? '大きさ' : '幅') + '<input data-h="wmm" value="' + mmOf(k === 'inban' ? wakuW(seiri(W)) : h.w) + '" inputmode="decimal">mm</label>' : '<label>字<input data-h="s" value="' + h.s + '" inputmode="decimal">px</label>') +
       '<button type="button" class="b" data-z="1" title="ほかの物の上に重ねる">前へ</button><button type="button" class="b" data-z="-1" title="ほかの物の下に">後ろへ</button><button type="button" class="b" data-moto="1">この物を初めの所へ</button>'
       : '<span>見本の中のロゴ・社名・住所（担当）・角印・印の枠を押して選び、つかんで動かします。右下の角で大きさ。矢印キーで1つずつ（Shift で10）。</span>') +
@@ -235,6 +280,10 @@
   // 入力
   $('stF').addEventListener('input', function (ev) {
     var t = ev.target, k = t.getAttribute('data-w'), i = t.getAttribute('data-i'), ib = t.closest('.stIro');
+    if (t.getAttribute('data-p') === 'hito') {   // 承認する人。名前の欄が空なら、その人の名前を入れる
+      var hb = W.inban[i], hx = ST.hito.l.concat(hb.hito || []).filter(function (x) { return x.id === t.value; })[0]; hb.hito = hx ? { id: hx.id, na: hx.na } : null;
+      if (hx && !hb.name) { hb.name = hx.na; $('stF').querySelector('[data-i="' + i + '"][data-p="name"]').value = hx.na; } naoshita(); sou1(); return;
+    }
     if (ib) {
       if (t.type === 'color') return iroIreru(ib, t.value, t);
       var a = rgb(iroOf(W, W.shiki)[ib.getAttribute('data-iro')]), z = String(t.value).replace(/[０-９]/g, function (c) { return String.fromCharCode(c.charCodeAt(0) - 65248); }).trim();
@@ -260,6 +309,7 @@
   }
   // 画像を読む。大きいときは縮める（300KBまで。PNG は透明のまま）
   function ireru(id, f) {
+    if (ST.miru) return;
     if (!/^image\/(png|jpeg)$/.test(f.type)) return UI.toast('PNG か JPEG の画像を選んでください', true);
     var r = new FileReader(); r.onload = function () {
       var url = r.result, mm = id === 'logo' ? null : mmYomu(url, f.name); if (url.length <= 400000) return oku(id, url, mm);
@@ -273,7 +323,7 @@
   // 色の輪・三角をつかむ（マウスでも指でも）
   var IR = null;
   $('stF').addEventListener('pointerdown', function (ev) {
-    if (ev.target.tagName !== 'CANVAS') return; ev.preventDefault(); var b = ev.target.closest('.stIro'), r = ev.target.getBoundingClientRect(), x = (ev.clientX - r.left) / r.width * 200 - 100, y = (ev.clientY - r.top) / r.height * 200 - 100, d = Math.sqrt(x * x + y * y);
+    if (ev.target.tagName !== 'CANVAS' || ST.miru) return; ev.preventDefault(); var b = ev.target.closest('.stIro'), r = ev.target.getBoundingClientRect(), x = (ev.clientX - r.left) / r.width * 200 - 100, y = (ev.clientY - r.top) / r.height * 200 - 100, d = Math.sqrt(x * x + y * y);
     if (d > 104) return; var a = rgb(iroOf(W, W.shiki)[b.getAttribute('data-iro')]), n = Math.min.apply(null, a) / 255; b._m = [Math.max.apply(null, a) / 255 - n, 0, n];
     IR = { b: b, d: d >= WA.uti - 2 ? 'wa' : 'san', id: ev.pointerId }; try { ev.target.setPointerCapture(ev.pointerId); } catch (e) { } waUgoku(ev, b, IR.d);
   });
@@ -317,7 +367,7 @@
   window.addEventListener('resize', function () { if (!P.hidden && W) mihon(); });
 
   async function hozon() {
-    if (!W) return; if (!String(W.name || '').trim()) return UI.toast('社名を入れてください', true);
+    if (!W || ST.miru) return; if (!String(W.name || '').trim()) return UI.toast('社名を入れてください', true);
     var b = $('stSave'); b.disabled = true; b.textContent = '保存しています…';
     try {
       var x = await H.srv('kaishaSave', { d: W, at: ST.at });
@@ -330,4 +380,4 @@
   api.hiraku = hiraku;
 })(typeof window !== 'undefined' ? window : this);
 
-;(window.HJ_HAN = window.HJ_HAN || {})['settei.js'] = 'h20261228-03t12281300';
+;(window.HJ_HAN = window.HJ_HAN || {})['settei.js'] = 'h20261229-01t12291318';

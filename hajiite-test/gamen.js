@@ -112,14 +112,14 @@
     try {
       if (!window.HAJIITE_TEST) await matsu();
       var x = await srv('mitsuGet', { key: key }); if (S.proj.mitsuKey !== key) return;
-      var m = x.text ? JSON.parse(x.text) : null; G.yomi = '';
+      var m = x.text ? JSON.parse(x.text) : null; G.yomi = ''; if (window.HAJIITE_SHO) window.HAJIITE_SHO.uke(key, x);   // 承認の記録（sho.js）
       if (m && m.key === key && m.at > (G.M.at || 0)) { G.M = katachi(m, key); G.M.hozonAt = G.M.at; await kv('current', G.M); }
       else if (m && m.key === key && m.at === G.M.at && !G.M.hozonAt) G.M.hozonAt = G.M.at;   // ドライブと同じ＝保存してある
       if (UI.mada) UI.mada();
       dasu();
     } catch (e) {
       if (S.proj.mitsuKey !== key) return;
-      G.yomi = ari ? '' : 'ng'; G.yomiErr = e.message; if (ari) UI.toast('ドライブの見積を読めませんでした（この端末の控えで続けます）：' + e.message, true); dasu();
+      G.yomi = ari ? '' : 'ng'; G.yomiErr = e.message; if (window.HAJIITE_SHO) window.HAJIITE_SHO.uke(key); if (ari) UI.toast('ドライブの見積を読めませんでした（この端末の控えで続けます）：' + e.message, true); dasu();
     }
   }
   function matsu() {   // ログインが済むのを待つ
@@ -161,7 +161,7 @@
     if (mada()) return false;
     G.undo.push(hiroi ? '\u0001' + JSON.stringify({ M: G.M, items: S.proj.items }) : JSON.stringify(G.M)); if (G.undo.length > 40) G.undo.shift(); G.redo = [];
     if (hiroi && S.undo) { S.undo.push(JSON.stringify({ items: S.proj.items, drawings: S.proj.drawings })); if (S.undo.length > 100) S.undo.shift(); S.redo = []; }
-    fn(G.M); G.naosu++; G.M.at = Date.now(); sakusei(); shimau(); if (!quiet) dasu(); if (UI.mada) UI.mada();
+    fn(G.M); G.naosu++; G.M.at = Date.now(); sakusei(); shimau(); if (!quiet) dasu(); if (UI.mada) UI.mada(); if (window.HAJIITE_SHO) window.HAJIITE_SHO.shirabe(true);
   }
   /* 工事区分・区分・系統の名前を直す・消すとき、手拾い入力の物も拾いと同じにする（2026-12-20 ユーザー「手拾い入力も拾いと同じ扱いにそろえて」）。
      i＝0 工事区分・1 区分・2 系統。kubunKazu：その名前を使っている手拾い入力の数（「○件使用」に足す＝使っている工事区分は消せない）。
@@ -214,7 +214,7 @@
   function ima_(u) { return u.charAt(0) === '\u0001' ? '\u0001' + JSON.stringify({ M: G.M, items: S.proj.items }) : JSON.stringify(G.M); }   // 今の形を、u と同じ形で控える
   function hirogeru(u) {
     if (u.charAt(0) === '\u0001') { var o = JSON.parse(u.slice(1)); G.M = o.M; S.proj.items = o.items; if (UI.changed) UI.changed(); } else G.M = JSON.parse(u);
-    G.M.at = Date.now(); shimau(); dasu();
+    G.M.at = Date.now(); shimau(); dasu(); if (window.HAJIITE_SHO) window.HAJIITE_SHO.shirabe(true);
   }
 
   // ---------------- 計算 ----------------
@@ -271,7 +271,7 @@
 
   // ---------------- 見積の画面 ----------------
   te.innerHTML = '<div class="hjTeIn"><div class="hjTeHd"><h2>手拾い入力</h2><p>図面に無い物や、拾いで拾えない物を、ここで打ち込んで足します。足した物は「見積」に入ります。</p></div><div id="hjEnt"></div><div id="hjTeMsg"></div><h3>手で足した物 <span id="hjTeN"></span> <small class="hjTeH">行を押すと、上の欄で直せます</small></h3><div id="hjTeList"></div></div>';
-  box.innerHTML = '<aside class="hjSide"><h2>工事</h2><div id="hjTree"></div></aside><div class="hjBody"><div id="hjBar"></div><div id="hjKake" hidden></div><div id="hjMsg"></div><div id="hjTbl"></div><div id="hjTot"></div></div>';
+  box.innerHTML = '<aside class="hjSide"><h2>工事</h2><div id="hjTree"></div></aside><div class="hjBody"><div id="hjBar"></div><div id="hjKake" hidden></div><div id="hjKan" hidden></div><div id="hjMsg"></div><div id="hjTbl"></div><div id="hjTot"></div></div>';
   var KH = { FG: 'アングル（FG）', '亜鉛FG': 'アングル（亜鉛FG）', SUSFG: 'アングル（SUSFG）' }, ZN = { '亜鉛引鉄板': '亜鉛鉄板', 'ｶﾞﾙﾊﾞﾘｳﾑ': 'ガルバリウム', SUS: 'ステンレス' };
   function hyoji(label, v) { return label === '工法' ? KH[v] || v : label === '材質' ? ZN[v] || Mi.moji(v) : label === '板厚' ? v + 't' : label === '内貼' ? (Number(v) ? v + 't' : 'なし') : Mi.moji(String(v).replace(/_/g, ' ')); }
   var RAN = { '板厚': 'inn', '板厚基準': 'ik', '仕様': 'ik', '工法': 'kh', '材質': 'zs', '内貼': 'uchi', '形状': 'kj', '取付の種類': 'tori', '単価表': 'table', '1個の面積': 'm2', 'サイズ（W×H×L）': 's', 'サイズ（W×D×H）': 's', 'サイズ（W×H）': 's', 'サイズ': 's' };
@@ -283,7 +283,7 @@
     if (R && G.sel !== '' && !danL(R).some(function (g) { return g.key === G.sel; })) G.sel = R.groups.length ? R.groups[0].key : null;
     mSeiri(R);
     tree(R); bar(R);
-    kakeRan(R);
+    kakeRan(R); kanRan(R);
     var ms = [], ns = S.proj.drawings.filter(function (d) { return !d.scale && S.proj.items.some(function (i) { return i.drawingId === d.id; }); });
     var ch = chui(); if (ch) ms.push(ch);
     if (G.err && !G.kari) ms.push('<span class="na">' + esc(G.err) + '</span> <button type="button" data-a="yomu">もう一度読む</button>');
@@ -330,7 +330,7 @@
     // 1行目＝工事用｜製作用・単価の出し方、右に 戻す・進む。2行目（枠）＝計算の決まり。3行目＝表のしぼり込み、右に表の操作。製作用で使わない欄は消さずに薄くする（場所が動かないように）
     var sei = M.opt.use === 'sei', KIM = kimRan(M, sei ? ' class="off" title="製作用では使いません"' : '', sei ? ' disabled' : '');
     $('hjBar').innerHTML = '<select id="hjPick">' + (G.sentaku || '') + '</select><div class="hjBr r1"><span class="hjBg">' +
-      sg('use', [['koji', '工事用'], ['sei', '製作用']], M.opt.use) + sg('tanka', [['hyo', '今の単価表'], ['genka', '原価×掛率']], M.opt.tanka) + (gm() ? '<button type="button" data-a="kake" class="' + (G.kakeOn ? 'hjOn' : '') + '">' + (G.kakeOn ? '掛率を閉じる' : '掛率') + '</button>' : '') + '</span>' +
+      sg('use', [['koji', '工事用'], ['sei', '製作用']], M.opt.use) + sg('tanka', [['hyo', '今の単価表'], ['genka', '原価×掛率']], M.opt.tanka) + (gm() ? '<button type="button" data-a="kake" class="' + (G.kakeOn ? 'hjOn' : '') + '">' + (G.kakeOn ? '掛率を閉じる' : '掛率') + '</button>' : '') + '<i class="sep"></i>' + [['betsu', '別案', '今の見積はそのままで、角を丸にした金額などを横に並べます'], ['omosa', '重さ・吊り', 'ダクトの総重量と吊りの数の目安']].map(function (k) { return '<button type="button" data-a="kan" data-v="' + k[0] + '" class="' + (G.kan === k[0] ? 'hjOn' : '') + '" title="' + k[2] + '">' + (G.kan === k[0] ? k[1] + 'を閉じる' : k[1]) + '</button>'; }).join('') + '</span>' +
       '<span class="hjBg op"><button type="button" data-a="modosu" title="ひとつ戻す（Ctrl+Z）"' + (G.undo.length ? '' : ' disabled') + '>戻す</button>' +
       '<button type="button" data-a="susumu" title="ひとつ進む（Ctrl+Y）"' + (G.redo.length ? '' : ' disabled') + '>進む</button></span></div>' +
       '<div class="hjBr r2"><span class="hjBg kim">' + KIM + '</span></div>' +
@@ -360,6 +360,8 @@
       l.map(function (s) { return '<tr' + (s ? '' : ' class="z"') + '><td>' + (s ? esc(s) : '全体') + '</td><td>' + ran('mono', s) + '</td>' + (sei ? '' : '<td>' + ran('tori', s) + '</td>') + me('mono', s) + (sei ? '' : me('tori', s)) + '</tr>'; }).join('') +
       '</tbody></table><p>空の種類は「全体」の掛率を使います。<br>目安＝この見積を今の単価表で出したときの、見積÷原価。<br>ここで変えた掛率は、この見積だけに効きます。' + (G.M.kyaku ? '<br>客先：' + esc(G.M.kyaku.name) + '　<button type="button" data-a="irenaosu">客先の掛率を入れ直す</button>' : '<br>上の「客先情報」で客先を選ぶと、その客先の掛率が入ります。') + '</p>';
   }
+  // 別案の金額・重さと吊り（2026-12-29。中身は betsuan.js・omosa.js）
+  function kanRan(R) { var d = $('hjKan'), k = G.kan === 'betsu' ? window.HAJIITE_BETSU : G.kan === 'omosa' ? window.HAJIITE_OMOSA : null, sc = d.scrollTop; d.hidden = !(k && R); d.innerHTML = d.hidden ? '' : k.dasu(R); d.scrollTop = sc; }
   function wa(s) { var v = (G.M.wari || {})[s]; return v == null ? '' : v; }
   // 数の割増（2026-12-22 ユーザー「数字の割り増しの欄も作って」。mitsu.js の ZOU・zouOf）。k＝'' は上の行（見積全体）、段のキーは段ごと
   function zo(k, id) { var z = G.M.zou || {}, v = k ? ((z.d || {})[k] || {})[id] : z[id]; return v == null ? '' : v; }
@@ -679,6 +681,7 @@
         case 'tanka': naosu(function (M) { M.opt.tanka = v; if (v === 'genka' && !Object.keys((M.kake || {}).mono || {}).length) G.kakeOn = true; }); ent(); return;
         case 'irenaosu': window.HajiiteKyaku.irenaosu(); return;
         case 'kake': G.kakeOn = !G.kakeOn; byoga(); return;
+        case 'kan': G.kan = G.kan === v ? '' : v; byoga(); return;
         case 'modosu': modosu(); return;
         case 'susumu': susumu(); return;
         case 'yomu': yomu(true); byoga(); return;
@@ -1245,12 +1248,12 @@
   var sm = document.createElement('section'); sm.id = 'hjSum'; sm.hidden = true; te.after(sm); NS.gamen(sm);
   function sumDasu() { NS.dasu(); }
 
-  var kt = 0; function kawatta() { clearTimeout(kt); kt = setTimeout(dasu, 60); }   // 拾い・物件情報が変わったとき（app.js から）
+  var kt = 0; function kawatta() { clearTimeout(kt); kt = setTimeout(function () { dasu(); if (window.HAJIITE_SHO) window.HAJIITE_SHO.shirabe(); }, 60); }   // 拾い・物件情報が変わったとき（app.js から）
   window.NTSM_MADA = function () { return !!(G.M && G.M.at > 0 && G.M.at !== G.M.hozonAt); };   // 見積に保存していない所があるか（上の帯の印）
   window.NTSM_NET.kiku.push(function (off) { if (!off && G.tab !== undefined && (G.kari || (G.err && !G.tk))) yomu(true).then(function () { if (G.tab === 'te') pv(); }); if (/^(mitsu|te|sho|jik)$/.test(G.tab)) dasu(); });   // つながったら単価を受け取って金額を出す
-  window.HAJIITE = { chui: chui, netKiku: netKiku, kengen: kengen, kawatta: kawatta, load: load, save: save, G: G, keisan: keisan, naosu: naosu, ato: ato, srv: srv, kikiYomu: kikiYomu, yomu: yomu, modosu: modosu, susumu: susumu, ima: ima, tab: tab, yen: yen, kazu: kazu, kubunKazu: kubunKazu, kubunKae: kubunKae, kubunNamae: kubunNamae, kubunMada: kubunMada, katachi: katachi, pcDasu: pcDasu, pcIreru: pcIreru };
+  window.HAJIITE = { kv: kv, chui: chui, netKiku: netKiku, kengen: kengen, kawatta: kawatta, load: load, save: save, G: G, keisan: keisan, naosu: naosu, byoga: byoga, ato: ato, srv: srv, kikiYomu: kikiYomu, yomu: yomu, modosu: modosu, susumu: susumu, ima: ima, tab: tab, yen: yen, kazu: kazu, kubunKazu: kubunKazu, kubunKae: kubunKae, kubunNamae: kubunNamae, kubunMada: kubunMada, katachi: katachi, pcDasu: pcDasu, pcIreru: pcIreru };
   tab('hiroi');
   window.NTSM_READY.then(function () { if (!G.M) load(); });
 })();
 
-;(window.HJ_HAN = window.HJ_HAN || {})['gamen.js'] = 'h20261228-03t12281300';
+;(window.HJ_HAN = window.HJ_HAN || {})['gamen.js'] = 'h20261229-01t12291318';

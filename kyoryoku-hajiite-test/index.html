@@ -16,11 +16,11 @@ window.NTSM_VP = function () { var a = screen.width, b = screen.height, w = Math
 <link rel="icon" href="hajiite192.png">
 <link rel="apple-touch-icon" href="hajiite180.png">
 <link rel="manifest" href="manifest.json">
-<link rel="stylesheet" href="kyotsu.css?v=hk20261228-03t12281300">
-<link id="appcss" rel="stylesheet" href="app.css?v=hk20261228-03t12281300">
-<link rel="stylesheet" href="hajiite.css?v=hk20261228-03t12281300">
-<link rel="stylesheet" href="kyotsu_icon.css?v=hk20261228-03t12281300">
-<link rel="stylesheet" href="ui.css?v=hk20261228-03t12281300">
+<link rel="stylesheet" href="kyotsu.css?v=hk20261229-01t12291318">
+<link id="appcss" rel="stylesheet" href="app.css?v=hk20261229-01t12291318">
+<link rel="stylesheet" href="hajiite.css?v=hk20261229-01t12291318">
+<link rel="stylesheet" href="kyotsu_icon.css?v=hk20261229-01t12291318">
+<link rel="stylesheet" href="ui.css?v=hk20261229-01t12291318">
 </head>
 <body>
 <header id="top">
@@ -49,7 +49,7 @@ window.NTSM_VP = function () { var a = screen.width, b = screen.height, w = Math
   <button id="btnUpd" title="新しい版が出ているときは、押すと入れ替わります。拾いデータや登録は消えません">新しい版にする</button>
   <button id="btnFeedback">フィードバック</button>
   <button id="btnHelp">使い方</button>
-  <div class="mVer">版 <span id="ver"></span><br>拾いの部品 <span id="verNz">なぞって20261228-03</span></div>
+  <div class="mVer">版 <span id="ver"></span><br>拾いの部品 <span id="verNz">なぞって20261229-01</span></div>
 </div>
 
 <main>
@@ -71,6 +71,7 @@ window.NTSM_VP = function () { var a = screen.width, b = screen.height, w = Math
       <button id="btnKae" type="button" title="拾いを残したまま、新しい図面に入れ替えます。ここに図面を引っぱって入れることもできます">新しい図面に差し替える</button>
       <button id="btnKura" type="button" hidden>前の図面と重ねて見る</button>
       <input id="fileKae" type="file" accept=".pdf,application/pdf,image/*,.heic,.heif,.jww,.jwc,.dxf,.dwg" hidden>
+      <button id="btnMorashi" type="button" title="図面のサイズの字のうち、同じサイズの拾いが近くに無い所に印を付けます">拾い漏れを確かめる</button>
       <details id="soBox" hidden><summary>レイヤを選んで隠す<small id="soN"></small></summary><div class="soB"><button type="button" data-so="1">全部出す</button><button type="button" data-so="0">全部隠す</button></div><div id="soL"></div></details>
     </div>
     <!-- 工事区分・区分・系統（2026-12-11 ユーザー指示で図面の上の帯から左のメニューへ戻した。動きは同じ） -->
@@ -111,7 +112,7 @@ window.NTSM_VP = function () { var a = screen.width, b = screen.height, w = Math
       <button id="tglRight" class="ptgl ptgl-r" title="右のメニューを隠す／出す">›</button>
       <div id="riseHint" hidden></div>
       <div id="mulBar" hidden></div>
-      <div id="kuraBar" hidden></div>
+      <div id="zuObi"><div id="kuraBar" hidden></div><div id="zuBar" hidden></div><div id="sunBar" hidden></div></div>
       <div id="empty">
         <div class="big">左の「＋ 図面を追加」から図面を入れてください</div>
         <div>PDF・写真・画像・CAD（JWW・JWC・DXF・DWG）を、この画面に引っぱって入れることもできます</div>
@@ -146,6 +147,7 @@ window.NTSM_VP = function () { var a = screen.width, b = screen.height, w = Math
       <button data-tab="kigu">器具</button>
       <button data-tab="dother">その他</button>
     </div>
+    <button id="btnOnaji" type="button" hidden title="記号を1つ囲むと、図面の中の同じ形をさがして、まとめて数えます">図面の同じ記号を、まとめて数える</button>
     <div id="form"></div>
     <button id="btnEditNo" type="button" hidden>直すのをやめる</button>
     <button id="btnStart" class="go">この資材で拾いはじめる</button>
@@ -175,7 +177,7 @@ window.NTSM_VP = function () { var a = screen.width, b = screen.height, w = Math
 
 <div id="sumPane" class="modal" hidden>
   <div class="box wide">
-    <div class="sumHead"><h2>集計</h2><div id="sumTabs" class="sumTabs"></div><span class="sumSp"></span><button id="btnXlsx" class="strong">Excel で保存</button><button id="sumPdf" class="strong">PDFで保存</button><button id="sumClose">閉じる</button></div>
+    <div class="sumHead"><h2>集計</h2><div id="sumTabs" class="sumTabs"></div><span class="sumSp"></span><button id="btnXlsx" class="strong">Excel で保存</button><button id="sumPdf" class="strong">PDFで保存</button><button id="sumZu" class="strong" title="図面に、拾った線・サイズ・長さを重ねた PDF">拾い図をPDFで保存</button><button id="sumClose">閉じる</button></div>
     <div id="sumBody"></div>
   </div>
 </div>
@@ -285,11 +287,11 @@ window.NTSM_VP = function () { var a = screen.width, b = screen.height, w = Math
 <script src="lib/xlsx.full.min.js"></script>
 <script>
 /* 版番号。公開するとき（公開.js）は、下の ?v= もこの番号にそろえる */
-var APP_VER = 'Ver.はじいて協力20261228-03（試し 12/28 13:00）';   // なぞって君 Ver.なぞって20261228-03 の写し
+var APP_VER = 'Ver.はじいて協力20261229-01（試し 12/29 13:18）';   // なぞって君 Ver.なぞって20261229-01 の写し
 /* 新しい版の知らせ（ポータルと同じ）：表に出たときと10分ごとに、公開中の版番号を確かめる。押すと端末の控えを入れ替えて開き直す */
 (function () {
   var CACHE = location.pathname.split('/').filter(Boolean)[0] + '-shell-v1';   // nazotte-shell-v1（試し用は nazotte-test-shell-v1）。sw.js と同じ名前
-  var FILES = ['./', 'app.css', 'app.js', 'dwg.js', 'zumen.js', 'sen.js', 'calc.js', 'login.js', 'manifest.json', 'kyotsu.css', 'kyotsu_icon.css', 'ui.css', 'shukei.js', 'ui.js', 'tanmatsu.js', 'tanka.js', 'ate.js', 'hyo.js', 'yobina.js', 'mitsu.js', 'yosan.js', 'kiki.js', 'torikomi.js', 'karaxl.js', 'kaixl.js', 'gamen.js', 'settei.js', 'sho.js', 'yosan_gamen.js', 'kyaku.js', 'kikikake.js', 'tanka_gamen.js', 'shitei.js', 'hajiite.css'];
+  var FILES = ['./', 'app.css', 'app.js', 'dwg.js', 'zumen.js', 'sen.js', 'calc.js', 'login.js', 'manifest.json', 'kyotsu.css', 'kyotsu_icon.css', 'ui.css', 'shukei.js', 'ui.js', 'tanmatsu.js', 'tanka.js', 'ate.js', 'hyo.js', 'yobina.js', 'mitsu.js', 'yosan.js', 'kiki.js', 'torikomi.js', 'karaxl.js', 'kaixl.js', 'gamen.js', 'settei.js', 'sho.js', 'yosan_gamen.js', 'kyaku.js', 'kikikake.js', 'juryo_calc.js', 'betsuan.js', 'omosa.js', 'tanka_gamen.js', 'shitei.js', 'hajiite.css'];
   async function refreshShell() {
     if (!window.caches) return;
     var c = await caches.open(CACHE);
@@ -315,41 +317,44 @@ var APP_VER = 'Ver.はじいて協力20261228-03（試し 12/28 13:00）';   // 
   window.NTSM_VER = { refresh: async function () { try { await refreshShell(); } catch (e) { } location.reload(); }, check: function () { checkVer(true); } };
   document.addEventListener('visibilitychange', function () { checkVer(); });
   setInterval(function () { checkVer(); }, 600000);
-  setTimeout(function () { var h = window.HJ_HAN || {}; if (["calc.js","app.js","tanka.js","ate.js","hyo.js","yobina.js","mitsu.js","yosan.js","kiki.js","torikomi.js","karaxl.js","kaixl.js","gamen.js","settei.js","sho.js","yosan_gamen.js","kyaku.js","kikikake.js","tanka_gamen.js","shitei.js"].some(function (f) { return h[f] !== 'hk20261228-03t12281300'; })) showUpdate(); checkVer(); }, 3000);
+  setTimeout(function () { var h = window.HJ_HAN || {}; if (["calc.js","app.js","tanka.js","ate.js","hyo.js","yobina.js","mitsu.js","yosan.js","kiki.js","torikomi.js","karaxl.js","kaixl.js","gamen.js","settei.js","sho.js","yosan_gamen.js","kyaku.js","kikikake.js","juryo_calc.js","betsuan.js","omosa.js","tanka_gamen.js","shitei.js"].some(function (f) { return h[f] !== 'hk20261229-01t12291318'; })) showUpdate(); checkVer(); }, 3000);
   if ('serviceWorker' in navigator && location.protocol === 'https:') {
     navigator.serviceWorker.register('sw.js').catch(function () { });
     navigator.serviceWorker.addEventListener('message', function (e) { if (e.data && e.data.type === 'nazotte-update') checkVer(true); });
   }
 })();
 </script>
-<script src="calc.js?v=hk20261228-03t12281300"></script>
-<script src="shukei.js?v=hk20261228-03t12281300"></script>
-<script src="dwg.js?v=hk20261228-03t12281300"></script>
-<script src="zumen.js?v=hk20261228-03t12281300"></script>
-<script src="sen.js?v=hk20261228-03t12281300"></script>
-<script src="app.js?v=hk20261228-03t12281300"></script>
-<script src="tanmatsu.js?v=hk20261228-03t12281300"></script>
-<script src="tanka.js?v=hk20261228-03t12281300"></script>
-<script src="ate.js?v=hk20261228-03t12281300"></script>
-<script src="hyo.js?v=hk20261228-03t12281300"></script>
-<script src="yobina.js?v=hk20261228-03t12281300"></script>
-<script src="mitsu.js?v=hk20261228-03t12281300"></script>
-<script src="yosan.js?v=hk20261228-03t12281300"></script>
-<script src="kiki.js?v=hk20261228-03t12281300"></script>
-<script src="torikomi.js?v=hk20261228-03t12281300"></script>
-<script src="karaxl.js?v=hk20261228-03t12281300"></script>
-<script src="kaixl.js?v=hk20261228-03t12281300"></script>
-<script src="gamen.js?v=hk20261228-03t12281300"></script>
-<script src="settei.js?v=hk20261228-03t12281300"></script>
-<script src="sho.js?v=hk20261228-03t12281300"></script>
-<script src="yosan_gamen.js?v=hk20261228-03t12281300"></script>
-<script src="kyaku.js?v=hk20261228-03t12281300"></script>
-<script src="kikikake.js?v=hk20261228-03t12281300"></script>
-<script src="tanka_gamen.js?v=hk20261228-03t12281300"></script>
-<script src="shitei.js?v=hk20261228-03t12281300"></script>
-<script src="ui.js?v=hk20261228-03t12281300"></script>
-<script type="module" src="login.js?v=hk20261228-03t12281300"></script>
-<div id="ntestLabel" style="position:fixed;bottom:8px;left:50%;transform:translateX(-50%);z-index:99999;pointer-events:none;background:#c00;color:#fff;font-weight:800;font-size:12px;padding:2px 10px;border-radius:10px;white-space:nowrap">試し用（本番ではありません）12/28 13:00</div>
+<script src="calc.js?v=hk20261229-01t12291318"></script>
+<script src="shukei.js?v=hk20261229-01t12291318"></script>
+<script src="dwg.js?v=hk20261229-01t12291318"></script>
+<script src="zumen.js?v=hk20261229-01t12291318"></script>
+<script src="sen.js?v=hk20261229-01t12291318"></script>
+<script src="app.js?v=hk20261229-01t12291318"></script>
+<script src="tanmatsu.js?v=hk20261229-01t12291318"></script>
+<script src="tanka.js?v=hk20261229-01t12291318"></script>
+<script src="ate.js?v=hk20261229-01t12291318"></script>
+<script src="hyo.js?v=hk20261229-01t12291318"></script>
+<script src="yobina.js?v=hk20261229-01t12291318"></script>
+<script src="mitsu.js?v=hk20261229-01t12291318"></script>
+<script src="yosan.js?v=hk20261229-01t12291318"></script>
+<script src="kiki.js?v=hk20261229-01t12291318"></script>
+<script src="torikomi.js?v=hk20261229-01t12291318"></script>
+<script src="karaxl.js?v=hk20261229-01t12291318"></script>
+<script src="kaixl.js?v=hk20261229-01t12291318"></script>
+<script src="gamen.js?v=hk20261229-01t12291318"></script>
+<script src="settei.js?v=hk20261229-01t12291318"></script>
+<script src="sho.js?v=hk20261229-01t12291318"></script>
+<script src="yosan_gamen.js?v=hk20261229-01t12291318"></script>
+<script src="kyaku.js?v=hk20261229-01t12291318"></script>
+<script src="kikikake.js?v=hk20261229-01t12291318"></script>
+<script src="juryo_calc.js?v=hk20261229-01t12291318"></script>
+<script src="betsuan.js?v=hk20261229-01t12291318"></script>
+<script src="omosa.js?v=hk20261229-01t12291318"></script>
+<script src="tanka_gamen.js?v=hk20261229-01t12291318"></script>
+<script src="shitei.js?v=hk20261229-01t12291318"></script>
+<script src="ui.js?v=hk20261229-01t12291318"></script>
+<script type="module" src="login.js?v=hk20261229-01t12291318"></script>
+<div id="ntestLabel" style="position:fixed;bottom:8px;left:50%;transform:translateX(-50%);z-index:99999;pointer-events:none;background:#c00;color:#fff;font-weight:800;font-size:12px;padding:2px 10px;border-radius:10px;white-space:nowrap">試し用（本番ではありません）12/29 13:18</div>
 <script>setTimeout(function () { var l = document.getElementById('ntestLabel'); if (l) l.remove(); }, 4000);</script>
 </body>
 </html>

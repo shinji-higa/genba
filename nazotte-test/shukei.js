@@ -38,7 +38,7 @@
   function sumMaze(l) {   // 集計をいくつか足す（なぞって君の summarize と同じ決まりで、同じ物は1行に）
     var m = { rect: {}, round: {}, flex: {}, hin: {} }, warn = [];
     var key = { rect: function (r) { return [r.spec, r.material, r.thick, r.tk]; }, round: function (r) { return [r.material, r.D, r.thick, r.tk]; }, flex: function (r) { return [r.D, r.name, r.tk]; }, hin: function (r) { return [r.cat, r.name, r.size, r.unit, r.calc, r.material, r.spec, r.thick, r.tk]; } };
-    var ireru = function (k, r) { var kk = key[k](r).join('|'), x = m[k][kk]; if (!x) { m[k][kk] = Object.assign({}, r); return; } if (k === 'hin') x.qty += r.qty || 0; else { x.len += r.len || 0; if (k === 'rect') x.area += r.area || 0; } };
+    var ireru = function (k, r) { var kk = key[k](r).join('|'), x = m[k][kk]; if (!x) { m[k][kk] = Object.assign({}, r, { ids: (r.ids || []).slice() }); return; } x.ids = x.ids.concat((r.ids || []).filter(function (i) { return x.ids.indexOf(i) < 0; })); if (k === 'hin') x.qty += r.qty || 0; else { x.len += r.len || 0; if (k === 'rect') x.area += r.area || 0; } };
     l.forEach(function (s) { ['rect', 'round', 'flex', 'hin'].forEach(function (k) { (s[k] || []).forEach(function (r) { ireru(k, r); }); }); warn = warn.concat(s.warn || []); });
     var v = function (o) { return Object.keys(o).map(function (k) { return o[k]; }); };
     var r = v(m.rect).map(function (x) { x.len = C.round1(x.len); x.area = C.round2(x.area); return x; }).sort(function (a, b) { return (a.spec + a.material).localeCompare(b.spec + b.material) || (a.thick || 0) - (b.thick || 0); });

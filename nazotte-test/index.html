@@ -15,11 +15,11 @@ window.NTSM_VP = function () { var a = screen.width, b = screen.height, w = Math
 <link rel="icon" href="icon.png">
 <link rel="apple-touch-icon" href="icon192.png">
 <link rel="manifest" href="manifest.json">
-<link rel="stylesheet" href="kyotsu.css?v=n20261228-03t12281259">
-<link id="appcss" rel="stylesheet" href="app.css?v=n20261228-03t12281259">
-<link rel="stylesheet" href="te.css?v=n20261228-03t12281259">
-<link rel="stylesheet" href="kyotsu_icon.css?v=n20261228-03t12281259">
-<link rel="stylesheet" href="ui.css?v=n20261228-03t12281259">
+<link rel="stylesheet" href="kyotsu.css?v=n20261229-01t12291318">
+<link id="appcss" rel="stylesheet" href="app.css?v=n20261229-01t12291318">
+<link rel="stylesheet" href="te.css?v=n20261229-01t12291318">
+<link rel="stylesheet" href="kyotsu_icon.css?v=n20261229-01t12291318">
+<link rel="stylesheet" href="ui.css?v=n20261229-01t12291318">
 </head>
 <body>
 <header id="top">
@@ -70,6 +70,7 @@ window.NTSM_VP = function () { var a = screen.width, b = screen.height, w = Math
       <button id="btnKae" type="button" title="拾いを残したまま、新しい図面に入れ替えます。ここに図面を引っぱって入れることもできます">新しい図面に差し替える</button>
       <button id="btnKura" type="button" hidden>前の図面と重ねて見る</button>
       <input id="fileKae" type="file" accept=".pdf,application/pdf,image/*,.heic,.heif,.jww,.jwc,.dxf,.dwg" hidden>
+      <button id="btnMorashi" type="button" title="図面のサイズの字のうち、同じサイズの拾いが近くに無い所に印を付けます">拾い漏れを確かめる</button>
       <details id="soBox" hidden><summary>レイヤを選んで隠す<small id="soN"></small></summary><div class="soB"><button type="button" data-so="1">全部出す</button><button type="button" data-so="0">全部隠す</button></div><div id="soL"></div></details>
     </div>
     <!-- 工事区分・区分・系統（2026-12-11 ユーザー指示で図面の上の帯から左のメニューへ戻した。動きは同じ） -->
@@ -110,7 +111,7 @@ window.NTSM_VP = function () { var a = screen.width, b = screen.height, w = Math
       <button id="tglRight" class="ptgl ptgl-r" title="右のメニューを隠す／出す">›</button>
       <div id="riseHint" hidden></div>
       <div id="mulBar" hidden></div>
-      <div id="kuraBar" hidden></div>
+      <div id="zuObi"><div id="kuraBar" hidden></div><div id="zuBar" hidden></div><div id="sunBar" hidden></div></div>
       <div id="empty">
         <div class="big">左の「＋ 図面を追加」から図面を入れてください</div>
         <div>PDF・写真・画像・CAD（JWW・JWC・DXF・DWG）を、この画面に引っぱって入れることもできます</div>
@@ -145,6 +146,7 @@ window.NTSM_VP = function () { var a = screen.width, b = screen.height, w = Math
       <button data-tab="kigu">器具</button>
       <button data-tab="dother">その他</button>
     </div>
+    <button id="btnOnaji" type="button" hidden title="記号を1つ囲むと、図面の中の同じ形をさがして、まとめて数えます">図面の同じ記号を、まとめて数える</button>
     <div id="form"></div>
     <button id="btnEditNo" type="button" hidden>直すのをやめる</button>
     <button id="btnStart" class="go">この資材で拾いはじめる</button>
@@ -174,7 +176,7 @@ window.NTSM_VP = function () { var a = screen.width, b = screen.height, w = Math
 
 <div id="sumPane" class="modal" hidden>
   <div class="box wide">
-    <div class="sumHead"><h2>集計</h2><div id="sumTabs" class="sumTabs"></div><span class="sumSp"></span><button id="btnXlsx" class="strong">Excel で保存</button><button id="sumPdf" class="strong">PDFで保存</button><button id="sumClose">閉じる</button></div>
+    <div class="sumHead"><h2>集計</h2><div id="sumTabs" class="sumTabs"></div><span class="sumSp"></span><button id="btnXlsx" class="strong">Excel で保存</button><button id="sumPdf" class="strong">PDFで保存</button><button id="sumZu" class="strong" title="図面に、拾った線・サイズ・長さを重ねた PDF">拾い図をPDFで保存</button><button id="sumClose">閉じる</button></div>
     <div id="sumBody"></div>
   </div>
 </div>
@@ -284,7 +286,7 @@ window.NTSM_VP = function () { var a = screen.width, b = screen.height, w = Math
 <script src="lib/xlsx.full.min.js"></script>
 <script>
 /* 版番号。公開するとき（公開.js）は、下の ?v= もこの番号にそろえる */
-var APP_VER = 'Ver.なぞって20261228-03（試し 12/28 12:59）';
+var APP_VER = 'Ver.なぞって20261229-01（試し 12/29 13:18）';
 /* 新しい版の知らせ（ポータルと同じ）：表に出たときと10分ごとに、公開中の版番号を確かめる。押すと端末の控えを入れ替えて開き直す */
 (function () {
   var CACHE = location.pathname.split('/').filter(Boolean)[0] + '-shell-v1';   // nazotte-shell-v1（試し用は nazotte-test-shell-v1）。sw.js と同じ名前
@@ -321,18 +323,18 @@ var APP_VER = 'Ver.なぞって20261228-03（試し 12/28 12:59）';
   }
 })();
 </script>
-<script src="calc.js?v=n20261228-03t12281259"></script>
-<script src="shukei.js?v=n20261228-03t12281259"></script>
-<script src="dwg.js?v=n20261228-03t12281259"></script>
-<script src="zumen.js?v=n20261228-03t12281259"></script>
-<script src="sen.js?v=n20261228-03t12281259"></script>
-<script src="app.js?v=n20261228-03t12281259"></script>
-<script src="te.js?v=n20261228-03t12281259"></script>
-<script src="ui.js?v=n20261228-03t12281259"></script>
-<script src="tanmatsu.js?v=n20261228-03t12281259"></script>
-<script type="module" src="login.js?v=n20261228-03t12281259"></script>
+<script src="calc.js?v=n20261229-01t12291318"></script>
+<script src="shukei.js?v=n20261229-01t12291318"></script>
+<script src="dwg.js?v=n20261229-01t12291318"></script>
+<script src="zumen.js?v=n20261229-01t12291318"></script>
+<script src="sen.js?v=n20261229-01t12291318"></script>
+<script src="app.js?v=n20261229-01t12291318"></script>
+<script src="te.js?v=n20261229-01t12291318"></script>
+<script src="ui.js?v=n20261229-01t12291318"></script>
+<script src="tanmatsu.js?v=n20261229-01t12291318"></script>
+<script type="module" src="login.js?v=n20261229-01t12291318"></script>
 <div style="position:fixed;top:0;left:0;right:0;height:3px;background:#c00;z-index:99999;pointer-events:none;"></div>
-<div id="ntestLabel" style="position:fixed;bottom:8px;left:50%;transform:translateX(-50%);z-index:99999;pointer-events:none;background:#c00;color:#fff;font-weight:800;font-size:12px;padding:2px 10px;border-radius:10px;white-space:nowrap;transition:opacity .5s;">試し用（本番ではありません）12/28 12:59</div>
+<div id="ntestLabel" style="position:fixed;bottom:8px;left:50%;transform:translateX(-50%);z-index:99999;pointer-events:none;background:#c00;color:#fff;font-weight:800;font-size:12px;padding:2px 10px;border-radius:10px;white-space:nowrap;transition:opacity .5s;">試し用（本番ではありません）12/29 13:18</div>
 <script>setTimeout(function () { var l = document.getElementById('ntestLabel'); if (l) { l.style.opacity = '0'; setTimeout(function () { l.remove(); }, 600); } }, 4000);</script>
 </body>
 </html>
