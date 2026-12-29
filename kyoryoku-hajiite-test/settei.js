@@ -95,6 +95,7 @@
     if (!bl.length && o.edit) bl = [0, 1, 2].map(function (i) { return { b: { label: '印' + (i + 1) }, i: i, kara: true }; });
     if (bl.length) {
       var big = Math.max.apply(null, bl.map(function (x) { return x.kara || !x.b.img ? 0 : x.b.mm * PX; })), w = wakuW(d, o.waku), hh = Math.min(20, Math.round(w * .28)), bh = Math.round(Math.max(w * .9, big + 8));   // 枠は中の印が入る大きさまで広げる
+      if (o.waku && bl.length > 3 && H.inban.x + w * bl.length > 734) H.inban = Object.assign({}, H.inban, { x: Math.max(60, 734 - w * bl.length) });   // 承認者を足して枠が4つ以上のときは、紙からはみ出さないように左へ広げる
       it('inban', 'display:flex;', bl.map(function (x, n) {
         var b = x.b, on = !x.kara && osu[x.i], im = on && b.img ? '<img src="' + b.img + '" alt="" style="width:' + Math.round(b.mm * PX * 10) / 10 + 'px">' : on ? '<span style="font-size:' + Math.max(7, Math.round(w * .16)) + 'px">' + esc(b.name) + '</span>' : '';
         return '<div class="kBx' + (x.kara ? ' kara' : '') + '" style="width:' + w + 'px;' + (n ? 'border-left:0;' : '') + '"><div class="kBh" style="font-size:' + Math.max(8, Math.min(12, Math.round(w * .17))) + 'px;height:' + hh + 'px;line-height:' + hh + 'px">' + esc(b.label || '') + '</div><div class="kBs" style="height:' + bh + 'px">' + im + '</div></div>';
@@ -134,26 +135,26 @@
     return sha256(JSON.stringify([2, ['use', 'to', 'mei', 'no', 'basho', 'kouki', 'kigen', 'harai', 'biko', 'tokki', 'nebiki', 'pH', 'pU', 'pM', 'wkb', 'wsys'].map(function (k) { return y(n[k]); }), y(s.hi), y(R.kei),
       R.groups.map(function (g) { return [g.name, g.sub, y(g.kei), g.secs.map(function (e) { return [e.name, y(e.kei), e.rows.map(function (x) { return ['name', 'spec', 'qty', 'unit', 'sei', 'tori', 'kSei', 'kTori', 'kin', 'moji', 'shi', 'mono', 'off', 'status', 'kino', 'fz'].map(function (k) { return y(x[k]); }); })]; })]; })]));
   }
-  // 承認の順番（決まりは1つ）：作った人（担当）→ 頼まれた人（確認）→ 承認者（承認）。サーバーの michi_ と同じ物（tests/shonin.test.js で突き合わせる）。
-  // o＝{ d 会社の設定, use 工事用 koji・製作用 sei, saku 作った人{id,na}, kaku 頼まれた人{id,na}, l 今使える人[{id,na,kan 管理者}], aru 管理者が必ずいる（弊社） }。返り null＝承認なし、[{ w 番, hito:[押せる人] }]
+  // 承認の順番（決まりは1つ）：作った人（担当）→ 足した承認者（確認。何人でも、足した順）→ 承認者（承認）。サーバーの michi_ と同じ物（tests/shonin.test.js で突き合わせる）。
+  // o＝{ d 会社の設定, use 工事用 koji・製作用 sei, saku 作った人{id,na}, kaku 足した承認者[{id,na}], l 今使える人[{id,na,kan 管理者}], aru 管理者が必ずいる（弊社） }。返り null＝承認なし、[{ k 記録の名前, w 0担当・1確認・2承認, hito:[押せる人] }]
   var BAN = ['担当', '確認', '承認'];
   function michi(o) {
     var l = o.l || [], kan = l.filter(function (x) { return x.kan; }), sagasu = function (h) { var i = h && String(h.id || '').toLowerCase(); return i ? l.filter(function (x) { return x.id === i; })[0] || null : null; }, r = [], e = function (x) { return { id: x.id, na: x.na }; };
     if (!kan.length && !o.aru) return null;
-    var sha = sagasu(((o.d || {}).shoninsha || {})[o.use === 'sei' ? 'sei' : 'koji']), saku = sagasu(o.saku), kaku = sagasu(o.kaku), hitori = !!saku && (!!saku.kan || !!sha && sha.id === saku.id);
-    if (saku && !hitori) r.push({ w: 0, hito: [e(saku)] });
-    if (kaku && !(saku && kaku.id === saku.id)) r.push({ w: 1, hito: [e(kaku)] });
-    r.push({ w: 2, hito: (hitori ? [saku] : []).concat(sha || [], kan).filter(function (x, i, a) { return a.indexOf(x) === i; }).map(e) }); return r;   // 1人で済む人が作ったときは、その人を先に
+    var sha = sagasu(((o.d || {}).shoninsha || {})[o.use === 'sei' ? 'sei' : 'koji']), saku = sagasu(o.saku), kaku = [].concat(o.kaku || []).map(sagasu), hitori = !!saku && (!!saku.kan || !!sha && sha.id === saku.id);
+    if (saku && !hitori) r.push({ k: '0', w: 0, hito: [e(saku)] });
+    kaku.forEach(function (x, i) { if (x && x !== saku && kaku.indexOf(x) === i) r.push({ k: '1:' + x.id, w: 1, hito: [e(x)] }); });
+    r.push({ k: '2', w: 2, hito: (hitori ? [saku] : []).concat(sha || [], kan).filter(function (x, i, a) { return a.indexOf(x) === i; }).map(e) }); return r;   // 1人で済む人が作ったときは、その人を先に
   }
   // 承認の様子。o＝michi の物に sl サーバーの記録・h 今の指紋 を足した物。返り：{ yo 要る番, sumi { 番: 記録 }, tugi 今の番（済んでいれば null）, ok 承認済み, mi 未承認, furui 外れた記録 }。最後の「承認」はサーバーが順番を確かめてから書くので、それが今の中身に合っていれば承認済み（あとで承認者や人が替わっても変わらない）
   function shonin(o) {
-    var yo = michi(o), sl = o.sl || {}, au = function (w) { return sl[w] && sl[w].v === 2 && !!o.h && sl[w].h === o.h; }, sumi = {}, tugi = null; if (!yo) return null;
-    if (au(2)) { [0, 1, 2].forEach(function (w) { if (au(w)) sumi[w] = sl[w]; }); yo = [0, 1, 2].filter(function (w) { return sumi[w]; }).map(function (w) { return { w: w, hito: [{ id: sumi[w].id, na: sumi[w].na }] }; }); }
-    else yo.some(function (y) { if (au(y.w) && y.hito.some(function (z) { return z.id === sl[y.w].id; })) sumi[y.w] = sl[y.w]; else tugi = y; return !!tugi; });
-    return { yo: yo, sumi: sumi, tugi: tugi, ok: !tugi, mi: !!tugi, furui: [0, 1, 2].filter(function (w) { return sl[w] && !sumi[w]; }).map(function (w) { return sl[w]; }) };
+    var yo = michi(o), sl = o.sl || {}, au = function (k) { return !!sl[k] && sl[k].v === 2 && !!o.h && sl[k].h === o.h; }, sumi = {}, tugi = null; if (!yo) return null;
+    if (au('2')) { yo = ['0'].concat([].concat(o.kaku || []).map(function (x) { return '1:' + x.id; }), ['2']).filter(au).map(function (k) { sumi[k] = sl[k]; return { k: k, w: Number(k.charAt(0)), hito: [{ id: sl[k].id, na: sl[k].na }] }; }); }
+    else yo.some(function (y) { if (au(y.k) && y.hito.some(function (z) { return z.id === sl[y.k].id; })) sumi[y.k] = sl[y.k]; else tugi = y; return !!tugi; });
+    return { yo: yo, sumi: sumi, tugi: tugi, ok: !tugi, mi: !!tugi, furui: Object.keys(sl).sort().filter(function (k) { return !sumi[k]; }).map(function (k) { return sl[k]; }) };
   }
   // 表紙に出す印の枠：要る番だけ。済んだ番には、その人の印（登録が無ければ名前）
-  function wakuOf(d, c) { return c.yo.map(function (y) { var r = c.sumi[y.w], k = r && hankoOf(d, r.id); return { label: BAN[y.w], name: r ? r.na : '', img: k ? k.img : '', mm: k ? k.mm : 12, on: !!r }; }); }
+  function wakuOf(d, c) { return c.yo.map(function (y) { var r = c.sumi[y.k], k = r && hankoOf(d, r.id); return { label: BAN[y.w], name: r ? r.na : '', img: k ? k.img : '', mm: k ? k.mm : 12, on: !!r }; }); }
 
   var api = { sha256: sha256, yubi: yubi, shonin: shonin, michi: michi, BAN: BAN, hankoOf: hankoOf, wakuOf: wakuOf, PX: PX, mmYomu: mmYomu, HAI0: HAI0, NA: NA, KIND: KIND, hajime: hajime, seiri: seiri, gyo: gyo, sou: sou, osuOf: osuOf, tsukau: tsukau, SHIKI: SHIKI, shikiOf: shikiOf, iroOf: iroOf, mojiIro: mojiIro, kami: kami };
   if (node) { module.exports = api; return; }
@@ -405,4 +406,4 @@
   api.hiraku = hiraku;
 })(typeof window !== 'undefined' ? window : this);
 
-;(window.HJ_HAN = window.HJ_HAN || {})['settei.js'] = 'hk20261229-10t12291803';
+;(window.HJ_HAN = window.HJ_HAN || {})['settei.js'] = 'hk20261229-11t12291826';

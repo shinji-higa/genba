@@ -29,11 +29,11 @@
     r.inK = o.kaku; r.in0 = o[0]; r.in1 = o[1]; r.in2 = o[2]; return r;   // 左の欄のチェック（data-s）と同じ名前でも持つ
   }
   // ---------------- 承認（2026-12-29 ユーザー決定） ----------------
-  // 決まりは1つ：作った人（担当）→ 頼まれた人（確認。頼んだときだけ）→ 承認者（承認）。計算は settei.js の michi・shonin。管理者がいない協力会社では動かない（今までどおり）。
-  // 記録（SN.s＝番ごと、SN.kaku＝確認を頼まれた人）はサーバーが書いた物。今の中身の指紋（SN.h）と合う記録だけを承認とみなす
+  // 決まりは1つ：作った人（担当）→ 足した承認者（確認。何人でも）→ 承認者（承認）。計算は settei.js の michi・shonin。管理者がいない協力会社では動かない（今までどおり）。
+  // 記録（SN.s＝番ごと、SN.kaku＝足した承認者）はサーバーが書いた物。今の中身の指紋（SN.h）と合う記録だけを承認とみなす
   var SN = { key: '', s: {}, kaku: null, me: '', h: '', at: 0, ima: false, U: 0, kiku: null };
   function hiOf(t) { var d = new Date(t); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
-  function wakeru(sho) { var o = {}; [0, 1, 2].forEach(function (i) { if (sho && sho[i]) o[i] = sho[i]; }); return o; }
+  function wakeru(sho) { var o = {}; Object.keys(sho || {}).forEach(function (k) { if (/^(0|1|2|1:.+)$/.test(k)) o[k] = sho[k]; }); return o; }
   function uke(key, x) {   // 物件を開いたとき（gamen.js）・読み直したとき。x が無い＝つながらなかった：この端末の控えを使う
     if (!x) return H.kv('shonin').then(function (c) { if (c && c.key === key && SN.key !== key) uke(key, { sho: Object.assign({}, c.s, { kaku: c.kaku || undefined }), me: c.me, hikae: 1 }); });
     if (SN.key !== key) SN.ima = false; SN.key = key; SN.s = wakeru(x.sho); SN.kaku = x.sho && x.sho.kaku || null; SN.me = x.me || ''; SN.h = ''; if (!x.hikae) { SN.at = Date.now(); H.kv('shonin', { key: key, s: SN.s, kaku: SN.kaku, me: SN.me }); }
@@ -44,7 +44,7 @@
   function shirabe(mitsu) {
     if (!G.M || SN.key !== G.M.key || !Object.keys(SN.s).length || G.yomi || !H.keisan()) return;
     SN.h = yubiIma(); var ima = Object.keys(SN.s).some(function (i) { return SN.s[i].h === SN.h; }), mae = SN.ima; SN.ima = ima; if (ima) { SN.U = (S.undo || []).length; SN.kigen = (S.proj.info || {}).kigen || ''; return; } if (!mae) return;
-    var modoru = mitsu || (S.undo || []).length > SN.U, na = Object.keys(SN.s).map(function (i) { return SN.s[i].na; }).filter(function (x, i, l) { return l.indexOf(x) === i; }).join('、');
+    var modoru = mitsu || (S.undo || []).length > SN.U, na = Object.keys(SN.s).sort().map(function (i) { return SN.s[i].na; }).filter(function (x, i, l) { return l.indexOf(x) === i; }).join('、');
     setTimeout(function () { UI.modal('<p>この見積は承認されています（' + esc(na) + '）。<br>' + (modoru ? 'このまま直すと、承認が外れます。直しますか？' : '中身が変わったので、承認が外れます。元の中身に戻せば、承認も戻ります。') + '</p>', function () { if (G.tab === 'sho') setTimeout(dasu, 0); }, modoru ? '直す（承認が外れる）' : 'わかった', !modoru, { no: function () { var i = S.proj.info || {}; if ((i.kigen || '') !== SN.kigen) { S.proj.info = Object.assign({}, i, { kigen: SN.kigen }); UI.changed(); } if (mitsu) H.modosu(); else UI.undo(); }, noText: 'やめて元に戻す' }); }, 0);
   }
   function yomiNaosu() {   // 承認の記録だけ読み直す（ほかの人が承認・取り消しをしたとき）
@@ -62,15 +62,15 @@
   function toki(x) { var d = new Date(x.t); return x.na + ' ' + (d.getMonth() + 1) + '/' + d.getDate() + ' ' + d.getHours() + ':' + ('0' + d.getMinutes()).slice(-2); }
   function dareN(y) { var n = ST.nin(), k = y.hito[0]; return k ? k.na + (n.l.some(function (x) { return x.id === k.id && x.kan; }) || y.w !== 2 ? '' : '（または管理者）') : '管理者'; }   // その番の人。承認の番は、承認者の名前だけ出す（管理者はいつでも代わりに押せる）
   function shoRan(c) {   // 上に出す知らせと、押すボタン
-    var me = ore(), sumi = c.yo.filter(function (y) { return c.sumi[y.w]; }).map(function (y) { return ST.BAN[y.w] + ' ' + esc(toki(c.sumi[y.w])); }).join('、');
+    var me = ore(), sumi = c.yo.filter(function (y) { return c.sumi[y.k]; }).map(function (y) { return ST.BAN[y.w] + ' ' + esc(toki(c.sumi[y.k])); }).join('、');
     return (c.ok ? '<b class="shOk">承認済み</b>　' + sumi : '<span class="na">未承認</span>　<b class="shMachi">承認待ち：' + esc(dareN(c.tugi)) + '</b>（' + ST.BAN[c.tugi.w] + '）' + (sumi ? '　済み：' + sumi : '') + '。印刷・PDF・Excel に「未承認」と入り、角印は出ません。' + (c.furui.length ? '中身か順番が変わったので、前の承認（' + esc(hoka(c.furui.map(toki))) + '）は外れました。' : '')) +
       (me && c.tugi && c.tugi.hito.some(function (x) { return x.id === me.id; }) ? ' <button type="button" class="shGo" data-b="shonin">承認する</button>' : '') + (me && Object.keys(c.sumi).some(function (i) { return c.sumi[i].id === me.id; }) ? ' <button type="button" data-b="torikesu">承認を取り消す</button>' : '');
   }
-  // 左の欄：承認の順番と、確認を頼む所（管理者だけ）
+  // 左の欄：承認の順番と、承認者を足す・外す所（管理者だけ）
   function junRan(c) {
-    var me = ore(), l = c.yo.map(function (y) { var s = c.sumi[y.w], ima = c.tugi && c.tugi.w === y.w; return '<li class="' + (s ? 'sumi' : ima ? 'ima' : '') + '"><b>' + ST.BAN[y.w] + '</b><span>' + esc(s ? s.na : dareN(y)) + '</span><i>' + (s ? '承認 ' + esc(toki(s).slice(s.na.length + 1)) : ima ? '承認待ち' : 'まだ') + '</i></li>'; }).join('');
-    var sk = String((G.M.sakusei || {}).uid || '').toLowerCase(), k = SN.key === G.M.key && SN.kaku || null, hl = me && me.kan ? ST.nin().l.filter(function (x) { return x.id !== me.id && x.id !== sk || k && k.id === x.id; }) : [];
-    return '<h2>承認</h2><ol class="shJun">' + l + '</ol>' + (hl.length ? '<label>確認を頼む（この見積だけ）<select id="shKaku"><option value="">頼まない</option>' + hl.map(function (x) { return '<option value="' + esc(x.id) + '"' + (k && k.id === x.id ? ' selected' : '') + '>' + esc(x.na) + '</option>'; }).join('') + '</select></label>' : '');
+    var me = ore(), kan = !!(me && me.kan), l = c.yo.map(function (y) { var s = c.sumi[y.k], ima = c.tugi && c.tugi.k === y.k; return '<li class="' + (y.w === 1 && kan ? 'hz ' : '') + (s ? 'sumi' : ima ? 'ima' : '') + '"><b>' + ST.BAN[y.w] + '</b><span>' + esc(s ? s.na : dareN(y)) + '</span><i>' + (s ? '承認 ' + esc(toki(s).slice(s.na.length + 1)) : ima ? '承認待ち' : 'まだ') + '</i>' + (y.w === 1 && kan ? '<button type="button" data-hz="' + esc(y.hito[0].id) + '" title="この人を外す">外す</button>' : '') + '</li>'; }).join('');
+    var sk = String((G.M.sakusei || {}).uid || '').toLowerCase(), aru = [].concat(SN.key === G.M.key && SN.kaku || []).map(function (x) { return x.id; }), sai = c.yo[c.yo.length - 1].hito[0], hl = kan ? ST.nin().l.filter(function (x) { return x.id !== me.id && x.id !== sk && aru.indexOf(x.id) < 0 && !(sai && sai.id === x.id); }) : [];
+    return '<h2>承認</h2><ol class="shJun">' + l + '</ol>' + (hl.length && aru.length < 5 ? '<select id="shKaku" aria-label="承認者を追加（この見積だけ）"><option value="">＋ 承認者を追加（この見積だけ）</option>' + hl.map(function (x) { return '<option value="' + esc(x.id) + '">' + esc(x.na) + '</option>'; }).join('') + '</select>' : '');
   }
   function junDasu(c) { var b = $('hjJun'); if (!b) return; var h = c ? junRan(c) : ''; if (b._h !== h) { b._h = h; b.innerHTML = h; } }
   var shoIma = false;
@@ -90,9 +90,9 @@
     if (mihozon()) return UI.toast('保存していない所があります。先に「保存」を押してから承認してください', true);
     return okuru('shonin', { h: yubiIma(), at: G.M.at }, ['承認しています…', '承認しました', '承認できませんでした：']);
   }
-  function kakunin(id) {
-    if (mihozon()) { UI.toast('保存していない所があります。先に「保存」を押してから頼んでください', true); junDasu(null); dasu(); return; }
-    return okuru('kakunin', { id: id }, ['変えています…', id ? '確認を頼みました' : '確認を頼むのをやめました', '変えられませんでした：']).then(function () { junDasu(null); dasu(); });
+  function kakunin(id, hazusu) {   // 承認者を足す・外す
+    if (mihozon()) { UI.toast('保存していない所があります。先に「保存」を押してから' + (hazusu ? '外して' : '追加して') + 'ください', true); junDasu(null); dasu(); return; }
+    return okuru('kakunin', hazusu ? { hazusu: id } : { tasu: id }, ['変えています…', hazusu ? '承認者を外しました' : '承認者を追加しました', '変えられませんでした：']).then(function () { junDasu(null); dasu(); });
   }
   function tashika(go) {   // 印刷・Excel の前に、承認の記録が古ければ読み直す
     var c = sho1(); if (!c || Date.now() - SN.at < 60000 || window.NTSM_NET.off || !S.proj.driveId) return go(); UI.toast('承認を確かめています…'); yomiNaosu().then(function () { $('toast').hidden = true; dasu(); go(); });
@@ -241,8 +241,9 @@
     if (b === 'wkb' || b === 'wsys') { var on = naka()[b]; H.naosu(function (M) { M.sho = Object.assign({}, M.sho); M.sho[b] = !on; }); UI.toast((b === 'wkb' ? '区分' : '系統') + (on ? 'をまとめました' : 'ごとに分けました') + '（見積書だけ。もう一度押すと戻ります）'); }
   });
   zoom(0); $('hjPages').addEventListener('wheel', function (e) { if (!e.ctrlKey) return; e.preventDefault(); zoom(e.deltaY < 0 ? 1 : -1); }, { passive: false });
+  $('hjForm').addEventListener('click', function (e) { var b = e.target.closest('[data-hz]'); if (b) kakunin(b.getAttribute('data-hz'), true); });
   $('hjForm').addEventListener('change', function (e) {
-    if (e.target.id === 'shKaku') { kakunin(e.target.value); return; }
+    if (e.target.id === 'shKaku') { if (e.target.value) kakunin(e.target.value); return; }
     var t = e.target, k = t.getAttribute('data-s'); if (!k || (t.type === 'date' && t.validity.badInput)) return; var v = t.type === 'checkbox' ? t.checked : t.value; if (k === 'nebiki' && v !== '' && num(v) == null) { UI.toast('値引きは数字で入れてください', true); return; }
     if (k === 'kigen') {   // 見積有効期限は物件情報に入れる（物件情報と見積書のどちらで直しても同じ。2026-12-17 フィードバック「物件情報にも記入できるようにし、見積書内でも相互編集」）
       S.proj.info = Object.assign({}, S.proj.info || {}, { kigen: String(v).trim() }); if (UI.changed) UI.changed();
@@ -267,4 +268,4 @@
   window.HAJIITE_SHO = { hyoshiMihon: hyoshiMihon, nakaMihon: nakaMihon, kaishaKawatta: function (d) { K = d; fKey = null; dasu(); }, dasu: dasu, uke: uke, shirabe: shirabe, pages: function () { return PG; }, naka: naka, print: function (on) { style.textContent = on ? '@page{size:A4 portrait;margin:0}' : ''; document.body.classList.toggle('hj-print', !!on); } };
 })();
 
-;(window.HJ_HAN = window.HJ_HAN || {})['sho.js'] = 'h20261229-10t12291803';
+;(window.HJ_HAN = window.HJ_HAN || {})['sho.js'] = 'h20261229-11t12291826';
