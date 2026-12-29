@@ -171,7 +171,7 @@
       tb.insertAdjacentHTML('beforeend', l[i]);
       if (tb.children.length < 2 || tb.parentNode.getBoundingClientRect().bottom <= bd.getBoundingClientRect().bottom - 24) continue;
       tb.lastElementChild.remove(); var back = 0, c = function (k) { var e = tb.children[k]; return e ? e.className : ''; };
-      if (/class="s"/.test(l[i]) && c(tb.children.length - 1) !== 'g') { tb.lastElementChild.remove(); back++; }   // 小計だけが次のページに行かないように
+      if (/class="s"/.test(l[i]) && tb.children.length > 1 && c(tb.children.length - 1) !== 'g') { tb.lastElementChild.remove(); back++; }   // 小計だけが次のページに行かないように（1ページに最低1行は残す。残さないと、紙の高さが出ないときに終わらなくなる。2026-12-29）
       var gi = -1; for (var j = tb.children.length - 1; j >= 0; j--) { if (c(j) === 'g') { gi = j; break; } if (c(j) === 's' || c(j) === 'e') break; }
       if (gi > 0 && tb.children.length - gi <= 3) while (tb.children.length > gi) { tb.lastElementChild.remove(); back++; }   // 見出しだけがページの最後に残らないように
       pg.querySelector('.cont').textContent = '次のページへつづく'; shimau(); atarashii(true); i -= back + 1;
@@ -271,4 +271,4 @@
   window.HAJIITE_SHO = { hyoshiMihon: hyoshiMihon, nakaMihon: nakaMihon, kaishaKawatta: function (d) { K = d; fKey = null; dasu(); }, dasu: dasu, uke: uke, shirabe: shirabe, pages: function () { return PG; }, naka: naka, print: function (on) { style.textContent = on ? '@page{size:A4 portrait;margin:0}' : ''; document.body.classList.toggle('hj-print', !!on); } };
 })();
 
-;(window.HJ_HAN = window.HJ_HAN || {})['sho.js'] = 'hk20261229-12t12291829';
+;(window.HJ_HAN = window.HJ_HAN || {})['sho.js'] = 'hk20261229-13t12291838';
