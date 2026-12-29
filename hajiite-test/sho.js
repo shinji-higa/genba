@@ -73,7 +73,7 @@
     return '<h2>承認</h2><ol class="shJun">' + l + '</ol>' + (hl.length && aru.length < 5 ? '<select id="shKaku" aria-label="承認者を追加（この見積だけ）"><option value="">＋ 承認者を追加（この見積だけ）</option>' + hl.map(function (x) { return '<option value="' + esc(x.id) + '">' + esc(x.na) + '</option>'; }).join('') + '</select>' : '');
   }
   var SY = null;   // まだ開いていない社員（弊社のマスターだけ。1回だけ読む）
-  function shainYomu() { if (SY || window.HJ_KAI || !(ore() || {}).kan) return; SY = []; ST.shainL().then(function (l) { SY = l; if (!l.length) setTimeout(function () { SY = null; }, 60000); if (l.length && G.tab === 'sho' && G.M && K) junDasu(sho1()); }); }
+  function shainYomu() { if (SY || window.HJ_KAI || !(ore() || {}).kan) return; SY = []; ST.shainL().then(function (l) { SY = l; if (!l.length) setTimeout(function () { SY = null; }, 60000); if (l.length && G.tab === 'sho' && G.M && K) junDasu(sho1()); return ST.soroe((ST.nin() || { l: [] }).l, l); }).then(function (l) { if (ninKae(l) && G.tab === 'sho' && G.M && K) dasu(); }); }
   function ninKae(l) { var n = ST.nin(); if (!l || !n || JSON.stringify(l) === JSON.stringify(n.l)) return false; n.l = l; return true; }   // 使える人が変わっていたら入れ替える
   function junDasu(c) { var b = $('hjJun'); if (!b) return; if (c) shainYomu(); var h = c ? junRan(c) : ''; if (b._h !== h) { b._h = h; b.innerHTML = h; } }
   var shoIma = false;
@@ -271,4 +271,4 @@
   window.HAJIITE_SHO = { hyoshiMihon: hyoshiMihon, nakaMihon: nakaMihon, kaishaKawatta: function (d) { K = d; fKey = null; dasu(); }, dasu: dasu, uke: uke, shirabe: shirabe, pages: function () { return PG; }, naka: naka, print: function (on) { style.textContent = on ? '@page{size:A4 portrait;margin:0}' : ''; document.body.classList.toggle('hj-print', !!on); } };
 })();
 
-;(window.HJ_HAN = window.HJ_HAN || {})['sho.js'] = 'h20261229-13t12291838';
+;(window.HJ_HAN = window.HJ_HAN || {})['sho.js'] = 'h20261230-01t12300843';

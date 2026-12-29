@@ -185,11 +185,14 @@
   // 弊社のマスターだけ：ポータルの名簿のうち、はじいて君と弊社の単価を使える社員（まだ開いたことのない人も）
   async function shainL() { if (root.HJ_KAI || !$('btnKanri') || !root.HajiiteKanri) return []; try { return (await root.HajiiteKanri.shain()).filter(function (s) { return s.isMaster || s.canHajiite && s.canTanka; }).map(function (s) { return { id: String(s.uid).toLowerCase(), na: s.na || s.uid }; }); } catch (e) { return []; } }
   api.shainL = shainL;
+  // 使える人 l に、名簿 mei に無い人（ログイン名を変えた・権限が外れた）がいれば、サーバーの記録を名簿に合わせて、新しい一覧を返す。直す物が無ければ null
+  api.soroe = async function (l, mei) { if (!mei.length || !l.some(function (x) { return !mei.some(function (y) { return y.id === x.id; }); })) return null; try { return (await H.srv('acSoroe')).l || null; } catch (e) { return null; } };
   // 承認する人に選べる人と、この画面で直してよいか（協力会社用は app管理者だけ。サーバーも同じように断る。2026-12-29）
   async function hitoYomu() {
     var x; try { x = await H.srv('shoninHito'); } catch (e) { return { l: [], kan: !root.HJ_KAI, sho: false, ng: '権限を確かめられませんでした（' + e.message + '）。閉じて開き直してください。' }; }
     x.l = x.l || []; if (!root.HJ_KAI) x.kan = true;
-    if (x.kan) (await shainL()).forEach(function (y) { if (!x.l.some(function (z) { return z.id === y.id; })) x.l.push(y); });   // マスターは、まだ開いたことのない社員も選べる
+    var mei = x.kan ? await shainL() : []; x.l = await api.soroe(x.l, mei) || x.l;
+    mei.forEach(function (y) { if (!x.l.some(function (z) { return z.id === y.id; })) x.l.push(y); });   // マスターは、まだ開いたことのない社員も選べる
     return x;
   }
   function miruWake() {   // 見るだけの人に出すわけ
@@ -409,4 +412,4 @@
   api.hiraku = hiraku;
 })(typeof window !== 'undefined' ? window : this);
 
-;(window.HJ_HAN = window.HJ_HAN || {})['settei.js'] = 'h20261229-13t12291838';
+;(window.HJ_HAN = window.HJ_HAN || {})['settei.js'] = 'h20261230-01t12300843';
