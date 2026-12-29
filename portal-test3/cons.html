@@ -138,7 +138,7 @@
     .dp-head { display: flex; justify-content: space-between; gap: 6mm; margin-top: 2mm; }
     .dp-lines { width: 50%; }
     .dp-line { display: flex; border-bottom: 1px solid #000; height: 6.4mm; align-items: flex-end; padding-bottom: 0.6mm; gap: 3mm; white-space: nowrap; overflow: hidden; }
-    .dp-line .k { width: 15mm; text-decoration: underline; flex-shrink: 0; }
+    .dp-line .k { width: 15mm; flex-shrink: 0; }
     .dp-line .v { flex: 1; overflow: hidden; text-overflow: ellipsis; }
     .dp-co { width: 50%; text-align: right; padding-top: 0; font-size: 7.2pt; line-height: 1.32; display: flex; flex-direction: column; justify-content: flex-end; }   /* 会社の情報は下詰め（Memo の枠のほう）。ロゴの無い会社が上に寄らないように（2026-11-18 ユーザー指示） */
     .dp-co .co-who { font-weight: 700; }
@@ -203,7 +203,7 @@
   </style>
 <script>/* 新しい見た目（2026-12-24 案A・進め方1）：ポータルが新しい見た目（html.ui2）のときだけ、同じ形（kyotsu.css・ui2_order.css）を読む。印刷・PDF の紙（.dp）は変えない */
 (function () { var UI2_HAJIME = true; var on = UI2_HAJIME; try { var k = localStorage.getItem('portalUi2'); on = k === '1' || (k !== '0' && (UI2_HAJIME || /\/portal-test[23]?\//.test(location.pathname))); } catch (e) {} try { if (window.parent !== window) on = window.parent.document.documentElement.classList.contains('ui2'); } catch (e) {}
-  if (on) { document.documentElement.classList.add('ui2'); try { var th = localStorage.getItem('portalTheme') || 'auto'; if (th === 'dark' || (th !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches)) document.documentElement.dataset.theme = 'dark'; } catch (e) {} document.documentElement.dataset.pg = (location.pathname.match(/([\w-]+)\.html/) || [])[1] || ''; document.write('<link rel="stylesheet" href="kyotsu_icon.css?v=3"><link rel="stylesheet" href="kyotsu.css?v=4"><link rel="stylesheet" href="ui2_order.css?v=9"><link rel="stylesheet" href="ui2_dark_cons.css?v=4"><script src="ui2_order.js?v=7" defer><\/script><script src="ui2_cat.js?v=9" defer><\/script>'); } })();</script>
+  if (on) { document.documentElement.classList.add('ui2'); try { var th = localStorage.getItem('portalTheme') || 'auto'; if (th === 'dark' || (th !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches)) document.documentElement.dataset.theme = 'dark'; } catch (e) {} document.documentElement.dataset.pg = (location.pathname.match(/([\w-]+)\.html/) || [])[1] || ''; document.write('<link rel="stylesheet" href="kyotsu_icon.css?v=3"><link rel="stylesheet" href="kyotsu.css?v=4"><link rel="stylesheet" href="ui2_order.css?v=9"><link rel="stylesheet" href="ui2_dark_cons.css?v=4"><script src="ui2_order.js?v=8" defer><\/script><script src="ui2_cat.js?v=9" defer><\/script>'); } })();</script>
 </head>
 <body>
   <div id="app">

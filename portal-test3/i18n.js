@@ -57,7 +57,7 @@
       '新規報告入力': 'Nuevo informe', '閉じる': 'Cerrar', '報告属性': 'Tipo de informe', '報告内容': 'Contenido',
       '画像添付（写真）': 'Adjuntar foto', '写真を撮影 / 選択': 'Tomar o elegir foto', '写真の保存先フォルダ': 'Carpeta para la foto',
       '資料データ添付（PDF等）': 'Adjuntar documento (PDF, etc.)', '資料ファイルを選択': 'Elegir documento', '資料の保存先フォルダ': 'Carpeta para el documento',
-      '報告を送信する': 'Enviar informe', '送信中...': 'Enviando...', '報告を送信中...': 'Enviando informe...', 'キャンセル': 'Cancelar', 'キャンセルする': 'Cancelar',
+      '報告を送信する': 'Enviar informe', '送信中...': 'Enviando...', '報告を送信中...': 'Enviando informe...', 'キャンセル': 'Cancelar', 'キャンセルする': 'Cancelar', '搬入日が空です。このまま提出しますか？': 'La fecha de entrega está vacía. ¿Enviar así?', 'このまま提出': 'Enviar así', '搬入日を入れる': 'Poner la fecha',
       '文字のみ': 'Solo texto', '標準グリッド': 'Cuadrícula', '拡大表示': 'Vista grande',
       '報告を読み込んでいます...': 'Cargando informes...', '報告データを読み込んでいます...': 'Cargando informes...',
       '報告を再読み込み': 'Recargar informes', '該当する報告はありません。': 'No hay informes.',
@@ -356,7 +356,7 @@ Object.assign(I18N_ES, {
   'グラフ': 'Gráfica', '見る人': 'Persona', 'まだ記録がありません。': 'Aún no hay registros.', '脈拍': 'Pulso', 'ポータルで見られる日報は前月までです。': 'En el portal solo se ve hasta el mes anterior.',
   '半年より前は月ごとの平均を表示します。毎日の記録は、ドライブの体調管理のスプレッドシートにあります。': 'Lo anterior a seis meses se muestra como promedio mensual. Los registros diarios están en la hoja de cálculo de Drive.',
   '直近の記録': 'Registros recientes', '月ごとの平均（半年より前）': 'Promedio mensual (más de seis meses)',
-  '名前': 'Nombre', 'グループ（マスターが決めます）': 'Grupo (lo define el Maestro)', '携帯番号（伝票・注文書の注文者の欄に出ます）': 'Celular (aparece en comprobantes y pedidos)', 'パスワードを変える（メールでご案内します）': 'Cambiar contraseña (por correo)',
+  '名前': 'Nombre', 'グループ（マスターが決めます）': 'Grupo (lo define el Maestro)', '携帯番号（注文書の注文者の欄に出ます）': 'Celular (aparece en los pedidos)', 'パスワードを変える（メールでご案内します）': 'Cambiar contraseña (por correo)',
   '人の管理': 'Gestión de personas', '通知設定': 'Notificaciones', '保存しました。': 'Guardado.', '現場情報': 'Datos de la obra', '＋ 人を追加': '+ Agregar persona',
   'この端末で通知を受け取る': 'Recibir notificaciones aquí', 'この端末の通知を止める': 'Detener notificaciones', 'テスト通知を送る': 'Enviar notificación de prueba', '🌐 表示言語': '🌐 Idioma'
 });
