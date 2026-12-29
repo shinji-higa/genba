@@ -492,4 +492,4 @@
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.HajiiteHyo = api;
 })(typeof window !== 'undefined' ? window : this);
 
-;(window.HJ_HAN = window.HJ_HAN || {})['hyo.js'] = 'hk20261229-08t12291624';
+;(window.HJ_HAN = window.HJ_HAN || {})['hyo.js'] = 'hk20261229-08t12291627';
