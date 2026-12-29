@@ -356,7 +356,7 @@ Object.assign(I18N_ES, {
   'グラフ': 'Gráfica', '見る人': 'Persona', 'まだ記録がありません。': 'Aún no hay registros.', '脈拍': 'Pulso', 'ポータルで見られる日報は前月までです。': 'En el portal solo se ve hasta el mes anterior.',
   '半年より前は月ごとの平均を表示します。毎日の記録は、ドライブの体調管理のスプレッドシートにあります。': 'Lo anterior a seis meses se muestra como promedio mensual. Los registros diarios están en la hoja de cálculo de Drive.',
   '直近の記録': 'Registros recientes', '月ごとの平均（半年より前）': 'Promedio mensual (más de seis meses)',
-  '名前': 'Nombre', 'グループ（マスターが決めます）': 'Grupo (lo define el Maestro)', '携帯番号（伝票・注文書の注文者の欄に出ます）': 'Celular (aparece en comprobantes y pedidos)', 'パスワードを変える（メールでご案内します）': 'Cambiar contraseña (por correo)',
+  '名前': 'Nombre', 'グループ（マスターが決めます）': 'Grupo (lo define el Maestro)', '携帯番号（注文書の注文者の欄に出ます）': 'Celular (aparece en los pedidos)', 'パスワードを変える（メールでご案内します）': 'Cambiar contraseña (por correo)',
   '人の管理': 'Gestión de personas', '通知設定': 'Notificaciones', '保存しました。': 'Guardado.', '現場情報': 'Datos de la obra', '＋ 人を追加': '+ Agregar persona',
   'この端末で通知を受け取る': 'Recibir notificaciones aquí', 'この端末の通知を止める': 'Detener notificaciones', 'テスト通知を送る': 'Enviar notificación de prueba', '🌐 表示言語': '🌐 Idioma'
 });
