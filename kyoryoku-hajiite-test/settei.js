@@ -182,11 +182,14 @@
     P.hidden = false; $('stIma').textContent = '見積書の会社の欄'; $('stF').innerHTML = '<p>読んでいます…</p>'; $('stPv').innerHTML = ''; $('stBar').innerHTML = ''; $('stSave').hidden = true;
     Promise.all([yomu(true), hitoYomu()]).then(function (a) { var d = a[0]; ST.hito = a[1]; ST.miru = !ST.hito.kan; $('stSave').hidden = ST.miru; W = JSON.parse(JSON.stringify(d)); ST.nao = false; ST.sel = null; form(); mihon(); }, function (e) { $('stF').innerHTML = '<p class="na">会社の設定を読めませんでした：' + UI.esc(e.message) + '</p>'; });
   }
+  // 弊社のマスターだけ：ポータルの名簿のうち、はじいて君と弊社の単価を使える社員（まだ開いたことのない人も）
+  async function shainL() { if (root.HJ_KAI || !$('btnKanri') || !root.HajiiteKanri) return []; try { return (await root.HajiiteKanri.shain()).filter(function (s) { return s.isMaster || s.canHajiite && s.canTanka; }).map(function (s) { return { id: String(s.uid).toLowerCase(), na: s.na || s.uid }; }); } catch (e) { return []; } }
+  api.shainL = shainL;
   // 承認する人に選べる人と、この画面で直してよいか（協力会社用は app管理者だけ。サーバーも同じように断る。2026-12-29）
   async function hitoYomu() {
     var x; try { x = await H.srv('shoninHito'); } catch (e) { return { l: [], kan: !root.HJ_KAI, sho: false, ng: '権限を確かめられませんでした（' + e.message + '）。閉じて開き直してください。' }; }
     x.l = x.l || []; if (!root.HJ_KAI) x.kan = true;
-    if (x.kan && !root.HJ_KAI && $('btnKanri') && root.HajiiteKanri) try { (await root.HajiiteKanri.shain()).forEach(function (s) { if ((s.isMaster || s.canHajiite && s.canTanka) && !x.l.some(function (y) { return y.id === s.uid; })) x.l.push({ id: s.uid, na: s.na || s.uid }); }); } catch (e) { }   // マスターは、まだ開いたことのない社員も選べる
+    if (x.kan) (await shainL()).forEach(function (y) { if (!x.l.some(function (z) { return z.id === y.id; })) x.l.push(y); });   // マスターは、まだ開いたことのない社員も選べる
     return x;
   }
   function miruWake() {   // 見るだけの人に出すわけ
@@ -397,7 +400,7 @@
     var b = $('stSave'); b.disabled = true; b.textContent = '保存しています…';
     try {
       var x = await H.srv('kaishaSave', { d: W, at: ST.at });
-      ST.d = seiri(x.d); ST.at = x.at; ST.hajime = false; W = JSON.parse(JSON.stringify(ST.d)); ST.nao = false;
+      ST.d = seiri(x.d); ST.at = x.at; ST.hajime = false; if (x.l && ST.nin) ST.nin.l = x.l; W = JSON.parse(JSON.stringify(ST.d)); ST.nao = false;
       $('stIma').textContent = '保存しました'; UI.toast('会社の設定を保存しました。見積書に出ます'); form(); mihon();
       if (root.HAJIITE_SHO && root.HAJIITE_SHO.kaishaKawatta) root.HAJIITE_SHO.kaishaKawatta(ST.d);
     } catch (e) { UI.toast('保存できませんでした：' + e.message, true); }
@@ -406,4 +409,4 @@
   api.hiraku = hiraku;
 })(typeof window !== 'undefined' ? window : this);
 
-;(window.HJ_HAN = window.HJ_HAN || {})['settei.js'] = 'hk20261229-11t12291826';
+;(window.HJ_HAN = window.HJ_HAN || {})['settei.js'] = 'hk20261229-12t12291829';

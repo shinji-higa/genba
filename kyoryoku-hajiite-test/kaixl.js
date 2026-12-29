@@ -113,4 +113,4 @@
   if (node) module.exports = api; else root.HajiiteKaiXl = api;
 })(typeof window !== 'undefined' ? window : this);
 
-;(window.HJ_HAN = window.HJ_HAN || {})['kaixl.js'] = 'hk20261229-11t12291826';
+;(window.HJ_HAN = window.HJ_HAN || {})['kaixl.js'] = 'hk20261229-12t12291829';

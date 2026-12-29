@@ -49,7 +49,7 @@
   }
   function yomiNaosu() {   // 承認の記録だけ読み直す（ほかの人が承認・取り消しをしたとき）
     if (SN.kiku) return SN.kiku; var key = G.M.key; SN.at = Date.now();
-    return SN.kiku = H.srv('mitsuGet', { key: key, shoDake: 1 }).then(function (x) { SN.kiku = null; if (G.M && G.M.key === key && JSON.stringify([wakeru(x.sho), x.sho && x.sho.kaku || null]) !== JSON.stringify(SN.key === key ? [SN.s, SN.kaku] : [{}, null])) { var i0 = SN.ima; uke(key, x); if (G.tk && !G.yomi) { SN.ima = false; shirabe(); } else SN.ima = i0; dasu(); } else if (G.M && G.M.key === key) { var m0 = SN.me; SN.key = key; SN.me = x.me || SN.me; if (m0 !== SN.me) dasu(); } }, function (e) { SN.kiku = null; if (!e.net) UI.toast('承認の記録を読めませんでした：' + e.message, true); });
+    return SN.kiku = H.srv('mitsuGet', { key: key, shoDake: 1 }).then(function (x) { SN.kiku = null; if (ninKae(x.l) && G.M && G.M.key === key) { fKey = null; setTimeout(dasu, 0); } if (G.M && G.M.key === key && JSON.stringify([wakeru(x.sho), x.sho && x.sho.kaku || null]) !== JSON.stringify(SN.key === key ? [SN.s, SN.kaku] : [{}, null])) { var i0 = SN.ima; uke(key, x); if (G.tk && !G.yomi) { SN.ima = false; shirabe(); } else SN.ima = i0; dasu(); } else if (G.M && G.M.key === key) { var m0 = SN.me; SN.key = key; SN.me = x.me || SN.me; if (m0 !== SN.me) dasu(); } }, function (e) { SN.kiku = null; if (!e.net) UI.toast('承認の記録を読めませんでした：' + e.message, true); });
   }
   // 今の承認の様子（承認の順番が無い会社では null＝今までと同じ動き）
   function shoC(h) {
@@ -69,17 +69,20 @@
   // 左の欄：承認の順番と、承認者を足す・外す所（管理者だけ）
   function junRan(c) {
     var me = ore(), kan = !!(me && me.kan), l = c.yo.map(function (y) { var s = c.sumi[y.k], ima = c.tugi && c.tugi.k === y.k; return '<li class="' + (y.w === 1 && kan ? 'hz ' : '') + (s ? 'sumi' : ima ? 'ima' : '') + '"><b>' + ST.BAN[y.w] + '</b><span>' + esc(s ? s.na : dareN(y)) + '</span><i>' + (s ? '承認 ' + esc(toki(s).slice(s.na.length + 1)) : ima ? '承認待ち' : 'まだ') + '</i>' + (y.w === 1 && kan ? '<button type="button" data-hz="' + esc(y.hito[0].id) + '" title="この人を外す">外す</button>' : '') + '</li>'; }).join('');
-    var sk = String((G.M.sakusei || {}).uid || '').toLowerCase(), aru = [].concat(SN.key === G.M.key && SN.kaku || []).map(function (x) { return x.id; }), sai = c.yo[c.yo.length - 1].hito[0], hl = kan ? ST.nin().l.filter(function (x) { return x.id !== me.id && x.id !== sk && aru.indexOf(x.id) < 0 && !(sai && sai.id === x.id); }) : [];
+    var sk = String((G.M.sakusei || {}).uid || '').toLowerCase(), aru = [].concat(SN.key === G.M.key && SN.kaku || []).map(function (x) { return x.id; }), sai = c.yo[c.yo.length - 1].hito[0], hl = kan ? ST.nin().l.concat((SY || []).filter(function (x) { return !ST.nin().l.some(function (y) { return y.id === x.id; }); })).filter(function (x) { return x.id !== me.id && x.id !== sk && aru.indexOf(x.id) < 0 && !(sai && sai.id === x.id); }) : [];
     return '<h2>承認</h2><ol class="shJun">' + l + '</ol>' + (hl.length && aru.length < 5 ? '<select id="shKaku" aria-label="承認者を追加（この見積だけ）"><option value="">＋ 承認者を追加（この見積だけ）</option>' + hl.map(function (x) { return '<option value="' + esc(x.id) + '">' + esc(x.na) + '</option>'; }).join('') + '</select>' : '');
   }
-  function junDasu(c) { var b = $('hjJun'); if (!b) return; var h = c ? junRan(c) : ''; if (b._h !== h) { b._h = h; b.innerHTML = h; } }
+  var SY = null;   // まだ開いていない社員（弊社のマスターだけ。1回だけ読む）
+  function shainYomu() { if (SY || window.HJ_KAI || !(ore() || {}).kan) return; SY = []; ST.shainL().then(function (l) { SY = l; if (!l.length) setTimeout(function () { SY = null; }, 60000); if (l.length && G.tab === 'sho' && G.M && K) junDasu(sho1()); }); }
+  function ninKae(l) { var n = ST.nin(); if (!l || !n || JSON.stringify(l) === JSON.stringify(n.l)) return false; n.l = l; return true; }   // 使える人が変わっていたら入れ替える
+  function junDasu(c) { var b = $('hjJun'); if (!b) return; if (c) shainYomu(); var h = c ? junRan(c) : ''; if (b._h !== h) { b._h = h; b.innerHTML = h; } }
   var shoIma = false;
   function mihozon() {   // 保存していない所があれば true（承認も、確認を頼むのも、ドライブに保存した中身に付ける）
     if (UI.mada) UI.mada(); var m = $('madaMark'); return !S.proj.driveId || !G.M.hozonAt || window.NTSM_MADA() || !!m && !m.hidden;
   }
   async function okuru(na, d, iu) {
     if (shoIma) return; shoIma = true; var key = G.M.key; UI.toast(iu[0]);
-    try { var x = await H.srv(na, Object.assign({ key: key }, d)); if (G.M.key === key) { SN.ima = false; uke(key, x); shirabe(); dasu(); } UI.toast(iu[1]); }
+    try { var x = await H.srv(na, Object.assign({ key: key }, d)); ninKae(x.l); if (G.M.key === key) { SN.ima = false; uke(key, x); shirabe(); dasu(); } UI.toast(iu[1]); }
     catch (e) {   // 会社の設定か承認が、ほかの人に変えられているかもしれないので、読み直す
       UI.toast(iu[2] + e.message, true); if (!e.net) { ST.yomu(true).then(function (d) { K = d; if (G.M.key === key) yomiNaosu().then(function () { junDasu(null); dasu(); }); }, function () { }); } dasu();
     }
@@ -92,7 +95,7 @@
   }
   function kakunin(id, hazusu) {   // 承認者を足す・外す
     if (mihozon()) { UI.toast('保存していない所があります。先に「保存」を押してから' + (hazusu ? '外して' : '追加して') + 'ください', true); junDasu(null); dasu(); return; }
-    return okuru('kakunin', hazusu ? { hazusu: id } : { tasu: id }, ['変えています…', hazusu ? '承認者を外しました' : '承認者を追加しました', '変えられませんでした：']).then(function () { junDasu(null); dasu(); });
+    return okuru('kakunin', hazusu ? { hazusu: id } : { tasu: id, na: ((SY || []).filter(function (x) { return x.id === id; })[0] || {}).na }, ['変えています…', hazusu ? '承認者を外しました' : '承認者を追加しました', '変えられませんでした：']).then(function () { junDasu(null); dasu(); });
   }
   function tashika(go) {   // 印刷・Excel の前に、承認の記録が古ければ読み直す
     var c = sho1(); if (!c || Date.now() - SN.at < 60000 || window.NTSM_NET.off || !S.proj.driveId) return go(); UI.toast('承認を確かめています…'); yomiNaosu().then(function () { $('toast').hidden = true; dasu(); go(); });
@@ -268,4 +271,4 @@
   window.HAJIITE_SHO = { hyoshiMihon: hyoshiMihon, nakaMihon: nakaMihon, kaishaKawatta: function (d) { K = d; fKey = null; dasu(); }, dasu: dasu, uke: uke, shirabe: shirabe, pages: function () { return PG; }, naka: naka, print: function (on) { style.textContent = on ? '@page{size:A4 portrait;margin:0}' : ''; document.body.classList.toggle('hj-print', !!on); } };
 })();
 
-;(window.HJ_HAN = window.HJ_HAN || {})['sho.js'] = 'hk20261229-11t12291826';
+;(window.HJ_HAN = window.HJ_HAN || {})['sho.js'] = 'hk20261229-12t12291829';
