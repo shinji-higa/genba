@@ -6027,7 +6027,7 @@
             return window.html2canvas(dp, { scale: 2.2, backgroundColor: '#ffffff', logging: false }).then(function (cv) {
               if (i) pdf.addPage();
               // 圧縮60：細かさ（2.2倍）はそのままで軽くする。縦書きの寸法もつぶれない（見比べて決定。ユーザー指示 2026-10-31）
-              pdf.addImage(cv.toDataURL('image/jpeg', 0.6), 'JPEG', 0, 0, 210, 297);
+              pdf.addImage(cv.toDataURL('image/jpeg', 0.6), 'JPEG', 0, 0, 210, 297); if (window.nfPdf) nfPdf(pdf, dp);   // 紙のQRは細かい絵のまま重ねる
             });
           });
         }, Promise.resolve()).then(function () { tmp.remove(); return pdf.output('datauristring').split(',')[1]; }, function (e) { tmp.remove(); throw e; });
@@ -6303,6 +6303,7 @@
   })();
 </script>
 <script src="pv-pinch.js?v=2"></script>
+<script src="nifuda-qr.js?v=1" data-k="kaku"></script>
 <!-- 角ダクト入力ここから -->
 <!-- 角ダクト注文：iPhone・iPad の入力画面（案A＝図＋数字ボタン。ユーザー決定 2026-12-27）。今の入力欄（#edForm）は裏に残し、数字はそこへ入れる。形・計算・伝票は前のまま -->
 <style>
@@ -6382,6 +6383,7 @@
 /* 部材の中の、使わない形状のボタン（定尺・2枚取りなど）も同じ理由でグレーが消えていた（2026-12-29） */
 #editorBg .chip.dis { background: #c2c6cc !important; border-color: #a9aeb6 !important; color: #6a717c !important; box-shadow: none !important; }
 [data-theme=dark] #editorBg .chip.dis { background: #434b57 !important; border-color: #525b68 !important; color: #98a1ae !important; }
+.kql.pc { display: flex; gap: 6px; padding: 0; margin: 8px 0 2px; flex-wrap: wrap; } .kql.pc button { flex: 1; min-width: 56px; min-height: 38px; border: 1.5px solid #8b929d; border-radius: 9px; background: transparent; color: inherit; font: inherit; font-weight: 600; cursor: pointer; } .kql.pc button.on { background: #1766d6; border-color: #1766d6; color: #fff; }
 .pick svg.kqi { background: #fff; border-radius: 6px; } .pick.dis svg.kqi { background: none; filter: grayscale(1); opacity: 0.5; }
 #editorBg.kq .kqs.c6 button { font-size: 1.05rem; } #editorBg.kq .kqs.c7 button { font-size: 0.98rem; } #editorBg.kq .kqs.c7 button.on.fresh i { padding: 0; } @media (max-width: 345px) { #editorBg.kq .kqs.c7 button { font-size: 0.88rem; } #editorBg.kq .kqs.c7 small { font-size: 0.66rem; letter-spacing: -0.03em; } } @media (max-height: 600px) and (max-width: 699px) { #editorBg.kq .kqs.c7 { gap: 3px; padding-top: 4px; } #editorBg.kq .kqs.c7 button { height: 37px; } } .kqs.c6 small, .kqs.c7 small { font-size: 0.7rem; letter-spacing: -0.02em; }
 @media (max-height: 600px) and (max-width: 699px) { #editorBg.kq .kqs.brs { padding-top: 5px; gap: 4px; } #editorBg.kq .kqs.brs button { height: 38px; } #editorBg.kq .kqs.c6.brs button.on.fresh i { padding: 0; } #editorBg.kq .kqg { padding-top: 5px; } #editorBg.kq .kqg button, #editorBg.kq #kqM .kqp button { min-height: 33px; } #editorBg.kq #kqM .kqp { padding-top: 5px; } }
@@ -6424,7 +6426,7 @@
 
   /* 部材NO：前の部材の最後の数字に1を足す（SA-1 → SA-2）。同じNOがあれば次へ。初めは 系統（SA・RA…）－1 */
   function nextNo() {
-    var p = '', n = 0, it = S.items[S.items.length - 1], m = it && /^(.*?)(\d+)$/.exec(String(it.no).trim());
+    var p = '', n = 0, it = S.items.filter(function (x) { return !x.uke; }).pop(), m = it && /^(.*?)(\d+)$/.exec(String(it.no).trim());
     if (m) { p = m[1]; n = +m[2]; } else { var s = (S.spec.sys || []).filter(function (x) { return PRE.indexOf(x) >= 0; })[0] || 'SA'; p = s + '-'; }
     var used = S.items.map(function (x) { return String(x.no).trim(); }); do n++; while (used.indexOf(p + n) >= 0); return p + n;
   }
@@ -6440,7 +6442,18 @@
     });
     for (var i = 0; it.st && i < it.joints.length; i++) it.st[i] = it.st[i] || {};
   }
-  function start(type) { more = false; ED = newItem(type); ED.no = nextNo(); carry(ED); ED_INDEX = -1; cur = ''; sec = ''; fresh = true; openEditor(); }
+  function start(type) { more = false; ED = newItem(type); ED.no = nextNo(); carry(ED); ED_INDEX = -1; cur = ''; sec = ''; fresh = true; openEditor(); preSz(); }
+  /* 前の部材の出口の大きさを、次の部材の入口に初めから入れる（2026-12-29 ユーザー決定）。出口が2つ以上の物・箱・板の後は入れない。正FGで引いた口は引く前の数字 */
+  var PRE_TO = { straight: 1, f_hop: 1, f_elb: 1, f_kel: 1, f_s: 1, f_hari: 1, f_tee: 1, f_cross: 1, f_futa: 1, f_san: 1, f_hei: 1, canvas: 1 };
+  function outSz() {
+    var it = S.items.filter(function (x) { return !x.uke; }).pop(); if (!it) return null; var g = function (a, b) { var w = preV(it, a), h = preV(it, b); return w > 0 && h > 0 ? [String(w), String(h)] : null; };
+    if (it.type === 'straight' || (it.type === 'canvas' && !cvRound(it))) return g('W', 'H'); return /^f_(hop|elb|kel|s|hari)$/.test(it.type) ? g('W2', 'H2') || g('W1', 'H1') : null;
+  }
+  function preSz() {
+    if (!ED || ED_INDEX >= 0 || !PRE_TO[ED.type] || (ED.type === 'canvas' && cvRound(ED))) return; var o = outSz(); if (!o) return; var ks = ED.d.W1 != null ? ['W1', 'H1'] : ['W', 'H'];
+    ks.forEach(function (k, i) { var e = document.querySelector('#edForm [data-d="' + k + '"]'); if (!e || e.value) return; if (isOn()) { cur = k; FOCUSK = k; } e.value = o[i]; e.dispatchEvent(new Event('input', { bubbles: true })); if (!isOn()) e.dispatchEvent(new Event('change', { bubbles: true })); });
+    if (ED.uf) ks.forEach(function (k) { delete ED.uf[k]; }); if (isOn()) { fresh = true; go(ks[0]); }   // 初めの場所は W のまま（いつもの順に打っても、幅が長さの欄に入らない）
+  }
   var filled = function () { return !!ED && (isFr() && ((ED.sketch || []).length || ED.photo || ED.name || ED.t) ? true : Object.keys(ED.d).some(function (k) { return (ED.uf || {})[k] && ED.d[k] !== ''; })); };
   /* キャンバス・フリー入力（2026-12-27）：欄は前の画面のまま。形・材質・板厚は、裏の欄のボタンを代わりに押す（決まりは1つだけにする） */
   var isCv = function () { return !!ED && ED.type === 'canvas'; }, isFr = function () { return !!ED && ED.type === 'other'; }, cvMem = {};
@@ -6488,7 +6501,8 @@
   /* 上下：高さが変わる部材だけ、地平・天平・芯・地地DN・地地UP を選ぶまで決定できない */
   var UD = ['地平', '天平', '芯', '地地DN', '地地UP'], NOUD = '上下（地平・天平など）を選んでください', bvK = function (i) { return i ? 'B' + i + '_bv' : 'bv'; };
   ['f_hop', 'f_s', 'f_elb', 'f_kel'].forEach(function (t) { TYPES[t].base = ['無'].concat(UD); });
-  var udSt = function (it, i) { var b = i ? brItem(it, i - 1) : it; if (i && !brUD(b)) return ''; return hDiff(b) ? (!b.base || b.base === '無' ? 'no' : 'ok') : /DN|UP/.test(b.base || '') ? 'ok' : ''; };
+  var brS = function (it, i) { var s = it.sf || {}; return Object.assign({}, brItem(it, i), { sf: { H1: s.H1, H2: s['B' + (i + 1) + '_H2'] } }); };   // 枝も、正FGで5引く前の高さで比べる
+  var udSt = function (it, i) { var b = i ? brS(it, i - 1) : it; if (i && !brUD(b)) return ''; return hDiff(b) ? (!b.base || b.base === '無' ? 'no' : 'ok') : /DN|UP/.test(b.base || '') ? 'ok' : ''; };
   function setUd(i, v) {
     if (i) { ED.br = ED.br || []; ED.br[i - 1] = ED.br[i - 1] || {}; ED.br[i - 1].base = v; if (!/DN|UP/.test(v)) ED.br[i - 1].baseVal = ''; } else { ED.base = v; if (!/DN|UP/.test(v)) ED.baseVal = ''; var w = $('edBaseValWrap'), e = document.querySelector('#edForm [data-e="baseVal"]'); if (e) e.value = ED.baseVal; if (w) w.style.display = /DN|UP/.test(v) ? '' : 'none'; [].forEach.call(document.querySelectorAll('#edBase .chip'), function (c) { c.classList.toggle('on', c.getAttribute('data-v') === v); }); }
     refreshEd(); if (/DN|UP/.test(v)) go(bvK(i)); else if (/bv$/.test(cur)) go('qty');
@@ -6496,7 +6510,7 @@
   /* 高さが同じに戻ったら、地平・天平・芯 は外す（地地DN・UP は、高さが同じでも使う） */
   function yPre() {
     if (!ED) return; if (FLAT[ED.base] && UD.indexOf(ED.base) >= 0 && DKD[ED.type] && !hDiff(ED) && preV(ED, 'H1') && preV(ED, 'H2')) ED.base = '無';
-    if (isBr(ED)) (ED.br || []).forEach(function (b, i) { if (b && FLAT[b.base] && i < BR_N[ED.type] && !hDiff(brItem(ED, i))) b.base = '無'; });
+    if (isBr(ED)) (ED.br || []).forEach(function (b, i) { if (b && FLAT[b.base] && i < BR_N[ED.type] && !hDiff(brS(ED, i))) b.base = '無'; });
   }
   var udMiss = function (it) { if (!it) return false; if (isBr(it)) { for (var i = 1; i <= BR_N[it.type]; i++) if (udSt(it, i) === 'no') return i; return 0; } return udSt(it, 0) === 'no' ? -1 : 0; };
   itemErrors = (function (f) { return function (it) { var e = f(it), u = 0; if (it && it.uke) return []; try { u = udMiss(it); } catch (x) { } return u ? e.concat((u > 0 ? BR_MARK[u - 1] + 'の' : '') + '高さが変わるので、' + NOUD) : e; }; })(itemErrors);
@@ -6514,15 +6528,21 @@
   function ukeSvg(it) { var l = ukeT(it), n = Math.max(3, l.length), two = l.length > 6, h = two ? Math.ceil(l.length / 2) : n, W = two ? 230 : 150; return '<svg viewBox="0 0 ' + W + ' ' + (h * 17 + 6) + '" xmlns="http://www.w3.org/2000/svg" font-family="Yu Gothic, Meiryo, sans-serif">' + l.map(function (t, i) { var c = two && i >= h ? 1 : 0; return '<text x="' + (two ? 60 + c * 112 : 75) + '" y="' + ((two ? i - c * h : i + (n - l.length) / 2) * 17 + 15) + '" font-size="12" text-anchor="middle">' + esc(t) + '</text>'; }).join('') + '</svg>'; }
   /* 提出PDF：1ページを絵にするとき、ほかのページと画面の部品は写さない（出来上がりは同じで、速い） */
   makePdfBase64 = (function (f) { return function () { var a = arguments; return PDF_LIBS.reduce(function (p, src) { return p.then(function () { return loadScriptOnce(src); }); }, Promise.resolve()).then(function () { var h = window.html2canvas; if (h && !h.kq) { window.html2canvas = function (el, o) { var top = el; while (top.parentNode && top.parentNode !== document.body) top = top.parentNode; return h(el, Object.assign({}, o, { ignoreElements: function (e) { return (e.parentNode === document.body && e !== top && !/^(STYLE|LINK)$/.test(e.tagName)) || (e !== el && e.parentNode === el.parentNode && e.classList.contains('dp')); } })); }; window.html2canvas.kq = 1; } return f.apply(null, a); }); }; })(makePdfBase64);
+  /* 合計本数（受けアングルは数えない）：板厚別 合計 の見出しの2行目に */
+  var sumQ = function () { return S.items.reduce(function (a, it) { return a + (it.uke ? 0 : num(it.qty) || 0); }, 0); };
+  thickHtml = (function (f) { return function () { var h = f.apply(null, arguments), n = sumQ(); return n ? h.replace('（伝票全体）', '伝票全体・計' + n + '本') : h; }; })(thickHtml);
+  /* 「部材の種類を選ぶ」に受けアングル（もう伝票にあれば、それを直す） */
+  window.ukePick = function () { closeSheet('pickerBg'); var i = S.items.map(function (x) { return !!x.uke; }).indexOf(true); ukeAsk(null, i < 0 ? null : i, 1); };
+  o0.openPicker = (function (f) { return function () { f(); var g = $('pickGrid'), l = g && g.querySelectorAll('.pick:not(.dis)'), e = l && l[l.length - 1]; if (e && !g.querySelector('[data-uke]')) e.insertAdjacentHTML('afterend', '<div class="pick" data-uke="1" onclick="ukePick()">' + pickIcon('uke') + '<div class="pick-n">受けアングル</div></div>'); }; })(o0.openPicker);
   shapeName = (function (f) { return function (it) { return it && it.uke ? '受けアングル' : f(it); }; })(shapeName); itemName = (function (f) { return function (it) { return it && it.uke ? '受けアングル' : f(it); }; })(itemName);
   summary = (function (f) { return function (it) { return it.uke ? ukeT(it).join('・') : f(it); }; })(summary);
   editItem = (function (f) { return function (i) { if (S.items[i] && S.items[i].uke && !revLocked()) return ukeAsk(null, i); f(i); }; })(editItem);
-  function ukeAsk(next, ix) {
+  function ukeAsk(next, ix, now) {
     var b = $('ukeBg'), edit = ix != null, old = edit ? S.items[ix].uke : []; if (!b) { b = document.createElement('div'); b.id = 'ukeBg'; document.body.appendChild(b); }
     var end = function () { b.className = ''; b.innerHTML = ''; }, sz = {}; S.items.forEach(function (it) { if (it.uke || it.type === 'other') return; var w = num(it.d.W != null ? it.d.W : it.d.W1); if (w) sz[w] = 1; }); old.forEach(function (u) { sz[u[0]] = 1; });
     var row = function (w, n) { return '<div class="uk-r">' + (w ? '<b data-w="' + esc(w) + '">' + esc(w) + '用</b>' : '<input inputmode="numeric" class="uk-w" placeholder="サイズ"><span>用</span>') + '<button type="button" data-u="-">－</button><input inputmode="numeric" class="uk-n" placeholder="0" value="' + esc(n || '') + '"><button type="button" data-u="+">＋</button><span>本</span></div>'; };
     var list = function () { b.innerHTML = '<div class="uk"><h3>受けアングルの本数</h3><div class="uk-l">' + Object.keys(sz).map(Number).sort(function (p, q) { return p - q; }).map(function (w) { return row(String(w), (old.filter(function (u) { return String(u[0]) === String(w); })[0] || [])[1]); }).join('') + row('') + '</div><button type="button" class="uk-m" data-u="add">ほかのサイズを足す</button><div class="uk-b"><button type="button" data-u="x">やめる</button><button type="button" class="ok" data-u="ok">伝票に入れる</button></div></div>'; };
-    b.className = 'on'; if (edit) list(); else b.innerHTML = '<div class="uk"><h3>受けアングルは要りますか？</h3><div class="uk-b"><button type="button" data-u="no">いらない</button><button type="button" class="ok" data-u="yes">要る</button></div><button type="button" class="uk-m" data-u="x">戻る</button></div>';
+    b.className = 'on'; if (edit || now) list(); else b.innerHTML = '<div class="uk"><h3>受けアングルは要りますか？</h3><div class="uk-b"><button type="button" data-u="no">いらない</button><button type="button" class="ok" data-u="yes">要る</button></div><button type="button" class="uk-m" data-u="x">戻る</button></div>';
     b.onclick = function (e) {
       var t = e.target.closest('[data-u]'); if (!t) return; var u = t.getAttribute('data-u'), i = t.parentNode.querySelector('.uk-n');
       if (u === '+' || u === '-') { i.value = Math.max(0, num(i.value) + (u === '+' ? 1 : -1)) || ''; return; } if (u === 'x') return end(); if (u === 'yes') return list(); if (u === 'add') { b.querySelector('.uk-l').insertAdjacentHTML('beforeend', row('')); return; }
@@ -6593,8 +6613,15 @@
   /* 上下の段と、寄せ・角度・詳しい寸法の段 */
   function udRow(i) { var no = udSt(ED, i) === 'no', b = i ? ((ED.br || [])[i - 1] || {}).base : ED.base; return '<div class="kqp kqu' + (no ? ' no' : '') + '">' + UD.map(function (v) { return '<button type="button" data-ud="' + v + '"' + (b === v ? ' class="on"' : '') + '>' + v + '</button>'; }).join('') + '</div>'; }
   var yI = function (d) { return '<svg viewBox="0 0 26 18"><path d="' + d + '" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>'; };
+  var LENS = ['300', '400', '900', '1130', '1740'], lenOk = function () { var e = document.querySelector('#edForm [data-d="L"]'); return !!ED && ED.type === 'straight' && !!e && !e.disabled && !/管末勾配|変形短管/.test(kindOf(ED)); };   // 過去の伝票で多かった長さ
+  function lenPc() {   // 欄に打つ形（パソコン）：長さの欄の下に同じボタン
+    var e = document.querySelector('#edForm [data-d="L"]'), g = e && e.closest('.dims'); if (!g || !lenOk()) return; var t = document.createElement('div'); t.innerHTML = lenRow(' pc'); var r = t.firstChild; g.insertAdjacentElement('afterend', r);
+    r.onclick = function (v) { var b = v.target.closest('[data-ln]'); if (!b) return; e.value = b.dataset.ln; e.dispatchEvent(new Event('input', { bubbles: true })); e.dispatchEvent(new Event('change', { bubbles: true })); };
+    var m = function () { [].forEach.call(r.children, function (b) { b.className = b.dataset.ln === e.value ? 'on' : ''; }); }; e.addEventListener('input', m); m();
+  }
+  function lenRow(c) { return lenOk() ? '<div class="kqp kql' + (c || '') + '">' + LENS.map(function (l) { return '<button type="button" data-ln="' + l + '"' + (String(ED.d.L) === l ? ' class="on"' : '') + '>' + l + 'L</button>'; }).join('') + '</div>' : ''; }
   function detRow() {
-    if (!detOf()) return ''; var h = '', b = function (a, v, t, on) { return '<button type="button" data-' + a + '="' + v + '"' + (on ? ' class="on"' : '') + '>' + t + '</button>'; };
+    if (lenOk()) return lenRow(); if (!detOf()) return ''; var h = '', b = function (a, v, t, on) { return '<button type="button" data-' + a + '="' + v + '"' + (on ? ' class="on"' : '') + '>' + t + '</button>'; };
     if (ED.type === 'f_hop') { var s = ED.d.W1 !== '' && ED.d.W2 !== '' ? hopSide(ED) : '芯'; h = b('sd', '芯', yI('M3 2V16L23 13V5Z') + '芯', s === '芯') + b('sd', '左', yI('M3 2V16L23 10V2Z') + '左寄せ', s === '左') + b('sd', '右', yI('M3 2V16H23V8Z') + '右寄せ', s === '右'); }
     if (/^f_(elb|kel)$/.test(ED.type)) h = b('an', '90', '90°', ED.type === 'f_elb') + b('an', '45', '45°', ED.type === 'f_kel' && num(ED.d.A) === 45);
     return '<div class="kqp kqr">' + h + (detOn() && !more ? '' : '<button type="button" class="kqmo' + (more ? ' on' : '') + '" data-q="more">詳しい寸法</button>') + '</div>';
@@ -6631,7 +6658,9 @@
   }
   function mode(m) { try { localStorage.setItem('dpInputMode', m); } catch (e) { } FOCUSK = ''; openEditor(); }
   var need = function (it, g) { return reqOf(it).filter(function (k) { return keys().indexOf(k) >= 0; }).concat('qty').filter(function (k) { return g == null || brI(k) === g; }).filter(function (k) { return !(k === 'qty' ? num(it.qty) : num(it.d[k]) || zero(it, k)); })[0] || ''; };
+  var okAt = 0;
   function ok() {
+    if (ED_INDEX < 0 && Date.now() - okAt < 500) return;   // 続けて2回押しても、同じ物が2つ入らない（大きさが初めから入っているため）
     if (sfg('').length) refreshEd();
     if (!String(ED.no).trim() || dupNo(ED)) { go('no'); toast(dupNo(ED) ? '部材NOが重複しています' : '部材NOを入れてください'); return; }
     var k = need(ED) || order().filter(function (q) { return /bv$/.test(q) && val(q) === ''; })[0]; if (k) { go(k); toast((brI(k) ? BR_MARK[brI(k) - 1] + brWay(ED, brI(k)) + 'の ' : '') + nm(k) + ' を入れてください'); return; }
@@ -6639,7 +6668,7 @@
     if (requiredMissing(ED)) { var rm = requiredMissing(ED), um = udMiss(ED); if (um > 0) go(order().filter(function (q) { return brI(q) === um; })[0]); if (isFr()) go(''); else if (/板厚/.test(rm)) { FOCUSK = ''; sec = '板厚・リブ・中黒'; bg.classList.add('opt'); show(); } toast(rm); return; }
     var neu = ED_INDEX < 0, t = ED.type, n = S.items.length, sm = ED.no + ' ' + summary(ED).split('　')[0] + ' ' + ED.qty + '本', no = ED.no, hp = oneSide(ED) >= 0 && !ED.sfOld; if (hp) sm = ED.no + ' ホッパー ' + ED.d.W + '×' + ED.d.H + ' ' + ED.qty + '本';
     commitItem(); if (!neu && hp) toast('片側だけ正FGなので、ホッパーで入れました'); if (!neu || S.items.length === n) return;
-    last = sm; start(t); toast('NO ' + no + (hp ? ' は片側だけ正FGなので、ホッパーで入れました' : ' を入れました'));
+    okAt = Date.now(); last = sm; start(t); toast('NO ' + no + (hp ? ' は片側だけ正FGなので、ホッパーで入れました' : ' を入れました'));
   }
   function back() {
     if (bg.classList.contains('opt')) { bg.classList.remove('opt', 'num'); sec = ''; $('editorBg').querySelector('.sheet-b').scrollTop = 0; go(cur || (isFr() ? '' : order()[0])); return; }
@@ -6654,6 +6683,7 @@
     if (d.t != null && b.parentNode.id === 'kqTabs') { if (d.t === ED.type || ED_INDEX >= 0 || (d.t === 'f_elb' && ED.type === 'f_kel' && kindOf(ED) === '半径')) return; if (filled() && Date.now() - leave > 3000) { leave = Date.now(); toast('もう一度押すと、入れかけを捨てて変えます'); return; } leave = 0; if (d.t) start(d.t); else { closeSheet('editorBg'); o0.openPicker(); } }
     else if (d.ud) { $('toast').classList.remove('show'); setUd(brI(cur), d.ud); } else if (d.an) elbAng(+d.an);
     else if (d.sd) { var tt = num(ED.d.W1) - num(ED.d.W2); ED.uf = ED.uf || {}; if (d.sd === '芯' || (num(ED.d.W1) && num(ED.d.W2))) ED.side0 = d.sd === '芯' ? '' : d.sd; if (d.sd === '芯') { delete ED.uf.F1; delete ED.uf.F2; refreshEd(); } else if (!num(ED.d.W1) || !num(ED.d.W2)) toast('先に W1 と W2 を入れてください'); else { ED.uf.F1 = ED.uf.F2 = true; ED.d.F1 = String(d.sd === '左' ? 0 : tt); ED.d.F2 = String(d.sd === '左' ? tt : 0); ['F1', 'F2'].forEach(function (k) { var e = document.querySelector('#edForm [data-d="' + k + '"]'); if (e) e.value = ED.d[k]; }); refreshEd(); } }
+    else if (d.ln) { go('L'); put(d.ln); go('qty'); }
     else if (d.q === 'more') { more = !more; if (!more && order().indexOf(cur) < 0) go('W1'); else show(); }
     else if (d.k && b.parentNode.id === 'kqS') go(isFr() && d.k === cur ? '' : d.k);
     else if (d.g != null) go(+d.g ? order().filter(function (k) { return brI(k) === +d.g; })[0] : 'W1');
@@ -7169,8 +7199,8 @@
   /* 前の画面の動きに足す */
   tapMode = function (it) { return !!it && !!TY[it.type] && isTouchDev(); };
   tapOpen = function (k) { go(k); };
-  openPicker = function () { if (revLocked() || !isTouchDev()) return o0.openPicker(); var p = S.items[S.items.length - 1]; last = p ? p.no + ' ' + summary(p).split('　')[0] + ' ' + p.qty + '本' : ''; start(p && TY[p.type] && !p.sfh ? p.type : 'straight'); };
-  pickType = (function (f) { return function (k) { if (TY[k] && isTouchDev()) { closeSheet('pickerBg'); start(k); } else f(k); }; })(pickType);
+  openPicker = function () { if (revLocked() || !isTouchDev()) return o0.openPicker(); var p = S.items.filter(function (x) { return !x.uke; }).pop(); last = p ? p.no + ' ' + summary(p).split('　')[0] + ' ' + p.qty + '本' : ''; start(p && TY[p.type] && !p.sfh ? p.type : 'straight'); };
+  pickType = (function (f) { return function (k) { if (TY[k] && isTouchDev()) { closeSheet('pickerBg'); start(k); } else { f(k); preSz(); } }; })(pickType);
   openEditor = function () {
     var was = bg.classList.contains('kq') && bg.classList.contains('open'), on = isOn();
     bg.classList.toggle('kq', on); if (!on || !was) bg.classList.remove('opt', 'num');
@@ -7178,7 +7208,7 @@
     if (ED && ED_INDEX >= 0 && !bg.classList.contains('open') && oneSide(ED) >= 0) ED.sfOld = true;
     if (ED && ED_INDEX >= 0 && !ED.sf && !bg.classList.contains('open')) { var sk = Object.keys(sfKeys(ED)); if (sk.length) { ED.sf = {}; sk.forEach(function (k) { ED.sf[k] = ['', ED.d[k]]; }); } }
     var ow = $('edSkWrap'); if (ow && !ow.closest('#edForm')) ow.remove(); if (!on) bg.classList.remove('fr', 'np');
-    o0.openEditor(); if (!on) return; if (isFr()) padUp();
+    o0.openEditor(); if (!on) { lenPc(); return; } if (isFr()) padUp();
     if (ED_INDEX >= 0 && !ED.uf) ED.uf = {};
     if (isFr()) { if (['M2', 'qty', 'no'].indexOf(cur) < 0) cur = ''; } else if (order().indexOf(cur) < 0 && cur !== 'no') { var pg = brI(cur); cur = order().filter(function (k) { return pg && brI(k) === pg; })[0] || keys()[0]; }
     if (bg.classList.contains('opt')) show(); else go(cur);
@@ -7256,6 +7286,7 @@
     f_gaku: function () { var a = [[0, 0, 8], [120, 0, 8], [120, 120, 8], [0, 120, 8]], b = [[22, 22, 8], [98, 22, 8], [98, 98, 8], [22, 98, 8]], z = function (p) { return [p[0], p[1], 0]; }; return [ext(a.map(function (p) { return p.slice(0, 2); }), 8).slice(0, 2), [face(b, 'w', 0)], [face([b[0], b[1], z(b[1]), z(b[0])], 'b', 2), face([b[0], b[3], z(b[3]), z(b[0])], 'b', 1)], [0, 1, 2, 3].map(function (i) { var j = (i + 1) % 4; return face([a[i], a[j], b[j], b[i]], 'b', 0); })]; },
     f_y: function () { return [duct([sec3(25, 1, -90, 50, 40, 20), sec3(25, 0, -90, 50, 40, 20)], { noA: 1 }).concat(duct([sec3(125, 1, -90, 50, 40, 20), sec3(125, 0, -90, 50, 40, 20)], { noA: 1 })), ext([[0, 0], [50, 0], [50, 22], [100, 22], [100, 0], [150, 0], [150, 70], [110, 70], [110, 92], [40, 92], [40, 70], [0, 70]], 40), duct([sec3(75, 91, 90, 70, 40, 20), sec3(75, 92, 90, 70, 40, 20)], { noA: 1 })]; },
     f_jin: function () { var b = ringZ(0, 70), l = [], t = [0, 0, 60]; for (var a = 0; a < 40; a++) { var p = b[a], q = b[(a + 1) % 40]; if (p[0] + p[1] + q[0] + q[1] > 0) l.push(ln3(p, q)); } return [loft([b, ringZ(60, 0.1)]), l.concat(ln3([49.5, -49.5, 0], t), ln3([-49.5, 49.5, 0], t))]; },
+    uke: function () { var a = 170, w = 34, t = 5; return [[face([[0, 0, w], [a, 0, w], [a, 0, 0], [0, 0, 0]], 'b', 1)], [face([[0, 0, t], [a, 0, t], [a, w, t], [0, w, t]], 'b', 0), face([[0, w, t], [a, w, t], [a, w, 0], [0, w, 0]], 'b', 1), face([[0, 0, w], [a, 0, w], [a, t, w], [0, t, w]], 'b', 0), face([[a, 0, 0], [a, w, 0], [a, w, t], [a, t, t], [a, t, w], [a, 0, w]], 'b', 2)]]; },
     other: function () { return [ext([[0, 0], [100, 0], [100, 120], [0, 120]], 3, 'w'), [ln3([18, 24, 3], [82, 24, 3]), ln3([18, 44, 3], [82, 44, 3]), ln3([18, 64, 3], [55, 64, 3])], duct([sec3(48, 92, -30, 9, 9, 12), sec3(112, 55, -30, 9, 9, 12)], { noA: 1, noB: 1, capB: 1, t: 'c' })]; }
   };
   pickIcon = (function (f) { return function (k) { if (!ICON[k]) return f(k); return PC[k] || (PC[k] = iso(ICON[k]())); }; })(pickIcon);
