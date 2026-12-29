@@ -737,6 +737,7 @@
     onajiYame(); beginItem(fi, null); var it = itemById(S.curItem); it.counts = l.map(function (p) { return { x: p.x, y: p.y }; }); stopTracing(true); toast(itemTitle(it) + ' を ' + l.length + 'か所 数えました（戻すときは「戻す」）');
   }
   // ---- 帯と、図面の上の印
+  var SUNT = 0;
   function zuObi() {
     var b = $('zuBar'), h = '', o = S.onaji, x = S.hiS, B = function (k, t, c) { return '<button type="button" data-z="' + k + '"' + (c ? ' class="' + c + '"' : '') + '>' + t + '</button>'; };
     if (o) {
@@ -750,7 +751,8 @@
         : '<b>サイズの字の近くは、全部拾ってあります<small>読めたサイズの字 ' + jiL().filter(function (j) { return !j.ki; }).length + 'か所</small></b>' + B('mX', '終わる');
     }
     b.hidden = !h; if (b.innerHTML !== h) b.innerHTML = h;
-    var s = $('sunBar'), k = S.kou; s.hidden = !k; s.innerHTML = k ? '<b>図面の字</b>' + k.l.map(function (j, n) { return '<button type="button" data-n="' + n + '">' + jiNa(j) + '</button>'; }).join('') : '';
+    var s = $('sunBar'), k = S.kou; if (k && s.hidden) { s.style.pointerEvents = 'none'; clearTimeout(SUNT); SUNT = setTimeout(function () { s.style.pointerEvents = ''; }, 400); }   // 出たばかりは押せない（続けて引く次の点が、帯に当たらないように。押した分は図面に届く）
+    s.hidden = !k; s.innerHTML = k ? '<b>図面の字</b>' + k.l.map(function (j, n) { return '<button type="button" data-n="' + n + '">' + jiNa(j) + '</button>'; }).join('') : '';
   }
   $('sunBar').onclick = function (e) { var b = e.target.closest('[data-n]'); if (b && S.kou) kouhoIre(S.kou.l[+b.getAttribute('data-n')]); };
   $('zuBar').onclick = function (e) {
@@ -964,7 +966,7 @@
     var d = curDrawing();
     var showLen = $('showLen').checked, showSize = $('showSize').checked, showOther = $('showOther').checked;
     var items = S.proj.items.filter(function (it) { return it.drawingId === S.cur && (showOther || it.id === S.curItem); });
-    hiDraw(); mulDraw();
+    hiDraw(); mulDraw(); setsuDraw();
     items.forEach(function (it) {
       var on = it.id === S.curItem;
       var col = it.color;
@@ -1189,13 +1191,13 @@
     if (S.multi) {   // 範囲で選んでいるとき：Ctrl＋クリックで足す、Shift＋クリックで外す、ただのクリックは選び直し（何もない所ならやめる）
       var one = hit && [{ itemId: hit.itemId, type: hit.type, o: itemById(hit.itemId)[GEO[hit.type]][hit.idx] }];
       if (one && (e.ctrlKey || e.shiftKey)) { mulSetSel(mulMix(one, e.ctrlKey, e.shiftKey)); return; }
-      if (hit) { S.selSeg = hit; S.curItem = hit.itemId; }
+      if (hit) { S.selSeg = hit; S.setW = w; S.curItem = hit.itemId; }
       mulSetSel(null); return;
     }
     if (hit && (hit.type !== 'seg' || !(it && isCount(it)))) {
       var onEnd = hit.type === 'seg' && !(it && isCount(it)) && (e.ctrlKey || snapEnd(w));
       if (!onEnd) {
-        S.selSeg = hit;
+        S.selSeg = hit; S.setW = w;
         if (!S.tracing) S.curItem = hit.itemId;
         renderLists(); draw();
         toast((hit.type === 'seg' ? '線' : '点') + 'を選びました（Delete で消せます）');
@@ -1427,12 +1429,12 @@
     var t = l2 ? Math.max(0, Math.min(1, ((p.x - a.x) * vx + (p.y - a.y) * vy) / l2)) : 0;
     return Math.hypot(p.x - (a.x + t * vx), p.y - (a.y + t * vy));
   }
-  function hitTest(w) {
+  function hitTest(w, ten) {   // ten＝点（立上り・数えた印）だけを見る
     var best = null, bd = 9 / S.zoom;
     S.proj.items.forEach(function (it) {
       if (it.drawingId !== S.cur) return;
       if (!$('showOther').checked && it.id !== S.curItem) return;
-      (it.segs || []).forEach(function (sg, i) { var d = distSeg(w, { x: sg.x1, y: sg.y1 }, { x: sg.x2, y: sg.y2 }); if (d < bd) { bd = d; best = { itemId: it.id, type: 'seg', idx: i }; } });
+      if (!ten) (it.segs || []).forEach(function (sg, i) { var d = distSeg(w, { x: sg.x1, y: sg.y1 }, { x: sg.x2, y: sg.y2 }); if (d < bd) { bd = d; best = { itemId: it.id, type: 'seg', idx: i }; } });
       (it.rises || []).forEach(function (r, i) { var d = Math.hypot(r.x - w.x, r.y - w.y); if (d < bd) { bd = d; best = { itemId: it.id, type: 'rise', idx: i }; } });
       (it.counts || []).forEach(function (c, i) { var d = Math.hypot(c.x - w.x, c.y - w.y); if (d < bd) { bd = d; best = { itemId: it.id, type: 'count', idx: i }; } });
     });
@@ -1448,6 +1450,52 @@
     if (s.type === 'count') it.counts.splice(s.idx, 1);
     S.selSeg = null; changed(); draw(); toast('消しました（Ctrl+Z で戻せます）');
   }
+
+  // ---------------- 線・印の説明（2026-12-29 ユーザー「マウスオーバーした線やチェックマークに詳細を表示する機能」） ----------------
+  // マウスを 0.3 秒止めると、その線・点の説明を横に出す。動かすと消える。線を引いている途中（次の点を選んでいる時）は出さない。指・ペンは、押して選んだ物の説明を出す。金額は出さない
+  // S.setsu = { it, o:線や点そのもの, type, w:図面の上の場所 }。物そのもので見分けるので、戻す・消すで無くなったら自動で消える
+  var SETT = 0, SETP = null, SAWA = false, SETK = '';
+  function setsuDame() { var it = S.tracing ? itemById(S.curItem) : null; return !S.base || S.down || S.box || S.riseG || S.calib || S.ugo || S.awase || S.onaji || (it && !isCount(it) && S.last); }
+  function setsuYame() { clearTimeout(SETT); SETT = 0; if (S.setsu) { S.setsu = null; draw(); } }
+  function setsuIma() {
+    var s = SAWA || YUBI ? S.selSeg && S.setW && { itemId: S.selSeg.itemId, type: S.selSeg.type, idx: S.selSeg.idx, w: S.setW } : S.setsu; if (!s || setsuDame()) return null;
+    var it = itemById(s.itemId), l = it && it.drawingId === S.cur && it[GEO[s.type]] || [], o = SAWA || YUBI ? l[s.idx] : s.o;
+    return o && l.indexOf(o) >= 0 ? { it: it, o: o, type: s.type, w: s.w } : null;
+  }
+  function setsuHtml(s) {
+    var it = s.it, d = curDrawing(), q = C.itemQty(it, d.scale || 0), g = [], n = isCount(it) ? 0 : (it.segs || []).length + (it.rises || []).length;
+    var m = s.type === 'seg' ? (d.scale ? 'この線 ' + fmt1(C.segLenM(s.o, d.scale)) + ' m' : '縮尺が未設定です') : s.type === 'rise' ? (s.o.dir === 'up' ? '立上り ' : '立下り ') + s.o.m + ' m' : '';
+    if (m) g.push('<b>' + m + '</b>');
+    if (d.scale || isCount(it)) { if (n !== 1) g.push('同じ拾いの合計 ' + esc(qtyText(it, q))); else if (q.area != null) g.push(fmt2(q.area) + ' ㎡'); }
+    var sp = it.kind === 'rect' || it.kind === 'round' ? [C.specName(it), it.material] : it.kind === 'hin' && it.zai ? [C.specName(it)] : []; sp = sp.filter(Boolean).join('　'); if (sp) g.push(esc(sp));
+    if (it.jk > 0) g.push('＋ 実管 L' + esc(it.jk) + '（1台ごと）'); if (it.fz && fzText(it.fz)) g.push('＋ ' + esc(fzText(it.fz)) + (it.kind === 'hin' ? '（1台ごと）' : ''));
+    var tk = C.tukuText(it); if (tk) g.push('<b class="t">' + esc(tk) + '</b>');
+    var k = kubunText(it, d); if (k) g.push(k);
+    return '<div class="n"><i style="background:' + esc(it.color) + '"></i>' + esc(itemTitle(Object.assign({}, it, { system: '' }))) + '</div>' + g.map(function (x) { return '<div>' + x + '</div>'; }).join('');
+  }
+  // draw() のたびに呼ばれる：光らせる → 板を合う場所へ（右下。はみ出すときは左・上）
+  function setsuDraw() {
+    var s = setsuIma(), el = $('setsu'); if (!s) { el.hidden = true; if (S.setsu) S.setsu = null; return; }
+    ctx.save(); ctx.globalAlpha = 0.8; ctx.strokeStyle = ctx.fillStyle = '#ffd400'; ctx.lineCap = 'round';
+    if (s.type === 'seg') { var a = w2s({ x: s.o.x1, y: s.o.y1 }), b = w2s({ x: s.o.x2, y: s.o.y2 }); ctx.lineWidth = 17; ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke(); }
+    else { var c = w2s(s.o); ctx.beginPath(); ctx.arc(c.x, c.y, 16, 0, Math.PI * 2); ctx.fill(); }
+    ctx.restore();
+    var h = setsuHtml(s), p = w2s(s.w), W = cv.clientWidth, H = cv.clientHeight, z = SAWA ? 26 : 16; if (p.x < 0 || p.y < 0 || p.x > W || p.y > H) { el.hidden = true; return; }
+    el.hidden = false; if (SETK !== h) el.innerHTML = SETK = h;
+    var w = el.offsetWidth, t = el.offsetHeight, x = p.x + z + w > W - 6 ? p.x - z - w : p.x + z, y = p.y + z + t > H - 6 ? p.y - z - t : p.y + z;
+    el.style.left = Math.max(6, Math.min(x, W - w - 6)) + 'px'; el.style.top = Math.max(6, Math.min(y, H - t - 6)) + 'px';
+  }
+  window.addEventListener('pointerdown', function (e) { SAWA = e.pointerType !== 'mouse'; SETP = { x: e.clientX, y: e.clientY }; setsuYame(); }, true);
+  window.addEventListener('mousemove', function (e) {
+    if (SAWA && !(e.movementX || e.movementY)) return;   // 指で押したあとに、ブラウザが作る動き
+    if (SETP && Math.hypot(e.clientX - SETP.x, e.clientY - SETP.y) <= 4) return;   // 手のぶれ・押したままの場所
+    SETP = { x: e.clientX, y: e.clientY }; setsuYame(); if (e.target !== cv || e.buttons || YUBI) return; SAWA = false;
+    var p = evPt(e); SETT = setTimeout(function () {
+      if (setsuDame()) return; var w = s2w(p.x, p.y), h = hitTest(w, true) || hitTest(w), it = h && itemById(h.itemId); if (!h) return;
+      S.setsu = { itemId: h.itemId, type: h.type, o: it[GEO[h.type]][h.idx], w: w }; draw();
+    }, 300);
+  });
+  cv.addEventListener('wheel', setsuYame, { passive: true }); cv.addEventListener('mouseleave', setsuYame); window.addEventListener('keydown', setsuYame); window.addEventListener('blur', setsuYame);
 
   // ---------------- 範囲選択（2026-12-27 ユーザー「クリック長押しで範囲選択」「レブロの範囲選択方法採用します」） ----------------
   // 長押し（または押したまま動かす）→ 囲んではなす。左ドラッグ＝全部入った物だけ、左右ドラッグ（左を押したまま右も押す）＝掛かった物も。スペースでも切り替え（2026-12-27 ユーザー。囲む向きは関係なし）。指には右ボタンが無いので、図面の上の切り替えボタン #btnKake で選ぶ（2026-12-27 ユーザー「ipadは切り替えの方がいいかな」。SET.boxKake に覚える）。
@@ -3774,4 +3822,4 @@
   var ready = window.NTSM_READY = init();
 })();
 
-;(window.HJ_HAN = window.HJ_HAN || {})['app.js'] = 'h20261229-02t12291328';
+;(window.HJ_HAN = window.HJ_HAN || {})['app.js'] = 'h20261229-03t12291400';
