@@ -6648,6 +6648,127 @@
   };
   /* 図の外形（太い線と口）をたどって、中に薄い色を敷く。線がつながらない所は何もしない */
   window.kqZu = function (it, old) { var n = draw; if (old) draw = o0.draw; try { return drawSp(it, false); } finally { draw = n; } };   // 試験用：前の図と新しい図を比べる
+  /* 伝票の図のバランスここから */
+  /* ユーザー 2026-12-29「画像・寸法線・フランジ種のマークなどバランスが気に食わない」。前は図を丸ごと枠に合わせて拡大・縮小していたので、部材ごとに字と印の大きさがばらばらだった。
+     形だけを枠に合わせて大きくし、字・寸法線・接続の印はどの部材も同じ大きさにして、口・板のすぐそばに寄せる。重なるときは外へ逃がす。伝票（画面・印刷・PDF）だけ。入力画面の図は変えない */
+  var BAL = {}, BALN = 0, FS = 9.5, MMU = 0.262;   // MMU＝図の1単位の mm（字 9.5 が約2.5mm）
+  function balance(svg, W, H) {
+    var NS = 'http://www.w3.org/2000/svg', at = function (e, n) { return +e.getAttribute(n); }, bbx = function (e) { var b = e.getBBox(); return [b.x, b.y, b.x + b.width, b.y + b.height]; };
+    var uni = function (a, b) { return a ? [Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[2], b[2]), Math.max(a[3], b[3])] : b.slice(); }, mv = function (r, d) { return [r[0] + d[0], r[1] + d[1], r[2] + d[0], r[3] + d[1]]; };
+    var hit = function (a, b, g) { return a[0] - g < b[2] && a[2] + g > b[0] && a[1] - g < b[3] && a[3] + g > b[1]; };
+    // 直の長さなどの「I」形の寸法（線3本＋すぐ後の字）を、ほかの寸法と同じ1つの寸法にまとめる
+    var IB = []; [].slice.call(svg.children).forEach(function (m) { var a = m.nextElementSibling, b = a && a.nextElementSibling, ok = function (e) { return e && e.tagName === 'line' && !e.getAttribute('stroke-dasharray') && at(e, 'stroke-width') > 0.5 && at(e, 'stroke-width') < 1 && e.parentNode === svg; }; if (!ok(m) || !ok(a) || !ok(b)) return;
+      var c = function (l, x, y) { return Math.hypot((at(l, 'x1') + at(l, 'x2')) / 2 - x, (at(l, 'y1') + at(l, 'y2')) / 2 - y) < 0.3 && Math.hypot(at(l, 'x1') - at(l, 'x2'), at(l, 'y1') - at(l, 'y2')) < 8.5; }; if (!c(a, at(m, 'x1'), at(m, 'y1')) || !c(b, at(m, 'x2'), at(m, 'y2'))) return;
+      var t = b.nextElementSibling, g = document.createElementNS(NS, 'g'); if (!t || t.getAttribute('data-sp') !== 't') t = null; g.setAttribute('data-sp', 'd'); m.parentNode.insertBefore(g, m); [m, a, b].concat(t ? [t] : []).forEach(function (e) { g.appendChild(e); }); g.setAttribute('data-ib', '1'); });
+    var geo = [], ext = [], ann = [], isA = function (e) { return e.hasAttribute('data-sp'); };
+    [].forEach.call(svg.children, function walk(e) {
+      if (/^(style|defs|title)$/.test(e.tagName)) return; if (isA(e)) { ann.push(e); return; }
+      if (e.tagName === 'g' && e.querySelector('[data-sp]')) { [].forEach.call(e.children, walk); return; }
+      if (e.tagName === 'line' && at(e, 'stroke-width') <= 0.5) { ext.push(e); return; }
+      if (e.tagName === 'rect' && /^#fff/.test(e.getAttribute('fill') || '') && at(e, 'stroke-width') < 1) { var lb = document.createElementNS(NS, 'g'); lb.setAttribute('data-box', '1'); e.parentNode.insertBefore(lb, e); lb.appendChild(e); ann.push(lb); return; }
+      geo.push(e);
+    });
+    if (!geo.length) return null;
+    var B = null; geo.forEach(function (e) { if (e.getAttribute('class') === 'kqm0') return; var b = bbx(e); if (b[2] - b[0] + b[3] - b[1] > 0) B = uni(B, b); }); if (!B || B[2] - B[0] < 2 || B[3] - B[1] < 2) return null;
+    // 形の線を点にしておく（印や寸法線が当たらないか見るため）
+    var pts = []; geo.forEach(function (e) { [].forEach.call(e.tagName === 'g' ? e.querySelectorAll('path,line,rect,circle') : [e], function (p) { if (p.getAttribute('class') === 'kqm0' || !p.getTotalLength) return; var l = p.getTotalLength(), n = Math.min(160, Math.ceil(l / 3)); for (var i = 0; i <= n; i++) { var q = p.getPointAtLength(l * i / n); pts.push([q.x, q.y]); } }); });
+    // 字の大きさをそろえ、灰色の字は黒く（FAXで消えないように）
+    ann.forEach(function (g) { [].forEach.call(g.querySelectorAll('text'), function (t) { t.setAttribute('font-size', at(t, 'font-size') < 9 && g.getAttribute('data-sp') !== 'd' ? 8.5 : FS); if (/^#[2-9a](.)\1|^#[2-9a](.)[2-9a]\2[2-9a]\2$/.test(t.getAttribute('fill') || '') && !/^#(1a|2a|d)/.test(t.getAttribute('fill'))) t.setAttribute('fill', '#111'); }); });
+    var items = ann.map(function (g) {
+      var o = { g: g, k: g.getAttribute('data-sp') || 'b' };
+      if (o.k === 'd') {
+        var ls = [].slice.call(g.querySelectorAll('line')), e2 = ls.filter(function (l) { return at(l, 'stroke-width') <= 0.5; }), m = ls.filter(function (l) { return at(l, 'stroke-width') > 0.5; });
+        if (!m.length) o.k = 't'; else {
+          o.m = m[0]; o.tk = m.slice(1); o.ex = e2; o.cs = [].slice.call(g.querySelectorAll('circle')); o.p = [at(m[0], 'x1'), at(m[0], 'y1'), at(m[0], 'x2'), at(m[0], 'y2')];
+          o.ax = Math.abs(o.p[0] - o.p[2]) < 0.2 ? 'v' : Math.abs(o.p[1] - o.p[3]) < 0.2 ? 'h' : 's'; o.mid = [(o.p[0] + o.p[2]) / 2, (o.p[1] + o.p[3]) / 2]; o.tx = [].slice.call(g.querySelectorAll(g.hasAttribute('data-ib') ? '[data-sp="t"]' : '.sub')); if (!o.tx.length) o.tx = [].slice.call(g.querySelectorAll('text')).map(function (t) { return t.parentNode === g ? t : t.parentNode; }); o.tb = o.tx.map(function (t) { return bbx(t); });
+          return o;
+        }
+      }
+      o.b = bbx(g); o.c = [(o.b[0] + o.b[2]) / 2, (o.b[1] + o.b[3]) / 2]; o.sz = o.k === 't' && /\d×\d/.test(g.textContent); return o;
+    });
+    // 札の枠とその字は一緒に動かす
+    items.forEach(function (b) { if (b.k !== 'b') return; items.forEach(function (t) { if (t.k === 't' && t.c[0] > b.b[0] && t.c[0] < b.b[2] && t.c[1] > b.b[1] && t.c[1] < b.b[3]) { t.own = b; } }); });
+    items.forEach(function (j) { if (j.k !== 'j') return; items.forEach(function (t) { if (j.pr || t.own || !t.sz || Math.abs(t.c[1] - j.c[1]) > 4) return; var gp = t.c[0] > j.c[0] ? t.b[0] - j.b[2] : j.b[0] - t.b[2]; if (gp > -2 && gp < 12) { t.own = j; j.pr = t; j.b0 = j.b; j.b = uni(j.b, t.b); j.c = [(j.b[0] + j.b[2]) / 2, (j.b[1] + j.b[3]) / 2]; } }); });
+    // 口（フランジ）の場所。印は、口に近づくあいだだけ寄せる（通り過ぎて別の所に付かないように）
+    var fls = [].map.call(svg.querySelectorAll('.kqf,.kqm0'), bbx).filter(function (b) { return b[2] - b[0] + b[3] - b[1] > 1; });
+    items.forEach(function (o) { if (o.k === 'd') return; o.nb = Math.min.apply(null, pts.map(function (p) { return Math.hypot(Math.max(o.b[0] - p[0], 0, p[0] - o.b[2]), Math.max(o.b[1] - p[1], 0, p[1] - o.b[3])); })); });
+    var lay = function (q) {
+      var ox = B[0], oy = B[1], C = [B[0], B[1], B[0] + (B[2] - B[0]) * q, B[1] + (B[3] - B[1]) * q], M = function (x, y) { return [x < B[0] ? x : x > B[2] ? C[2] + x - B[2] : ox + (x - ox) * q, y < B[1] ? y : y > B[3] ? C[3] + y - B[3] : oy + (y - oy) * q]; };
+      var P = pts.map(function (p) { return [ox + (p[0] - ox) * q, oy + (p[1] - oy) * q]; }), body = function (r, g) { for (var i = 0; i < P.length; i++) if (P[i][0] > r[0] - g && P[i][0] < r[2] + g && P[i][1] > r[1] - g && P[i][1] < r[3] + g) return true; return false; };
+      var F = fls.map(function (b) { return [ox + (b[0] - ox) * q, oy + (b[1] - oy) * q, ox + (b[2] - ox) * q, oy + (b[3] - oy) * q]; }), fd = function (r) { var m = 1e9; F.forEach(function (b) { m = Math.min(m, Math.hypot(Math.max(b[0] - r[2], 0, r[0] - b[2]), Math.max(b[1] - r[3], 0, r[1] - b[3]))); }); return m; };
+      var put = [], bad = function (rs, g, gb, sz) { return rs.some(function (r) { return body(r, gb) || put.some(function (o) { return hit(r, o, g) || sz === true && o.t && hit([r[0] - 6, r[1], r[2] + 6, r[3]], o, 0.5); }); }); };   // W×H は、ほかの寸法の数字と横に並ばない（続けて読まれないように）
+      // 外にある物を、当たる手前まで形のほうへ寄せる。もう当たっているときは外へ逃がす
+      var slide = function (rs, ax, sg, g, gb, max, sz) { var d = 0, t = function (d) { return rs.map(function (r) { return mv(r, ax ? [0, d] : [d, 0]); }); }; if (bad(rs, g, gb, sz)) { while (d < 90 && bad(t(sg * d), g, gb, sz)) d += 1; return sg * d; } while (d < max && !bad(t(-sg * (d + 1)), g, gb, sz) && !(sz === 'j' && F.length && fd(t(-sg * (d + 1))[0]) >= fd(t(-sg * d)[0]))) d += 1; return -sg * d; };
+      var R = {}, tot = C.slice();
+      var side = function (r) { var ex = [C[0] - (r[0] + r[2]) / 2, (r[0] + r[2]) / 2 - C[2], C[1] - (r[1] + r[3]) / 2, (r[1] + r[3]) / 2 - C[3]], m = Math.max.apply(null, ex), i = ex.indexOf(m); return m < 0 ? null : [i > 1 ? 1 : 0, i % 2 ? 1 : -1, m]; };
+      var free = function (i, o, gap) { var c = M(o.c[0], o.c[1]), r = mv(o.b, [c[0] - o.c[0], c[1] - o.c[1]]), s = side(r), d = [c[0] - o.c[0], c[1] - o.c[1]]; if (s) { var z = slide([r], s[0], s[1], o.k === 'j' ? 2.5 : 0.5, gap, Math.max(0, o.k === 'j' ? s[2] + (s[0] ? C[3] - C[1] : C[2] - C[0]) * 0.45 : (s[0] ? (s[1] < 0 ? C[1] - r[3] : r[1] - C[3]) : (s[1] < 0 ? C[0] - r[2] : r[0] - C[2])) - gap), o.k === 'j' ? 'j' : o.sz); d[s[0]] += z; r = mv(r, s[0] ? [0, z] : [z, 0]); } put.push(r); tot = uni(tot, r); R[i] = d; };
+      // ①形の中の字 ②接続の印（口のそば）③寸法線 ④W×H などの字
+      items.forEach(function (o, i) { if (o.k === 'd' || o.own || side(mv(o.b, [0, 0]).map(function (v, n) { var c = M(o.c[0], o.c[1]); return v + (n % 2 ? c[1] - o.c[1] : c[0] - o.c[0]); }))) return; var c = M(o.c[0], o.c[1]); R[i] = [c[0] - o.c[0], c[1] - o.c[1]]; var r0 = mv(o.b, R[i]), r1 = function (r) { return [r[0] + 1, r[1] + 2, r[2] - 1, r[3] - 2]; }; if (o.k === 't' && !/°/.test(o.g.textContent) && bad([r1(r0)], 0.5, 0.8)) { var hitd = null; for (var rr = 1; rr <= 11 && !hitd; rr++) for (var an = 0; an < 16 && !hitd; an++) { var dd = [rr * Math.cos(an * Math.PI / 8), rr * Math.sin(an * Math.PI / 8)]; if (!bad([r1(mv(r0, dd))], 0.5, 0.8)) hitd = dd; } if (hitd) R[i] = [R[i][0] + hitd[0], R[i][1] + hitd[1]]; } var rp = r1(mv(o.b, R[i])); put.push(rp); });
+      items.forEach(function (o, i) { if (o.k === 'j' && !R[i]) free(i, o, 3.5); });
+      items.forEach(function (o, i) { if (o.k !== 'd' && !o.own && !R[i] && !o.sz && o.nb <= 14) free(i, o, 3); });   // 形のすぐ横の小さい寸法は、寸法線より内側に
+      var ds = []; items.forEach(function (o, i) {
+        if (o.k !== 'd') return; var a = M(o.p[0], o.p[1]), b = M(o.p[2], o.p[3]), mid = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], e = { i: i, o: o, a: a, b: b, d: [mid[0] - o.mid[0], mid[1] - o.mid[1]], st: [0, 0] };
+        e.tr = o.tb.map(function (t) { return mv(t, e.d); }); e.lr = [Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[0], b[0]), Math.max(a[1], b[1])]; ds.push(e);
+      });
+      var gs = []; ds.forEach(function (e) { if (e.o.ax === 's') { gs.push([e]); return; } var k = e.o.ax === 'h' ? 1 : 0, g = gs.filter(function (g) { return g[0].o.ax === e.o.ax && Math.abs(g[0].a[k] - e.a[k]) < 1 && g.some(function (f) { return Math.max(f.lr[1 - k], e.lr[1 - k]) - Math.min(f.lr[3 - k], e.lr[3 - k]) < 60; }); })[0]; if (g) g.push(e); else gs.push([e]); });
+      gs.forEach(function (g) { g.k = g[0].o.ax === 'h' ? 1 : 0; var c = g[0].a[g.k]; g.s = g[0].o.ax === 's' ? 0 : c <= C[g.k] ? -1 : c >= C[g.k + 2] ? 1 : 0; g.f = g.s < 0 ? C[g.k] - c : c - C[g.k + 2]; });
+      gs.sort(function (a, b) { return (a.s ? 1 : 0) - (b.s ? 1 : 0) || a.f - b.f; }).forEach(function (g) {
+        var k = g.k; g.sort(function (a, b) { return a.lr[1 - k] - b.lr[1 - k]; });
+        // 狭い所が続いて数字どうしが当たるときは、1つおきに外へずらす
+        if (g[0].o.ax !== 's') { var out = g[0].tr[0] ? ((g[0].tr[0][k] + g[0].tr[0][k + 2]) / 2 >= g[0].a[k] ? 1 : -1) : 1; g.forEach(function (e, n) { var p = g[n - 1]; if (p && !p.up && p.tr[0] && e.tr[0] && hit(p.tr[0], e.tr[0], 0.8)) { e.st[k] = out * (k ? 9.5 : 10); e.up = 1; e.tr = e.tr.map(function (t) { return mv(t, e.st); }); } }); }
+        var rs = []; g.forEach(function (e) { rs.push(k ? [e.lr[0], e.lr[1] - 3.5, e.lr[2], e.lr[3] + 3.5] : [e.lr[0] - 3.5, e.lr[1], e.lr[2] + 3.5, e.lr[3]]); e.tr.forEach(function (t) { var q = [t[0] + 1, t[1] + 1.5, t[2] - 1, t[3] - 1.5]; q.t = 1; rs.push(q); }); });
+        var z = g.s ? slide(rs, k, g.s, 1.5, 4, 60) : 0; g.forEach(function (e) { e.z = k ? [0, z] : [z, 0]; if (g[0].o.ax === 's') e.z = [0, 0]; R[e.i] = e; });
+        rs.forEach(function (r) { var tt = r.t; r = mv(r, k ? [0, z] : [z, 0]); r.t = tt; put.push(r); tot = uni(tot, [r[0] - 1.6, r[1] - 1.6, r[2] + 1.6, r[3] + 1.6]); });
+      });
+      items.map(function (o, i) { return [o, i]; }).filter(function (a) { return a[0].k !== 'd' && !a[0].own && !R[a[1]]; }).sort(function (a, b) { return (b[0].sz ? 1 : 0) - (a[0].sz ? 1 : 0); }).forEach(function (a) { free(a[1], a[0], a[0].sz ? 4 : 5);
+        // 印の真上・真下に離れて浮いた W×H は、印のそばまで寄せる
+        if (!a[0].sz) return; var r = put.pop(), z = 0, js = items.map(function (o, i) { return o.k === 'j' && R[i] ? mv(o.b, R[i]) : null; }).filter(function (j) { return j && j[0] < r[2] && j[2] > r[0]; }).map(function (j) { return j[1] >= r[3] ? j[1] - r[3] : j[3] <= r[1] ? j[3] - r[1] : 0; }).filter(function (v) { return Math.abs(v) > 3 && Math.abs(v) < 40; }).sort(function (x, y) { return Math.abs(x) - Math.abs(y); })[0];
+        if (js) { var sg = js > 0 ? 1 : -1; while (z < Math.abs(js) - 1 && !bad([mv(r, [0, sg * (z + 1)])], 0.5, 3, true)) z += 1; R[a[1]][1] += sg * z; r = mv(r, [0, sg * z]); } put.push(r); });
+      items.forEach(function (o, i) { if (o.own) R[i] = R[items.indexOf(o.own)]; });
+      return { q: q, M: M, R: R, T: tot, C: C };
+    };
+    var u = MMU * 96 / 25.4, bw = B[2] - B[0], bh = B[3] - B[1], L, best = null;
+    for (var tr = 0; tr < 3; tr++) {   // 図が小さくなりすぎる込み入った部材だけ、字も少し小さく（最大2段）
+      var aw = W / u - 5, ah = H / u - 5, cap = Math.min(aw * (bw > bh * 2 ? 0.8 : 0.62) / bw, ah * 0.7 / bh), q = cap;
+      for (var n = 0; n < 7; n++) { L = lay(q); var tw = L.T[2] - L.T[0], th = L.T[3] - L.T[1]; if (tw <= aw && th <= ah) break; var k = Math.min(tw > aw ? (aw - tw + bw * q) / (bw * q) : 1, th > ah ? (ah - th + bh * q) / (bh * q) : 1); q *= Math.max(0.55, Math.min(0.97, k)); }
+      best = L; if (Math.max(bw * L.q / aw, bh * L.q / ah) > 0.36 && L.T[2] - L.T[0] <= aw && L.T[3] - L.T[1] <= ah) break; if (tr < 2) u *= 0.88;
+    }
+    L = best; var q1 = L.q, mm = L.M, set = function (l, a, b) { l.setAttribute('x1', f1(a[0])); l.setAttribute('y1', f1(a[1])); l.setAttribute('x2', f1(b[0])); l.setAttribute('y2', f1(b[1])); };
+    var inner = function (e, d) { if (!e.firstChild && e.tagName !== 'text') return; var w = document.createElementNS(NS, 'g'); w.setAttribute('transform', 'translate(' + f1(d[0]) + ' ' + f1(d[1]) + ')'); if (e.tagName === 'text') { e.parentNode.insertBefore(w, e); w.appendChild(e); return; } while (e.firstChild) w.appendChild(e.firstChild); e.appendChild(w); };
+    // 形：大きさだけ変えて、線の太さは同じに
+    geo.forEach(function (e) {
+      [].forEach.call([e].concat([].slice.call(e.querySelectorAll('*'))), function (p) { var w = p.getAttribute('stroke-width'); if (w) p.setAttribute('stroke-width', (+w / q1).toFixed(3)); var da = p.getAttribute('stroke-dasharray'); if (da) p.setAttribute('stroke-dasharray', da.split(/[ ,]+/).map(function (v) { return (+v / q1).toFixed(2); }).join(' ')); });
+      var g = document.createElementNS(NS, 'g'); g.setAttribute('transform', 'translate(' + f1(B[0] * (1 - q1)) + ' ' + f1(B[1] * (1 - q1)) + ') scale(' + q1.toFixed(4) + ')'); e.parentNode.insertBefore(g, e); g.appendChild(e);
+    });
+    var dms = items.filter(function (o) { return o.k === 'd'; }), near = function (x, y) { var r = null; dms.forEach(function (o) { if (o.ax === 's') return; var k = o.ax === 'h' ? 1 : 0; if (Math.abs((k ? y : x) - o.p[k]) < 5 && (k ? x : y) > Math.min(o.p[1 - k], o.p[3 - k]) - 3 && (k ? x : y) < Math.max(o.p[1 - k], o.p[3 - k]) + 3) r = o; }); return r; };
+    var exl = function (l, own) { var a = [at(l, 'x1'), at(l, 'y1')], b = [at(l, 'x2'), at(l, 'y2')], z = function (p) { var m = mm(p[0], p[1]), o = own || near(p[0], p[1]); if (!o || !o.z) return m; return [m[0] + o.z[0], m[1] + o.z[1]]; }, na = mm(a[0], a[1]), nb = z(b); if (!own && !near(b[0], b[1]) && near(a[0], a[1])) { na = z(a); nb = mm(b[0], b[1]); } set(l, na, nb); };
+    items.forEach(function (o, i) {
+      var r = L.R[i]; if (o.k !== 'd') { inner(o.g, r); return; } o.z = r.z;
+      var a = [r.a[0] + r.z[0], r.a[1] + r.z[1]], b = [r.b[0] + r.z[0], r.b[1] + r.z[1]]; set(o.m, a, b);
+      o.tk.forEach(function (l) { var c = [(at(l, 'x1') + at(l, 'x2')) / 2, (at(l, 'y1') + at(l, 'y2')) / 2], e = Math.hypot(c[0] - o.p[0], c[1] - o.p[1]) <= Math.hypot(c[0] - o.p[2], c[1] - o.p[3]) ? a : b, h = o.ax === 'h' ? [0, 3.5] : [3.5, 0]; set(l, [e[0] - h[0], e[1] - h[1]], [e[0] + h[0], e[1] + h[1]]); });
+      o.cs.forEach(function (c, n) { var e = n ? b : a; c.setAttribute('cx', f1(e[0])); c.setAttribute('cy', f1(e[1])); });
+      o.ex.forEach(function (l) { exl(l, o); }); o.tx.forEach(function (t) { inner(t, [r.d[0] + r.z[0] + r.st[0], r.d[1] + r.z[1] + r.st[1]]); });
+    });
+    ext.forEach(function (l) { exl(l); });
+    svg.setAttribute('data-bal', [W / u, H / u].map(f1).join(' ')); return true;
+  }
+  // 工場へ提出のPDF：電話番号の下線をなくす（白黒のFAXで「-」が消えるため。印刷と同じ見た目）
+  document.head.appendChild(document.createElement('style')).textContent = 'div[style*="-12000px"] .dp .co-link { color: #000 !important; text-decoration: none !important; }';
+  var sma0 = slipMovesApply, crop0 = cropSvgs;
+  slipMovesApply = function (root) {
+    root.querySelectorAll('.dp-cell-b svg').forEach(function (svg) {
+      var it = slipItemOf(svg); if (!it || it.type === 'other' || svg.hasAttribute('data-bal')) return; var W = svg.clientWidth, H = svg.clientHeight; if (W < 20 || H < 20) return;
+      var k = W + ' ' + H + ' ' + svg.innerHTML, c = BAL[k], raw = svg.innerHTML; spPrep(svg);
+      if (c) { svg.innerHTML = c[0]; svg.setAttribute('data-bal', c[1]); return; }
+      try { if (!balance(svg, W, H)) throw 0; if (++BALN > 400) { BAL = {}; BALN = 0; } BAL[k] = [svg.innerHTML, svg.getAttribute('data-bal')]; } catch (e) { svg.innerHTML = raw; svg.removeAttribute('data-spp'); svg.removeAttribute('data-bal'); }   // うまく置けないときは前のまま
+    }); sma0(root);
+  };
+  cropSvgs = function (root, sel) {
+    crop0(root, sel); root.querySelectorAll('svg[data-bal]').forEach(function (svg) {
+      try { var a = svg.getAttribute('data-bal').split(' ').map(Number), b = svg.getBBox(), k = Math.max(1, (b.width + 3) / a[0], (b.height + 3) / a[1]), w = a[0] * k, h = a[1] * k; svg.setAttribute('viewBox', [b.x + b.width / 2 - w / 2, b.y + b.height / 2 - h / 2, w, h].map(f1).join(' ')); } catch (e) { }
+    });
+  };
+  /* 伝票の図のバランスここまで */
   var tint = function (it) { return it.type === 'canvas' ? '#f6ecd2' : '#dbe7f3'; };   // キャンバスは布の色（アイコンと同じ）
   function look(s, it) {
     try { s = choku(s, it); var p = outlines(s); s = realFl(s, p, it); return p.length ? s.replace('</style>', function (m) { return m + p.map(function (q) { return '<path class="kqb" d="M' + q.map(function (a) { return f1(a[0]) + ' ' + f1(a[1]); }).join(' L') + ' Z" fill="' + tint(it) + '"/>'; }).join(''); }) : s; } catch (e) { return s; }
