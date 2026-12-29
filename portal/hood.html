@@ -1413,7 +1413,7 @@
           return p.then(function () {
             return window.html2canvas(dp, { scale: 2.2, backgroundColor: '#ffffff', logging: false }).then(function (cv) {
               if (i) pdf.addPage();
-              pdf.addImage(cv.toDataURL('image/jpeg', 0.6), 'JPEG', 0, 0, 210, 297);
+              pdf.addImage(cv.toDataURL('image/jpeg', 0.6), 'JPEG', 0, 0, 210, 297); if (window.nfPdf) nfPdf(pdf, dp);   // 紙のQRは細かい絵のまま重ねる
             });
           });
         }, Promise.resolve()).then(function () { tmp.remove(); return pdf.output('datauristring').split(',')[1]; }, function (e) { tmp.remove(); throw e; });
@@ -1475,5 +1475,6 @@
   })();
 </script>
 <script src="pv-pinch.js?v=2"></script>
+<script src="nifuda-qr.js?v=1" data-k="hood"></script>
 </body>
 </html>

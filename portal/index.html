@@ -250,7 +250,7 @@
 </style>
 <script>/* 見た目の作り直し（2026-12-24 ユーザー決定：案A・進め方1）。試し用URL（/portal-test/）と ?ui2=1 のときだけ新しい見た目（ui2.css・ui2.js・共通の kyotsu.css）。?ui2=0 で戻す。本番に入れる・前に戻すときは 試し用URL/make-honban.js */
 (function () { var UI2_HAJIME = true; /* 全員の初めの見た目。make-honban.js が書きかえる（true＝新しい、false＝前）*/ var on = UI2_HAJIME; try { var q = location.search; if (/[?&]ui2=1/.test(q)) localStorage.setItem('portalUi2', '1'); if (/[?&]ui2=0/.test(q)) localStorage.setItem('portalUi2', '0'); var k = localStorage.getItem('portalUi2'); on = k === '1' || (k !== '0' && (UI2_HAJIME || /\/portal-test2?\//.test(location.pathname))); } catch (e) {}
-  if (on) { document.documentElement.classList.add('ui2'); /* 暗い画面（2026-12-25）：設定の「画面の明るさ」（portalTheme＝auto・light・dark）か端末の設定 */ try { var th = localStorage.getItem('portalTheme') || 'auto'; if (th === 'dark' || (th !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches)) document.documentElement.dataset.theme = 'dark'; } catch (e) {} document.write('<link rel="stylesheet" href="kyotsu_icon.css?v=3"><link rel="stylesheet" href="kyotsu.css?v=4"><link rel="stylesheet" href="ui2.css?v=14"><link rel="stylesheet" href="ui2_dark.css?v=5"><script src="ui2.js?v=9" defer><\/script>'); } })();</script>
+  if (on) { document.documentElement.classList.add('ui2'); /* 暗い画面（2026-12-25）：設定の「画面の明るさ」（portalTheme＝auto・light・dark）か端末の設定 */ try { var th = localStorage.getItem('portalTheme') || 'auto'; if (th === 'dark' || (th !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches)) document.documentElement.dataset.theme = 'dark'; } catch (e) {} document.write('<link rel="stylesheet" href="kyotsu_icon.css?v=3"><link rel="stylesheet" href="kyotsu.css?v=4"><link rel="stylesheet" href="ui2.css?v=15"><link rel="stylesheet" href="ui2_dark.css?v=6"><script src="ui2.js?v=9" defer><\/script>'); } })();</script>
 </head>
 <body>
 <div class="app-container">
@@ -331,7 +331,7 @@ auth.languageCode = 'ja';   // パスワード再設定のメールと画面を�
 // 端末の控え（電波なしでも見られる）は1つのタブだけが持つ。2つ目からのタブは、開いている間だけの控えでサーバーと直接やりとりする。
 // 前は全部のタブで控えを分け合っていて、サーバーとやりとりするタブが裏にあると、ほかのタブに最新が届くまで約28秒待っていた（2026-11-05 確認）
 const db = initializeFirestore(app, { localCache: persistentLocalCache({ tabManager: persistentSingleTabManager() }) });
-const APP_VER = 'Ver.ポータル20261229-05';
+const APP_VER = 'Ver.ポータル20261229-07';
 /* 更新の内容（2026-11-16 ユーザー指示）。新しい Ver に入れ替わったあと最初に開いたとき、まだ見ていない Ver の分を窓で出す。設定の「更新履歴を見る」でも全部見られる。
    載せるもの（2026-11-16 ユーザー決定）：増えた機能／使う人が気づく不具合の直し（困っていた・報告が来たもの。裏の直しは載せない）／押す場所や使い方が変わる見た目の変更（色や大きさだけの変更は載せない）。
    1項目は短い1〜2文、です・ます、日本語と es（スペイン語）。who：all＝全員、mgr＝現場管理者とマスターだけ（この2つだけ）。
@@ -565,7 +565,7 @@ setInterval(() => upPump(), 30000);
 async function refreshShell() {
   if (!window.caches) return;
   const c = await caches.open('portal-shell-v1');
-  await Promise.all(['./', 'app.css', 'i18n.js', 'denpyo.html', 'maru.html', 'cons.html', 'kana.html', 'hood.html', 'kanagu.html', 'tsuika.html', 'daicho.html', 'memo.html', 'todoke.html', 'editor.js', 'picker.js', 'shinchoku.js', 'patrol.js', 'patrol_bg.webp', 'pv-pinch.js'].concat(document.documentElement.classList.contains('ui2') ? ['kyotsu.css', 'kyotsu_icon.css', 'ui2.css', 'ui2.js', 'ui2_order.css', 'ui2_order.js', 'ui2_cat.js', 'ui2_dark.css'].concat(['maru', 'cons', 'hood', 'kanagu', 'kana', 'tsuika', 'memo', 'todoke', 'denpyo'].map(x => 'ui2_dark_' + x + '.css')) : []).map(async u => {
+  await Promise.all(['./', 'app.css', 'i18n.js', 'denpyo.html', 'maru.html', 'cons.html', 'kana.html', 'hood.html', 'kanagu.html', 'tsuika.html', 'daicho.html', 'memo.html', 'todoke.html', 'editor.js', 'picker.js', 'shinchoku.js', 'patrol.js', 'patrol_bg.webp', 'nifuda.js', 'nifuda-qr.js', 'pv-pinch.js'].concat(document.documentElement.classList.contains('ui2') ? ['kyotsu.css', 'kyotsu_icon.css', 'ui2.css', 'ui2.js', 'ui2_order.css', 'ui2_order.js', 'ui2_cat.js', 'ui2_dark.css'].concat(['maru', 'cons', 'hood', 'kanagu', 'kana', 'tsuika', 'memo', 'todoke', 'denpyo'].map(x => 'ui2_dark_' + x + '.css')) : []).map(async u => {
     try { const r = await fetch(u + '?check=' + Date.now(), { cache: 'no-store' }); if (r.ok) await c.put(u, r); } catch (e) {}
   }));
 }
@@ -695,7 +695,7 @@ function show(panel, title, back, backLabel) {
   window.scrollTo(0, 0);
 }
 $('back').onclick = () => { if (backTo) backTo(); };
-const stopWatch = () => { if (stop) { stop(); stop = null; } xStop(); if (window.Shin) Shin.dispose(); if (window.Patrol) Patrol.dispose(); };
+const stopWatch = () => { if (stop) { stop(); stop = null; } xStop(); if (window.Shin) Shin.dispose(); if (window.Patrol) Patrol.dispose(); if (window.Nifuda) Nifuda.dispose(); };
 /* 入力された文の表示。訳は保存のあとにサーバーが作り、同じ文書の tr に入る（{ src, out, of }）。見ている人の言語と違う文は訳を出し、「原文」で元の文を開ける。
    mine：自分のコメントは元の文のまま出して「翻訳を見る」で訳を開ける。訳がまだ無いときと、元の文が直されたあとは、元の文を出す */
 const trOk = (text, tr) => tr && tr.out && tr.of === text ? tr : null;
@@ -1126,7 +1126,7 @@ onAuthStateChanged(auth, async user => {
     }
   } catch (e) {}
   coGroupsLoad(); coCheck();   // 会社名のグループ・Other の人の会社情報（2026-11-17）
-  if (nOpenId) nOpenById(nOpenId); else goMemoCheck();   // 通知を押して開いたときは、その場所へ
+  if (nfQ.length) nfOpen(); else if (nOpenId) nOpenById(nOpenId); else goMemoCheck();   // 通知を押して開いたときは、その場所へ
   relCheck(firstHere).then(dailyNag, dailyNag);   // 新しい Ver なら更新の内容を出す。そのあと日報のお願い（窓が閉じてから。2026-12-11）
 });
 
@@ -3278,11 +3278,11 @@ function showSiteForm(s) {
    1枚の中身は sites/{id}/orderBody、一覧に出す情報は sites/{id}/orders、記録は sites/{id}/orderLog */
 const O_KIND = {
   kaku: { host: 'denpyoHost', src: 'denpyo.html?v=31', title: '角ダクト注文', word: '伝票', log: '角ダクト', fn: 'Denpyo' },
-  maru: { host: 'maruHost', src: 'maru.html?v=14', title: '丸ダクト注文', word: '注文書', log: '丸ダクト', fn: 'Maru' },
-  cons: { host: 'consHost', src: 'cons.html?v=30', title: '消耗品注文', word: '注文書', log: '消耗品', fn: 'Cons' },
-  kana: { host: 'kanaHost', src: 'kana.html?v=28', title: '添付して工場へ提出', word: '注文書', log: '添付', fn: 'Kana' },
-  hood: { host: 'hoodHost', src: 'hood.html?v=42', title: 'フード注文', word: '注文書', log: 'フード', fn: 'Hood' },   // 厨房フード（箱型・山型・二重。数字入りの図の注文書。2026-11-03）
-  kanagu: { host: 'kanaguHost', src: 'kanagu.html?v=20', title: '金物注文', word: '注文書', log: '金物', fn: 'Kanagu' },   // 鋼材テンプレート（三角ブラケット・穴あきアングル。図面と立体図の注文書。2026-11-04）
+  maru: { host: 'maruHost', src: 'maru.html?v=15', title: '丸ダクト注文', word: '注文書', log: '丸ダクト', fn: 'Maru' },
+  cons: { host: 'consHost', src: 'cons.html?v=31', title: '消耗品注文', word: '注文書', log: '消耗品', fn: 'Cons' },
+  kana: { host: 'kanaHost', src: 'kana.html?v=29', title: '添付して工場へ提出', word: '注文書', log: '添付', fn: 'Kana' },
+  hood: { host: 'hoodHost', src: 'hood.html?v=43', title: 'フード注文', word: '注文書', log: 'フード', fn: 'Hood' },   // 厨房フード（箱型・山型・二重。数字入りの図の注文書。2026-11-03）
+  kanagu: { host: 'kanaguHost', src: 'kanagu.html?v=21', title: '金物注文', word: '注文書', log: '金物', fn: 'Kanagu' },   // 鋼材テンプレート（三角ブラケット・穴あきアングル。図面と立体図の注文書。2026-11-04）
   memo: { host: 'memoHost', src: 'memo.html?v=10', title: 'メモ', word: 'メモ', log: 'メモ', fn: 'Memo' },   // 各種書類。写真・PDF・白紙・方眼紙に書いて PDF で資料タブの選んだフォルダへ。一覧なし（2026-12-07 ユーザー指示）
   tsuika: { host: 'tsuikaHost', src: 'tsuika.html?v=12', title: '追加変更報告', word: '報告書', log: '追加変更', fn: 'Tsuika' },   // 各種書類の1つ目。A4縦・1報告1枚、写真・図の枠は白紙から書く（12/07）。PDFは資料タブの「追加変更報告／会社名」へ（2026-12-06 ユーザー構想）
   daicho: { host: 'daichoHost', src: 'daicho.html?v=1', title: '写真台帳', word: '台帳', log: '写真台帳', fn: 'Daicho' },   // 各種書類。A4縦に3枚・表紙あり/なし（2026-12-27 ユーザー決定 書式B）。写真は写真タブの物を番号で指す。PDFは資料タブの「写真台帳／会社名」へ
@@ -3337,9 +3337,12 @@ function gOpen(s) {
     });
   }).catch(e => { root.innerHTML = '<div style="padding:26px 8px; text-align:center;">' + esc(e.message) + '</div>'; });
 }
+let oSite = null;
 function oOpen(s) {
+  oSite = s;
   if (window.Shin) Shin.dispose();
   if (window.Patrol) Patrol.dispose();
+  if (window.Nifuda) Nifuda.dispose();
   const btn = (k, ic, t, sub) => '<button type="button" class="order-btn' + (k ? ' on' : '') + '"' + (k ? ' data-o="' + k + '"' : ' disabled') + '><span class="order-ic">' + ic + '</span><span class="order-t">' + t + '</span><span class="order-s">' + sub + '</span></button>';
   /* 注文資料タブの中の分け方（2026-12-07 ユーザー指示：「注文書」「各種書類」「安全書類」。安全書類は準備中で押せない。追加変更報告は各種書類） */
   const cat = (c, t) => '<button type="button" class="o-cat' + (oCat === c ? ' active' : '') + '"' + (c ? ' data-cat="' + c + '"' : ' disabled') + '>' + t + '</button>';
@@ -3352,17 +3355,44 @@ function oOpen(s) {
     ? btn('tsuika', '📝', '追加変更報告', '写真・PDF1枚＋コメント') + btn('daicho', '📷', '写真台帳', '写真を並べてPDFに') + btn('memo', '✏️', 'メモ', '方眼紙・写真・PDFに書く')
     : oCat === 'safety'
     ? btn('mochikomi', '🔌', '持込機械等使用届', '機械と点検表') + btn('tokka', '🧪', '有機溶剤・特定化学物質持込使用届', '薬品・SDS付き') + btn('kyatatsu', '🪜', '脚立使用許可願い', '2m未満の脚立') + btn('patrol', '🦺', '事業者パトロール', '点検・職長サイン')
-    : btn('maru', '◯', '丸ダクト注文', '注文書の入力') + (kakuOff() ? btn('', '▢', '角ダクト注文', '準備中') : btn('kaku', '▢', '角ダクト注文', '製作伝票の入力')) + btn('cons', '🧰', '消耗品注文', '注文書の入力') + btn('kana', '📎', '添付して工場へ提出', 'PDF・写真を添付') + btn('hood', '🍳', 'フード注文', '厨房フードの寸法を入力') + btn('kanagu', '🔩', '金物注文', 'テンプレートから入力') + btn('', '🌀', 'ダンパー', '準備中') + btn('', '📦', '内張チャンバー・ボックス', '準備中');
+    : btn('maru', '◯', '丸ダクト注文', '注文書の入力') + (kakuOff() ? btn('', '▢', '角ダクト注文', '準備中') : btn('kaku', '▢', '角ダクト注文', '製作伝票の入力')) + btn('cons', '🧰', '消耗品注文', '注文書の入力') + btn('kana', '📎', '添付して工場へ提出', 'PDF・写真を添付') + btn('hood', '🍳', 'フード注文', '厨房フードの寸法を入力') + btn('kanagu', '🔩', '金物注文', 'テンプレートから入力') + (nfCfg.on && !isPractice(s) ? btn('nifuda', '📦', '出荷・納品の記録', '注文書のQRで記録') : '') + btn('', '🌀', 'ダンパー', '準備中') + btn('', '📦', '内張チャンバー・ボックス', '準備中');
   const soon = U2() ? [...body.matchAll(/<button[^>]* disabled>.*?<span class="order-t">(.*?)<\/span>.*?<\/button>/g)] : [], live = soon.reduce((h, m) => h.replace(m[0], ''), body);   // 新しい見た目：まだ使えない物は下の1行にまとめる
   $('oRoot').innerHTML = cats + '<div class="order-grid">' + live + '</div>' + (soon.length ? '<div class="u2-soon"><b>準備中</b>' + soon.map(m => '<span>' + m[1] + '</span>').join('') + '</div>' : '');
   bindCats();
-  $('oRoot').querySelectorAll('[data-o]').forEach(b => { b.onclick = () => b.dataset.o === 'patrol' ? patOpen(s) : oShow(s, b.dataset.o); });
+  $('oRoot').querySelectorAll('[data-o]').forEach(b => { b.onclick = () => b.dataset.o === 'nifuda' ? nfList(s) : b.dataset.o === 'patrol' ? patOpen(s) : oShow(s, b.dataset.o); });
   // 電波が切れても一覧・会社の情報・ダクト仕様が出るように、電波のあるうちに読んで端末に控える
   if (!isOffline()) {
     getDocs(collection(db, 'sites', s.id, 'orders')).catch(() => {});
     getDocs(collection(db, 'companies')).catch(() => {});
     getDocs(collection(db, 'ductSpecs')).catch(() => {});
   }
+}
+/* 出荷・納品の記録（荷札QR。2026-12-29）。中身は nifuda.js（使うときに読み込む）、紙のQRは nifuda-qr.js。
+   マスターの設定 meta/nifuda：on＝使う、out＝「工場出荷」のボタンを出す。オフでも注文書のQRは印刷する（ユーザー決定） */
+let nfP = null, nfUnsub = null, nfCfg = { on: false, out: true };
+const nfRef = () => doc(db, 'meta', 'nifuda'), nfSet = d => { const x = (d && d.exists() && d.data()) || {}; nfCfg = { on: x.on === true, out: x.out !== false }; };
+const nfLoad = () => nfP = nfP || new Promise((ok, ng) => { const c = document.createElement('script'); c.src = 'nifuda.js'; c.onload = ok; c.onerror = () => { nfP = null; c.remove(); ng(new Error('読み込めませんでした。電波のある所で開き直してください。')); }; document.head.appendChild(c); });
+const nfC = s => ({ me, db, offline: isOffline, alert: uiAlert, fire, cfg: () => nfCfg, siteName: id => ((allSites || []).find(x => x.id === id) || {}).siteName || '', f: { collection, doc, onSnapshot, updateDoc, runTransaction, query, where }, back: () => { if (s) oOpen(s); } });
+function nfList(s) {
+  $('oRoot').innerHTML = '<div id="nfRoot"><div style="padding:26px 8px; text-align:center;">読み込んでいます…</div></div>';
+  nfLoad().then(() => { if ($('nfRoot')) Nifuda.list($('nfRoot'), s, nfC(s)); }).catch(e => { if ($('nfRoot')) $('nfRoot').innerHTML = '<div style="padding:26px 8px; text-align:center;">' + esc(e.message) + '</div>'; });
+}
+onAuthStateChanged(auth, u => {
+  if (nfUnsub) { nfUnsub(); nfUnsub = null; }
+  if (!u) { nfCfg = { on: false, out: true }; if (window.Nifuda) Nifuda.close(); return; }
+  nfUnsub = onSnapshot(nfRef(), d => { const was = nfCfg.on; nfSet(d); if (was !== nfCfg.on && $('oRoot') && $('oRoot').querySelector('.order-grid') && oSite) oOpen(oSite); }, () => {});
+});
+// 注文書のQRを読んで開いたとき（?現場.注文書.紙の印）。ログインの前なら、ログインしてから開く。アドレスからは消しておく
+let nfQ = (location.search.match(/^\?([\w-]+)\.([\w-]+)\.(\w+)(?:&|$)/) || []).slice(1, 4);
+if (nfQ.length) { try { history.replaceState(history.state, '', location.pathname); } catch (e) {} }
+async function nfOpen() {
+  if (!nfQ.length || !me) return;
+  const [site, order, part] = nfQ; nfQ = [];
+  try {
+    nfSet(await oRead(() => getDoc(nfRef()), () => getDocFromCache(nfRef())).catch(() => null));
+    if (!nfCfg.on) { uiAlert('「出荷・納品の記録」は、今は使わない設定になっています。'); return; }
+    await nfLoad(); if (me) Nifuda.open({ site, order, part }, nfC());
+  } catch (e) { uiAlert((e && e.message) || ''); }
 }
 /* 事業者パトロール（2026-12-28）。中身は patrol.js（使うときに読み込む）。始めるのはマスターだけ、点検者は現場の担当でない人も選べる。
    頼まれた人（点検者・職長）には、現場選択の上に「あなたへのお願い」を出す。patrols は、サインが済んでPDFを保存したら消える */
@@ -3814,6 +3844,8 @@ function oHost(s, k) {
   };
   return {
     site: s.siteName, userName: me.name || '',
+    // 荷札QR：紙に付けるQRのもとと、「どの紙に何が載っているか」の保存。練習用現場は付けない
+    nf: isPractice(s) ? null : { site: s.id, base: new URL('./', location.href).href.split('?')[0] + '?', save: (id, json) => { const d = JSON.parse(json); fire(setDoc(doc(db, 'sites', s.id, 'nifuda', id), { ...d, upd: Date.now(), by: me.uid }, { merge: true }), '注文書のQR'); } },
     call: (fn, args) => (async () => {
       if (!fns[fn]) throw new Error('この操作はまだ使えません（' + fn + '）。');
       return fns[fn](...(args || []));
@@ -5241,6 +5273,7 @@ async function setOpen(cat) {
     '<div class="info-card"><div class="card-header-row"><span style="font-weight: 700;">🛠 不具合の報告</span></div><button type="button" id="bugGo" class="btn btn-dark">不具合を報告する</button><div class="set-note">おかしな所を見つけたら、説明と画面の写真を送ってください。</div>' +
     '</div>' +
     (me.isMaster ? '<div class="info-card" data-sc="master"><div class="card-header-row"><span style="font-weight: 700;">🛠 不具合の報告（マスター）</span></div><label class="switch-row"><span>各画面に不具合修正ボタンを出す（テスト運用の間）</span><input type="checkbox" id="bugSw"' + (bugShow ? ' checked' : '') + '></label><button type="button" id="bugAll" class="btn btn-outline" style="margin-top: 8px;">不具合報告の一覧</button></div>' : '') +
+    (me.isMaster ? '<div class="info-card" data-sc="master"><div class="card-header-row"><span style="font-weight: 700;">📦 出荷・納品の記録（注文書のQR）</span></div><label class="switch-row"><span>この仕組みを使う</span><input type="checkbox" id="nfOn"' + (nfCfg.on ? ' checked' : '') + '></label><label class="switch-row"><span>「工場出荷」のボタンを出す</span><input type="checkbox" id="nfOut"' + (nfCfg.out ? ' checked' : '') + '></label><div class="set-note">全員の画面に効きます。使わないときも、注文書のQRは印刷されます。</div></div>' : '') +
     (me.isMaster ? '<div class="info-card" data-sc="master"><button type="button" id="goUsers" class="btn btn-outline">人の管理</button></div>' +
       // 安全書類の届のPDFの書き換え禁止パスワード（2026-12-07 ユーザー指示：マスターの設定で入れて覚えておく）。サーバーにだけ置き、画面には出さない
       '<div class="info-card" data-sc="master"><div class="card-header-row"><span style="font-weight: 700;">🔒 安全書類の届のPDF</span></div>' +
@@ -5286,6 +5319,7 @@ async function setOpen(cat) {
   };
   $('bugGo').onclick = () => bugOpen(false);
   if ($('bugSw')) $('bugSw').onchange = e => fire(setDoc(bugRef(), { on: e.target.checked, at: Date.now(), by: me.uid }), '不具合修正ボタンの設定');
+  if ($('nfOn')) { const sync = () => { $('nfOut').disabled = !$('nfOn').checked; }; sync(); $('nfOn').onchange = $('nfOut').onchange = () => { sync(); fire(setDoc(nfRef(), { on: $('nfOn').checked, out: $('nfOut').checked, at: Date.now(), by: me.uid }), '出荷・納品の記録の設定'); }; }
   if ($('bugAll')) $('bugAll').onclick = () => bugList();
   if ($('goUsers')) $('goUsers').onclick = () => showUsers();
   if ($('tdPwSave')) {
