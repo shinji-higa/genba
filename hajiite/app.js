@@ -284,13 +284,13 @@
     return p.doc;
   }
   // 図面のファイルを1つ読む（画像・CAD は PDF に直す）。返り { key, doc, pages 入れるページ, base 名前, cad }。やめた・読めないときは null。tan＝1ページだけ選ぶ（差し替え）
-  async function zumenYomu(f, tan) {
+  async function zumenYomu(f, tan, nokori) {
       var shu = window.NTSM_ZUMEN ? window.NTSM_ZUMEN.shurui(f.name, f.type) : /\.pdf$/i.test(f.name) ? 'pdf' : '', cad = null, bytes, fname = f.name;
       if (!shu) { toast(f.name + ' は図面として読めません（読めるのは PDF・写真・画像と、CAD の JWW・JWC・DXF・DWG）', true); return null; }
       if (shu === 'pdf') bytes = new Uint8Array(await f.arrayBuffer());
       else {   // 画像・CAD は、ここで PDF に直す（2026-12-27）
         toast(f.name + ' を読んでいます…'); await new Promise(function (r) { setTimeout(r, 60); });
-        try { cad = await window.NTSM_ZUMEN.pdfNi(f); } catch (e) { toast(f.name + '：' + e.message, true); return null; }
+        try { cad = await (shu === 'gazo' && window.NTSM_SHASHIN ? window.NTSM_SHASHIN.naosu(f, nokori) : window.NTSM_ZUMEN.pdfNi(f)); if (cad.yame) { toast('写真を入れるのをやめました'); return { yame: true, cad: cad }; } } catch (e) { toast(f.name + '：' + e.message, true); return null; }
         bytes = cad.bytes; fname = f.name.replace(/\.[^.]+$/, '') + '.pdf';
       }
       var key = nid('f');
@@ -308,9 +308,10 @@
   }
   async function addPdfFiles(files) {
     await ready; // 前回の続きを読み終わってから入れる
-    var added = 0, shirase = [], hajime1 = null;
+    var added = 0, shirase = [], hajime1 = null, sumi = [];
     for (var i = 0; i < files.length; i++) {
-      var z = await zumenYomu(files[i]); if (!z) continue;
+      if (sumi.indexOf(files[i]) >= 0) continue;   // 前の写真につなげた続きの写真
+      var z = await zumenYomu(files[i], false, files.slice(i + 1).filter(function (g) { return sumi.indexOf(g) < 0; })); if (!z) continue; if (z.cad && z.cad.tsukatta) sumi = sumi.concat(z.cad.tsukatta); if (z.yame) continue;
       var key = z.key, doc = z.doc, pages = z.pages, cad = z.cad, base = z.base; if (cad && cad.msg) shirase.push(cad.msg);
       snap();
       for (var pi = 0; pi < pages.length; pi++) {
@@ -509,7 +510,7 @@
   function shakuMaru(s) { return Math.abs(s - Math.round(s)) < .02 ? Math.round(s) : Math.round(s * 100) / 100; }
   async function sashikae(f) {
     await ready; var d = curDrawing(); if (!d) return; if (S.tracing) stopTracing(true); saveView();
-    var z = await zumenYomu(f, true); if (!z || curDrawing() !== d) return;
+    var z = await zumenYomu(f, true); if (!z || z.yame || curDrawing() !== d) return;
     var pg = z.pages[0], cad = z.cad && z.cad.cad ? z.cad.cad.concat(z.cad.scale || 0) : null, a = await kamiO(d.pdf, d.page), b = await kamiO(z.key, pg);
     a.cad = d.cad; b.cad = cad; a.scale = d.scale; b.scale = z.cad && z.cad.scale; toast('前の図面と位置を合わせています…');
     await idbPut('pdf', z.key, { name: S.pdfs[z.key].name, bytes: S.pdfs[z.key].bytes });
@@ -3821,4 +3822,4 @@
   var ready = window.NTSM_READY = init();
 })();
 
-;(window.HJ_HAN = window.HJ_HAN || {})['app.js'] = 'h20261229-05';
+;(window.HJ_HAN = window.HJ_HAN || {})['app.js'] = 'h20261229-06';

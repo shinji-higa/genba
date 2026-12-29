@@ -73,13 +73,13 @@
   var api = { shiyo: shiyo, omosa1: omosa1, keisan: keisan, K0: K0 };
   if (node) { module.exports = api; return; }
 
-  // ---------------- 画面（見積の上の帯の「重さ・吊り」。帯の下に出す） ----------------
+  // ---------------- 画面（見積の上の帯の「長さ・吊り」。帯の下に出す） ----------------
   var H = root.HAJIITE, UI = root.NTSM_UI, S = root.__hiroi, C = root.HiroiCalc, esc = UI.esc, bx = document.getElementById('hjKan');
   function kg(v) { return Math.round(v).toLocaleString('ja-JP'); }
   function dasu(R) {
     var o = keisan(C, H.G.M, S.proj.drawings.filter(function (d) { return d.scale; }), S.proj.items, R);
     var kh = o.k !== 1 ? '（×' + o.k + '）' : '';
-    return '<div class="hjKanH"><b>ダクトの重さと吊りの数（目安）</b><span class="hint">見積の金額には入りません</span></div><div class="hjKan2"><div class="hjKanL">' + (o.dan.length ? '<table class="hjKanT"><thead><tr><th>段</th><th>直管の長さ' + kh + '</th><th>重さ</th><th>吊りの数</th></tr></thead><tbody>' +
+    return '<div class="hjKanH"><b>ダクトの長さと吊りの数（目安）</b><span class="hint">見積の金額には入りません</span></div><div class="hjKan2"><div class="hjKanL">' + (o.dan.length ? '<table class="hjKanT"><thead><tr><th>段</th><th>直管の長さ' + kh + '</th><th>重さ</th><th>吊りの数</th></tr></thead><tbody>' +
       o.dan.map(function (d) { return '<tr><td>' + esc([d.name, d.sub].filter(Boolean).join('　')) + '</td><td>' + H.kazu(d.m) + ' m</td><td>' + kg(d.kg) + ' kg</td><td>' + d.tsuri + ' か所</td></tr>'; }).join('') +
       '<tr class="z"><td>合計</td><td>' + H.kazu(o.m) + ' m</td><td>' + kg(o.kg) + ' kg</td><td>' + o.tsuri + ' か所</td></tr></tbody></table>' : '<p>重さを出せる直管がありません</p>') +
       (o.nai.length ? '<p><b>入れていない物 ' + o.nai.length + '件：</b>' + o.nai.map(function (x) { return esc(x.na) + ' ' + H.kazu(x.n) + esc(x.unit) + (x.why ? '（' + esc(x.why) + '）' : ''); }).join('、') + '</p>' : '') + '</div><div class="hjKanR">' +
@@ -95,4 +95,4 @@
   api.dasu = dasu; root.HAJIITE_OMOSA = api;
 })(typeof window !== 'undefined' ? window : this);
 
-;(window.HJ_HAN = window.HJ_HAN || {})['omosa.js'] = 'hk20261229-05';
+;(window.HJ_HAN = window.HJ_HAN || {})['omosa.js'] = 'hk20261229-06';
