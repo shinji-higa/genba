@@ -16,6 +16,13 @@
   var K0 = 1.1;   // 長さの余裕の初め
   function r1(v) { return Math.round(v * 10 + 1e-9) / 10; }
 
+  // 行の数字を丸めて、足すと合計にぴったり合うようにする（2026-12-29 ユーザー「ぴったり合わす」）。切り捨てたあと、余った分を端数の大きい行から1つずつ足す。合計は本当の合計を丸めた物
+  function wakeru(l, n, to, bai) {
+    var go = Math.round(l.reduce(function (a, x) { return a + x[n]; }, 0) * bai + 1e-6), v = l.map(function (x) { return Math.floor(x[n] * bai + 1e-6); }), nokori = go - v.reduce(function (a, b) { return a + b; }, 0);
+    l.map(function (x, i) { return [x[n] * bai - v[i], i]; }).sort(function (a, b) { return b[0] - a[0] || a[1] - b[1]; }).slice(0, Math.max(0, nokori)).forEach(function (p) { v[p[1]]++; });
+    l.forEach(function (x, i) { x[to] = v[i] / bai; }); return go / bai;
+  }
+
   // 仕様の名前（と、見積で選んだ工法）→ 重さの計算の仕様。決められない物は { why }
   function shiyo(maru, name, kh) {
     var n = T.norm(name), y = A.yomu(name), sm = /排煙/.test(n), ko = /高圧/.test(n), ku = /厨房/.test(n);
@@ -37,7 +44,7 @@
     return { s: sp.s, w: J.weight(q).w };
   }
 
-  /* 返り：{ dan:[{ key, name, sub, kg, tsuri, m }], siyo:[{ s, name, m, kg, p, p0, tsuri }], kg, tsuri, m（余裕を掛けた長さ）, tate（吊りに数えない立ち上がり m）, nai:[{ na, n, unit, why }], k } */
+  /* 返り：{ dan:[{ key, name, sub, kg, kgH（画面に出す丸めた重さ）, tsuri, m }], siyo:[{ s, name, m, kg, p, p0, tsuri }], kg, tsuri, m（余裕を掛けた長さ）, tate（吊りに数えない立ち上がり m）, nai:[{ na, n, unit, why }], k } */
   function keisan(C, M, ds, items, R) {
     var O = M.omosa || {}, k = Mi.num(O.k) >= 1 ? Mi.num(O.k) : K0, dm = {}, dan = {}, si = {}, nk = {}, nai = [], tate = 0, kq = {}; ds.forEach(function (d) { dm[d.id] = d; });
     // 見積で選んだ工法（仕様の名前に工法が無い物のため）
@@ -66,11 +73,11 @@
     });
     var jun = {}; (R ? R.groups : []).forEach(function (g, i) { jun[g.key] = i; });
     var l = Object.keys(dan).map(function (x) { return dan[x]; }).sort(function (a, b) { return (jun[a.key] == null ? 1e6 : jun[a.key]) - (jun[b.key] == null ? 1e6 : jun[b.key]); }), f = function (n) { return l.reduce(function (a, d) { return a + d[n]; }, 0); };
-    var sl = Object.keys(si).map(function (x) { return si[x]; }), mz = r1(f('m')); l.concat(sl).forEach(function (a) { a.m = r1(a.m); });
-    return { dan: l, siyo: sl, kg: f('kg'), tsuri: f('tsuri'), m: mz, tate: r1(tate), nai: nai, k: k };
+    var sl = Object.keys(si).map(function (x) { return si[x]; }), kz = wakeru(l, 'kg', 'kgH', 1), mz = wakeru(l, 'm', 'mH', 10); wakeru(sl, 'kg', 'kgH', 1); wakeru(sl, 'm', 'mH', 10); l.concat(sl).forEach(function (a) { a.m = a.mH; });
+    return { dan: l, siyo: sl, kg: f('kg'), kgH: kz, tsuri: f('tsuri'), m: mz, tate: r1(tate), nai: nai, k: k };
   }
 
-  var api = { shiyo: shiyo, omosa1: omosa1, keisan: keisan, K0: K0 };
+  var api = { shiyo: shiyo, omosa1: omosa1, keisan: keisan, K0: K0, wakeru: wakeru };
   if (node) { module.exports = api; return; }
 
   // ---------------- 画面（見積の上の帯の「長さ・吊り」。帯の下に出す） ----------------
@@ -80,11 +87,11 @@
     var o = keisan(C, H.G.M, S.proj.drawings.filter(function (d) { return d.scale; }), S.proj.items, R);
     var kh = o.k !== 1 ? '（×' + o.k + '）' : '';
     return '<div class="hjKanH"><b>ダクトの長さと吊りの数（目安）</b><span class="hint">見積の金額には入りません</span></div><div class="hjKan2"><div class="hjKanL">' + (o.dan.length ? '<table class="hjKanT"><thead><tr><th>段</th><th>直管の長さ' + kh + '</th><th>重さ</th><th>吊りの数</th></tr></thead><tbody>' +
-      o.dan.map(function (d) { return '<tr><td>' + esc([d.name, d.sub].filter(Boolean).join('　')) + '</td><td>' + H.kazu(d.m) + ' m</td><td>' + kg(d.kg) + ' kg</td><td>' + d.tsuri + ' か所</td></tr>'; }).join('') +
-      '<tr class="z"><td>合計</td><td>' + H.kazu(o.m) + ' m</td><td>' + kg(o.kg) + ' kg</td><td>' + o.tsuri + ' か所</td></tr></tbody></table>' : '<p>重さを出せる直管がありません</p>') +
+      o.dan.map(function (d) { return '<tr><td>' + esc([d.name, d.sub].filter(Boolean).join('　')) + '</td><td>' + H.kazu(d.m) + ' m</td><td>' + kg(d.kgH) + ' kg</td><td>' + d.tsuri + ' か所</td></tr>'; }).join('') +
+      '<tr class="z"><td>合計</td><td>' + H.kazu(o.m) + ' m</td><td>' + kg(o.kgH) + ' kg</td><td>' + o.tsuri + ' か所</td></tr></tbody></table>' : '<p>重さを出せる直管がありません</p>') +
       (o.nai.length ? '<p><b>入れていない物 ' + o.nai.length + '件：</b>' + o.nai.map(function (x) { return esc(x.na) + ' ' + H.kazu(x.n) + esc(x.unit) + (x.why ? '（' + esc(x.why) + '）' : ''); }).join('、') + '</p>' : '') + '</div><div class="hjKanR">' +
       (o.siyo.length ? '<table class="hjKanT"><thead><tr><th>仕様</th><th>長さ' + kh + '</th><th>重さ</th><th>吊りピッチ</th><th>吊りの数</th></tr></thead><tbody>' + o.siyo.map(function (s) {
-        return '<tr><td>' + esc(s.name) + '</td><td>' + H.kazu(s.m) + ' m</td><td>' + kg(s.kg) + ' kg</td><td><input data-op="' + s.s + '" inputmode="decimal" value="' + s.p + '"> m' + (s.p !== s.p0 ? ' <i class="te">初め ' + s.p0 + '</i>' : '') + '</td><td>' + s.tsuri + ' か所</td></tr>'; }).join('') + '</tbody></table>' : '') +
+        return '<tr><td>' + esc(s.name) + '</td><td>' + H.kazu(s.m) + ' m</td><td>' + kg(s.kgH) + ' kg</td><td><input data-op="' + s.s + '" inputmode="decimal" value="' + s.p + '"> m' + (s.p !== s.p0 ? ' <i class="te">初め ' + s.p0 + '</i>' : '') + '</td><td>' + s.tsuri + ' か所</td></tr>'; }).join('') + '</tbody></table>' : '') +
       '<p><label>長さの余裕 <input data-ok inputmode="decimal" value="' + o.k + '"> 倍</label></p><p class="hint">長さ＝拾った長さ×長さの余裕。重さ＝直管1mの重さ（接合部・補強を含む）×長さ。保温と内貼は入っていません。<br>吊りの数＝拾い1本ごとに 長さ÷吊りピッチ を切り上げ。' + (o.tate ? '立ち上がり・立ち下がり ' + H.kazu(o.tate) + 'm は数えていません。' : '') + '手拾い入力は全部、横引きとして数えます。<br>元：公共建築設備工事標準図・標準仕様書（機械）令和7年版、ダクトメーカーの質量表。丸の低圧・排煙は差込みで計算。</p></div></div>';
   }
   bx.addEventListener('change', function (e) {
@@ -95,4 +102,4 @@
   api.dasu = dasu; root.HAJIITE_OMOSA = api;
 })(typeof window !== 'undefined' ? window : this);
 
-;(window.HJ_HAN = window.HJ_HAN || {})['omosa.js'] = 'hk20261229-06';
+;(window.HJ_HAN = window.HJ_HAN || {})['omosa.js'] = 'hk20261229-07';
