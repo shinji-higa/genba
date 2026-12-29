@@ -193,4 +193,4 @@
   api.dasu = dasu; root.HAJIITE_BETSU = api;
 })(typeof window !== 'undefined' ? window : this);
 
-;(window.HJ_HAN = window.HJ_HAN || {})['betsuan.js'] = 'h20261229-09';
+;(window.HJ_HAN = window.HJ_HAN || {})['betsuan.js'] = 'h20261229-13';

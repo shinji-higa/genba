@@ -3845,4 +3845,4 @@
   var ready = window.NTSM_READY = init();
 })();
 
-;(window.HJ_HAN = window.HJ_HAN || {})['app.js'] = 'h20261229-09';
+;(window.HJ_HAN = window.HJ_HAN || {})['app.js'] = 'h20261229-13';
