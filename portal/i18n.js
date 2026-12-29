@@ -57,7 +57,7 @@
       '新規報告入力': 'Nuevo informe', '閉じる': 'Cerrar', '報告属性': 'Tipo de informe', '報告内容': 'Contenido',
       '画像添付（写真）': 'Adjuntar foto', '写真を撮影 / 選択': 'Tomar o elegir foto', '写真の保存先フォルダ': 'Carpeta para la foto',
       '資料データ添付（PDF等）': 'Adjuntar documento (PDF, etc.)', '資料ファイルを選択': 'Elegir documento', '資料の保存先フォルダ': 'Carpeta para el documento',
-      '報告を送信する': 'Enviar informe', '送信中...': 'Enviando...', '報告を送信中...': 'Enviando informe...', 'キャンセル': 'Cancelar', 'キャンセルする': 'Cancelar',
+      '報告を送信する': 'Enviar informe', '送信中...': 'Enviando...', '報告を送信中...': 'Enviando informe...', 'キャンセル': 'Cancelar', 'キャンセルする': 'Cancelar', '搬入日が空です。このまま提出しますか？': 'La fecha de entrega está vacía. ¿Enviar así?', 'このまま提出': 'Enviar así', '搬入日を入れる': 'Poner la fecha',
       '文字のみ': 'Solo texto', '標準グリッド': 'Cuadrícula', '拡大表示': 'Vista grande',
       '報告を読み込んでいます...': 'Cargando informes...', '報告データを読み込んでいます...': 'Cargando informes...',
       '報告を再読み込み': 'Recargar informes', '該当する報告はありません。': 'No hay informes.',

@@ -79,8 +79,22 @@
     }
     sum(); setInterval(sum, 600);   // 一覧から開いたときなど、画面の側で値が入ることがあるので見直す
   }
+  /* 搬入日が空のまま「工場へ提出」を押したら確認を出す。空のままでも提出できる（2026-12-29 ユーザー指示）。6種類の注文書で共通 */
+  function dateAsk() {
+    var f = window.openSubmit, host = window.HOST; if (typeof f !== 'function' || !$('fDelivDate') || !host || !host.confirm) return;
+    window.openSubmit = function () {
+      var me = this, a = arguments;
+      if (val('fDelivDate') || !window.S || !(S.items || []).length || (window.revLocked && revLocked())) return f.apply(me, a);
+      host.confirm('搬入日が空です。このまま提出しますか？', 'このまま提出', '搬入日を入れる').then(function (ok) {
+        if (ok) return f.apply(me, a);
+        if ($('pvBg') && $('pvBg').classList.contains('open')) closeSheet('pvBg');   // 出来上がりの注文書を見ているとき
+        var r = dRow || $('fDelivDate'), i = dRow ? dRow.querySelector('input') : r; r.scrollIntoView({ block: 'center' }); i.focus({ preventScroll: true }); try { i.showPicker(); } catch (e) {}
+      });
+    };
+  }
   function start() {
     fold();
+    dateAsk();
     emoRun();
     new MutationObserver(function () { if (!emoBusy) { emoBusy = true; requestAnimationFrame(emoRun); } }).observe(document.body, { childList: true, subtree: true, characterData: true });
     topH(); build();
