@@ -207,6 +207,7 @@
     #printArea img { display: block; max-width: 100%; max-height: 98vh; margin: 0 auto; }
   }
   #bugFab:disabled { background: #7a0009; }
+  html[data-theme=dark] #bugOv { background: rgba(0,0,0,0.6); }
   #bugOv { position: fixed; inset: 0; z-index: 9900; background: rgba(17,17,17,0.55); display: flex; align-items: center; justify-content: center; padding: 12px; }
   .bug-box { background: #fff; color: #111; width: min(620px, 100%); max-height: 100%; overflow: auto; border-radius: 10px; padding: 14px; box-sizing: border-box; }
   .bug-h { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-weight: 800; font-size: 1.05rem; margin-bottom: 10px; }
@@ -331,7 +332,7 @@ auth.languageCode = 'ja';   // パスワード再設定のメールと画面を�
 // 端末の控え（電波なしでも見られる）は1つのタブだけが持つ。2つ目からのタブは、開いている間だけの控えでサーバーと直接やりとりする。
 // 前は全部のタブで控えを分け合っていて、サーバーとやりとりするタブが裏にあると、ほかのタブに最新が届くまで約28秒待っていた（2026-11-05 確認）
 const db = initializeFirestore(app, { localCache: persistentLocalCache({ tabManager: persistentSingleTabManager() }) });
-const APP_VER = 'Ver.ポータル20261229-21';
+const APP_VER = 'Ver.ポータル20261229-22';
 /* 更新の内容（2026-11-16 ユーザー指示）。新しい Ver に入れ替わったあと最初に開いたとき、まだ見ていない Ver の分を窓で出す。設定の「更新履歴を見る」でも全部見られる。
    載せるもの（2026-11-16 ユーザー決定）：増えた機能／使う人が気づく不具合の直し（困っていた・報告が来たもの。裏の直しは載せない）／押す場所や使い方が変わる見た目の変更（色や大きさだけの変更は載せない）。
    1項目は短い1〜2文、です・ます、日本語と es（スペイン語）。who：all＝全員、mgr＝現場管理者とマスターだけ（この2つだけ）。
@@ -5034,12 +5035,24 @@ function bugBlob(cv) {
   c.getContext('2d').drawImage(cv, 0, 0, c.width, c.height);
   return new Promise(ok => c.toBlob(ok, 'image/jpeg', 0.75));
 }
+/* 写す部品（html2canvas）は color() などの新しい色の書き方（color-mix の計算後）を読めずに止まる。写し取った控えの中だけ、ふつうの rgba に置き換える（2026-12-29 不具合報告）。
+   絵の印（mask）は■に、影はカードの中までにじんで写るので、印は同じ色の絵に替え、外側の影は外す（タブの下線は内側の影なので残す） */
+function bugColors(d) {
+  const c = document.createElement('canvas'); c.width = c.height = 1;
+  const x = c.getContext('2d', { willReadFrequently: true }), memo = {}, RE = /\b(?:color|oklab|oklch|lab|lch)\([^()]*\)/g;
+  const rgb = v => memo[v] || (memo[v] = (() => { x.clearRect(0, 0, 1, 1); x.fillStyle = '#000'; x.fillStyle = v; x.fillRect(0, 0, 1, 1); const p = x.getImageData(0, 0, 1, 1).data; return 'rgba(' + p[0] + ', ' + p[1] + ', ' + p[2] + ', ' + (p[3] / 255).toFixed(3) + ')'; })());
+  const PS = ['color', 'background-color', 'background-image', 'border-top-color', 'border-right-color', 'border-bottom-color', 'border-left-color', 'box-shadow', 'text-shadow', 'text-decoration-color', '-webkit-text-stroke-color'], todo = [];
+  d.querySelectorAll('*').forEach(e => { if (!e.style) return; const cs = d.defaultView.getComputedStyle(e), m = /^url\("(data:image\/svg[^"]+)"\)/.exec(cs.webkitMaskImage || cs.maskImage || '');
+    if (cs.boxShadow !== 'none' && !/inset/.test(cs.boxShadow)) todo.push([e, 'box-shadow', 'none']);
+    if (m) { const k = rgb(cs.backgroundColor), i = m[1].indexOf(','); let g = m[1].slice(i + 1); try { g = /;base64$/.test(m[1].slice(0, i)) ? atob(g) : decodeURIComponent(g); } catch (x) { return; } g = g.replace(/\b(stroke|fill)=(["'])(?!none)[^"']*\2/g, (a, n) => n + '="' + k + '"'); todo.push([e, 'mask-image', 'none'], [e, '-webkit-mask-image', 'none'], [e, 'background-color', 'transparent'], [e, 'background-image', 'url("data:image/svg+xml,' + encodeURIComponent(g) + '")'], [e, 'background-size', 'contain'], [e, 'background-position', 'center'], [e, 'background-repeat', 'no-repeat']); return; } PS.forEach(p => { const v = cs.getPropertyValue(p); if (v && v.search(RE) >= 0) if (p !== 'box-shadow' || /inset/.test(v)) todo.push([e, p, v.replace(RE, rgb)]); }); });
+  todo.forEach(([e, p, v]) => { e.style.setProperty('transition', 'none', 'important'); e.style.setProperty(p, v, 'important'); });
+}
 /* 今見えている範囲を写す。注文の画面は枠の中を写す。写せないときは報告だけできるようにする */
 async function bugShot() {
   if (!window.html2canvas) await new Promise((ok, ng) => { const s = document.createElement('script'); s.src = BUG_LIB; s.onload = ok; s.onerror = ng; document.head.appendChild(s); });
   const f = bugFrame(), w = f ? f.contentWindow : window, W = w.innerWidth, H = w.innerHeight;
   const cv = await Promise.race([
-    window.html2canvas(w.document.documentElement, { x: w.scrollX, y: w.scrollY, width: W, height: H, windowWidth: W, windowHeight: H, scrollX: 0, scrollY: 0, scale: Math.min(1.5, window.devicePixelRatio || 1), useCORS: true, logging: false, backgroundColor: '#ffffff', ignoreElements: e => e.id === 'bugFab' || e.id === 'bugOv' }),
+    window.html2canvas(w.document.documentElement, { x: w.scrollX, y: w.scrollY, width: W, height: H, windowWidth: W, windowHeight: H, scrollX: 0, scrollY: 0, scale: Math.min(1.5, window.devicePixelRatio || 1), useCORS: true, logging: false, backgroundColor: '#ffffff', onclone: bugColors, ignoreElements: e => e.id === 'bugFab' || e.id === 'bugOv' }),
     new Promise((_, ng) => setTimeout(() => ng(new Error('timeout')), 15000))
   ]);
   return bugBlob(cv);
