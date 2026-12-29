@@ -190,7 +190,7 @@
   }
   function form() {
     var e = UI.esc, I = function (k, lb, ph) { return '<label>' + lb + '<input data-w="' + k + '" value="' + e(W[k]) + '"' + (ph ? ' placeholder="' + ph + '"' : '') + '></label>'; };
-    $('stF').innerHTML = (ST.miru ? '<p class="stHj">' + e(miruWake()) + '</p>' : ST.hajime ? '<p class="stHj">まだ保存していません。' + (root.HJ_KAI ? '自分の会社の住所・電話・ロゴ・印を入れてください。' : '前の見積書の社名・ロゴと、請求管理と同じ住所で始めています。') + '</p>' : '') +
+    $('stF').innerHTML = (ST.miru ? '' : ST.hajime ? '<p class="stHj">まだ保存していません。' + (root.HJ_KAI ? '自分の会社の住所・電話・ロゴ・印を入れてください。' : '前の見積書の社名・ロゴと、請求管理と同じ住所で始めています。') + '</p>' : '') +
       '<h2>見積書の書式と色</h2><div class="stSk">' + SHIKI.map(function (s) { var c = iroOf(W, s.k), on = W.shiki === s.k; return '<button type="button" data-sk="' + s.k + '" aria-pressed="' + on + '"><i data-kj="' + s.k + '" style="background:linear-gradient(' + c.koi + ' 55%,' + c.usu + ' 55%)"></i>' + s.na + '</button>'; }).join('') + '</div>' + iroRan() +
       '<p class="hint">表紙・工事内訳書・内訳明細書に効きます。右の見本を下に送ると、3枚とも見られます。見積書ごとに書式を変えるときは、見積書の画面の左の欄で選びます。色は書式ごとに覚えます。</p>' +
       '<h2>会社の情報</h2>' + I('name', '社名') + '<div class="stRow">' + I('zip', '〒', root.HJ_KAI ? '530-0001' : '661-0961') + I('tel', 'TEL') + I('fax', 'FAX') + '</div>' + I('addr', '住所') +
@@ -269,7 +269,7 @@
     L.outerHTML = sou(W, { edit: true, sel: ST.sel, tanto: tanto(), osu: { kaku: true, 0: true, 1: true, 2: true } }); bar();
   }
   function bar() {
-    var k = ST.sel, h = k && W.hai[k], e = UI.esc; if (ST.miru) { $('stBar').innerHTML = ''; return; }
+    var k = ST.sel, h = k && W.hai[k], e = UI.esc; if (ST.miru) { $('stBar').innerHTML = '<p class="stHj">' + e(miruWake()) + '</p>'; return; }   // 狭い画面では欄が見本の下に回るので、わけは見本の上の帯に出す
     $('stBar').innerHTML = (k ? '<b>' + NA[k] + '</b><label>横<input data-h="x" value="' + h.x + '" inputmode="decimal"></label><label>縦<input data-h="y" value="' + h.y + '" inputmode="decimal"></label>' + (KIND[k] === 'w' ? '<label>' + (k === 'kaku' ? '大きさ' : '幅') + '<input data-h="wmm" value="' + mmOf(k === 'inban' ? wakuW(seiri(W)) : h.w) + '" inputmode="decimal">mm</label>' : '<label>字<input data-h="s" value="' + h.s + '" inputmode="decimal">px</label>') +
       '<button type="button" class="b" data-z="1" title="ほかの物の上に重ねる">前へ</button><button type="button" class="b" data-z="-1" title="ほかの物の下に">後ろへ</button><button type="button" class="b" data-moto="1">この物を初めの所へ</button>'
       : '<span>見本の中のロゴ・社名・住所（担当）・角印・印の枠を押して選び、つかんで動かします。右下の角で大きさ。矢印キーで1つずつ（Shift で10）。</span>') +
@@ -380,4 +380,4 @@
   api.hiraku = hiraku;
 })(typeof window !== 'undefined' ? window : this);
 
-;(window.HJ_HAN = window.HJ_HAN || {})['settei.js'] = 'h20261229-01t12291318';
+;(window.HJ_HAN = window.HJ_HAN || {})['settei.js'] = 'h20261229-02t12291328';
