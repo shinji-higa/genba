@@ -333,7 +333,7 @@ auth.languageCode = 'ja';   // パスワード再設定のメールと画面を�
 // 端末の控え（電波なしでも見られる）は1つのタブだけが持つ。2つ目からのタブは、開いている間だけの控えでサーバーと直接やりとりする。
 // 前は全部のタブで控えを分け合っていて、サーバーとやりとりするタブが裏にあると、ほかのタブに最新が届くまで約28秒待っていた（2026-11-05 確認）
 const db = initializeFirestore(app, { localCache: persistentLocalCache({ tabManager: persistentSingleTabManager() }) });
-const APP_VER = 'Ver.ポータル20261229-11（試し2 12/29 15:44）';
+const APP_VER = 'Ver.ポータル20261229-12（試し2 12/29 15:54）';
 /* 更新の内容（2026-11-16 ユーザー指示）。新しい Ver に入れ替わったあと最初に開いたとき、まだ見ていない Ver の分を窓で出す。設定の「更新履歴を見る」でも全部見られる。
    載せるもの（2026-11-16 ユーザー決定）：増えた機能／使う人が気づく不具合の直し（困っていた・報告が来たもの。裏の直しは載せない）／押す場所や使い方が変わる見た目の変更（色や大きさだけの変更は載せない）。
    1項目は短い1〜2文、です・ます、日本語と es（スペイン語）。who：all＝全員、mgr＝現場管理者とマスターだけ（この2つだけ）。
@@ -3279,12 +3279,12 @@ function showSiteForm(s) {
    送るときに、ほかの人が先に直していたら上書きせず、別の伝票として残す
    1枚の中身は sites/{id}/orderBody、一覧に出す情報は sites/{id}/orders、記録は sites/{id}/orderLog */
 const O_KIND = {
-  kaku: { host: 'denpyoHost', src: 'denpyo.html?v=kmy8cc3qt', title: '角ダクト注文', word: '伝票', log: '角ダクト', fn: 'Denpyo' },
-  maru: { host: 'maruHost', src: 'maru.html?v=15', title: '丸ダクト注文', word: '注文書', log: '丸ダクト', fn: 'Maru' },
-  cons: { host: 'consHost', src: 'cons.html?v=31', title: '消耗品注文', word: '注文書', log: '消耗品', fn: 'Cons' },
-  kana: { host: 'kanaHost', src: 'kana.html?v=29', title: '添付して工場へ提出', word: '注文書', log: '添付', fn: 'Kana' },
-  hood: { host: 'hoodHost', src: 'hood.html?v=43', title: 'フード注文', word: '注文書', log: 'フード', fn: 'Hood' },   // 厨房フード（箱型・山型・二重。数字入りの図の注文書。2026-11-03）
-  kanagu: { host: 'kanaguHost', src: 'kanagu.html?v=21', title: '金物注文', word: '注文書', log: '金物', fn: 'Kanagu' },   // 鋼材テンプレート（三角ブラケット・穴あきアングル。図面と立体図の注文書。2026-11-04）
+  kaku: { host: 'denpyoHost', src: 'denpyo.html?v=kmy8cosg2', title: '角ダクト注文', word: '伝票', log: '角ダクト', fn: 'Denpyo' },
+  maru: { host: 'maruHost', src: 'maru.html?v=15k', title: '丸ダクト注文', word: '注文書', log: '丸ダクト', fn: 'Maru' },
+  cons: { host: 'consHost', src: 'cons.html?v=31k', title: '消耗品注文', word: '注文書', log: '消耗品', fn: 'Cons' },
+  kana: { host: 'kanaHost', src: 'kana.html?v=29k', title: '添付して工場へ提出', word: '注文書', log: '添付', fn: 'Kana' },
+  hood: { host: 'hoodHost', src: 'hood.html?v=43k', title: 'フード注文', word: '注文書', log: 'フード', fn: 'Hood' },   // 厨房フード（箱型・山型・二重。数字入りの図の注文書。2026-11-03）
+  kanagu: { host: 'kanaguHost', src: 'kanagu.html?v=21k', title: '金物注文', word: '注文書', log: '金物', fn: 'Kanagu' },   // 鋼材テンプレート（三角ブラケット・穴あきアングル。図面と立体図の注文書。2026-11-04）
   memo: { host: 'memoHost', src: 'memo.html?v=10', title: 'メモ', word: 'メモ', log: 'メモ', fn: 'Memo' },   // 各種書類。写真・PDF・白紙・方眼紙に書いて PDF で資料タブの選んだフォルダへ。一覧なし（2026-12-07 ユーザー指示）
   tsuika: { host: 'tsuikaHost', src: 'tsuika.html?v=12', title: '追加変更報告', word: '報告書', log: '追加変更', fn: 'Tsuika' },   // 各種書類の1つ目。A4縦・1報告1枚、写真・図の枠は白紙から書く（12/07）。PDFは資料タブの「追加変更報告／会社名」へ（2026-12-06 ユーザー構想）
   daicho: { host: 'daichoHost', src: 'daicho.html?v=1', title: '写真台帳', word: '台帳', log: '写真台帳', fn: 'Daicho' },   // 各種書類。A4縦に3枚・表紙あり/なし（2026-12-27 ユーザー決定 書式B）。写真は写真タブの物を番号で指す。PDFは資料タブの「写真台帳／会社名」へ
@@ -3357,7 +3357,7 @@ function oOpen(s) {
     ? btn('tsuika', '📝', '追加変更報告', '写真・PDF1枚＋コメント') + btn('daicho', '📷', '写真台帳', '写真を並べてPDFに') + btn('memo', '✏️', 'メモ', '方眼紙・写真・PDFに書く')
     : oCat === 'safety'
     ? btn('mochikomi', '🔌', '持込機械等使用届', '機械と点検表') + btn('tokka', '🧪', '有機溶剤・特定化学物質持込使用届', '薬品・SDS付き') + btn('kyatatsu', '🪜', '脚立使用許可願い', '2m未満の脚立') + btn('patrol', '🦺', '事業者パトロール', '点検・職長サイン')
-    : btn('maru', '◯', '丸ダクト注文', '注文書の入力') + (kakuOff() ? btn('', '▢', '角ダクト注文', '準備中') : btn('kaku', '▢', '角ダクト注文', '製作伝票の入力')) + btn('cons', '🧰', '消耗品注文', '注文書の入力') + btn('kana', '📎', '添付して工場へ提出', 'PDF・写真を添付') + btn('hood', '🍳', 'フード注文', '厨房フードの寸法を入力') + btn('kanagu', '🔩', '金物注文', 'テンプレートから入力') + (nfCfg.on && !isPractice(s) ? btn('nifuda', '📦', '出荷・納品の記録', '注文書のQRで記録') : '') + btn('', '🌀', 'ダンパー', '準備中') + btn('', '📦', '内張チャンバー・ボックス', '準備中');
+    : btn('maru', '◯', '丸ダクト注文', '注文書の入力') + (kakuOff() ? btn('', '▢', '角ダクト注文', '準備中') : btn('kaku', '▢', '角ダクト注文', '注文書の入力')) + btn('cons', '🧰', '消耗品注文', '注文書の入力') + btn('kana', '📎', '添付して工場へ提出', 'PDF・写真を添付') + btn('hood', '🍳', 'フード注文', '厨房フードの寸法を入力') + btn('kanagu', '🔩', '金物注文', 'テンプレートから入力') + (nfCfg.on && !isPractice(s) ? btn('nifuda', '📦', '出荷・納品の記録', '注文書のQRで記録') : '') + btn('', '🌀', 'ダンパー', '準備中') + btn('', '📦', '内張チャンバー・ボックス', '準備中');
   const soon = U2() ? [...body.matchAll(/<button[^>]* disabled>.*?<span class="order-t">(.*?)<\/span>.*?<\/button>/g)] : [], live = soon.reduce((h, m) => h.replace(m[0], ''), body);   // 新しい見た目：まだ使えない物は下の1行にまとめる
   $('oRoot').innerHTML = cats + '<div class="order-grid">' + live + '</div>' + (soon.length ? '<div class="u2-soon"><b>準備中</b>' + soon.map(m => '<span>' + m[1] + '</span>').join('') + '</div>' : '');
   bindCats();
@@ -5828,7 +5828,7 @@ document.getElementById('ptestNotify').onclick = async function () {
 };
 </script>
 <div style="position:fixed;top:0;left:0;right:0;height:3px;background:#c00;z-index:99999;pointer-events:none;"></div>
-<div id="ptestLabel" style="position:fixed;top:calc(env(safe-area-inset-top) + 6px);left:50%;transform:translateX(-50%);z-index:99999;pointer-events:none;background:#c00;color:#fff;font-weight:800;font-size:12px;padding:2px 10px;border-radius:10px;white-space:nowrap;transition:opacity .5s;">試し用2（新しい見た目）（本番ではありません）12/29 15:44</div>
+<div id="ptestLabel" style="position:fixed;top:calc(env(safe-area-inset-top) + 6px);left:50%;transform:translateX(-50%);z-index:99999;pointer-events:none;background:#c00;color:#fff;font-weight:800;font-size:12px;padding:2px 10px;border-radius:10px;white-space:nowrap;transition:opacity .5s;">試し用2（新しい見た目）（本番ではありません）12/29 15:54</div>
 <script>setTimeout(function () { var l = document.getElementById('ptestLabel'); if (l) { l.style.opacity = '0'; setTimeout(function () { l.remove(); }, 600); } }, 4000);</script>
 </body>
 </html>
