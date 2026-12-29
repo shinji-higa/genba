@@ -165,6 +165,26 @@
     var t = $('toast'); t.textContent = msg; t.className = err ? 'err' : ''; t.hidden = false;
     clearTimeout(toastTimer); toastTimer = setTimeout(function () { t.hidden = true; }, err ? 6000 : 2600);
   }
+  /* 保存中の画面（2026-12-29 ユーザー「保存中に真ん中にアニメーションロゴかなんかで、何も押せないように」）。まん中でアプリの印を動かし、終わるまで押す・打つ・スクロールを全部止める。
+     端末の終了・登録の窓（tanW）とログインの画面は、これより上に出る。1分進まないときだけ「開き直す」を出す（中身は端末に残っていて、届いていたかどうかは hanT で分かる） */
+  var hozonTm = null;
+  function hozonChu(msg) {
+    var w = $('hozonW'); if (!w) {
+      w = document.createElement('div'); w.id = 'hozonW'; w.setAttribute('role', 'alertdialog'); w.setAttribute('aria-modal', 'true'); w.setAttribute('aria-live', 'polite');
+      w.innerHTML = '<div class="hzB"><div class="hzL"><img alt="" src="' + esc((document.querySelector('link[rel=icon]') || {}).href || 'icon.png') + '"></div><b>保存しています</b><p></p><div class="hzO" hidden><p>時間がかかっています。このまま待っても、開き直してもかまいません。直した中身は、この端末に残っています。</p><button type="button">開き直す</button></div></div>';
+      w.querySelector('button').onclick = function () { location.reload(); };
+      if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+      document.body.appendChild(w);
+    }
+    w.querySelector('p').textContent = msg; w.querySelector('.hzO').hidden = true; $('toast').hidden = true;
+    clearTimeout(hozonTm); hozonTm = setTimeout(function () { w.querySelector('.hzO').hidden = false; }, 60000);
+  }
+  function hozonOwari() { clearTimeout(hozonTm); var w = $('hozonW'); if (w) w.remove(); }
+  ['keydown', 'keyup', 'keypress'].forEach(function (n) { window.addEventListener(n, function (e) {
+    var w = $('hozonW'); if (!w || document.getElementById('tanW') || w.contains(e.target)) return;
+    e.stopImmediatePropagation(); if (!(e.key === 'F5' || e.key === 'F12' || ((e.ctrlKey || e.metaKey) && /^r$/i.test(e.key)))) e.preventDefault();
+  }, true); });
+  ['paste', 'drop', 'dragover', 'wheel', 'touchmove'].forEach(function (n) { window.addEventListener(n, function (e) { if ($('hozonW') && !document.getElementById('tanW')) { e.stopImmediatePropagation(); if (e.cancelable) e.preventDefault(); } }, { capture: true, passive: false }); });
   var modalCb = null;
   // o（無くてよい）：{ no: やめた時の動き, noText: 「やめる」の名前, wide: 広い窓 }（2026-12-16 ページを選ぶ窓・縮尺の窓で使う）
   var modalNo = null;
@@ -3055,16 +3075,19 @@
   // クラウドの物件フォルダ（客先ごとのフォルダ）に保存する。図面はまだクラウドに無い物だけ1枚ずつ送る（2026-12-11）
   // kyosei＝ほかの端末の方が新しくても上書きする（kyogo で選んだとき）
   async function saveDrive(kyosei) {
+    if ($('hozonW')) return;   // 保存している間は、もう一度始めない
+    hozonChu('クラウドに送っています'); try { await saveDrive2(kyosei); } finally { hozonOwari(); }
+  }
+  async function saveDrive2(kyosei) {
     await rememberCurrent();
     if (kyosei !== true && S.proj.driveId && !S.proj.han && !(S.proj.hanT || []).length) {
-      var pj = S.proj; toast('クラウドに保存しています…');
+      var pj = S.proj;
       try { var fu = await furuiMiru(); } catch (e) { toast('クラウドに保存できませんでした：' + e.message + (e.net ? '。中身はこの端末に残っています。つながってから、もう一度「保存」を押してください' : ''), true); return; }
       if (S.proj !== pj) return; if (fu) { $('toast').hidden = true; kyogo(fu); return; }
     }
     var ima = S.hozonIma = { han: newId('h'), moto: kyosei === true ? null : [S.proj.han].concat(S.proj.hanT || []).filter(Boolean) };   // 開いたときの印（han）と、送ったが返事が来なかった印（hanT。続けて失敗したときのために、並びで持つ）
     var maeT = [].concat(S.proj.hanT || []); S.proj.hanT = maeT.concat(ima.han).slice(-9); await idbPut('kv', 'current', JSON.stringify(S.proj));
     var hiroi = JSON.stringify({ app: 'nazotte-hiroi', ver: 2, savedAt: new Date().toISOString(), appVer: VER, proj: S.proj, pdfs: {}, master: S.master });
-    toast('クラウドに保存しています…');
     try {
       var hjS = function () { return window.HAJIITE.save().then(function () { return ''; }, function (e) { return e.message; }); }, hj = S.proj.driveId && S.proj.info.no ? hjS() : null;
       var r = await window.NTSM.drive('bukkenSave', { id: S.proj.driveId || '', info: Object.assign({}, S.proj.info, { name: S.proj.name || '' }), hiroi: hiroi, han: ima.han, moto: ima.moto || undefined });
@@ -3075,7 +3098,7 @@
       for (var i = 0; i < need.length; i++) {
         var p = S.pdfs[need[i]], b64 = b64FromBytes(p.bytes);
         if (b64.length > 45000000) throw new Error(p.name + ' が大きすぎてクラウドに送れません（' + Math.round(b64.length / 1e6) + 'MB）。PCにも保存してください');
-        toast('図面を送っています（' + (i + 1) + '／' + need.length + '）：' + p.name);
+        hozonChu('図面を送っています（' + (i + 1) + '／' + need.length + '）');
         await window.NTSM.drive('bukkenPdfPut', { id: r.id, key: need[i], name: p.name, b64: b64 });
       }
       BK = null;   // 物件の一覧の控えを古くする
@@ -3824,4 +3847,4 @@
   var ready = window.NTSM_READY = init();
 })();
 
-;(window.HJ_HAN = window.HJ_HAN || {})['app.js'] = 'hk20261229-07';
+;(window.HJ_HAN = window.HJ_HAN || {})['app.js'] = 'hk20261229-08';
