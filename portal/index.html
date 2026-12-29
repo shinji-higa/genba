@@ -331,7 +331,7 @@ auth.languageCode = 'ja';   // パスワード再設定のメールと画面を�
 // 端末の控え（電波なしでも見られる）は1つのタブだけが持つ。2つ目からのタブは、開いている間だけの控えでサーバーと直接やりとりする。
 // 前は全部のタブで控えを分け合っていて、サーバーとやりとりするタブが裏にあると、ほかのタブに最新が届くまで約28秒待っていた（2026-11-05 確認）
 const db = initializeFirestore(app, { localCache: persistentLocalCache({ tabManager: persistentSingleTabManager() }) });
-const APP_VER = 'Ver.ポータル20261229-13';
+const APP_VER = 'Ver.ポータル20261229-15';
 /* 更新の内容（2026-11-16 ユーザー指示）。新しい Ver に入れ替わったあと最初に開いたとき、まだ見ていない Ver の分を窓で出す。設定の「更新履歴を見る」でも全部見られる。
    載せるもの（2026-11-16 ユーザー決定）：増えた機能／使う人が気づく不具合の直し（困っていた・報告が来たもの。裏の直しは載せない）／押す場所や使い方が変わる見た目の変更（色や大きさだけの変更は載せない）。
    1項目は短い1〜2文、です・ます、日本語と es（スペイン語）。who：all＝全員、mgr＝現場管理者とマスターだけ（この2つだけ）。
@@ -1370,8 +1370,7 @@ const offOn = () => !(me && OFF_FREE.includes(String(me.uid || '').toLowerCase()
 const OFF_TABS_ALL = [], DAILY_OFF_ALL = false;   // 日報は 2026-11-21 に解禁（ユーザー「日報解禁してください」）。2026-11-10〜11-20 は true（グレー）。注文タブは 2026-11-13 に解禁
 const DAILY_FREE = OFF_FREE.concat(['cyapio@excureduct.com', 'kiki@excureduct.com', 'miko@excureduct.com', 'sr@excureduct.com']);   // 日報は 伸治・美紀 と テストアカウント4個（チャピオ・キキ・ミーコ・マイケル）が使える（ユーザー指示 2026-11-13）
 const dailyOff = () => DAILY_OFF_ALL && !(me && DAILY_FREE.includes(String(me.uid || '').toLowerCase()));
-const KAKU_FREE = ['sh@excureduct.co.jp'];   // 角ダクト注文は一旦グレー。比嘉 伸治だけ使える（ユーザー指示 2026-11-13、2026-12-29 に一度開けて同じ日にグレーへ戻した）。全員に開けるときは kakuOff を () => false に
-const kakuOff = () => !(me && KAKU_FREE.includes(String(me.uid || '').toLowerCase()));
+const kakuOff = () => false;   // 角ダクト注文：2026-12-29 夕方に全員へ開けた（ユーザー指示「解放して」）。止めるときは true にすると「準備中」のグレーに戻る
 const OFF_TABS = { includes: n => offOn() && OFF_TABS_ALL.includes(n) };
 const tabsOf = s => ['現場詳細', '報告', '写真', '資料', '注文'].concat(isManagerOf(s) ? ['担当'] : []);   // 担当はマスターと現場管理者だけ（権限。グループ分けとは別。2026-11-14 ユーザー確認）
 const isManagerOf = s => me.isMaster || (s.roles || {})[me.uid] === '現場管理者';
@@ -3277,7 +3276,7 @@ function showSiteForm(s) {
    送るときに、ほかの人が先に直していたら上書きせず、別の伝票として残す
    1枚の中身は sites/{id}/orderBody、一覧に出す情報は sites/{id}/orders、記録は sites/{id}/orderLog */
 const O_KIND = {
-  kaku: { host: 'denpyoHost', src: 'denpyo.html?v=33', title: '角ダクト注文', word: '注文書', log: '角ダクト', fn: 'Denpyo' },
+  kaku: { host: 'denpyoHost', src: 'denpyo.html?v=34', title: '角ダクト注文', word: '注文書', log: '角ダクト', fn: 'Denpyo' },
   maru: { host: 'maruHost', src: 'maru.html?v=16', title: '丸ダクト注文', word: '注文書', log: '丸ダクト', fn: 'Maru' },
   cons: { host: 'consHost', src: 'cons.html?v=32', title: '消耗品注文', word: '注文書', log: '消耗品', fn: 'Cons' },
   kana: { host: 'kanaHost', src: 'kana.html?v=30', title: '添付して工場へ提出', word: '注文書', log: '添付', fn: 'Kana' },
