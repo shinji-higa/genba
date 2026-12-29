@@ -1452,7 +1452,7 @@
   }
 
   // ---------------- 線・印の説明（2026-12-29 ユーザー「マウスオーバーした線やチェックマークに詳細を表示する機能」） ----------------
-  // マウスを 0.3 秒止めると、その線・点の説明を横に出す。動かすと消える。線を引いている途中（次の点を選んでいる時）は出さない。指・ペンは、押して選んだ物の説明を出す。金額は出さない
+  // マウスを乗せると、すぐ（0.05秒）その線・点の説明を横に出す。乗っている間は付いてきて、外れると消える（初めは0.3秒止めてからだった。ユーザー「速度が遅いように感じます」）。線を引いている途中（次の点を選んでいる時）は出さない。指・ペンは、押して選んだ物の説明を出す。金額は出さない
   // S.setsu = { it, o:線や点そのもの, type, w:図面の上の場所 }。物そのもので見分けるので、戻す・消すで無くなったら自動で消える
   var SETT = 0, SETP = null, SAWA = false, SETK = '';
   function setsuDame() { var it = S.tracing ? itemById(S.curItem) : null; return !S.base || S.down || S.box || S.riseG || S.calib || S.ugo || S.awase || S.onaji || (it && !isCount(it) && S.last); }
@@ -1488,12 +1488,11 @@
   window.addEventListener('pointerdown', function (e) { SAWA = e.pointerType !== 'mouse'; SETP = { x: e.clientX, y: e.clientY }; setsuYame(); }, true);
   window.addEventListener('mousemove', function (e) {
     if (SAWA && !(e.movementX || e.movementY)) return;   // 指で押したあとに、ブラウザが作る動き
-    if (SETP && Math.hypot(e.clientX - SETP.x, e.clientY - SETP.y) <= 4) return;   // 手のぶれ・押したままの場所
-    SETP = { x: e.clientX, y: e.clientY }; setsuYame(); if (e.target !== cv || e.buttons || YUBI) return; SAWA = false;
-    var p = evPt(e); SETT = setTimeout(function () {
-      if (setsuDame()) return; var w = s2w(p.x, p.y), h = hitTest(w, true) || hitTest(w), it = h && itemById(h.itemId); if (!h) return;
-      S.setsu = { itemId: h.itemId, type: h.type, o: it[GEO[h.type]][h.idx], w: w }; draw();
-    }, 300);
+    if (SETP && Math.hypot(e.clientX - SETP.x, e.clientY - SETP.y) <= 14) return;   // 押した（点を置いた）すぐそばでは出さない
+    SETP = null; if (e.target !== cv || e.buttons || YUBI) { setsuYame(); return; } SAWA = false;
+    var p = evPt(e), w = s2w(p.x, p.y), h = setsuDame() ? null : hitTest(w, true) || hitTest(w), o = h && itemById(h.itemId)[GEO[h.type]][h.idx];
+    if (o && S.setsu && S.setsu.o === o) { S.setsu.w = w; draw(); return; }   // 同じ線の上：出したまま付いてくる
+    setsuYame(); if (o) SETT = setTimeout(function () { if (!setsuDame()) { S.setsu = { itemId: h.itemId, type: h.type, o: o, w: w }; draw(); } }, 50);   // 通り過ぎただけでは、ちらつかせない
   });
   cv.addEventListener('wheel', setsuYame, { passive: true }); cv.addEventListener('mouseleave', setsuYame); window.addEventListener('keydown', setsuYame); window.addEventListener('blur', setsuYame);
 
@@ -3822,4 +3821,4 @@
   var ready = window.NTSM_READY = init();
 })();
 
-;(window.HJ_HAN = window.HJ_HAN || {})['app.js'] = 'h20261229-03t12291400';
+;(window.HJ_HAN = window.HJ_HAN || {})['app.js'] = 'h20261229-04t12291413';
