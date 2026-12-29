@@ -334,7 +334,7 @@ auth.languageCode = 'ja';   // パスワード再設定のメールと画面を�
 // 端末の控え（電波なしでも見られる）は1つのタブだけが持つ。2つ目からのタブは、開いている間だけの控えでサーバーと直接やりとりする。
 // 前は全部のタブで控えを分け合っていて、サーバーとやりとりするタブが裏にあると、ほかのタブに最新が届くまで約28秒待っていた（2026-11-05 確認）
 const db = initializeFirestore(app, { localCache: persistentLocalCache({ tabManager: persistentSingleTabManager() }) });
-const APP_VER = 'Ver.ポータル20261229-23（試し3 12/30 08:38）';
+const APP_VER = 'Ver.ポータル20261229-23（試し3 12/30 08:51）';
 /* 更新の内容（2026-11-16 ユーザー指示）。新しい Ver に入れ替わったあと最初に開いたとき、まだ見ていない Ver の分を窓で出す。設定の「更新履歴を見る」でも全部見られる。
    載せるもの（2026-11-16 ユーザー決定）：増えた機能／使う人が気づく不具合の直し（困っていた・報告が来たもの。裏の直しは載せない）／押す場所や使い方が変わる見た目の変更（色や大きさだけの変更は載せない）。
    1項目は短い1〜2文、です・ます、日本語と es（スペイン語）。who：all＝全員、mgr＝現場管理者とマスターだけ（この2つだけ）。
@@ -5814,11 +5814,13 @@ async function showUser(uid, note) {
 }
 /* AI（エク助）に聞く画面（2026-12-29）。ポータルのプログラムの終わりに足す（db・auth・storage・esc・uiAlert・uiConfirm を使う）
    質問は aiq/{番号} に置き、社内のPCの「エク助の係」が取りに来て答えを書く。受け取ったら消すので、溜まらない。控えはこの端末の中だけ（10件まで）
-   出す・出さないは meta/ai（マスターの設定）。試しの間、使えるのはマスターだけ */
+   出す・出さないは meta/ai（マスターの設定）。試しの間、使えるのはマスターだけ
+   12/30：見た目を作り直し。PCは窓を切り離せる（画面の部品をそのまま別の窓へ移す）。「〜を表示して」はAIに送らず、ここで画面を開く（開くだけ。入力・保存・送信はしない） */
 import * as aiSt from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-storage.js';
 (() => {
-  const G = id => document.getElementById(id), uid = () => auth.currentUser ? auth.currentUser.uid : '', master = () => !!(me && me.isMaster);
-  const MATSU = 20000, NAGAI = 200000, EXT = ['jpg', 'jpeg', 'png', 'webp', 'gif', 'heic', 'heif', 'avif', 'bmp', 'tif', 'tiff', 'pdf'], MIHON = ['共板の低圧ダクト、長辺600の板厚は？', '厨房の排気ダクトにブチル系のシール材を使っていい？', '日報はいつまでに入れる？'];
+  let P = null, zm = null, win = null;   // P：AIの画面（切り離すと別の窓の中にいる） zm：絵を大きく win：切り離した窓
+  const G = id => (P && P.querySelector('#' + id)) || document.getElementById(id), ic = n => `<i class="k-ic" style="--ic:var(--i-${n})"></i>`, uid = () => auth.currentUser ? auth.currentUser.uid : '', master = () => !!(me && me.isMaster);
+  const MATSU = 20000, NAGAI = 200000, EXT = ['jpg', 'jpeg', 'png', 'webp', 'gif', 'heic', 'heif', 'avif', 'bmp', 'tif', 'tiff', 'pdf'], MIHON = [['book-open', '施工要領書', '共板の低圧ダクト、長辺600の板厚は？'], ['circle-help', '使い方', '日報はいつまでに入れる？'], ['layout-grid', '画面を開く', '丸ダクト注文の画面を表示して']];
   let on = null, onUid = '', open = false, files = [], log = [], logUid = '', now = null, urls = {};   // now：答えを待っている質問
   const key = () => 'portalAi:' + uid();
   const load = () => { if (logUid === uid()) return; logUid = uid(); try { log = JSON.parse(localStorage.getItem(key())) || []; } catch (e) { log = []; } };
@@ -5826,51 +5828,87 @@ import * as aiSt from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-stora
   const jobs = id => ({ d: doc(db, 'aiq', id), f: i => stRef(storage, 'aiq/' + uid() + '/' + id + '/' + i) });
 
   const st = document.createElement('style');
-  st.textContent = `html.ui2 #aiBtn { order: 4; width: 40px; height: 38px; border: 0; border-radius: 10px; background: #111827; color: #fff; font: 800 15px/1 var(--kFont); letter-spacing: .5px; }
-html.ui2.ui2-out #aiBtn, #aiBtn[hidden], html:not(.ui2) #aiBtn, #aiP[hidden], #aiZoom[hidden] { display: none !important; }
+  st.id = 'aiCss'; st.textContent = `html.ui2 #aiBtn { order: 4; width: 40px; height: 38px; border: 0; border-radius: 10px; background: #111827; color: #fff; font: 800 15px/1 var(--kFont); letter-spacing: .5px; }
+html.ui2.ui2-out #aiBtn, #aiBtn[hidden], html:not(.ui2) #aiBtn, #aiP[hidden], #aiZoom[hidden], #aiP [hidden] { display: none !important; }
 html.ui2[data-theme=dark] #aiBtn { background: #475b75; border: 1px solid #94a3b8; }
 @media (min-width: 700px) { html.ui2 #ptestNotify { right: 144px !important; } }
 #aiBtn:focus-visible, #aiP :focus-visible { outline: 3px solid #2563eb; outline-offset: 2px; }
-#aiP { --aB: #fff; --aI: #111827; --aS: #4b5563; --aL: #9ca3af; --aQ: #e5e7eb; --aK: #111827; --aKi: #fff; --aU: #1d4ed8; position: fixed; z-index: 4000; top: 0; right: 0; bottom: 0; width: 480px; max-width: 100vw; box-sizing: border-box; display: flex; flex-direction: column; background: var(--aB); color: var(--aI); border-left: 1px solid var(--aL); box-shadow: -6px 0 24px rgba(0,0,0,.18); font: 400 16px/1.7 var(--kFont, sans-serif); text-align: left; }
-html[data-theme=dark] #aiP { --aB: #0f172a; --aI: #f1f5f9; --aS: #cbd5e1; --aL: #64748b; --aQ: #334155; --aK: #f1f5f9; --aKi: #0f172a; --aU: #93c5fd; }
+#aiP { position: fixed; z-index: 4000; top: 0; right: 0; bottom: 0; width: 460px; max-width: 100vw; box-sizing: border-box; display: flex; flex-direction: column; background: var(--kBg); color: var(--kInk); border-left: 1px solid var(--kLine2); font: 400 16px/1.75 var(--kFont, sans-serif); text-align: left; }
 #aiP * { box-sizing: border-box; }
-#aiP button { font: 700 15px/1.3 var(--kFont, sans-serif); color: var(--aI); background: var(--aB); border: 1px solid var(--aL); border-radius: 10px; min-height: 44px; padding: 8px 14px; margin: 0; width: auto; cursor: pointer; }
-#aiP .ai-h { display: flex; align-items: center; gap: 8px; padding: 8px 12px; padding-top: calc(8px + env(safe-area-inset-top)); border-bottom: 1px solid var(--aL); }
-#aiP .ai-h b { flex: 1; font-size: 18px; min-width: 0; }
-#aiLog { flex: 1; overflow-y: auto; overscroll-behavior: contain; padding: 14px 14px 20px; }
-#aiP .ai-q { margin: 14px 0 10px auto; width: fit-content; max-width: 88%; background: var(--aQ); border-radius: 14px; padding: 9px 14px; white-space: pre-wrap; overflow-wrap: anywhere; }
-#aiP .ai-q small { display: block; color: var(--aS); font-size: 14px; }
-#aiP .ai-a { overflow-wrap: anywhere; margin-bottom: 8px; }
-#aiP .ai-a a { color: var(--aU); font-weight: 700; display: inline-block; padding: 6px 0; }
-#aiP .ai-pics { display: flex; flex-wrap: wrap; gap: 10px; margin: 8px 0 18px; }
-#aiP .ai-pic { display: flex; flex-direction: column; align-items: center; gap: 6px; width: calc(50% - 5px); padding: 8px; }
-#aiP .ai-pic img { width: 100%; height: 170px; object-fit: contain; background: #fff; border-radius: 4px; }
-#aiP .ai-pic i { height: 170px; display: flex; align-items: center; font-style: normal; font-weight: 400; color: var(--aS); }
-#aiP .ai-n { color: var(--aS); font-size: 14px; line-height: 1.6; }
-#aiP .ai-ex { display: flex; flex-direction: column; gap: 8px; margin: 10px 0 16px; }
-#aiP .ai-ex button { text-align: left; font-weight: 400; }
-#aiP .ai-err { font-weight: 700; }
-#aiP .ai-f { border-top: 1px solid var(--aL); padding: 10px 12px; padding-bottom: calc(10px + env(safe-area-inset-bottom)); }
-#aiFiles { display: flex; flex-wrap: wrap; gap: 6px; }
-#aiFiles button { font-size: 14px; margin-bottom: 8px; max-width: 100%; overflow-wrap: anywhere; }
-#aiQ { display: block; width: 100%; min-height: 52px; max-height: 160px; resize: none; margin: 0; padding: 12px; font: 400 16px/1.6 var(--kFont, sans-serif); color: var(--aI); background: var(--aB); border: 1px solid var(--aL); border-radius: 10px; }
-#aiP .ai-row { display: flex; gap: 8px; margin-top: 8px; }
-#aiP .ai-row button:last-child { flex: 1; background: var(--aK); color: var(--aKi); border-color: var(--aK); }
-#aiP button:disabled { opacity: .5; cursor: default; }
-#aiP.drop { outline: 4px dashed #2563eb; outline-offset: -8px; }
-#aiZoom { position: fixed; inset: 0; z-index: 4100; background: #111; display: flex; flex-direction: column; }
-#aiZoom div { flex: 1; overflow: auto; -webkit-overflow-scrolling: touch; }
+#aiP button { font: 700 15px/1.4 var(--kFont, sans-serif); color: var(--kInk); background: var(--kCard); border: 1px solid var(--kLine2); border-radius: var(--kRm); min-height: 44px; margin: 0; padding: 8px 14px; width: auto; cursor: pointer; }
+#aiP button:hover { background: var(--kSoft); }
+#aiP .ai-h { display: flex; align-items: center; gap: 4px; min-height: var(--kTopH); padding: 5px 8px 5px 14px; padding-top: calc(5px + env(safe-area-inset-top)); background: var(--kCard); border-bottom: 1px solid var(--kLine2); }
+#aiP .ai-mk { flex: none; width: 34px; height: 34px; border-radius: 11px; display: grid; place-items: center; background: #1d4ed8; color: #fff; }
+#aiP .ai-mk .k-ic { width: 19px; height: 19px; }
+#aiP .ai-h b { flex: 1; min-width: 0; font-size: 18px; font-weight: 800; padding-left: 8px; }
+#aiP .ai-h button { flex: none; width: 44px; padding: 0; display: grid; place-items: center; border: 0; background: none; color: var(--kInk2); }
+#aiP .ai-h button:hover { background: var(--kSoft); }
+#aiLog { flex: 1; overflow-y: auto; overscroll-behavior: contain; padding: 18px 16px 24px; }
+#aiP .ai-w { min-height: 100%; display: flex; flex-direction: column; justify-content: center; gap: 10px; }
+#aiP .ai-w .ai-mk { width: 56px; height: 56px; border-radius: 18px; margin: 0 auto; } #aiP .ai-w .ai-mk .k-ic { width: 30px; height: 30px; }
+#aiP .ai-w h2 { margin: 4px 0 10px; font-size: 21px; font-weight: 800; line-height: 1.5; text-align: center; color: var(--kInk); border: 0; padding: 0; background: none; }
+#aiP .ai-w button { display: flex; align-items: center; gap: 12px; padding: 12px 14px; text-align: left; font-weight: 700; border-color: transparent; box-shadow: var(--kShadow); }
+#aiP .ai-w button .k-ic { color: #2563eb; } html[data-theme=dark] #aiP .ai-w button .k-ic { color: #93c5fd; }
+#aiP .ai-w button small { display: block; font-size: 13px; font-weight: 400; color: var(--kInk2); }
+#aiP .ai-q { margin: 26px 0 14px auto; width: fit-content; max-width: 86%; background: #1d4ed8; color: #fff; border-radius: 18px 18px 4px 18px; padding: 10px 16px; white-space: pre-wrap; overflow-wrap: anywhere; }
+#aiLog > .ai-q:first-child { margin-top: 0; }
+#aiP .ai-q small { display: flex; align-items: center; gap: 5px; font-size: 14px; margin-top: 2px; }
+#aiP .ai-a { background: var(--kCard); border-radius: 4px 18px 18px 18px; box-shadow: var(--kShadow); padding: 14px 16px; overflow-wrap: anywhere; }
+#aiP .ai-big { font-size: 17px; font-weight: 700; line-height: 1.7; } #aiP .ai-big.s { font-size: 26px; font-weight: 800; line-height: 1.4; }
+#aiP .ai-rest { margin-top: 6px; }
+#aiP .ai-t { font-size: 14px; font-weight: 700; color: var(--kInk2); margin-top: 14px; }
+#aiP .ai-sub { font-size: 15px; color: var(--kInk2); margin-top: 8px; }
+#aiP .ai-a a { display: flex; align-items: center; gap: 10px; margin-top: 8px; padding: 10px 12px; border: 1px solid var(--kLine2); border-radius: var(--kRm); color: var(--kLink); font-weight: 700; line-height: 1.5; text-decoration: none; }
+#aiP .ai-a a:hover { background: var(--kSoft); }
+#aiP .ai-pics { display: flex; gap: 10px; margin-top: 8px; overflow-x: auto; padding-bottom: 4px; }
+#aiP .ai-pic { flex: 0 0 150px; display: flex; flex-direction: column; gap: 6px; align-items: center; padding: 8px; }
+#aiP .ai-pic img { width: 100%; height: 180px; object-fit: contain; background: #fff; border-radius: 4px; }
+#aiP .ai-pic > i { height: 180px; display: flex; align-items: center; font-style: normal; font-weight: 400; color: var(--kInk2); }
+#aiP .ai-btns { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+#aiP .ai-dot { display: inline-flex; gap: 5px; margin-right: 10px; } #aiP .ai-dot i { width: 8px; height: 8px; border-radius: 50%; background: #2563eb; animation: aiDot 1.2s infinite; } #aiP .ai-dot i:nth-child(2) { animation-delay: .2s; } #aiP .ai-dot i:nth-child(3) { animation-delay: .4s; }
+@keyframes aiDot { 0%, 60%, 100% { opacity: .25; } 30% { opacity: 1; } }
+#aiP .ai-f { padding: 8px 12px; padding-bottom: calc(8px + env(safe-area-inset-bottom)); }
+#aiP .ai-box { background: var(--kCard); border: 1px solid var(--kLine); border-radius: 20px; padding: 6px; }
+#aiP .ai-box:focus-within { border-color: #2563eb; box-shadow: 0 0 0 2px rgba(37,99,235,.3); }
+#aiFiles { display: flex; flex-wrap: wrap; gap: 6px; } #aiFiles:not(:empty) { padding: 4px 4px 8px; }
+#aiP #aiFiles button { display: flex; align-items: center; gap: 8px; font-size: 14px; max-width: 100%; overflow-wrap: anywhere; background: var(--kSoft); text-align: left; }
+#aiP .ai-row { display: flex; align-items: flex-end; gap: 4px; }
+#aiP .ai-row button { flex: none; width: 44px; height: 44px; padding: 0; display: grid; place-items: center; border: 0; border-radius: 50%; background: none; color: var(--kInk2); }
+#aiP .ai-row #aiSend { background: #1d4ed8; color: #fff; } #aiP .ai-row #aiSend:disabled { background: var(--kLine); }
+#aiP #aiQ { flex: 1; min-width: 0; height: 44px; min-height: 44px; max-height: 160px; resize: none; margin: 0; padding: 9px 4px; font: 400 16px/1.6 var(--kFont, sans-serif); color: var(--kInk); background: none; border: 0; outline: 0; box-shadow: none; }
+#aiP button:disabled { opacity: .55; cursor: default; }
+#aiMsg2 { font-weight: 700; padding: 0 8px 8px; white-space: pre-line; color: var(--kInk); }
+#aiP .ai-n { color: var(--kInk2); font-size: 13px; line-height: 1.6; text-align: center; padding: 6px 4px 0; }
+#aiP.drop .ai-box { outline: 3px dashed #2563eb; outline-offset: 2px; }
+#aiZoom { position: fixed; inset: 0; z-index: 10; background: #111; display: flex; flex-direction: column; }
+#aiZoom div { flex: 1; overflow: auto; min-height: 0; }
 #aiZoom img { display: block; width: 100%; height: 100%; object-fit: contain; background: #fff; cursor: zoom-in; }
 #aiZoom.big img { width: 250%; height: auto; max-width: none; cursor: zoom-out; }
-#aiZoom button { margin: 8px; min-height: 48px; padding-bottom: env(safe-area-inset-bottom); border: 1px solid #fff; border-radius: 10px; background: #111; color: #fff; font: 700 16px/1.3 var(--kFont, sans-serif); }
-@media (max-width: 699px) { #aiP { width: 100vw; border: 0; box-shadow: none; } html.ai-open, html.ai-open body { overflow: hidden; } }
+#aiP #aiZoom button { margin: 8px; min-height: 48px; border-color: #fff; background: #111; color: #fff; }
+#aiP.pop { position: fixed; inset: 0; width: 100%; border: 0; }
 html.ai-open #bugFab { display: none; }
-@media print { #aiBtn, #aiP, #aiZoom { display: none !important; } }`;
+@media (max-width: 699px) { #aiP { width: 100vw; border: 0; } html.ai-open, html.ai-open body { overflow: hidden; } }
+@media (min-width: 1100px) { html.ai-open.ui2 body { padding-right: 460px; } html.ai-open.ui2 #denpyoOverlay { right: 460px !important; width: auto !important; } }
+@media print { #aiBtn, #aiP { display: none !important; } }
+@media (prefers-reduced-motion: reduce) { #aiP .ai-dot i { animation: none; } }`;
   document.head.appendChild(st);
 
   // 文字は全部ただの文字にしてから、太字と、自社の説明書へのリンクだけを組み立てる
-  const fmt = a => esc(a).replace(/\*\*([^*\n]+)\*\*/g, '<b>$1</b>').replace(/\[([^\]\n]+)\]\((https:\/\/genba\.excureduct\.com\/[\w\/.#?=&;%-]*)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>').replace(/\n/g, '<br>');
-  const one = (x, i) => `<div class="ai-q">${esc(x.q)}${x.n ? `<small>付けた物：${esc(x.n)}</small>` : ''}</div>` + (x.err ? `<div class="ai-a ai-err">${esc(x.err)}</div><button type="button" data-again="${i}">もう一度聞く</button>` : `<div class="ai-a">${fmt(x.a)}</div>` + ((x.pics || []).length ? `<div class="ai-pics">${x.pics.map(p => `<button type="button" class="ai-pic" data-f="${esc(p.f)}" data-n="${esc(p.n)}"><i>読み込み中…</i><span>${esc(p.n)}</span></button>`).join('')}</div>` : ''));
+  const fmt = a => esc(a).replace(/\*\*([^*\n]+)\*\*/g, '<b>$1</b>').replace(/\n/g, '<br>');
+  const LINK = /\[([^\]\n]+)\]\((https:\/\/genba\.excureduct\.com\/[\w\/.#?=&;%-]*)\)/g;
+  function answer(x) {
+    const links = []; let a = String(x.a || '').replace(LINK, (_, n, u) => { links.push([n, u]); return ''; }).replace(/^\**元のページ（[^）\n]*）\**\s*$/gm, '');
+    const notes = []; a = a.split('\n').filter(l => { const t = l.replace(/\*\*/g, '').trim(); if (/^(No\.\d+(-\d+)?\s*[、,]?\s*)+$/.test(t) && (x.pics || []).length) return false; if (/^(※|見たページ：)/.test(t)) { notes.push(t); return false; } return true; }).join('\n').replace(/\n{3,}/g, '\n\n').trim();
+    let kaku = ''; const m = a.match(/^確認：([\s\S]*?)\n+(答え：[\s\S]*)$/); if (m) { kaku = m[1].trim(); a = m[2]; }
+    a = a.replace(/^答え：\s*/, '');
+    const nl = a.indexOf('\n'), top = nl < 0 ? a : a.slice(0, nl), rest = nl < 0 ? '' : a.slice(nl).trim(), short = top.length <= 24;
+    return '<div class="ai-big' + (short ? ' s' : '') + '">' + fmt(short ? top : a) + '</div>' + (short && rest ? '<div class="ai-rest">' + fmt(rest) + '</div>' : '') + (kaku ? '<div class="ai-t">確かめたこと</div><div class="ai-sub" style="margin-top:2px">' + fmt(kaku) + '</div>' : '') + (notes.length ? '<div class="ai-sub">' + notes.map(fmt).join('<br>') + '</div>' : '')
+      + (links.length || (x.pics || []).length ? '<div class="ai-t">元のページ（必ずここで確かめてください）</div>' : '') + links.map(([n, u]) => '<a href="' + esc(u) + '" target="_blank" rel="noopener">' + ic('book-open') + '<span>' + esc(n) + '</span></a>').join('')
+      + ((x.pics || []).length ? '<div class="ai-pics">' + x.pics.map(p => '<button type="button" class="ai-pic" data-f="' + esc(p.f) + '" data-n="' + esc(p.n) + '"><i>読み込み中…</i><span>' + esc(p.n) + '</span></button>').join('') + '</div>' : '');
+  }
+  const qh = (q, n) => '<div class="ai-q">' + esc(q) + (n ? '<small>' + ic('paperclip').replace('k-ic', 'k-ic s') + esc(n) + '</small>' : '') + '</div>';
+  const one = (x, i) => qh(x.q, x.n) + '<div class="ai-a">' + (x.go ? '<div class="ai-big">' + esc(x.go) + '</div>' + ((x.sel || []).length && i === log.length - 1 ? '<div class="ai-btns">' + x.sel.map((y, j) => '<button type="button" data-sel="' + j + '">' + esc(y.n) + '</button>').join('') + '</div>' : '')
+    : x.err ? '<div class="ai-big">' + esc(x.err) + '</div><div class="ai-btns"><button type="button" data-again="' + i + '">もう一度聞く</button></div>' : answer(x)) + '</div>';
   const waitText = () => { const s = Math.floor((Date.now() - now.t) / 1000); return now.st === 'up' ? '写真・PDFを送っています…' : now.st === 'que' ? `順番待ちです（前に ${now.n || 1} 件）　${s}秒` : now.st === 'work' ? `調べています…　${s}秒` : 'エク助を呼んでいます…'; };
   async function pic(b) {
     const f = b.dataset.f; if (!/^[\w-]+\.png$/.test(f)) return;
@@ -5879,17 +5917,17 @@ html.ai-open #bugFab { display: none; }
   }
   function paint() {
     if (!open) return; const L = G('aiLog');
-    L.innerHTML = (log.length ? '' : `<div>施工要領書のことと、ポータルなどの使い方を聞いてください。</div><div class="ai-ex">${MIHON.map(q => `<button type="button" data-ex="${esc(q)}">${esc(q)}</button>`).join('')}</div>`)
-      + `<div class="ai-n">答えは間違うことがあります。必ず元のページで確かめてください。<br>給与・個人情報・パスワード・契約書は、書かない・付けないでください。<br>前の質問は覚えていません。1回ごとに全部書いてください。</div>`
-      + log.map(one).join('') + (now ? `<div class="ai-q">${esc(now.q)}${now.name ? `<small>付けた物：${esc(now.name)}</small>` : ''}</div><div class="ai-a" id="aiWait" role="status">${esc(waitText())}</div>` : '');
+    L.innerHTML = log.length || now ? log.map(one).join('') + (now ? qh(now.q, now.name) + '<div class="ai-a" role="status"><span class="ai-dot"><i></i><i></i><i></i></span><span id="aiWait">' + esc(waitText()) + '</span></div>' : '')
+      : '<div class="ai-w"><span class="ai-mk">' + ic('message-square-text') + '</span><h2>何を調べますか？</h2>' + MIHON.map(m => '<button type="button" data-ex="' + esc(m[2]) + '">' + ic(m[0]) + '<span><small>' + esc(m[1]) + '</small>' + esc(m[2]) + '</span></button>').join('') + '</div>';
     L.querySelectorAll('.ai-pic').forEach(pic); const q = L.querySelectorAll('.ai-q'); if (q.length) L.scrollTop = Math.max(0, q[q.length - 1].offsetTop - L.offsetTop - 10); else L.scrollTop = 0;
     G('aiClear').hidden = !log.length; bar();
   }
   function bar() {
-    G('aiFiles').innerHTML = files.map((f, i) => `<button type="button" data-del="${i}" aria-label="${esc(f.name)} を外す">${esc(f.name.length > 24 ? f.name.slice(0, 20) + '…' : f.name)}　×</button>`).join('');
-    G('aiSend').disabled = !!now; G('aiSend').textContent = now ? '答えを待っています' : '聞く'; G('aiAdd').disabled = !!now;
+    G('aiFiles').innerHTML = files.map((f, i) => `<button type="button" data-del="${i}" aria-label="${esc(f.name)} を外す">${esc(f.name.length > 24 ? f.name.slice(0, 20) + '…' : f.name)}${ic('x').replace('k-ic', 'k-ic s')}</button>`).join('');
+    G('aiSend').disabled = !!now; G('aiAdd').disabled = !!now;
   }
-  const grow = () => { const q = G('aiQ'); q.style.height = 'auto'; q.style.height = Math.min(160, q.scrollHeight + 2) + 'px'; };
+  const grow = () => { const q = G('aiQ'); q.style.height = '44px'; q.style.height = Math.max(44, Math.min(160, q.scrollHeight)) + 'px'; };
+  const say = t => { const m = G('aiMsg2'); m.textContent = t || ''; m.hidden = !t; };   // 知らせは窓の中に出す（切り離した窓でも見えるように）
 
   function end(o) {   // 答え・誤りを受け取った。置いた質問はすぐ消す
     const n = now; if (!n) return; now = null; clearInterval(n.tick); if (n.stop) n.stop();
@@ -5914,10 +5952,60 @@ html.ai-open #bugFab { display: none; }
       if (G('aiWait')) G('aiWait').textContent = waitText();
     }, 1000);
   }
+  /* 「〜を表示して」「〜を開いて」：言い方が決まった形のときだけ、AIに送らずにここで開く。合う画面が無ければ、ふつうの質問としてAIへ
+     現場の名前は、開いている現場 → 言葉の中の現場 → 選んでもらう の順 */
+  const TABS = { 写真: '写真', 資料: '資料', 図面: '資料', 報告: '報告', コメント: '報告', 現場詳細: '現場詳細', 詳細: '現場詳細', 担当: '担当', 担当者: '担当' };
+  const FORMS = [[/^(丸ダクト|丸|スパイラル|スパイラルダクト)(の?注文書?)$/, 'maru', 'order'], [/^(角ダクト|角|矩形ダクト)(の?注文書?|製作伝票)$/, 'kaku', 'order'], [/^消耗品(の?注文書?)?$/, 'cons', 'order'], [/^(厨房)?フード(の?注文書?)?$/, 'hood', 'order'], [/^金物(の?注文書?)?$/, 'kanagu', 'order'], [/^(添付して)?工場へ?提出$/, 'kana', 'order'], [/^追加変更(報告書?)?$/, 'tsuika', 'docs'], [/^写真台帳$/, 'daicho', 'docs'], [/^メモ$/, 'memo', 'docs'], [/^持込機械(等使用届)?$/, 'mochikomi', 'safety'], [/^(有機溶剤|特定化学物質)(・特定化学物質)?(持込使用届)?$/, 'tokka', 'safety'], [/^脚立(使用許可願い)?$/, 'kyatatsu', 'safety'], [/^(事業者)?パトロール$/, 'patrol', 'safety']];
+  const CATS = [[/^(工務|注文|注文書|注文書一覧)$/, 'order', '注文書'], [/^(各種)?書類$/, 'docs', '各種書類'], [/^安全書類$/, 'safety', '安全書類'], [/^(進捗|是正|進捗・?是正|進捗状況)$/, 'shin', '進捗・是正']];
+  const NAVI = [[/^(現場|現場の)?一覧$|^トップ$/, 'site', '現場の一覧'], [/^日報$/, 'daily', '日報'], [/^体調(チェック)?$/, 'health', '体調'], [/^お知らせ$/, 'notice', 'お知らせ']];
+  function target(t) {
+    t = t.replace(/(の?(画面|ページ|タブ|記入場所|記入する?所|入力場所|入力する?所|書く?(場)?所|場所|所|記入欄|記入|入力|欄))+$/, '').replace(/^の|の$/g, '');
+    for (const [re, k, c] of FORMS) if (re.test(t)) return { n: O_KIND[k] ? O_KIND[k].title : '事業者パトロール', k, c };
+    for (const [re, c, n] of CATS) if (re.test(t)) return { n, c };
+    if (TABS[t]) return { n: t, tab: TABS[t] }; for (const [re, nav, n] of NAVI) if (re.test(t)) return { n, nav };
+    return null;
+  }
+  const norm = v => String(v || '').normalize('NFKC').replace(/[\s　]/g, '').toLowerCase();
+  function navi(q) {
+    const m = q.normalize('NFKC').replace(/[\s　]/g, '').match(/^(.{1,60}?)(を|に|へ)?(表示|開い|ひらい|開け|出し|見せ|移動)(し)?(て)?(ください|下さい|くれ|ほしい|欲しい|もらえる|くれる|お願い(します)?|ね|よ)*[。!！?？]*$/); if (!m || q.length > 80) return null;
+    let t = m[1].replace(/^(この|今の|例えば)/, ''), T = null, site = '';
+    if ((T = target(t))) return { T }; if (/^現場の?/.test(t) && (T = target(t.replace(/^現場の?/, '')))) return { T };
+    for (let i = t.indexOf('の'); i > 0; i = t.indexOf('の', i + 1)) if ((T = target(t.slice(i + 1)))) { site = t.slice(0, i); break; }
+    const live = allSites || [], hit = v => live.filter(s => norm(s.siteName).includes(norm(v)));
+    if (T) { site = site.replace(/(という)?現場$/, '') || site; return { T, site, hits: hit(site) }; }
+    t = t.replace(/(の)?(現場|画面)$/, ''); if (t.length >= 2 && hit(t).length) return { T: { n: '現場詳細', tab: '現場詳細' }, site: t, hits: hit(t) };
+    return null;
+  }
+  const busy = () => { const o = document.getElementById('denpyoOverlay'); return (o && o.classList.contains('open')) || rulesEditing || ['panelNewSite', 'panelDaily', 'panelHealth'].some(i => document.getElementById(i).classList.contains('active')) || [...document.querySelectorAll('#panelDetail textarea')].some(e => e.getClientRects().length && e.value.trim()); };
+  const note = (q, go, sel) => { log.push({ q, go, sel }); save(); paint(); };
+  async function goto(q, T, s, ok) {
+    if (!ok && busy()) return note(q, '今開いている画面を閉じて「' + T.n + '」へ移ります。保存していない入力は消えます。', [{ n: '移る', T, id: s ? s.id : '', ok: 1 }]);
+    const o = document.getElementById('denpyoOverlay'); if (o && o.classList.contains('open')) oClose();
+    const wait = async f => { for (let i = 0; i < 80; i++) { const e = f(); if (e) return e; await new Promise(z => setTimeout(z, 100)); } return null; };
+    let done = true;
+    if (T.nav) document.querySelector('#ui2Nav [data-k=' + T.nav + ']').click();
+    else if (T.tab) { if (T.tab === '担当' && !isManagerOf(s)) return note(q, 'この現場の「担当」は開けません（マスターと現場管理者だけです）。'); showDetail(s.id, '', T.tab); }
+    else {
+      if (T.c === 'safety' && !isManagerOf(s)) return note(q, 'この現場の「安全書類」は開けません（マスターと現場管理者だけです）。');
+      oCat = T.c; showDetail(s.id, '', '注文');
+      if (T.k) { const b = await wait(() => { const e = document.querySelector('#oRoot [data-o="' + T.k + '"]'); return e && uiSiteId === s.id ? e : null; }); if (b && !b.disabled) b.click(); else done = false; }
+    }
+    if (innerWidth < 1100 && !win) { log.push({ q, go: '「' + T.n + '」を開きました。' + (s ? '\n' + s.siteName : '') }); save(); show(false); return u2Toast(done ? '「' + T.n + '」を開きました' : '「' + T.n + '」は開けませんでした'); }
+    note(q, done ? '「' + T.n + '」を開きました。' + (s ? '（' + s.siteName + '）' : '') : '「' + T.n + '」は開けませんでした。');
+  }
+  function open_(q) {   // 画面を開く言い方なら true
+    const r = navi(q); if (!r) return false; const { T } = r, live = allSites || [];
+    if (T.nav) { goto(q, T); return true; }
+    let c = r.site ? r.hits : [], cur = live.find(s => s.id === uiSiteId && document.getElementById('panelDetail').classList.contains('active')); if (!r.site && cur) c = [cur];
+    if (c.length === 1) { goto(q, T, c[0]); return true; }
+    const all = c.length ? c : live, L = all.slice(0, 20);
+    note(q, (r.site && !c.length ? '「' + r.site + '」という現場は見つかりませんでした。\n' : '') + (L.length ? 'どの現場の「' + T.n + '」を開きますか？' + (all.length > 20 ? '\nここに無い現場は、名前を付けて書いてください（例：〇〇の写真を表示して）。' : '') : '開ける現場がありません。'), L.map(s => ({ n: s.siteName, T, id: s.id }))); return true;
+  }
   async function send() {
     const q = G('aiQ').value.trim(), fs = files; if (now) return;
-    if (!q) { await uiAlert(fs.length ? '付けた物について、聞きたいことを書いてください。' : '聞きたいことを書いてください。'); G('aiQ').focus(); return; }
-    if (navigator.onLine === false) { await uiAlert('電波がありません。つながってから聞いてください。'); return; }
+    say(''); if (!q) { say(fs.length ? '付けた物について、聞きたいことを書いてください。' : '聞きたいことを書いてください。'); G('aiQ').focus(); return; }
+    if (!fs.length && open_(q)) { G('aiQ').value = ''; grow(); return; }
+    if (navigator.onLine === false) { say('電波がありません。つながってから聞いてください。'); return; }
     const id = Array.from(crypto.getRandomValues(new Uint8Array(12)), b => b.toString(16).padStart(2, '0')).join(''), n = now = { id, q, name: fs.map(f => f.name).join('、').slice(0, 120), c: fs.length, st: fs.length ? 'up' : 'wait', t: Date.now() };
     files = []; G('aiQ').value = ''; grow(); paint();
     try {
@@ -5940,19 +6028,21 @@ html.ai-open #bugFab { display: none; }
       if (!f.size) { bad.push(f.name + '：中身がありません。'); continue; }
       files.push(f);
     }
-    bar(); if (bad.length) uiAlert([...new Set(bad)].join('\n'));
+    bar(); say([...new Set(bad)].join('\n'));
   }
 
   function build() {
-    const p = document.createElement('div'); p.id = 'aiP'; p.hidden = true; p.setAttribute('role', 'dialog'); p.setAttribute('aria-label', 'エク助に聞く');
-    p.innerHTML = `<div class="ai-h"><b>エク助に聞く</b><button type="button" id="aiClear" hidden>控えを消す</button><button type="button" id="aiClose">閉じる</button></div><div id="aiLog"></div>
-<div class="ai-f"><div id="aiFiles"></div><textarea id="aiQ" rows="1" maxlength="1000" placeholder="聞きたいことを書く" aria-label="聞きたいこと"></textarea><div class="ai-row"><button type="button" id="aiAdd">写真・PDF</button><button type="button" id="aiSend">聞く</button></div><input type="file" id="aiFile" accept="image/*,.heic,.heif,.pdf,application/pdf" multiple hidden></div>`;
+    const p = P = document.createElement('div'); p.id = 'aiP'; p.hidden = true; p.setAttribute('role', 'dialog'); p.setAttribute('aria-label', 'エク助に聞く');
+    p.innerHTML = '<div class="ai-h"><span class="ai-mk">' + ic('message-square-text') + '</span><b>エク助</b><button type="button" id="aiClear" title="控えを消す" aria-label="控えを消す" hidden>' + ic('trash-2') + '</button><button type="button" id="aiPop" title="窓を分ける" aria-label="窓を分ける">' + ic('copy') + '</button><button type="button" id="aiClose" title="閉じる" aria-label="閉じる">' + ic('x') + '</button></div><div id="aiLog"></div>'
+      + '<div class="ai-f"><div id="aiMsg2" role="status" hidden></div><div class="ai-box"><div id="aiFiles"></div><div class="ai-row"><button type="button" id="aiAdd" title="写真・PDFを付ける" aria-label="写真・PDFを付ける">' + ic('paperclip') + '</button><textarea id="aiQ" rows="1" maxlength="1000" placeholder="エク助に聞く" aria-label="聞きたいこと"></textarea><button type="button" id="aiSend" title="聞く" aria-label="聞く">' + ic('arrow-up') + '</button></div></div>'
+      + '<div class="ai-n">間違うことがあります。1回ごとに全部書いてください。<br>給与・個人情報・パスワード・契約書は付けない</div><input type="file" id="aiFile" accept="image/*,.heic,.heif,.pdf,application/pdf" multiple hidden></div>';
     document.body.appendChild(p);
-    const zm = document.createElement('div'); zm.id = 'aiZoom'; zm.hidden = true; zm.innerHTML = '<div><img alt=""></div><button type="button">閉じる</button>'; document.body.appendChild(zm);
+    zm = document.createElement('div'); zm.id = 'aiZoom'; zm.hidden = true; zm.innerHTML = '<div><img alt=""></div><button type="button">閉じる</button>'; p.appendChild(zm);
     zm.querySelector('button').onclick = () => { zm.hidden = true; }; zm.querySelector('img').onclick = () => zm.classList.toggle('big');
-    G('aiClose').onclick = () => show(false); G('aiSend').onclick = send; G('aiAdd').onclick = () => G('aiFile').click();
+    G('aiPop').hidden = !matchMedia('(pointer: fine)').matches || innerWidth < 700; G('aiPop').onclick = () => win ? win.close() : pop();
+    G('aiClose').onclick = () => { if (win) { const w = win; back(); w.close(); } show(false); }; G('aiSend').onclick = send; G('aiAdd').onclick = () => G('aiFile').click();
     G('aiFile').onchange = e => { const a = [...e.target.files]; e.target.value = ''; add(a); };
-    G('aiClear').onclick = async () => { if (!await uiConfirm('この端末にある質問と答えの控えを消します。', '消す')) return; log = []; save(); paint(); };
+    let sure = 0; G('aiClear').onclick = () => { if (now) return; if (Date.now() - sure > 6000) { sure = Date.now(); return say('もう一度ごみ箱を押すと、この端末にある質問と答えの控えを消します。'); } sure = 0; say(''); log = []; save(); paint(); };
     const q = G('aiQ'); q.oninput = grow;
     q.onkeydown = e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && e.keyCode !== 229 && matchMedia('(pointer: fine)').matches) { e.preventDefault(); send(); } };
     p.addEventListener('paste', e => { const a = [...(e.clipboardData && e.clipboardData.files || [])]; if (a.length) { e.preventDefault(); add(a); } });
@@ -5961,25 +6051,36 @@ html.ai-open #bugFab { display: none; }
     p.addEventListener('click', e => {
       const b = e.target.closest('button'); if (!b) return; const D = b.dataset;
       if (D.del != null) { files.splice(+D.del, 1); bar(); } else if (D.ex && !now) { q.value = D.ex; send(); }
-      else if (D.again != null && !now) { q.value = log[+D.again].q; grow(); q.focus(); if (log[+D.again].n) uiAlert('写真・PDFは、もう一度付けてください。'); }
+      else if (D.again != null && !now) { q.value = log[+D.again].q; grow(); q.focus(); if (log[+D.again].n) say('写真・PDFは、もう一度付けてください。'); }
+      else if (D.sel != null) { const x = log[log.length - 1], y = x.sel[+D.sel], s = (allSites || []).find(a => a.id === y.id); x.sel = []; goto(y.n, y.T, s, y.ok); }
       else if (D.f && b.querySelector('img')) { const g = zm.querySelector('img'); g.src = b.querySelector('img').src; g.alt = D.n; zm.classList.remove('big'); zm.hidden = false; }
     });
-    document.addEventListener('keydown', e => { if (e.key !== 'Escape' || !open) return; if (!zm.hidden) zm.hidden = true; else if (p.contains(document.activeElement) || document.activeElement === document.body) show(false); });
+    p.addEventListener('keydown', e => { if (e.key !== 'Escape') return; e.stopPropagation(); if (!zm.hidden) zm.hidden = true; else if (!win) show(false); });
     // iPhone：文字を打つ板が出たら、見えている高さに合わせる
     const vv = window.visualViewport, fit = () => { const k = open && innerWidth < 700 && vv && vv.scale < 1.05 && innerHeight - vv.height > 80; p.style.height = k ? vv.height + 'px' : ''; p.style.top = k ? vv.offsetTop + 'px' : ''; p.style.bottom = k ? 'auto' : ''; }; if (vv) { vv.addEventListener('resize', fit); vv.addEventListener('scroll', fit); }
   }
+  // 窓を分ける：部品をそのまま別の窓へ移す。Chrome・Edge はいつも手前に出る窓、使えないブラウザはふつうの窓
+  async function pop() {
+    let w; try { w = window.documentPictureInPicture ? await documentPictureInPicture.requestWindow({ width: 460, height: 720 }) : window.open('', 'aiWin', 'popup,width=460,height=720'); } catch (e) { try { w = window.open('', 'aiWin', 'popup,width=460,height=720'); } catch (x) {} }
+    if (!w) return say('窓を分けられませんでした。');
+    const d = w.document; d.title = 'エク助'; d.documentElement.lang = 'ja'; d.documentElement.className = 'ui2'; if (document.documentElement.dataset.theme) d.documentElement.dataset.theme = document.documentElement.dataset.theme;
+    document.querySelectorAll('link[rel=stylesheet]').forEach(l => { if (/kyotsu/.test(l.href)) { const n = d.createElement('link'); n.rel = 'stylesheet'; n.href = l.href; d.head.appendChild(n); } }); const c = d.createElement('style'); c.textContent = st.textContent; d.head.appendChild(c);
+    win = w; P.classList.add('pop'); d.body.appendChild(P); document.documentElement.classList.remove('ai-open'); G('aiPop').title = '元の画面に戻す'; G('aiPop').setAttribute('aria-label', '元の画面に戻す'); G('aiPop').innerHTML = ic('corner-down-left');
+    w.addEventListener('pagehide', () => { if (win === w) { back(); show(true); } }); paint(); G('aiQ').focus();
+  }
+  function back() { win = null; P.classList.remove('pop'); document.body.appendChild(P); G('aiPop').title = '窓を分ける'; G('aiPop').setAttribute('aria-label', '窓を分ける'); G('aiPop').innerHTML = ic('copy'); }
   function show(v) {
-    if (!G('aiP')) build(); open = v; G('aiP').hidden = !v; if (!v) G('aiZoom').hidden = true; document.documentElement.classList.toggle('ai-open', v);
-    if (!v) { const b = G('aiBtn'); if (b) b.focus({ preventScroll: true }); return; }
+    if (!G('aiP')) build(); open = v; G('aiP').hidden = !v; if (!v) zm.hidden = true; document.documentElement.classList.toggle('ai-open', v);
+    if (!v) { const b = document.getElementById('aiBtn'); if (b) b.focus({ preventScroll: true }); return; }
     load(); if (!now) try { const n = JSON.parse(localStorage.getItem(key() + ':now')); if (n && n.id) { now = { ...n, st: 'wait', sent: true }; watch(); } } catch (e) {}   // 途中で閉じた質問の答えを受け取る
     paint(); if (matchMedia('(pointer: fine)').matches) G('aiQ').focus();
   }
 
   function draw() {
     const u = G('ui2User'); if (!u) return; let b = G('aiBtn');
-    if (onUid !== uid()) { onUid = uid(); on = null; urls = {}; if (open) show(false); if (now) { clearInterval(now.tick); if (now.stop) now.stop(); now = null; } }
+    if (onUid !== uid()) { onUid = uid(); on = null; urls = {}; if (win) { const w = win; back(); w.close(); } if (open) show(false); if (now) { clearInterval(now.tick); if (now.stop) now.stop(); now = null; } }
     if (on === null && master()) { const w = onUid; on = false; getDoc(doc(db, 'meta', 'ai')).then(s => { if (w === onUid) { on = !(s.exists() && s.data().on === false); go(); if (G('aiOn')) G('aiOn').checked = on; } }).catch(() => {}); }
-    if (!b) { b = document.createElement('button'); b.type = 'button'; b.id = 'aiBtn'; b.className = 'k-iconbtn'; b.textContent = 'AI'; b.title = 'エク助に聞く'; b.setAttribute('aria-label', 'エク助に聞く'); b.onclick = () => show(!open); u.parentNode.insertBefore(b, u); }
+    if (!b) { b = document.createElement('button'); b.type = 'button'; b.id = 'aiBtn'; b.className = 'k-iconbtn'; b.textContent = 'AI'; b.title = 'エク助に聞く'; b.setAttribute('aria-label', 'エク助に聞く'); b.onclick = () => win ? win.focus() : show(!open); u.parentNode.insertBefore(b, u); }
     const hide = !(on && master()); if (b.hidden !== hide) b.hidden = hide;
   }
   function card() {
@@ -6027,7 +6128,7 @@ document.getElementById('ptestNotify').onclick = async function () {
 };
 </script>
 <div style="position:fixed;top:0;left:0;right:0;height:3px;background:#c00;z-index:99999;pointer-events:none;"></div>
-<div id="ptestLabel" style="position:fixed;top:calc(env(safe-area-inset-top) + 6px);left:50%;transform:translateX(-50%);z-index:99999;pointer-events:none;background:#c00;color:#fff;font-weight:800;font-size:12px;padding:2px 10px;border-radius:10px;white-space:nowrap;transition:opacity .5s;">試し用3（AIアイコン）（本番ではありません）12/30 08:38</div>
+<div id="ptestLabel" style="position:fixed;top:calc(env(safe-area-inset-top) + 6px);left:50%;transform:translateX(-50%);z-index:99999;pointer-events:none;background:#c00;color:#fff;font-weight:800;font-size:12px;padding:2px 10px;border-radius:10px;white-space:nowrap;transition:opacity .5s;">試し用3（AIアイコン）（本番ではありません）12/30 08:51</div>
 <script>setTimeout(function () { var l = document.getElementById('ptestLabel'); if (l) { l.style.opacity = '0'; setTimeout(function () { l.remove(); }, 600); } }, 4000);</script>
 </body>
 </html>
