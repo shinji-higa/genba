@@ -750,3 +750,17 @@ function setLang(lang) {
   });
 })();
 window.portalLang = function() { return LANG; };
+/* ---------- 2026-12-29 出荷・納品の記録（荷札QR） ---------- */
+Object.assign(I18N_ES, {
+  "出荷・納品の記録": "Registro de envío y entrega", "注文書のQRで記録": "Registrar con el QR del pedido", "工場出荷": "Salida de fábrica", "現場納品": "Entrega en obra", "取付済み": "Instalado", "へこみ・傷等": "Abolladuras o daños",
+  "工場出荷のとき": "Al salir de fábrica", "現場納品のとき": "Al entregar en obra", "まとめ": "Resumen", "{n}枚目": "Hoja {n}", "{n}枚目の部材": "Piezas de la hoja {n}", "前の版の紙": "Hoja de una versión anterior",
+  "この紙のあとで注文書が直されています。数は今の注文書の数です。": "El pedido se corrigió después de esta hoja. Las cantidades son las actuales.", "この紙に、数える物はありません。": "En esta hoja no hay piezas para contar.", "今の注文書にはありません": "Ya no está en el pedido actual",
+  "いつ見つけたか": "¿Cuándo lo encontró?", "へこみ・傷等がある物の数を入れてください。": "Escriba cuántas piezas tienen abolladuras o daños.", "「{w}」にする数です。違う所だけ直してください。": "Cantidad para marcar «{w}». Corrija solo lo que sea diferente.", "この紙の物は全部「{w}」になっています。": "Todo lo de esta hoja ya está en «{w}».",
+  "全部選ぶ": "Elegir todo", "全部外す": "Quitar todo", "どんなへこみ・傷か": "¿Qué abolladura o daño?", "{n}{u} へこみ・傷等を残す": "Registrar daños: {n}", "{n}{u}を「{w}」にする": "Marcar {n} como «{w}»", "数を選んでください": "Elija la cantidad",
+  "出荷": "Salida ", "納品": "Entrega ", "取付": "Inst. ", "全部で": "Total:", "残す": "Guardar", "書き直して残す": "Corregir y guardar", "消す": "Borrar", "取り消し：": "Cancelado: ",
+  "どんなへこみ・傷かを書いてください。": "Escriba qué abolladura o daño es.", "現場納品がまだの物": "Falta entregar", "全部 現場納品されています": "Todo está entregado en obra", "うち {n}は工場出荷": "De esos, {n} ya salieron de fábrica", "押した記録": "Historial", "まだありません。": "Todavía no hay.",
+  "注文書のQRを読むか、ここから選びます。印刷かPDFにした注文書が出ます。": "Lea el QR del pedido o elíjalo aquí. Aparecen los pedidos impresos o en PDF.", "まだありません。注文書を印刷するか、PDFにすると出ます。": "Todavía no hay. Aparecen al imprimir el pedido o crear el PDF.",
+  "この注文書は開けません。この現場の担当ではないか、現場が終わっています。": "No se puede abrir este pedido. No está asignado a esta obra o la obra terminó.", "この注文書の記録が見つかりません。注文書をもう一度、印刷するかPDFにしてください。": "No se encontró el registro de este pedido. Imprímalo o cree el PDF otra vez.",
+  "そのあとに別の記録が入ったので、まとめて取り消せません。部材の名前を押して、数を直してください。": "Después hubo otro registro y no se puede cancelar todo junto. Toque el nombre de la pieza y corrija la cantidad.",
+  "「出荷・納品の記録」は、今は使わない設定になっています。": "El «Registro de envío y entrega» está desactivado por ahora.", "送れませんでした。": "No se pudo enviar.", "角ダクト": "Ducto rectangular", "丸ダクト": "Ducto redondo", "消耗品": "Consumibles", "添付": "Adjuntos", "フード": "Campana", "金物": "Herrajes"
+});
