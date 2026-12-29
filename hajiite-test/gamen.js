@@ -330,7 +330,7 @@
     // 1行目＝工事用｜製作用・単価の出し方、右に 戻す・進む。2行目（枠）＝計算の決まり。3行目＝表のしぼり込み、右に表の操作。製作用で使わない欄は消さずに薄くする（場所が動かないように）
     var sei = M.opt.use === 'sei', KIM = kimRan(M, sei ? ' class="off" title="製作用では使いません"' : '', sei ? ' disabled' : '');
     $('hjBar').innerHTML = '<select id="hjPick">' + (G.sentaku || '') + '</select><div class="hjBr r1"><span class="hjBg">' +
-      sg('use', [['koji', '工事用'], ['sei', '製作用']], M.opt.use) + sg('tanka', [['hyo', '今の単価表'], ['genka', '原価×掛率']], M.opt.tanka) + (gm() ? '<button type="button" data-a="kake" class="' + (G.kakeOn ? 'hjOn' : '') + '">' + (G.kakeOn ? '掛率を閉じる' : '掛率') + '</button>' : '') + '<i class="sep"></i>' + [['betsu', '別案', '今の見積はそのままで、角を丸にした金額などを横に並べます'], ['omosa', '重さ・吊り', 'ダクトの総重量と吊りの数の目安']].map(function (k) { return '<button type="button" data-a="kan" data-v="' + k[0] + '" class="' + (G.kan === k[0] ? 'hjOn' : '') + '" title="' + k[2] + '">' + (G.kan === k[0] ? k[1] + 'を閉じる' : k[1]) + '</button>'; }).join('') + '</span>' +
+      sg('use', [['koji', '工事用'], ['sei', '製作用']], M.opt.use) + sg('tanka', [['hyo', '今の単価表'], ['genka', '原価×掛率']], M.opt.tanka) + (gm() ? '<button type="button" data-a="kake" class="' + (G.kakeOn ? 'hjOn' : '') + '">' + (G.kakeOn ? '掛率を閉じる' : '掛率') + '</button>' : '') + '<i class="sep"></i>' + [['betsu', '別案', '今の見積はそのままで、角を丸にした金額などを横に並べます'], ['omosa', '長さ・吊り', 'ダクトの長さ・重さと、吊りの数の目安']].map(function (k) { return '<button type="button" data-a="kan" data-v="' + k[0] + '" class="' + (G.kan === k[0] ? 'hjOn' : '') + '" title="' + k[2] + '">' + (G.kan === k[0] ? k[1] + 'を閉じる' : k[1]) + '</button>'; }).join('') + '</span>' +
       '<span class="hjBg op"><button type="button" data-a="modosu" title="ひとつ戻す（Ctrl+Z）"' + (G.undo.length ? '' : ' disabled') + '>戻す</button>' +
       '<button type="button" data-a="susumu" title="ひとつ進む（Ctrl+Y）"' + (G.redo.length ? '' : ' disabled') + '>進む</button></span></div>' +
       '<div class="hjBr r2"><span class="hjBg kim">' + KIM + '</span></div>' +
@@ -1256,4 +1256,4 @@
   window.NTSM_READY.then(function () { if (!G.M) load(); });
 })();
 
-;(window.HJ_HAN = window.HJ_HAN || {})['gamen.js'] = 'h20261229-05t12291435';
+;(window.HJ_HAN = window.HJ_HAN || {})['gamen.js'] = 'h20261229-06t12291511';

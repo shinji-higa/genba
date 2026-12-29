@@ -206,4 +206,4 @@
   root.HajiiteTankaGamen = { hiraku: hiraku, K: K, yominaoshi: yominaoshi };
 })(typeof window !== 'undefined' ? window : this);
 
-;(window.HJ_HAN = window.HJ_HAN || {})['tanka_gamen.js'] = 'hk20261229-05t12291435';
+;(window.HJ_HAN = window.HJ_HAN || {})['tanka_gamen.js'] = 'hk20261229-06t12291511';

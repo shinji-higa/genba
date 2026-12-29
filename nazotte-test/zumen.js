@@ -412,16 +412,23 @@
     if (root.HeicTo) return Promise.resolve();
     return new Promise(function (ok, ng) { var s = document.createElement('script'); s.src = '/portal/heic-to.js'; s.onload = ok; s.onerror = function () { ng(new Error('写真を直す部品を読めません。ネットにつながる所で入れてください')); }; document.head.appendChild(s); });
   }
-  async function gazoPdf(file) {
-    var h = new Uint8Array(await file.slice(0, 32).arrayBuffer()), heic = /^ftyp(hei|hev|mif1|msf1)/.test(String.fromCharCode.apply(null, h.subarray(4, 12))), im = null, url = null;
-    var hiraku = function (bl) { return new Promise(function (ok, ng) { var i = new Image(); url = URL.createObjectURL(bl); i.onload = function () { ok(i); }; i.onerror = function () { URL.revokeObjectURL(url); ng(new Error('この端末では開けない画像です。JPEG か PNG にして入れてください')); }; i.src = url; }); };
-    try { im = await hiraku(file); } catch (e) { if (!heic) throw e; await heicYomu(); im = await hiraku(await root.HeicTo({ blob: file, type: 'image/jpeg', quality: .92 })); }
-    var w = im.naturalWidth, t = im.naturalHeight; if (!w || !t) hidoi('大きさの分からない画像です');
+  function gazoHiraku(bl) { return new Promise(function (ok, ng) { var i = new Image(), url = URL.createObjectURL(bl); i.onload = function () { ok({ im: i, toji: function () { URL.revokeObjectURL(url); } }); }; i.onerror = function () { URL.revokeObjectURL(url); ng(new Error('この端末では開けない画像です。JPEG か PNG にして入れてください')); }; i.src = url; }); }
+  async function gazoBlob(file) {   // この端末で開ける形にする（HEIC は、開けない端末だけ JPEG に直す）
+    var h = new Uint8Array(await file.slice(0, 32).arrayBuffer()), heic = /^ftyp(hei|hev|mif1|msf1)/.test(String.fromCharCode.apply(null, h.subarray(4, 12)));
+    try { (await gazoHiraku(file)).toji(); return file; } catch (e) { if (!heic) throw e; await heicYomu(); return root.HeicTo({ blob: file, type: 'image/jpeg', quality: .92 }); }
+  }
+  async function gazoCanvas(bl) {
+    var i = await gazoHiraku(bl), im = i.im, w = im.naturalWidth, t = im.naturalHeight; if (!w || !t) hidoi('大きさの分からない画像です');
     var k = Math.min(1, 6000 / Math.max(w, t), Math.sqrt(16e6 / (w * t))), cv = document.createElement('canvas'); cv.width = Math.round(w * k); cv.height = Math.round(t * k);   // iPad は1枚 約1600万画素まで
-    var cx = cv.getContext('2d'); cx.fillStyle = '#fff'; cx.fillRect(0, 0, cv.width, cv.height); cx.drawImage(im, 0, 0, cv.width, cv.height); URL.revokeObjectURL(url);
-    var jb = await new Promise(function (ok) { cv.toBlob(ok, 'image/jpeg', .92); }); if (!jb) hidoi('画像が大きすぎて開けません');
-    var s = 420 * MM / Math.max(cv.width, cv.height), W = cv.width * s, H = cv.height * s;   // 長い方を A3 の幅に
-    return { bytes: await pdfKaku(W, H, ['q ' + f3(W) + ' 0 0 ' + f3(H) + ' 0 0 cm /G Do Q'], null, { w: cv.width, h: cv.height, jpg: new Uint8Array(await jb.arrayBuffer()) }), scale: null };
+    var cx = cv.getContext('2d'); cx.fillStyle = '#fff'; cx.fillRect(0, 0, cv.width, cv.height); cx.drawImage(im, 0, 0, cv.width, cv.height); i.toji(); return cv;
+  }
+  async function gazoKami(cv, wmm, hmm) {   // 絵1枚を、大きさ wmm×hmm の紙の PDF に
+    var jb = await new Promise(function (ok) { cv.toBlob(ok, 'image/jpeg', .92); }); if (!jb) hidoi('画像が大きすぎて開けません'); var W = wmm * MM, H = hmm * MM;
+    return pdfKaku(W, H, ['q ' + f3(W) + ' 0 0 ' + f3(H) + ' 0 0 cm /G Do Q'], null, { w: cv.width, h: cv.height, jpg: new Uint8Array(await jb.arrayBuffer()) });
+  }
+  async function gazoPdf(file) {   // 直さずに入れる：長い方を A3 の幅に
+    var cv = await gazoCanvas(await gazoBlob(file)), s = 420 / Math.max(cv.width, cv.height);
+    return { bytes: await gazoKami(cv, cv.width * s, cv.height * s), scale: null };
   }
 
   // 種類を見分ける（名前と、頭の数文字）
@@ -446,6 +453,6 @@
     if (r.scale) m.push('寸法の分かる所で1か所 確かめてください');
     r.msg = m.join('。'); return r;
   }
-  var api = { pdfNi: pdfNi, shurui: shurui, KAKU: KAKU, jww: jww, jwc: jwc, jwwPdf: jwwPdf, jwPdf: jwPdf, dxf: dxf, dwg: dwg, dxfPdf: dxfPdf, cadPdf: cadPdf };
+  var api = { pdfNi: pdfNi, shurui: shurui, KAKU: KAKU, jww: jww, jwc: jwc, jwwPdf: jwwPdf, jwPdf: jwPdf, dxf: dxf, dwg: dwg, dxfPdf: dxfPdf, cadPdf: cadPdf, gazoBlob: gazoBlob, gazoCanvas: gazoCanvas, gazoKami: gazoKami };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.NTSM_ZUMEN = api;
 })(typeof window !== 'undefined' ? window : this);
