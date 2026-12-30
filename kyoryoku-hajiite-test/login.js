@@ -128,16 +128,16 @@ function start() {
     const id = ($('loginId').value || '').trim(), pw = $('loginPw').value || '';
     if (!id || !pw) { msg('メールアドレスとパスワードを入れてください', true); return; }
     msg(''); busy(true);
-    let e = null;
+    let e = null, tome = false;
     for (const a of AUTHS) {
       e = null; auth = a;
       try { LS.setItem('ntsm_login', a === kyo ? 'k' : 'p'); await signInWithEmailAndPassword(a, id, pw); uchi = [id, pw]; break; }
-      catch (x) { e = x; if (((x && x.code) || '') === 'auth/network-request-failed') break; }
+      catch (x) { e = x; if (x && x.code === 'auth/user-disabled') tome = true; if (((x && x.code) || '') === 'auth/network-request-failed') break; }
     }
     if (e) {
       busy(false);
       const c = (e && e.code) || '';
-      msg(c === 'auth/network-request-failed' ? 'サーバーにつながりませんでした。ネットにつながっているか確認してください。' : 'ログインできませんでした。メールアドレスとパスワードを確かめてください。', true);
+      msg(tome ? 'このアカウントは今は使えません。エクスケアダクトに連絡してください。' : c === 'auth/network-request-failed' ? 'サーバーにつながりませんでした。ネットにつながっているか確認してください。' : 'ログインできませんでした。メールアドレスとパスワードを確かめてください。', true);
     }
   }
   if ($('loginBtn')) $('loginBtn').onclick = doLogin;

@@ -158,8 +158,8 @@
     var mono = this.opt.han > 4 && !sei && (q.table === '機器類取付' || q.table === '器具類');
     if (mono) iru = q.table === '機器類取付' ? 'tori' : 'mono';
     var noTori = this.opt.han > 5 && q.table === '丸ダクト' && norm(q.kj) !== norm('直管'); if (noTori) iru = 'sei';   // 版6：丸の継手は製作（物）だけ。取付費は入れない
-    var f = this.tk.find(Object.assign({ use: this.opt.use }, q)), o = { key: g.key, sub: sub, kubun: g.kubun, qty: g.qty, unit: g.unit, name: name, q: q, status: 'ok', why: '', note: [] };
-    if (!f.found) { o.status = 'nashi'; o.why = f.why; return o; }
+    var f = this.tk.find(Object.assign({ use: this.opt.use }, q), g.kubun), o = { key: g.key, sub: sub, kubun: g.kubun, qty: g.qty, unit: g.unit, name: name, q: q, status: 'ok', why: '', note: [] };
+    if (!f.found) { o.status = 'nashi'; o.why = f.why; o.nai = true; return o; }
     var p = f.mitsumori; o.mitsumori = p; o.genka = f.genka; o.teika = f.teika; o.hyoji = f.hyoji; o.from = f.file + '／' + f.sheet + '／' + f.line + '行'; if (f.memo) o.note.push(f.memo);
     var ks = p.seisaku > 0, kt = p.toritsuke > 0, lack = [];
     if ((iru === 'both' || iru === 'sei') && !ks) lack.push('製作（材料）');
@@ -437,4 +437,4 @@
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.HajiiteAte = api;
 })(typeof window !== 'undefined' ? window : this);
 
-;(window.HJ_HAN = window.HJ_HAN || {})['ate.js'] = 'h20261230-05t12301124';
+;(window.HJ_HAN = window.HJ_HAN || {})['ate.js'] = 'h20261230-06t12301307';
