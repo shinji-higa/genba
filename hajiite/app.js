@@ -2390,6 +2390,7 @@
     return it;
   }
   function formError(it) {
+    if ([it.W, it.H, it.D].some(function (v) { return v > 9999; })) return 'サイズが大きすぎます（9,999 まで）';   // けた違いの打ちまちがいを止める（2026-12-30）
     if (it.kind === 'rect' && !(it.W > 0 && it.H > 0)) return 'W と H を入れてください';
     if ((it.kind === 'round' || it.kind === 'flex') && !(it.D > 0)) return '呼び径を入れてください';
     if (it.kind === 'hin') {
@@ -3872,4 +3873,4 @@
   var ready = window.NTSM_READY = init();
 })();
 
-;(window.HJ_HAN = window.HJ_HAN || {})['app.js'] = 'h20261230-08';
+;(window.HJ_HAN = window.HJ_HAN || {})['app.js'] = 'h20261230-11';

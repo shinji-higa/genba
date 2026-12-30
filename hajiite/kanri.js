@@ -71,7 +71,7 @@
   function shosai(u, kyo) {
     var s = kyo ? null : K.sha.filter(function (x) { return x.uid === u; })[0], p = Object.assign({ ap: {}, d: [], nokori: K.r.kai }, u ? hito(u, kyo) : { ap: { k: true } }, s || {}), jibun = u && !kyo && u === root.NTSM.me().uid; K.p = p;
     kaku('<div class="kyC"><h3>' + (u ? esc(p.na || u) : '人を足す') + (u ? '<span>' + esc(u) + '</span>' : '') + '</h3><div data-n>' +
-      (kyo ? '<div class="knF"><label>会社<select id="knCo">' + K.r.kaisha.map(function (k) { return '<option' + (k.na === p.co ? ' selected' : '') + '>' + esc(k.na) + '</option>'; }).join('') + '</select></label><label>名前<input id="knNa" maxlength="40" autocomplete="off" value="' + esc(p.na || '') + '"></label>' + (u ? '' : '<label>メールアドレス（ログインに使う）<input id="knMl" type="email" autocomplete="off"></label><label>初めのパスワード（6文字以上）<input id="knPw" type="text" autocomplete="off"></label>') + '<label>使用期限（空欄は無期限）<input id="knKg" type="date" value="' + esc(p.kigen || '') + '"></label></div>'
+      (kyo ? '<div class="knF"><label>会社<select id="knCo">' + (!u && K.r.kaisha.length > 1 ? '<option value="">（選んでください）</option>' : '') + K.r.kaisha.map(function (k) { return '<option' + (k.na === p.co ? ' selected' : '') + '>' + esc(k.na) + '</option>'; }).join('') + '</select></label><label>名前<input id="knNa" maxlength="40" autocomplete="off" value="' + esc(p.na || '') + '"></label>' + (u ? '' : '<label>メールアドレス（ログインに使う）<input id="knMl" type="email" autocomplete="off"></label><label>初めのパスワード（6文字以上）<input id="knPw" type="text" autocomplete="off"></label>') + '<label>使用期限（空欄は無期限）<input id="knKg" type="date" value="' + esc(p.kigen || '') + '"></label></div>'
         : p.isMaster ? '<p>マスターは、端末の登録・台数・同時使用・使用期限の制限がありません。</p>' : '<div class="knF"><label>使用期限（空欄は無期限）<input id="knKg" type="date" value="' + esc(p.kigen || '') + '"' + (jibun ? ' disabled' : '') + '></label></div>') +
       '<h4>使えるアプリ</h4>' + (kyo ? ck('knK', 'はじいて君（協力会社用）', p.ap.k) + ck('knN', 'なぞって君', p.ap.n) + '<h4>app管理者</h4>' + ck('knA', 'app管理者にする（はじいて君で、自分の会社の「会社の設定」を変えられます）', p.kan) : p.isMaster ? '<p>マスターなので、全部使えます。</p>' : ck('knK', 'はじいて君（弊社用）', p.canHajiite) + ck('knT', '弊社の単価を見せる（はじいて君で金額が出ます）', p.canTanka) + ck('knN', 'なぞって君', p.canHiroi)) +
       (u && !p.isMaster ? '<h4>停止</h4>' + ck('knTo', '停止する（はじいて君・なぞって君に入れなくなります）', p.tome) : '') + '</div><div class="knG"' + (p.isMaster ? ' hidden' : '') + '><button type="button" class="go" id="knOk">' + (u ? '保存' : '足す') + '</button><span id="knS" role="status"></span></div>' + (u || !kyo ? '' : '<p>足したあと、メールアドレスと初めのパスワードを本人に伝えてください。初めてのログインで、本人がパスワードを変えます。</p>') + '</div>' +
@@ -98,4 +98,4 @@
   root.HajiiteKanri = { dasu: dasu, hiraku: hiraku, shain: shain };
 })(window);
 
-;(window.HJ_HAN = window.HJ_HAN || {})['kanri.js'] = 'h20261230-08';
+;(window.HJ_HAN = window.HJ_HAN || {})['kanri.js'] = 'h20261230-11';
