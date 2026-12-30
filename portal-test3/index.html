@@ -334,7 +334,7 @@ auth.languageCode = 'ja';   // パスワード再設定のメールと画面を�
 // 端末の控え（電波なしでも見られる）は1つのタブだけが持つ。2つ目からのタブは、開いている間だけの控えでサーバーと直接やりとりする。
 // 前は全部のタブで控えを分け合っていて、サーバーとやりとりするタブが裏にあると、ほかのタブに最新が届くまで約28秒待っていた（2026-11-05 確認）
 const db = initializeFirestore(app, { localCache: persistentLocalCache({ tabManager: persistentSingleTabManager() }) });
-const APP_VER = 'Ver.ポータル20261229-23（試し3 12/30 10:44）';
+const APP_VER = 'Ver.ポータル20261229-23（試し3 12/30 11:02）';
 /* 更新の内容（2026-11-16 ユーザー指示）。新しい Ver に入れ替わったあと最初に開いたとき、まだ見ていない Ver の分を窓で出す。設定の「更新履歴を見る」でも全部見られる。
    載せるもの（2026-11-16 ユーザー決定）：増えた機能／使う人が気づく不具合の直し（困っていた・報告が来たもの。裏の直しは載せない）／押す場所や使い方が変わる見た目の変更（色や大きさだけの変更は載せない）。
    1項目は短い1〜2文、です・ます、日本語と es（スペイン語）。who：all＝全員、mgr＝現場管理者とマスターだけ（この2つだけ）。
@@ -6058,21 +6058,23 @@ const aiShomo = (() => {
   return { read, engine, make, pick, openForm, put, KOTOBA, norm };
 })();
 /* エク助：書いた文から、角ダクト注文書の下書きを作る（2026-12-30 ユーザー「角ダクトの下書きも簡単な形から作って」）
-   ・今できる形は 直管（短管・定尺）・エルボ（角度つきも）・ホッパー・S管・閉止板。ほかの形は、まだだと知らせる
+   ・今できる形は 直管（短管・定尺）・エルボ（角度つきも）・ホッパー・S管・閉止板・T管・角丸・キャンバス（T管から後は 12/30「T管・角丸・キャンバスも足して」）。ほかの形は、まだだと知らせる
    ・読むのはここの決まり（AIには送らない）。自動で入る寸法・間違いの判定・図・板厚は denpyo.html の物をそのまま使う（denpyo.html は変えていない）
    ・図の向きで形が変わる所（ホッパーの寄せ、高さが変わるときの上下）は、書いていなければ選んでもらう */
 const aiKaku = (() => {
   const CNT = '(?:個|本|枚|ヶ|ケ|コ|こ|台|つ|丁)', KAZU = { 一: 1, 二: 2, 三: 3, 四: 4, 五: 5, 六: 6, 七: 7, 八: 8, 九: 9, 十: 10 }, PAIR = /(?<![A-Z\d./])\d{2,4}(?:\.\d)?×\d{2,4}/i,
     KI = k => '(?<![A-Z])' + k + '(?:1\\s*[=:]\\s*|1\\s+(?=\\d{2})|\\s*[=:]?\\s*)',   // 「L1200」は L＝1200。「L1=200」「L1 200」だけ L1 と読む
     MARU = /丸ダクト|スパイラル|φ|パイ(?!プ)|フレキ|ニップル/;
-  const MADA = /チャンバー|ボックス|BOX|ドレン|消音\S*?エルボー?|ハリマキ|梁巻き?|[二三]又|三叉|角丸|勾配\S*|キャンバス|器具短管|切板|ハゴイタ|ガラリ|陣笠|額縁|ガクブチ|タイコ|変形短管|管末勾配|2枚取り|角度ホッパー|ホッパーR|フレダクト/i;
-  const TYPES = [['f_elb', /角度エルボー?|角?エルボー?|曲がり/], ['f_s', /S管|S字管?/i], ['f_hop', /角?ホッパー/], ['r', /レジューサー?|レデューサー?|片落ち?管?/], ['f_hei', /閉止(?:板|蓋|フタ|め)?/], ['straight', /直管|短管|直ダクト|定尺/]];
+  const MADA = /チャンバー|ボックス|BOX|ドレン|消音\S*?エルボー?|ハリマキ|梁巻き?|[二三]又|三叉|勾配\S*|器具短管|切板|ハゴイタ|ガラリ|陣笠|額縁|ガクブチ|タイコ|変形短管|管末勾配|2枚取り|角度ホッパー|ホッパーR|フレダクト/i;
+  const TYPES = [['f_tee', /(?<![RY-])T(?:字)?管/i], ['f_kmaru', /角丸/], ['canvas', /キャンバス(?:継手|ダクト)?/], ['f_elb', /角度エルボー?|角?エルボー?|曲がり/], ['f_s', /S管|S字管?/i], ['f_hop', /角?ホッパー/], ['r', /レジューサー?|レデューサー?|片落ち?管?/], ['f_hei', /閉止(?:板|蓋|フタ|め)?/], ['straight', /直管|短管|直ダクト|定尺/]];
   const ELB = ['内角外角', '内R外角', '内角外R', '内直外角', '内直', '両R'], UD = ['地平', '天平', '芯'];
   const norm = t => String(t).normalize('NFKC').replace(/[−–‐]/g, '-').replace(/(?<![\d×])(\d{1,2}),(\d{3})(?!\d)/g, '$1$2').replace(/[φΦϕ∅⌀]/g, 'φ').replace(/(\d)\s*[xX✕╳*×]\s*(?=\d)/g, '$1×').replace(new RegExp('([一二三四五六七八九十])(?=' + CNT + ')', 'g'), (_, k) => KAZU[k])
     .replace(new RegExp(KI('W') + '(\\d+)\\s*[×、,]?\\s*' + KI('H') + '(\\d+)', 'gi'), '$1×$2').replace(/\s*(?:→|⇒|➡|->|=>)\s*|(?<=\d)\s*から\s*(?=\d+×)/g, '→');
   const KIKU = /教えて|知りたい|とは|方法|やり方|作り方|使い方|違い|何|なに|なぜ|どう|どこ|どれ|どの|いくら|重さ|強度|写真|画面/;
   const find = s => { for (const [k, re] of TYPES) { const m = s.match(re); if (m) return [k, m]; } return null; };
   const qtyRe = '×?\\s*(\\d+)\\s*' + CNT;
+  /* φ があっても角ダクト注文書の物：角丸・キャンバス・角から丸へのホッパー。T管は丸ダクトにもあるので、枝の書き方で見分ける */
+  const KAKUOK = s => /角丸|キャンバス/.test(s) || PAIR.test(s) && /φ|パイ/.test(s) && /ホッパー|→/.test(s), maruda = s => MARU.test(KAKUOK(s) ? s.replace(/φ|パイ/g, '') : s), teeOK = s => PAIR.test(s) && /枝|(?<![A-Z])L\s*[=:]?\s*\d|\d\s*L(?![A-Z])/i.test(s);
   function split(t) {   // 1つずつに分ける。数が出るまでは前の続き（「600×300の直管、L1200、2本」）
     const a = []; for (const x of t.split(/[、,;\n]|(?<=[個本枚ヶケコこ台つ丁])\s*(?:と|それと|あと|および)\s*/)) {
       let b = x.trim(), m; const re = new RegExp('^(.*?\\d\\s*' + CNT + ')\\s*(.+)$'); while ((m = b.match(re)) && /\d/.test(m[2]) && (find(m[2]) || PAIR.test(m[2]) || /\d\s*L|L\s*=?\d/i.test(m[2]) && new RegExp(CNT).test(m[2]))) { a.push(m[1]); b = m[2].replace(/^[をと、\s]+/, ''); }
@@ -6088,52 +6090,92 @@ const aiKaku = (() => {
     let m = take(/(?:部材)?(?:NO|№)\.?\s*([A-Z]*-?\d+)|(?<![A-Z])((?:SA|RA|OA|EA|SEA|KEA)-?\d+(?:-\d+)?)/i); if (m) p.no = (m[1] || m[2]).toUpperCase();
     m = s.match(MADA) || (mei && !find(s) && (aiChumon.find(s) || [])[1]); if (m) { p.bad.push('「' + m[0] + '」は、まだ下書きできません。角ダクト注文書の画面から入れてください。'); p.mada = 1; return p; }
     m = take(/定尺\s*([346])\s*尺|([346])\s*尺(?:の?定尺)?/); if (m) { p.type = 'straight'; p.kind = '定尺'; p.ita = (m[1] || m[2]) + '尺'; } else if (/定尺/.test(s)) { p.type = 'straight'; p.kind = '定尺'; }
-    for (const k of ELB) if (s.includes(k)) { p.kind = k; p.type = 'f_elb'; s = s.replace(k, ' '); break; }
+    if (!/T(?:字)?管/i.test(s)) for (const k of ELB) if (s.includes(k)) { p.kind = k; p.type = 'f_elb'; s = s.replace(k, ' '); break; }
     m = find(s); if (m) { p.type = p.type || m[0]; s = s.slice(0, m[1].index) + ' ' + s.slice(m[1].index + m[1][0].length); if (p.type === 'f_elb') { m = s.match(/^(.*?)(?<![\d×])(\d{2,3}(?:\.\d)?)\s*$/); } const x = find(s); if (x && x[0] !== p.type) p.bad.push('部材が2つ書いてあります。「、」で分けてください。'); }
-    if (p.type === 'r') p.type = 'f_hop';
+    if (p.type === 'r') p.type = 'f_hop'; const kei = () => take(/φ\s*(\d+(?:\.\d)?)|(\d+(?:\.\d)?)\s*(?:φ|パイ|ファイ)/) || take(/→\s*丸?\s*(\d{2,4})(?![\d×.])/) || take(/丸(?:の?(?:口|径|側))?\s*[=:]?\s*(\d{2,4})(?![\d×.])/), su = m => m ? +(m.slice(1).find(x => x != null)) : null;
+    if ((p.type === 'f_hop' || !p.type) && PAIR.test(s) && /φ|パイ/.test(s)) { p.type = 'f_kmaru'; p.note.push('角の口から丸の口へ変わるので、角丸にしています。'); }
+    if (p.type === 'f_kmaru') { p.D = su(kei()); p.C = su(take(/(?:丸側の?)?直部\s*[=:]?\s*(\d+)|(?<![A-Z])C1\s*[=:]?\s*(\d+)/i)); take(/丸の?(?=中心)/); if (/中心\s*横/.test(s)) take(/中心/); }
+    if (p.type === 'canvas' || (!p.type && mae && mae.type === 'canvas')) {
+      const c = p.cv = { ...(p.type ? {} : mae.cv) }; if (take(/easy|イージー/i)) c.easy = 1; if (/エンビ/.test(s)) { take(/エンビ/); p.bad.push('キャンバスの材質は ナイロン・ALG・排煙ALG・ビニル から書いてください。'); }
+      if (take(/排煙(?:用)?の?\s*(?:ALG|アルミガラスクロス)?/i)) c.base = '排煙ALG'; else if (take(/ALG|アルミガラスクロス/i)) c.base = 'ALG'; else if (take(/ビニー?ル/)) c.base = 'ビニル'; else if (take(/ナイロン/)) c.base = 'ナイロン';
+      if (take(/(?:1|一)重|シングル/)) c.double = false; else if (take(/(?:2|二)重|ダブル/)) c.double = true; if (take(/(?:ピアノ線|P)(?:入り)?(?:は|が)?(?:なし|無し|無)/i)) c.piano = false; else if (take(/ピアノ線(?:入り)?|P入り/i)) c.piano = true; if (take(/圧着/)) c.press = true;
+      p.D = su(kei()); if (p.D == null && !p.type && !PAIR.test(s)) p.D = mae.D; if (take(/丸(?:形|型)?/)) p.maru = 1; take(/(?<![内外])角(?:形|型)?/); }
+    if (p.type === 'f_tee') {
+      m = take(/(?<![×\d])(\d+)(?:×(\d+))?の枝(?!の|\d)/); if (m) { p.eda = +m[1]; if (m[2]) p.edaH = +m[2]; }
+      p.L3 = su(take(/枝の?\s*(?:長さ|L(?![123]\s*[=:])|立ち?上が?り)\s*[=:]?\s*(\d+)/i) || take(/立ち?上が?り(?:の?長さ)?\s*[=:]?\s*(\d+)|(?<![A-Z])L3\s*[=:]\s*(\d+)|(?<![A-Z])L3\s+(\d{2,})/i)); p.S = su(take(/(?:枝の?)?直部\s*[=:]?\s*(\d+)|(?<![A-Z])S1\s*[=:]\s*(\d+)/i));
+      p.L1 = su(take(/(?<![A-Z])L1\s*[=:]\s*(\d+)|(?<![A-Z])L1\s+(\d{2,})/i) || take(/(?:(?:左|端|左端|接合1)(?:から|より)\s*(?:枝まで)?|枝まで)\s*[=:]?\s*(\d+)/)); p.L2 = su(take(/(?<![A-Z])L2\s*[=:]\s*(\d+)|(?<![A-Z])L2\s+(\d{2,})/i) || take(/(?:枝から(?:先|右|右端|端|接合2)?(?:まで)?|(?:右|右端|接合2)から\s*(?:枝まで)?)\s*[=:]?\s*(\d+)/));
+      p.ne = {}; for (const [k, w] of [['l', '左'], ['r', '右']]) { const x = take(new RegExp(w + '(?:側|だけ)?(?:は|の|が|を)?\\s*(?:(角)|(?:内)?R\\s*[=:]?\\s*(\\d+))', 'i')); if (x) p.ne[k] = x[1] ? '角' : +x[2]; }
+      if (take(/片(?:側|方)?(?:だけ)?(?=\s*(?:内)?R)/i)) p.kata = 1; if (take(/両(?:側|方)?(?=\s*R)/i)) p.ryo = 1; if (take(/テーパー|斜め|(?<!垂)直(?=\s*横)/)) p.tap = 1;
+      m = take(/枝(?:の?口)?(?:は|が)?\s*((?:相|内)FG|FG|TDC|内T|共板|ドン補)/i); if (m) p.j3 = /^(TDC|共板)$/i.test(m[1]) ? 'T' : m[1];
+      m = take(/枝の?(?:大きさ|サイズ|幅|口)?(?:は|が|を)?\s*[=:]?\s*(\d+)(?:×(\d+))?/) || take(/(?<![A-Z])W3\s*[=:]\s*(\d+)/i); if (m) { p.eda = +m[1]; if (m[2]) p.edaH = +m[2]; }
+      take(/枝の?(?:付け?根)?(?:は|が|を)?\s*(?=(?:内)?R)/i); if (take(/真ん?中|中央/)) p.shin = 1; take(/枝(?:の?位置)?/); }
     const all = [...s.matchAll(new RegExp(qtyRe, 'g'))], q = all[all.length - 1]; if (q) { p.qty = +q[1]; s = s.slice(0, q.index) + ' ' + s.slice(q.index + q[0].length); }
     m = take(/(?<![\d×])(\d{1,3}(?:\.\d)?)\s*(?:°|度)/); if (m) p.A = +m[1]; else if (p.type === 'f_elb' && (m = src.match(/(?<![\d×.])(15|22\.5|30|45|60|90)\s*の?(?:角度|角)?エルボ/) || src.match(/エルボー?\s*(15|22\.5|30|45|60|90)(?![\d×.])/))) { p.A = +m[1]; s = s.replace(new RegExp('(?<![\\d×.])' + m[1].replace('.', '\\.') + '(?![\\d×.])'), ' '); }
     m = take(/地地\s*(\d+)\s*(DN|UP|下がり|上がり)|地地\s*(DN|UP)\s*(\d+)/i); if (m) { p.base = '地地' + (/UP|上/i.test(m[2] || m[3]) ? 'UP' : 'DN'); p.baseVal = m[1] || m[4]; }
     m = take(/地平|天平/); if (m) p.base = m[0]; m = take(/(?:天地)?(?:芯割り?|芯|センター|中心)/); if (m) { p.shin = 1; }
     m = take(/(\d+(?:\.\d)?)\s*(?:t(?![a-z])|ミリ厚)/i) || take(/(?<![A-Z])t\s*(\d\.\d+)/i); if (m) p.t = m[1];
-    m = take(/(正FG|相FG|内FG|内T|FG|TDC|共板|T2|ドン補|切|T)\s*-\s*(正FG|相FG|内FG|内T|FG|TDC|共板|T2|ドン補|切|T)(?![A-Z管])/i); const jn = x => /^(TDC|共板|T)$/i.test(x) ? 'T' : x;
-    if (m) p.joints = [jn(m[1]), jn(m[2])]; else { m = take(/(?:両方|両側|両端)?\s*((?:正|相|内)FG|FG|TDC|内T|共板|ドン補)(?:フランジ|工法)?/i); if (m) { const j = jn(m[1]); if (p.type === 'f_hei') p.kind = j === 'FG' ? 'FG' : '共板'; else p.joints = [j, j]; } }
+    m = take(/(正FG|相FG|内FG|内T|FG|TDC|共板|T2|ドン補|差込|切|T)\s*-\s*(正FG|相FG|内FG|内T|FG|TDC|共板|T2|ドン補|差込|切|T)(?![A-Z管])/i); const jn = x => /^(TDC|共板|T)$/i.test(x) ? 'T' : x;
+    if (m && p.type === 'f_tee') { const x = take(/^(.*?)-\s*((?:相|内)FG|FG|TDC|内T|共板|ドン補|切|T)(?![A-Z管])/i); if (x) { s = x[1] + s; p.j3 = jn(x[2]); } }
+    if (m) p.joints = [jn(m[1]), jn(m[2])]; else { m = take(/(?:両方|両側|両端)?\s*((?:正|相|内)FG|FG|TDC|内T|共板|ドン補|差込)(?:フランジ|工法)?/i); if (m) { const j = jn(m[1]); if (p.type === 'f_hei') p.kind = j === 'FG' ? 'FG' : '共板'; else { p.joints = [j, j]; p.j1 = 1; } } }
     m = take(new RegExp('(?:(?:ずれ|ズレ|フリ|フレ|振り)\\s*[=:]?\\s*|' + KI('F') + ')(-?\\d+)', 'i')) || take(/(\d+)\s*(?:mm)?\s*の?(?:ずれ|ズレ|フリ|フレ|振り)/); if (m) p.F = +m[1];
     m = take(new RegExp('(?:内R\\s*[=:]?\\s*|' + KI('R') + ')(\\d+)', 'i')); if (m) p.R = +m[1]; m = take(/横\s*[=:]?\s*(\d+)/); if (m) p.X = +m[1]; m = take(/縦\s*[=:]?\s*(\d+)/); if (m) p.Y = +m[1];
     m = take(new RegExp('(?:(?:全長|長さ)\\s*[=:]?\\s*|' + KI('L') + ')(\\d+(?:\\.\\d+)?)\\s*(mm|m)?(?![a-z])', 'i')) || take(/(?<![×\d])(\d+)\s*L(?![A-Z])/i); if (m) p.L = m[2] && m[2].toLowerCase() === 'm' ? Math.round(+m[1] * 1000) : +m[1];
     m = p.L == null && (take(/(\d+)×(\d+)×(\d+)\s*L(?![A-Z])/i)); if (m) { p.L = +m[3]; s = m[1] + '×' + m[2] + ' ' + s; }
     if (p.L == null) { m = take(/(?<![×\d.])(\d+(?:\.\d+)?)\s*(?:m(?!m)|メートル)/i); if (m) p.L = Math.round(+m[1] * 1000); }
     const saki = /^[^\d]*→\s*\d/.test(s), kuchi = [...s.matchAll(/(\d+(?:\.\d)?)×(\d+(?:\.\d)?)(?:×(\d+(?:\.\d)?))?/g)]; s = s.replace(/\d+(?:\.\d)?(?:×\d+(?:\.\d)?){1,2}/g, ' ');
-    if (/φ/.test(s)) { p.bad.push('丸の口がある形（角丸など）は、まだ下書きできません。角ダクト注文書の画面から入れてください。'); p.mada = 1; return p; }
+    if (/φ/.test(s)) { p.bad.push(p.type === 'f_kmaru' || p.type === 'canvas' ? '丸の大きさが2つ書いてあります。' : '丸の口がある形は、角丸・キャンバスだけ下書きできます。ほかは角ダクト注文書の画面から入れてください。'); p.mada = 1; return p; }
     p.k1 = kuchi[0] && [+kuchi[0][1], +kuchi[0][2]]; p.k2 = kuchi[1] && [+kuchi[1][1], +kuchi[1][2]]; if (saki && p.k1 && !p.k2 && mae && (mae.k2 || mae.k1)) { p.k2 = p.k1; p.k1 = mae.k2 || mae.k1; p.note.push('元の大きさは、1つ前と同じ ' + p.k1.join('×') + ' にしています。'); } for (const k of kuchi) if (k[3]) { if (p.L == null) p.L = +k[3]; else p.note.push('長さが2つ書いてあるので、L' + p.L + ' にしています。'); }
     if (kuchi.length > 2) p.bad.push('大きさが3つ以上書いてあります。「、」で分けてください。');
-    const ns = (s.replace(/mm|ミリ/gi, ' ').match(/\d+(?:\.\d+)?/g) || []).map(Number); if (p.L == null && ns.length === 1 && ns[0] >= 50 && /^(straight|f_hop|f_s)$/.test(p.type || (mae && mae.type))) { p.L = ns[0]; ns.pop(); } p.amari = ns.some(x => x >= 50); if (ns.length) p.note.push('「' + ns.join('」「') + '」が何の数か読めませんでした。注文書で確かめてください。');
-    const rest = s.replace(/\d+(?:\.\d+)?/g, ' ').replace(/mm|ミリ|ダクト|サイズ|フランジ|工法|を|の|が|で|は|に|も|と|へ|から|両方|両側|[×→\-－・:：()（）「」。.\s]/g, ' ').trim().split(/\s+/).filter(Boolean);
+    const ns = (s.replace(/mm|ミリ/gi, ' ').match(/\d+(?:\.\d+)?/g) || []).map(Number); if (p.L == null && ns.length === 1 && ns[0] >= 50 && /^(straight|f_hop|f_s|f_kmaru|canvas)$/.test(p.type || (mae && mae.type))) { p.L = ns[0]; ns.pop(); } p.amari = ns.some(x => x >= 50); if (ns.length) p.note.push('「' + ns.join('」「') + '」が何の数か読めませんでした。注文書で確かめてください。');
+    const rest = s.replace(/\d+(?:\.\d+)?/g, ' ').replace(/mm|ミリ|ダクト|サイズ|フランジ|工法|を|の|が|で|は|に|も|と|へ|から|継手|両方|両側|[×→\-－・:：()（）「」。.\s]/g, ' ').trim().split(/\s+/).filter(Boolean);
     if (rest.length) p.note.push('「' + rest.join('」「') + '」は読めませんでした。注文書で直してください。' + (rest.some(x => /圧|厨房|排煙/.test(x)) ? '圧力・用途は、注文書の「ダクト仕様」で選びます。' : ''));
     if (!p.type && mae && !p.k2) { p.type = mae.type; p.kind = p.kind || mae.kind; if (p.A == null) p.A = mae.A; if (mae.ita && !p.ita) p.ita = mae.ita; p.note.push('形は、1つ前と同じにしています。'); } else if (!p.type) { p.type = p.k2 ? 'f_hop' : 'straight'; p.note.push('形が書いていないので、' + (p.k2 ? 'ホッパー' : '直管') + 'にしています。'); }
-    if (!p.k1 && mae && (mae.k2 || mae.k1)) { p.k1 = mae.k2 || mae.k1; p.note.push('大きさは、1つ前と同じ ' + p.k1.join('×') + ' にしています。'); }
-    if (!p.k1) p.bad.push('大きさ（幅×高さ）を書いてください。例：600×300'); if (p.qty == null) p.bad.push('数を書いてください。'); else if (!p.qty) p.bad.push('数は1以上で書いてください。');
+    if (!p.k1 && !(p.type === 'canvas' && (p.D || p.maru)) && mae && (mae.k2 || mae.k1)) { p.k1 = mae.k2 || mae.k1; p.note.push('大きさは、1つ前と同じ ' + p.k1.join('×') + ' にしています。'); }
+    if (!p.k1 && !(p.type === 'canvas' && p.D)) p.bad.push(p.maru ? '丸の大きさを書いてください。例：200φ' : '大きさ（幅×高さ）を書いてください。例：600×300'); if (p.qty == null) p.bad.push('数を書いてください。'); else if (!p.qty) p.bad.push('数は1以上で書いてください。');
     return p;
   }
   /* 文を読む。角ダクトの注文でなければ null。mix＝丸ダクト・消耗品と混ざっている */
   function read(text, now) {
-    let t = norm(text).trim(); if (/[?？]\s*$|(?:ですか|ますか|とは|は)\s*$/.test(t)) return null;
+    let t = norm(text).replace(/塩ビ(?:製)?の?(?=\s*(?:easy|イージー)?キャンバス)/gi, 'エンビ').trim(); if (/[?？]\s*$|(?:ですか|ますか|とは|は)\s*$/.test(t)) return null;
     const verb = aiChumon.VERB.test(t); t = t.replace(aiChumon.VERB, ''); const mei = /角ダクト|矩形(?:ダクト)?/.test(t); if (mei) t = t.replace(/(?:角ダクト|矩形(?:ダクト)?)(?:注文書?)?(?=\s*(?:で|に|へ|の|を|:|、|,|\s|\d))\s*(?:で|に|へ|の|を|:|、|,)?|角ダクト|矩形(?:ダクト)?/g, ' '); t = t.replace(/^\s*の?(?:注文書|注文|下書き)(?:に|へ|で|は|を|の|:|：)?\s*/, '').trim();
-    const zenK = kotoba(t), h = aiChumon.head(t, now), frag = split(h.t), list = [], hit = s => !MARU.test(s) && !!(PAIR.test(s) && ((find(s) && find(s)[0] !== 'r') || /→/.test(s) || !aiChumon.find(s) && !zenK) || /ホッパー|閉止板/.test(s) || MADA.test(s) && !kotoba(s) || mei);
+    const zenK = kotoba(t), h = aiChumon.head(t, now), frag = split(h.t), list = [], tee = s => (find(s) || [])[0] === 'f_tee' && !mei && !teeOK(s), hit = s => !maruda(s) && !tee(s) && !!(PAIR.test(s) && ((find(s) && find(s)[0] !== 'r') || /→/.test(s) || !aiChumon.find(s) && !zenK) || /ホッパー|閉止板|角丸|キャンバス/.test(s) || MADA.test(s) && !kotoba(s) || mei);
     if (!frag.some(hit)) return null; let mix = false, mae = null;
-    for (const f of frag) { const tuzuki = mae && !MARU.test(f) && !find(f) && !kotoba(f) && !aiChumon.find(f) && /\d/.test(f), k = hit(f) || (mae && !MARU.test(f) && find(f) && find(f)[0] !== 'r') || tuzuki; if (!k) { mix = true; continue; } const p = one(f, mae, mei); if (p.amari && /^(f_elb|f_hei)$/.test(p.type) && !PAIR.test(f) && !mei) { mix = true; continue; } list.push(p); if (!p.mada && p.k1) mae = p; }
+    for (const f of frag) { const tuzuki = mae && !(mae.type === 'canvas' ? MARU.test(f.replace(/φ|パイ/g, '')) : MARU.test(f)) && !find(f) && !kotoba(f) && !aiChumon.find(f) && /\d/.test(f), k = hit(f) || (mae && !maruda(f) && find(f) && find(f)[0] !== 'r') || tuzuki; if (!k) { mix = true; continue; } const p = one(f, mae, mei); if (p.amari && /^(f_elb|f_hei)$/.test(p.type) && !PAIR.test(f) && !mei) { mix = true; continue; } list.push(p); if (!p.mada && (p.k1 || p.type === 'canvas')) mae = p.k1 ? p : { ...p, k1: mae && (mae.k2 || mae.k1) }; }
     list.head = { date: h.date, mat: h.mat, bad: h.bad }; list.mix = mix;
-    if (!list.length || (!verb && (KIKU.test(t) || (!mix && list.some(p => !p.mada && (p.qty == null || !p.k1)))))) return null; return list;
+    if (!list.length || (!verb && (KIKU.test(t) || (!mix && list.some(p => !p.mada && (p.qty == null || !(p.k1 || p.type === 'canvas' && p.D))))))) return null; return list;
   }
   let eng = null;   // 見えない denpyo.html
   const engine = () => eng = eng || aiChumon.hiraku(O_KIND.kaku.src, 'aiEngK', w => w.fxAuto && w.itemErrors && w.S && w.TYPES.f_hop.base.includes('地平')).catch(e => { eng = null; throw e; });
   /* 読んだ物を、注文書の部材の形にする。ask＝選んでもらう物 */
   function make(w, p) {
-    const o = { t: p.src, s: '', bad: p.bad.slice(), note: p.note.slice(), qty: p.qty == null ? '' : p.qty + '本' }; if (p.mada || !p.type || !p.k1) return o;
+    const o = { t: p.src, s: '', bad: p.bad.slice(), note: p.note.slice(), qty: p.qty == null ? '' : p.qty + '本' }; if (p.mada || !p.type || !(p.k1 || p.type === 'canvas' && p.D)) return o;
     let type = p.type, kind = p.kind || ''; const kaku90 = type === 'f_elb' && p.A != null && p.A !== 90; if (kaku90) { if (kind && kind !== '両R') o.bad.push('90°でない「' + kind + '」のエルボは、まだ下書きできません。'); type = 'f_kel'; kind = '半径'; }
-    const it = w.newItem(type), T = w.TYPES[type]; if (T.kinds) it.kind = kind || T.kinds[0]; it.uf = {}; const set = (k, v) => { it.d[k] = String(v); it.uf[k] = true; w.fxAuto(it, k); }, big = [...p.k1, ...(p.k2 || []), p.L || 0].find(x => x > 9999); if (big) o.bad.push('寸法は9999までです（' + big + '）。');
-    if (p.ita) it.o = { ita: p.ita }; const [W, H] = p.k1, [W2, H2] = p.k2 || p.k1, sel = p.sel || {};
+    const it = w.newItem(type), T = w.TYPES[type]; if (T.kinds) it.kind = kind || T.kinds[0]; it.uf = {}; const set = (k, v) => { it.d[k] = String(v); it.uf[k] = true; w.fxAuto(it, k); }, big = [...(p.k1 || [p.D]), p.eda || 0, p.L1 || 0, p.L2 || 0, p.D || 0, ...(p.k2 || []), p.L || 0].find(x => x > 9999); if (big) o.bad.push('寸法は9999までです（' + big + '）。');
+    if (p.ita) it.o = { ita: p.ita }; const [W, H] = p.k1 || [p.D, p.D], [W2, H2] = p.k2 || p.k1 || [p.D, p.D], sel = p.sel || {}, eran = (msg, l, v) => { o.bad.push(msg); o.ask = l.map(([n, x, fn]) => { const c = JSON.parse(JSON.stringify(it)); fn(c); return { n, v: x, fig: zu(w, c) }; }); };
     if (type === 'straight') { set('W', W); set('H', H); if (p.k2) o.bad.push('口の大きさが変わる物はホッパーです。「ホッパー」と書いてください。'); if (kind === '定尺') { if (p.L != null) o.note.push('定尺なので、長さ ' + p.L + ' は入れません。'); if (!p.ita) o.note.push('板の大きさが書いていないので、6尺にしています。'); } else if (p.L) set('L', p.L); else o.bad.push('長さを書いてください（例：L1200）。'); }
+    else if (type === 'f_tee') {   // 本管（左の接合1→右の接合2）と、上に出る枝（接合3）。枝の高さは本管と同じ物だけ（注文書の形）
+      set('W1', W); set('H1', H); if (p.k2) o.bad.push('本管の大きさが途中で変わるT管は、角ダクト注文書にありません。枝は「枝400」のように書いてください。');
+      if (p.eda) set('W3', p.eda); else o.bad.push('枝の幅を書いてください（例：枝400）。丸ダクトのT管は、分けて書いてください。'); if (p.edaH && p.edaH !== H) o.bad.push('角ダクト注文書のT管は、枝の高さが本管と同じ（' + H + '）物だけです。');
+      const ne = {}; for (const [k, i] of [['l', 1], ['r', 2]]) { let v = p.ne[k]; if (v == null) v = p.R && (!p.kata || sel.r === k) ? p.R : p.tap ? '直' : '角'; ne[k] = v; it.o = it.o || {}; it.o['r' + i + 's'] = v === '角' || v === 0 ? '角' : v === '直' ? '直' : 'R'; }
+      for (const [k, i] of [['l', 1], ['r', 2]]) if (it.o['r' + i + 's'] === 'R') set('R' + i, ne[k]); else if (it.o['r' + i + 's'] === '直') { if (p.X && p.Y) { set('X' + i, p.X); set('Y' + i, p.Y); } }
+      if (p.tap && !(p.X && p.Y)) o.bad.push('枝の付け根のテーパーは、横と縦も書いてください（例：テーパー 横150 縦150）。'); if (!p.tap && (p.X || p.Y)) o.note.push('横・縦は、付け根を「テーパー」にするときだけ使います。');
+      if (p.S) set('S1', p.S); const ne0 = Math.max(0, ...['R1', 'R2', 'Y1', 'Y2'].map(k => +it.d[k] || 0)); if (p.L3 != null) { if (p.S && p.S + ne0 !== p.L3) o.bad.push('枝の長さ ' + p.L3 + ' と、付け根＋直部 ' + (p.S + ne0) + ' が合いません。'); else if (p.L3 < ne0) o.bad.push('枝の長さ ' + p.L3 + ' が、付け根の ' + ne0 + ' より短いです。'); else set('L3', p.L3); } else if (!p.S) o.note.push('枝の長さが書いていません（' + (ne0 ? '付け根の ' + ne0 + ' だけ' : '空欄') + '）。書くときは「枝の長さ200」です。');
+      let a = p.L1, b = p.L2; const w3 = p.eda || 0; if (w3) { if (p.L != null) { if (a != null && b != null) { if (a + w3 + b !== p.L) o.bad.push('長さが合いません（' + a + '＋枝' + w3 + '＋' + b + '＝' + (a + w3 + b) + '、全長 ' + p.L + '）。'); } else if (a != null) b = p.L - a - w3; else if (b != null) a = p.L - b - w3; else if (p.shin || sel.eda || p.L <= w3) a = b = (p.L - w3) / 2; } else if (p.shin && (a != null || b != null)) a = b = a != null ? a : b;
+        if (a != null && b != null) { if (a < 0 || b < 0) o.bad.push('枝 ' + w3 + ' が、全長 ' + p.L + ' に入りません。'); else { set('L1', a); set('L2', b); if (!p.shin && !sel.eda && a !== b) o.note.push('図の左から枝までが ' + a + '、枝から右が ' + b + ' です。'); } }
+        else if (p.L == null) o.bad.push(a != null || b != null ? '全長か、枝の' + (a != null ? '右' : '左') + '側の長さも書いてください（例：全長900）。' : '長さを書いてください（例：全長900 枝まで200）。'); else if (!o.bad.length) { const c = (p.L - w3) / 2; eran('枝の位置が書いていません。真ん中なら図を押してください。違うときは「枝まで200」を足して書き直してください。', [['枝は真ん中', { eda: '中' }, x => { x.d.L1 = x.d.L2 = String(c); }]]); } }
+      if (p.kata && p.R && !sel.r && !o.bad.length) eran('R を付けるのは、図の左と右のどちらですか？', [['左にR', { r: 'l' }, x => { x.o = { r1s: 'R', r2s: '角' }; x.d.R1 = String(p.R); }], ['右にR', { r: 'r' }, x => { x.o = { r1s: '角', r2s: 'R' }; x.d.R2 = String(p.R); }]]);
+      if (!p.R && !p.tap && p.ne.l == null && p.ne.r == null) o.note.push('枝の付け根は「角」にしています。丸みを付けるときは「R100」と書いてください。');
+    }
+    else if (type === 'f_kmaru') {
+      set('W1', W); set('H1', H); if (p.k2) o.bad.push('角丸は、角の口と丸の口が1つずつです。'); if (p.D) set('R1', p.D); else o.bad.push('丸の大きさを書いてください（例：600×300→200φ）。'); if (p.L) set('L1', p.L); else o.note.push('長さが書いていないので、初めの値の ' + it.d.L1 + ' にしています。'); if (p.C != null) set('C1', p.C);
+      if (p.D) { if (p.X) set('F1', p.X); if (p.Y) set('F2', p.Y); else if (p.base === '地平') set('F2', p.D / 2); else if (p.base === '天平') set('F2', H - p.D / 2); if (!p.X && !p.Y && !p.base && !p.shin) o.note.push('丸は、角の真ん中にしています。'); } if (p.F != null) o.bad.push('丸の位置は「地平」「天平」か、「中心 横200 縦150」（図の左と下から）と書いてください。'); if (/地地/.test(p.base || '')) o.bad.push('角丸に「地地」は入れられません。'); if (p.D > Math.min(W, H)) o.note.push('丸が角より大きいので、図の丸は小さめに描かれます。寸法の数字が正しいです。'); if (p.R != null) o.note.push('この形に R は入れられません。');
+    }
+    else if (type === 'canvas') {
+      const c = p.cv || {}, ma = p.D && !p.k1; it.kind = (c.easy ? 'easy' : '') + (ma ? '丸' : '角'); if (p.k1 && (p.D || p.k2)) o.bad.push('キャンバスの大きさが2つ書いてあります。両側は同じ大きさです。'); it.d.W = String(ma ? p.D : W); it.d.H = ma ? '' : String(H); it.kimeta = 1;
+      if (c.easy) { it.flags = { piano: !!c.piano }; if (/ビニル|排煙/.test(c.base || '')) o.bad.push('easyキャンバスに「' + c.base + '」はありません。'); if (c.double || c.press) o.note.push('easyキャンバスに 2重・圧着 はありません。'); it.joints = ma ? ['切', '切'] : ['T', 'T']; if (p.joints) { if (ma) { o.bad.push('easyの丸のキャンバスは、接続を選べません。'); } else it.joints = p.j1 ? ['T', p.joints[0]] : p.joints.slice(); } it.d.L = String(w.easyL(it)); if (p.L && p.L !== +it.d.L) o.bad.push('easyキャンバスの長さは、接続で決まります（この接続は ' + it.d.L + '）。'); }
+      else { if (ma) it.joints = ['FG', 'FG']; if (p.joints) it.joints = p.joints.slice(); for (const k of ['double', 'piano', 'press']) if (c[k] != null) it.flags[k] = c[k]; if (p.L) it.d.L = String(p.L); else o.note.push('長さが書いていないので、初めの値の ' + it.d.L + ' にしています。'); }
+      if (c.base) it.base = c.base; if (c.press && w.cvAlg(it)) { it.flags.press = false; o.bad.push('ALGのキャンバスは、圧着できません。'); } if (p.base) o.note.push('キャンバスに「' + p.base + '」は入れられません。'); if (p.t) { o.note.push('キャンバスに板厚は入れられません。'); p = { ...p, t: null }; } if (p.R != null || p.F != null) o.note.push('キャンバスに R・ずれ は入れられません。');
+    }
     else if (type === 'f_hei') { set('W1', W); set('H1', H); }
     else {
       set('W1', W); set('H1', H); if (p.k2) { set('W2', W2); set('H2', H2); } else if (type === 'f_hop') o.bad.push('先の大きさを書いてください（例：600×300→400×300）。');
@@ -6145,10 +6187,11 @@ const aiKaku = (() => {
       if (p.k2 && type === 'f_hop') { const y = p.F != null ? 'F' : W === W2 ? '芯' : sel.yose || (p.shin ? '芯' : ''); if (y === 'F') set('F1', p.F); else if (y) set('F1', y === '芯' ? (W - W2) / 2 : y === '上' ? 0 : W - W2); else if (!o.bad.length) { o.bad.push('幅が ' + W + '→' + W2 + ' に変わります。上から見た図で、どの形か選んでください。'); o.ask = [['芯', '芯', (W - W2) / 2], ['上側がまっすぐ', '上', 0], ['下側がまっすぐ', '下', W - W2]].map(([n, yose, F1]) => { const c = JSON.parse(JSON.stringify(it)); c.d.F1 = String(F1); c.d.F2 = String(W - W2 - F1); c.base = '無'; return { n, v: { yose }, fig: zu(w, c) }; }); } }
       if (p.base && (H !== H2 || /地地/.test(p.base))) { it.base = p.base; it.baseVal = p.baseVal || ''; } else if (H !== H2) { const b = sel.ud || (p.shin ? '芯' : ''); if (b) it.base = b; else if (!o.bad.length) { o.bad.push('高さが ' + H + '→' + H2 + ' に変わります。上下のそろえ方を選んでください。'); o.ask = UD.map(x => ({ n: x === '地平' ? '地平（下をそろえる）' : x === '天平' ? '天平（上をそろえる）' : '芯（真ん中）', v: { ud: x } })); } }
     }
-    if (p.joints && T.ends && T.ends.length) { if (p.joints.some(j => j === '正FG')) o.bad.push('正FGは鋼材も選ぶので、まだ下書きできません。画面から入れてください。'); else { it.joints = T.ends.map((_, i) => p.joints[i]); it.kimeta = 1; } }
+    if (p.joints && T.ends && T.ends.length) { if (p.joints.some(j => j === '正FG')) o.bad.push('正FGは鋼材も選ぶので、まだ下書きできません。画面から入れてください。'); else if (type !== 'canvas') { it.joints = type === 'f_kmaru' && p.j1 ? [p.joints[0] === '差込' ? it.joints[0] : p.joints[0], '差込'] : T.ends.map((_, i) => p.joints[i] || p.joints[0]); it.kimeta = 1; } } else if (type === 'f_kmaru') w.kmaruJ(it); if (p.j3) { it.joints[2] = p.j3; it.kimeta = 1; }
+    { const x = it.joints.findIndex((j, i) => j && !['切', '正FG'].includes(j) && !w.jointChips(it, i).includes(j) && !(j === 'T2' && w.t2Ok(it))); if (x >= 0 && !(type === 'canvas' && /^easy丸/.test(it.kind))) o.bad.push((T.ends[x] || '') + 'の接続に「' + (it.joints[x] === 'T' ? 'TDC' : it.joints[x]) + '」は選べません（' + w.jointChips(it, x).map(j => j === 'T' ? 'TDC' : j).join('・') + '）。'); }
     if (p.t) { const t = w.T_PICK.find(x => +x === +p.t); if (t) it.t = t; else o.bad.push('板厚 ' + p.t + 't は選べません（' + w.T_PICK.join('・') + '）。'); }
     if (p.no) it.no = p.no; it.qty = p.qty == null ? '' : String(p.qty); if (!o.bad.length) o.bad.push(...w.itemErrors(it)); const at = it.t ? {} : w.autoThick(w.longSide(it), it); if (at.over) o.note.push(at.over + '。');
-    o.t = w.itemName(it) + (type === 'f_elb' ? ' 90°' : ''); o.s = [p.no ? 'NO.' + p.no : '', w.summary(it).replace(/^\S*?(?:（[^）]*）)? (?=W1 )/, ''), w.jointText(it), w.thickOf(it) ? w.fmtT(w.thickOf(it)) : ''].filter(Boolean).join('　'); if (o.ask) o.s = W + '×' + H + '→' + W2 + '×' + H2 + (p.L ? '　L' + p.L : ''); if (!o.bad.length) { o.it = JSON.parse(JSON.stringify(it)); o.fig = zu(w, it); } return o;
+    o.t = w.itemName(it) + (type === 'f_elb' ? ' 90°' : ''); o.s = [p.no ? 'NO.' + p.no : '', w.summary(it).replace(/^\S*?(?:（[^）]*）)? (?=W1 )/, ''), w.jointText(it), type === 'canvas' ? [it.base, it.flags.double ? '2重' : '', it.flags.piano ? 'P入り' : '', it.flags.press ? '圧着' : ''].filter(Boolean).join('・') : type === 'f_tee' ? '付け根 ' + (it.o.r1s === it.o.r2s ? it.o.r1s : '左' + it.o.r1s + '・右' + it.o.r2s) : '', w.thickOf(it) ? w.fmtT(w.thickOf(it)) : ''].filter(Boolean).join('　'); if (o.ask && type === 'f_hop') o.s = W + '×' + H + '→' + W2 + '×' + H2 + (p.L ? '　L' + p.L : ''); if (!o.bad.length) { o.it = JSON.parse(JSON.stringify(it)); o.fig = zu(w, it); } return o;
   }
   /* 注文書と同じ図。絵（img）にして出すので、中の字は動かない */
   function zu(w, it) {
@@ -6159,7 +6202,7 @@ const aiKaku = (() => {
     const w = await aiChumon.junbi(openForm, add), S = w.S, n = S.items.length, no = x => String(x.no || '').trim(), used = S.items.map(no), kaburi = its.filter((x, i) => x.no && (used.includes(no(x)) || its.findIndex(y => no(y) === no(x)) !== i)); if (kaburi.length) throw new Error('部材NO ' + kaburi[0].no + ' は、もう使われています。番号を変えて書いてください。');
     const mine = its.map(no).filter(Boolean);
     its.forEach(x => {
-      const it = w.JSON.parse(JSON.stringify(x)); it.id = w.uid(); if (!it.kimeta) it.joints = w.newItem(it.type).joints; delete it.kimeta;
+      const it = w.JSON.parse(JSON.stringify(x)); it.id = w.uid(); if (!it.kimeta) { it.joints = w.newItem(it.type).joints; w.kmaruJ(it); } delete it.kimeta;
       if (!it.no) { const b = S.items.filter(y => !y.uke).pop(), m = b && /^(.*?)(\d+)$/.exec(no(b)); let a = m ? m[1] : ((S.spec.sys || []).filter(y => /^(SA|RA|OA|EA|SEA|KEA)$/.test(y))[0] || 'SA') + '-', k = m ? +m[2] : 0; const u = S.items.map(no).concat(mine); do k++; while (u.includes(a + k)); it.no = a + k; }   // 注文書の画面と同じ番号の付け方
       S.items.push(it);
     });
@@ -6550,7 +6593,7 @@ document.getElementById('ptestNotify').onclick = async function () {
 };
 </script>
 <div style="position:fixed;top:0;left:0;right:0;height:3px;background:#c00;z-index:99999;pointer-events:none;"></div>
-<div id="ptestLabel" style="position:fixed;top:calc(env(safe-area-inset-top) + 6px);left:50%;transform:translateX(-50%);z-index:99999;pointer-events:none;background:#c00;color:#fff;font-weight:800;font-size:12px;padding:2px 10px;border-radius:10px;white-space:nowrap;transition:opacity .5s;">試し用3（AIアイコン）（本番ではありません）12/30 10:44</div>
+<div id="ptestLabel" style="position:fixed;top:calc(env(safe-area-inset-top) + 6px);left:50%;transform:translateX(-50%);z-index:99999;pointer-events:none;background:#c00;color:#fff;font-weight:800;font-size:12px;padding:2px 10px;border-radius:10px;white-space:nowrap;transition:opacity .5s;">試し用3（AIアイコン）（本番ではありません）12/30 11:02</div>
 <script>setTimeout(function () { var l = document.getElementById('ptestLabel'); if (l) { l.style.opacity = '0'; setTimeout(function () { l.remove(); }, 600); } }, 4000);</script>
 </body>
 </html>
