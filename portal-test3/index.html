@@ -334,7 +334,7 @@ auth.languageCode = 'ja';   // パスワード再設定のメールと画面を�
 // 端末の控え（電波なしでも見られる）は1つのタブだけが持つ。2つ目からのタブは、開いている間だけの控えでサーバーと直接やりとりする。
 // 前は全部のタブで控えを分け合っていて、サーバーとやりとりするタブが裏にあると、ほかのタブに最新が届くまで約28秒待っていた（2026-11-05 確認）
 const db = initializeFirestore(app, { localCache: persistentLocalCache({ tabManager: persistentSingleTabManager() }) });
-const APP_VER = 'Ver.ポータル20261229-23（試し3 12/30 12:24）';
+const APP_VER = 'Ver.ポータル20261229-23（試し3 12/30 13:02）';
 /* 更新の内容（2026-11-16 ユーザー指示）。新しい Ver に入れ替わったあと最初に開いたとき、まだ見ていない Ver の分を窓で出す。設定の「更新履歴を見る」でも全部見られる。
    載せるもの（2026-11-16 ユーザー決定）：増えた機能／使う人が気づく不具合の直し（困っていた・報告が来たもの。裏の直しは載せない）／押す場所や使い方が変わる見た目の変更（色や大きさだけの変更は載せない）。
    1項目は短い1〜2文、です・ます、日本語と es（スペイン語）。who：all＝全員、mgr＝現場管理者とマスターだけ（この2つだけ）。
@@ -6482,10 +6482,10 @@ const aiKanagu = (() => {
 })();
 /* エク助に資料を登録する（2026-12-30）。ai.js の前に足す。aiToroku(c) を ai.js が1回だけ呼ぶ
    流れ：頼む（aireg/{番号} と、付けた物 aireg/{人}/{番号}/0）→ 管理者がOK → 社内のPCの係が共有ドライブ「エク助」へ写し、AIに読ませる → 付けた物は消える。OKが出ない物は7日で係が消す（溜まらない）
-   登録ずみの一覧は meta/aidocs の1つだけ（書くのは係）。外す・入れ替えるときは、係が元のファイルを削除フォルダへ移す。試しの間はマスターだけ */
+   登録ずみの一覧は meta/aidocs（全員）と meta/aidocsIn（社内だけ）の2つだけ（書くのは係）。外す・入れ替えるときは、係が元のファイルを削除フォルダへ移す。試しの間はマスターだけ */
 const aiToroku = c => {
   const { G, ic, uid, master, stDel } = c, KIND = ['カタログ', '仕様書・要領書', '図面', '手順・決まり', 'その他'], SC = { in: '社内だけ', all: '全員（社内・協力会社）' }, HI = 7 * 864e5;
-  let reqs = [], docs = [], mode = '', stops = [], who = '', q = [], F = null, ver = 0;   // mode：''＝話の画面 list form view　q：これから登録するファイル　F：書いている用紙
+  let reqs = [], docs = [], dA = [], dI = [], soto = false, mode = '', stops = [], who = '', q = [], F = null, ver = 0;   // mode：''＝話の画面 list form view　q：これから登録するファイル　F：書いている用紙
   const css = document.createElement('style'); css.id = 'aiRegCss'; css.textContent = `#aiP.reg #aiLog, #aiP.reg .ai-f { display: none !important; }
 #aiBtn { overflow: visible !important; } #aiBtn img { border-radius: 50%; }
 .ai-bd { position: absolute; top: -6px; right: -6px; min-width: 24px; height: 24px; padding: 0 6px; box-sizing: border-box; border-radius: 12px; background: #b91c1c; color: #fff; font: 700 14px/24px sans-serif; text-align: center; pointer-events: none; }
@@ -6504,6 +6504,8 @@ const aiToroku = c => {
 #aiReg .rg-ch { display: flex; flex-wrap: wrap; gap: 8px; } #aiReg .rg-ch button[aria-pressed=true] { background: #1d4ed8; border-color: #1d4ed8; color: #fff; }
 #aiReg .rg-pg { margin-top: 10px; text-align: center; } #aiReg .rg-pg canvas, #aiReg .rg-pg img { display: block; width: 100%; height: auto; background: #fff; border: 1px solid var(--kLine2); } #aiReg .rg-pg small { font-size: 14px; color: var(--kInk2); }
 #aiReg .rg-ft { position: sticky; bottom: calc(-24px - env(safe-area-inset-bottom)); display: flex; gap: 8px; padding: 10px 0 calc(10px + env(safe-area-inset-bottom)); background: var(--kBg); } #aiReg .rg-ft button { flex: 1; }
+#aiAs { display: flex; align-items: center; gap: 10px; padding: 0 4px 8px; font-size: 14px; font-weight: 700; line-height: 1.5; color: var(--kInk); } #aiAs[hidden] { display: none; } #aiAs span { flex: 1; min-width: 0; } #aiP #aiAs button { flex: none; }
+#aiReg .rg-l .rg-b { display: flex; flex-direction: column; gap: 6px; flex: none; }
 #aiAsk { padding: 0 4px 8px; } #aiP #aiAsk button, #aiP .ai-keep { display: flex; align-items: center; gap: 8px; width: 100%; text-align: left; font-size: 14px; } #aiP .ai-keep { margin-top: 12px; }`;
   document.head.appendChild(css);
   const flat = s => String(s || '').normalize('NFKC').replace(/[\s_\-・、。()（）「」]/g, '').toUpperCase(), jd = d => { const m = String(d || '').match(/^(\d{4})-(\d\d)-(\d\d)$/); return m ? +m[1] + '年' + +m[2] + '月' + +m[3] + '日' : ''; };
@@ -6514,29 +6516,30 @@ const aiToroku = c => {
   function start() {   // マスターが使える間だけ、頼みと一覧を見ておく（どちらも数件）
     if (who === uid()) return; stop(); who = uid();
     stops = [onSnapshot(collection(db, 'aireg'), s => { reqs = s.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => a.at - b.at); badge(); if (mode === 'list') list(); }, () => {}),
-      onSnapshot(doc(db, 'meta', 'aidocs'), s => { docs = s.exists() ? s.data().list || [] : []; if (mode === 'list') list(); }, () => {})];
+      ...[['aidocs', l => { dA = l; }], ['aidocsIn', l => { dI = l; }]].map(([k, f]) => onSnapshot(doc(db, 'meta', k), s => { f(s.exists() ? s.data().list || [] : []); docs = [...dI, ...dA]; if (mode === 'list') list(); }, () => {}))];
   }
-  function stop() { stops.forEach(f => f()); stops = []; who = ''; reqs = []; docs = []; q = []; F = null; if (mode) close(); badge(); }
+  function stop() { stops.forEach(f => f()); stops = []; who = ''; reqs = []; docs = []; dA = []; dI = []; soto = false; q = []; F = null; if (mode) close(); badge(); }
   function box(m) { mode = m; ver++; const p = G('aiP'); p.classList.add('reg'); let b = G('aiReg'); if (!b) { b = p.ownerDocument.createElement('div'); b.id = 'aiReg'; p.appendChild(b); b.addEventListener('click', click); b.addEventListener('input', input); } return b; }
   function close() { mode = ''; ver++; F = null; q = []; const p = G('aiP'), b = G('aiReg'); if (b) b.remove(); if (p) p.classList.remove('reg'); }
   const top = (t, back) => '<div class="rg-top"><h2>' + esc(t) + '</h2><button type="button" data-r="' + back + '">' + ic('chevron-left') + '戻る</button></div>', btn = (r, t, id, cls) => '<button type="button" data-r="' + r + '" data-id="' + (id || '') + '"' + (cls ? ' class="' + cls + '"' : '') + '>' + esc(t) + '</button>';
   const sub = r => [r.kind, jd(r.date), SC[r.scope]].filter(Boolean).join('・');
   function card(r) {
-    const del = r.op === 'del', nokori = Math.max(1, Math.ceil((r.at + HI - Date.now()) / 864e5)), my = r.uid === uid(), kae = r.kae && docs.find(d => d.id === r.kae);
+    const del = r.op === 'del', hani = r.op === 'scope', nokori = Math.max(1, Math.ceil((r.at + HI - Date.now()) / 864e5)), my = r.uid === uid(), kae = r.kae && docs.find(d => d.id === r.kae);
     const wait = Date.now() - r.at > 6e5 && r.st === 'ok';
-    const em = r.st === 'wait' ? '管理者のOK待ちです（あと' + nokori + '日で消えます）' : r.st === 'ok' ? (del ? '外すのを待っています…' : '登録を待っています…') + (wait ? '（社内のPCのエク助が止まっているようです。動くと進みます）' : '') : r.st === 'work' ? (del ? '外しています…' : 'AIが読んでいます…（写真や絵だけの紙は、1ページ10〜20秒）') : r.st === 'done' ? '登録しました（' + (r.n || 1) + 'ページ）。エク助に聞いて、答えが元のページと合っているか確かめてください。' : r.st === 'no' ? '登録しないことになりました。' : (r.msg || 'できませんでした。');
+    const em = r.st === 'wait' ? '管理者のOK待ちです（あと' + nokori + '日で消えます）' : r.st === 'ok' ? (del ? '外すのを待っています…' : hani ? '範囲を変えるのを待っています…' : '登録を待っています…') + (wait ? '（社内のPCのエク助が止まっているようです。動くと進みます）' : '') : r.st === 'work' ? (del ? '外しています…' : hani ? '範囲を変えています…' : 'AIが読んでいます…（写真や絵だけの紙は、1ページ10〜20秒）') : r.st === 'done' ? '登録しました（' + (r.n || 1) + 'ページ）。エク助に聞いて、答えが元のページと合っているか確かめてください。' : r.st === 'no' ? '登録しないことになりました。' : (r.msg || 'できませんでした。');
     let b = ''; const m = master();
     if (r.st === 'wait') b = (m ? btn('view', '中を見る', r.id) + btn('ok', 'OKして登録', r.id, 'pri') + btn('edit', '直す', r.id) : '') + (m && !my ? btn('no', '断る', r.id) : btn('drop', '取り消す', r.id));
-    else if (r.st === 'err') b = (m ? (del ? '' : btn('edit', '直す', r.id)) + btn('ok', 'もう一度', r.id, 'pri') : '') + btn('drop', 'やめる', r.id);
+    else if (r.st === 'err') b = (m ? (del || hani ? '' : btn('edit', '直す', r.id)) + btn('ok', 'もう一度', r.id, 'pri') : '') + btn('drop', 'やめる', r.id);
     else if (r.st === 'done') b = btn('try', 'エク助に聞く', r.id, 'pri') + btn('drop', '知らせを消す', r.id); else if (r.st === 'no') b = btn('drop', '知らせを消す', r.id); else if (r.st === 'ok') b = btn('drop', 'やめる', r.id);
-    return '<div class="rg-c"><b>' + esc((del ? '外す：' : '') + r.title) + '</b>' + (del ? '' : '<small>' + esc(sub(r)) + '</small>') + (r.st === 'wait' || r.st === 'err' ? '<small>' + esc((r.name || '') + '　' + new Date(r.at).toLocaleString('ja-JP', { month: 'numeric', day: 'numeric', hour: 'numeric', minute: '2-digit' })) + '</small>' : '') + (kae && r.st !== 'done' ? '<small>「' + esc(kae.title) + '」（' + esc(jd(kae.date) || '日付なし') + '）と入れ替える</small>' : '') + '<em' + (r.st === 'err' ? ' class="ng"' : '') + '>' + esc(em) + '</em>' + (b ? '<div class="ai-btns">' + b + '</div>' : '') + '</div>';
+    return '<div class="rg-c"><b>' + esc((del ? '外す：' : hani ? '見せる範囲を「' + SC[r.scope] + '」に：' : '') + r.title) + '</b>' + (del ? '' : '<small>' + esc(sub(r)) + '</small>') + (r.st === 'wait' || r.st === 'err' ? '<small>' + esc((r.name || '') + '　' + new Date(r.at).toLocaleString('ja-JP', { month: 'numeric', day: 'numeric', hour: 'numeric', minute: '2-digit' })) + '</small>' : '') + (kae && !hani && r.st !== 'done' ? '<small>「' + esc(kae.title) + '」（' + esc(jd(kae.date) || '日付なし') + '）と入れ替える</small>' : '') + '<em' + (r.st === 'err' ? ' class="ng"' : '') + '>' + esc(em) + '</em>' + (b ? '<div class="ai-btns">' + b + '</div>' : '') + '</div>';
   }
   function list() {
     const b = box('list'), y = b.scrollTop, mine = reqs.filter(r => master() || r.uid === uid());
-    b.innerHTML = top('登録した資料', 'close') + '<button type="button" class="pri wide" data-r="add">' + ic('file-plus') + '資料を登録する</button><p class="rg-n">登録した資料は、みんながエク助に何度でも聞けます。PDFか写真を、1つずつ登録します。</p>'
+    b.innerHTML = top('登録した資料', 'close') + '<button type="button" class="pri wide" data-r="add">' + ic('file-plus') + '資料を登録する</button><p class="rg-n">登録した資料は、選んだ範囲の人が、エク助に何度でも聞けます。PDFか写真を、1つずつ登録します。</p>'
       + (mine.length ? '<h3>登録の頼み</h3>' + mine.map(card).join('') : '')
-      + '<h3>登録ずみ（' + docs.length + '件）</h3>' + (docs.length ? docs.map(d => '<div class="rg-l"><span><b>' + esc(d.title) + '</b><small>' + esc(sub(d)) + '・' + (+d.n || 1) + 'ページ</small>' + (d.nai ? '<small>※ 共有ドライブに元のファイルがありません。</small>' : '') + '</span>' + (master() ? btn('del', '外す', d.id) : '') + '</div>').join('') : '<p class="rg-n">まだありません。</p>')
-      + '<h3>はじめから入っている資料</h3><p class="rg-n">施工要領書（使用材料・ステンレス）、アプリの説明書。</p>';
+      + '<h3>登録ずみ（' + docs.length + '件）</h3>' + (docs.length ? [['in', '社内だけ', 'EXD社員とマスターだけが、答えをもらえます。'], ['all', '全員（社内・協力会社）', '協力会社の人も、答えをもらえます。']].map(([s, t, n]) => { const L = docs.filter(d => d.scope === s); return '<div class="t" style="margin-top:14px">' + t + '　' + L.length + '件</div><p class="rg-n" style="margin-top:0">' + n + '</p>' + L.map(d => '<div class="rg-l"><span><b>' + esc(d.title) + '</b><small>' + esc([d.kind, jd(d.date)].filter(Boolean).join('・')) + '・' + (+d.n || 1) + 'ページ</small>' + (d.nai ? '<small>※ 共有ドライブに元のファイルがありません。</small>' : '') + '</span>' + (master() ? '<div class="rg-b">' + btn('hani', d.scope === 'in' ? '全員に見せる' : '社内だけにする', d.id) + btn('del', '外す', d.id) + '</div>' : '') + '</div>').join(''); }).join('') : '<p class="rg-n">まだありません。</p>')
+      + '<h3>はじめから入っている資料</h3><p class="rg-n">施工要領書（使用材料・ステンレス）、アプリの説明書。どれも、全員（社内・協力会社）が答えをもらえます。</p>'
+      + (master() ? '<h3>協力会社の人の見え方</h3><p class="rg-n">協力会社の人が聞いた時と同じ答えを、試せます。</p><div class="ai-btns">' + (soto ? btn('soto0', '協力会社の人として聞くのをやめる') : btn('soto1', '協力会社の人として聞いてみる')) + '</div>' : '');
     b.scrollTop = y; badge();
   }
   // ---- 用紙
@@ -6553,7 +6556,7 @@ const aiToroku = c => {
       + '<label class="t" for="rgT">資料の名前</label><input type="text" id="rgT" maxlength="60" placeholder="例：アルミテープ カタログ" value="' + esc(F.title) + '"><p class="rg-n">この名前を書いて聞くと、その資料から答えます。</p>'
       + '<div class="t">種類</div><div class="rg-ch">' + KIND.map(k => ch('kind', k, k)).join('') + '</div>'
       + '<label class="t" for="rgD">資料の日付</label><input type="date" id="rgD" value="' + esc(F.date) + '"><p class="rg-n">初めは、ファイルの日付が入っています。</p>'
-      + '<div class="t">見せる範囲</div><div class="rg-ch">' + ch('scope', 'in', SC.in) + ch('scope', 'all', SC.all) + '</div>'
+      + '<div class="t">見せる範囲</div><div class="rg-ch">' + ch('scope', 'in', SC.in) + ch('scope', 'all', SC.all) + '</div><p class="rg-n">「社内だけ」は、EXD社員とマスターだけが答えをもらえます。</p>'
       + (docs.length ? '<label class="t" for="rgK">前の資料と入れ替える</label><select id="rgK"><option value="">入れ替えない（新しく足す）</option>' + docs.map(d => '<option value="' + esc(d.id) + '"' + (d.id === F.kae ? ' selected' : '') + '>' + esc(d.title + '（' + (jd(d.date) || '日付なし') + '）') + '</option>').join('') + '</select>' : '')
       + '<p class="rg-w">給与・個人情報・パスワード・契約書・注文書は登録しないでください。</p><p class="rg-w" id="rgMsg" role="status" style="color:#b91c1c"' + (msg ? '' : ' hidden') + '>' + esc(msg || '') + '</p>'
       + '<div class="ai-btns" id="rgBtns">' + (F.id ? btn('save', '直した内容で保存', '', 'pri') : master() ? btn('send1', '登録する', '', 'pri') + btn('send0', 'OK待ちに入れる', '') : btn('send0', '登録を頼む', '', 'pri')) + '</div>';
@@ -6600,11 +6603,13 @@ const aiToroku = c => {
         case 'no': if (r && sure(b, 'もう一度押すと断ります')) await updateDoc(R(r.id), { st: 'no' }); return;
         case 'drop': if (r && (/done|no/.test(r.st) || sure(b, 'もう一度押すと消します'))) { if (r.op === 'add' && stDel && !/done|no/.test(r.st)) await stDel(S(r.uid, r.id)).catch(() => {}); await deleteDoc(R(r.id)); } return;
         case 'try': if (r) { const t = r.title; close(); c.ask('「' + t + '」の'); } return;
-        case 'del': { const d = docs.find(x => x.id === D.id); if (!d || reqs.some(x => x.op === 'del' && x.kae === d.id) || !sure(b, 'もう一度押すと外します')) return; await setDoc(R(newId()), { op: 'del', uid: uid(), name: String(me.name || '').slice(0, 40), title: d.title, kind: d.kind, date: d.date, scope: d.scope, kae: d.id, ext: d.ext || 'pdf', size: 0, at: Date.now(), st: 'ok' }); }
+        case 'soto1': case 'soto0': soto = D.r === 'soto1'; close(); return c.bar();
+        case 'hani': { const d = docs.find(x => x.id === D.id); if (!d || reqs.some(x => x.op !== 'add' && x.kae === d.id)) return; const s = d.scope === 'in' ? 'all' : 'in'; if (!sure(b, s === 'all' ? 'もう一度押すと、協力会社の人にも見せます' : 'もう一度押すと、社内だけにします')) return; await setDoc(R(newId()), { op: 'scope', uid: uid(), name: String(me.name || '').slice(0, 40), title: d.title, kind: d.kind, date: d.date, scope: s, kae: d.id, ext: d.ext || 'pdf', size: 0, at: Date.now(), st: 'ok' }); return; }
+        case 'del': { const d = docs.find(x => x.id === D.id); if (!d || reqs.some(x => x.op !== 'add' && x.kae === d.id) || !sure(b, 'もう一度押すと外します')) return; await setDoc(R(newId()), { op: 'del', uid: uid(), name: String(me.name || '').slice(0, 40), title: d.title, kind: d.kind, date: d.date, scope: d.scope, kae: d.id, ext: d.ext || 'pdf', size: 0, at: Date.now(), st: 'ok' }); }
       }
     } catch (x) { b.disabled = false; c.toast('できませんでした。電波の良い所で、もう一度押してください。'); }
   }
-  return { start, stop, badge, form, list, close, mode: () => mode };
+  return { soto: v => { if (v !== undefined) { soto = v; c.bar(); } return soto; }, start, stop, badge, form, list, close, mode: () => mode };
 };
 /* AI（エク助）に聞く画面（2026-12-29）。ポータルのプログラムの終わりに足す（db・auth・storage・esc・uiAlert・uiConfirm を使う）
    質問は aiq/{番号} に置き、社内のPCの「エク助の係」が取りに来て答えを書く。受け取ったら消すので、溜まらない。控えはこの端末の中だけ（10件まで）
@@ -6618,7 +6623,9 @@ import * as aiSt from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-stora
   const MATSU = 20000, NAGAI = 200000, EXT = ['jpg', 'jpeg', 'png', 'webp', 'gif', 'heic', 'heif', 'avif', 'bmp', 'tif', 'tiff', 'pdf'], MIHON = [['book-open', '施工要領書', '共板の低圧ダクト、長辺600の板厚は？'], ['circle-help', '使い方', '日報はいつまでに入れる？'], ['layout-grid', '画面を開く', '丸ダクト注文の画面を表示して'], ['file-pen-line', '角ダクト注文の下書き', '600×300の直管 L1200 2本と、90°エルボ1個を注文書に入れて'], ['file-pen-line', '丸ダクト注文の下書き', '来週の月曜搬入、ガルバで、200の90°エルボ2個を注文書に入れて'], ['package', '消耗品注文の下書き', 'アルミテープ5巻と、ボルトM8×25 100個を注文書に入れて'], ['file-pen-line', 'フード注文の下書き', '箱型フード 1500×900×500 300×300の開口 吊り穴 1台を注文書に入れて'], ['file-pen-line', '金物注文の下書き', '三角ブラケット 1000×500 L50×6 4台を注文書に入れて']];
   let on = null, onUid = '', open = false, files = [], log = [], logUid = '', now = null, urls = {}, keep = null;   // now：答えを待っている質問　keep：聞いたときに付けた物（答えの下の「登録する」で使う。端末のメモリーの中だけ）
   // 資料の登録（ai_toroku.js）
-  const TR = aiToroku({ G, ic, uid, master, stDel: aiSt.deleteObject, toast: t => u2Toast(t), ask: t => { const q = G('aiQ'); q.value = t; grow(); q.focus(); q.setSelectionRange(t.length, t.length); } });
+  const TR = aiToroku({ G, ic, uid, master, stDel: aiSt.deleteObject, bar: () => bar(), toast: t => u2Toast(t), ask: t => { const q = G('aiQ'); q.value = t; grow(); q.focus(); q.setSelectionRange(t.length, t.length); } });
+  // 社内の人（マスターと EXD社員）だけ、「社内だけ」の資料からも答えをもらえる。決まり（firestore.rules の aiNaka）でも止めている（2026-12-30）
+  const naka = () => master() || !!(me && me.group === 'エクスケア社員'), scope = () => naka() && !TR.soto() ? 'in' : 'all';
   const key = () => 'portalAi:' + uid();
   const load = () => { if (logUid === uid()) return; logUid = uid(); try { log = JSON.parse(localStorage.getItem(key())) || []; } catch (e) { log = []; } };
   const save = () => { log = log.slice(-10); try { localStorage.setItem(key(), JSON.stringify(log.map(({ err, ...x }) => err ? { ...x, err } : x))); } catch (e) {} };
@@ -6716,8 +6723,8 @@ html.ai-open #bugFab { display: none; }
     : x.err ? (/^今は使えません/.test(x.err) ? '<div class="ai-kg"><img src="' + aiKao.z + '" alt=""><div class="ai-big">' + esc(x.err) + '</div></div>' : '<div class="ai-big">' + esc(x.err) + '</div>') + '<div class="ai-btns"><button type="button" data-again="' + i + '">もう一度聞く</button></div>' : answer(x) + (keep && keep.x === x ? '<button type="button" class="ai-keep" data-keep="1">' + ic('file-plus') + 'この資料を登録する（みんなが聞けるように残す）</button>' : '')) + '</div>';
   const waitText = () => { const s = Math.floor((Date.now() - now.t) / 1000); return now.st === 'up' ? '写真・PDFを送っています…' : now.st === 'que' ? `順番待ちです（前に ${now.n || 1} 件）　${s}秒` : now.st === 'work' ? `調べています…　${s}秒` : 'エク助を呼んでいます…'; };
   async function pic(b) {
-    const f = b.dataset.f; if (!/^[\w-]+\.png$/.test(f)) return;
-    try { urls[f] = urls[f] || getBlob(stRef(storage, 'aipage/' + f)).then(x => URL.createObjectURL(x)); const u = await urls[f], i = b.querySelector('i'); if (i) { const g = new Image(); g.alt = b.dataset.n; g.src = u; i.replaceWith(g); } }
+    const f = b.dataset.f; if (!/^(in\/)?[\w-]+\.png$/.test(f)) return;
+    try { urls[f] = urls[f] || getBlob(stRef(storage, f.startsWith('in/') ? 'aipageIn/' + f.slice(3) : 'aipage/' + f)).then(x => URL.createObjectURL(x)); const u = await urls[f], i = b.querySelector('i'); if (i) { const g = new Image(); g.alt = b.dataset.n; g.src = u; i.replaceWith(g); } }
     catch (e) { delete urls[f]; const i = b.querySelector('i'); if (i) i.textContent = '開けませんでした'; }
   }
   function paint() {
@@ -6729,7 +6736,7 @@ html.ai-open #bugFab { display: none; }
   }
   function bar() {
     G('aiFiles').innerHTML = files.map((f, i) => `<button type="button" data-del="${i}" aria-label="${esc(f.name)} を外す">${esc(f.name.length > 24 ? f.name.slice(0, 20) + '…' : f.name)}${ic('x').replace('k-ic', 'k-ic s')}</button>`).join('');
-    G('aiAsk').hidden = !files.length || !!now; G('aiSend').disabled = !!now; G('aiAdd').disabled = !!now;
+    G('aiAs').hidden = !TR.soto(); G('aiAsk').hidden = !files.length || !!now; G('aiSend').disabled = !!now; G('aiAdd').disabled = !!now;
   }
   const grow = () => { const q = G('aiQ'); q.style.height = '44px'; q.style.height = Math.max(44, Math.min(160, q.scrollHeight)) + 'px'; };
   const say = t => { const m = G('aiMsg2'); m.textContent = t || ''; m.hidden = !t; };   // 知らせは窓の中に出す（切り離した窓でも見えるように）
@@ -6859,7 +6866,7 @@ html.ai-open #bugFab { display: none; }
       await Promise.all(fs.map((f, i) => uploadBytesResumable(jobs(id).f(i), f)));
       if (now !== n) return;
       n.st = 'wait'; n.sent = true; try { localStorage.setItem(key() + ':now', JSON.stringify({ id, q, name: n.name, c: n.c, t: n.t })); } catch (e) {}
-      const p = setDoc(jobs(id).d, { uid: uid(), q, files: fs.map(f => ({ ext: f.name.split('.').pop().toLowerCase() })), st: 'wait' }); watch(); await p;
+      const p = setDoc(jobs(id).d, { uid: uid(), q, files: fs.map(f => ({ ext: f.name.split('.').pop().toLowerCase() })), st: 'wait', scope: scope() }); watch(); await p;
     } catch (e) { if (now === n) end({ err: n.sent ? '質問を送れませんでした。' : '写真・PDFを送れませんでした。電波の良い所で、もう一度聞いてください。' }); }
   }
   function toroku(list) {   // 登録する物を選んだ・ドロップした（大きさ・種類の決まりは、質問に付けるときと同じ）
@@ -6885,7 +6892,7 @@ html.ai-open #bugFab { display: none; }
   function build() {
     const p = P = document.createElement('div'); p.id = 'aiP'; p.hidden = true; p.setAttribute('role', 'dialog'); p.setAttribute('aria-label', 'エク助に聞く');
     p.innerHTML = '<div class="ai-h"><span class="ai-mk">' + KAO + '</span><b>エク助</b><button type="button" id="aiDocs" title="登録した資料" aria-label="登録した資料">' + ic('folder-open') + '</button><button type="button" id="aiClear" title="控えを消す" aria-label="控えを消す" hidden>' + ic('trash-2') + '</button><button type="button" id="aiPop" title="窓を分ける" aria-label="窓を分ける">' + ic('copy') + '窓を分ける</button><button type="button" id="aiClose" title="閉じる" aria-label="閉じる">' + ic('x') + '</button></div><div id="aiLog"></div>'
-      + '<div class="ai-f"><div id="aiMsg2" role="status" hidden></div><div class="ai-box"><div id="aiFiles"></div><div id="aiAsk" hidden><button type="button" data-keep="0">' + ic('file-plus') + '聞かずに登録する（みんなが聞けるように残す）</button></div><div class="ai-row"><button type="button" id="aiAdd" title="写真・PDFを付ける" aria-label="写真・PDFを付ける">' + ic('paperclip') + '</button><textarea id="aiQ" rows="1" maxlength="1000" placeholder="エク助に聞く" aria-label="聞きたいこと"></textarea><button type="button" id="aiSend" title="聞く" aria-label="聞く">' + ic('arrow-up') + '</button></div></div>'
+      + '<div class="ai-f"><div id="aiAs" hidden><span>協力会社の人として聞いています（「全員」の資料だけで答えます）</span><button type="button" data-as="0">やめる</button></div><div id="aiMsg2" role="status" hidden></div><div class="ai-box"><div id="aiFiles"></div><div id="aiAsk" hidden><button type="button" data-keep="0">' + ic('file-plus') + '聞かずに登録する（みんなが聞けるように残す）</button></div><div class="ai-row"><button type="button" id="aiAdd" title="写真・PDFを付ける" aria-label="写真・PDFを付ける">' + ic('paperclip') + '</button><textarea id="aiQ" rows="1" maxlength="1000" placeholder="エク助に聞く" aria-label="聞きたいこと"></textarea><button type="button" id="aiSend" title="聞く" aria-label="聞く">' + ic('arrow-up') + '</button></div></div>'
       + '<div class="ai-n">間違うことがあります。1回ごとに全部書いてください。<br>給与・個人情報・パスワード・契約書は付けない</div><input type="file" id="aiFile" accept="image/*,.heic,.heif,.pdf,application/pdf" multiple hidden><input type="file" id="aiRegFile" accept="image/*,.heic,.heif,.pdf,application/pdf" multiple hidden></div>';
     document.body.appendChild(p);
     zm = document.createElement('div'); zm.id = 'aiZoom'; zm.hidden = true; zm.innerHTML = '<div><img alt=""></div><button type="button">閉じる</button>'; p.appendChild(zm);
@@ -6903,7 +6910,7 @@ html.ai-open #bugFab { display: none; }
     p.addEventListener('click', e => {
       const b = e.target.closest('button'); if (!b) return; const D = b.dataset;
       if (D.keep != null) { const a = +D.keep ? keep.fs : files; if (!+D.keep) { files = []; bar(); } return TR.form(a); }
-      if (b.closest('#aiReg')) return;
+      if (b.closest('#aiReg')) return; if (D.as != null) return TR.soto(false);
       if (D.del != null) { files.splice(+D.del, 1); bar(); } else if (D.ex && !now) { q.value = D.ex; send(); }
       else if (D.again != null && !now) { q.value = log[+D.again].q; grow(); q.focus(); if (log[+D.again].n) say('写真・PDFは、もう一度付けてください。'); }
       else if (D.ask) { const x = log.pop(), p = x.od.map(o => o.p), kd = x.kd || 'maru'; KD[kd].F.pick(p[+D.n1], x.od[+D.n1].ask[+D.j].v); odShow(x.q, p.filter(Boolean), x.site, x.head, kd); }
@@ -6997,7 +7004,7 @@ document.getElementById('ptestNotify').onclick = async function () {
 };
 </script>
 <div style="position:fixed;top:0;left:0;right:0;height:3px;background:#c00;z-index:99999;pointer-events:none;"></div>
-<div id="ptestLabel" style="position:fixed;top:calc(env(safe-area-inset-top) + 6px);left:50%;transform:translateX(-50%);z-index:99999;pointer-events:none;background:#c00;color:#fff;font-weight:800;font-size:12px;padding:2px 10px;border-radius:10px;white-space:nowrap;transition:opacity .5s;">試し用3（AIアイコン）（本番ではありません）12/30 12:24</div>
+<div id="ptestLabel" style="position:fixed;top:calc(env(safe-area-inset-top) + 6px);left:50%;transform:translateX(-50%);z-index:99999;pointer-events:none;background:#c00;color:#fff;font-weight:800;font-size:12px;padding:2px 10px;border-radius:10px;white-space:nowrap;transition:opacity .5s;">試し用3（AIアイコン）（本番ではありません）12/30 13:02</div>
 <script>setTimeout(function () { var l = document.getElementById('ptestLabel'); if (l) { l.style.opacity = '0'; setTimeout(function () { l.remove(); }, 600); } }, 4000);</script>
 </body>
 </html>
