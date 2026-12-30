@@ -102,4 +102,4 @@
   api.dasu = dasu; root.HAJIITE_OMOSA = api;
 })(typeof window !== 'undefined' ? window : this);
 
-;(window.HJ_HAN = window.HJ_HAN || {})['omosa.js'] = 'h20261230-06t12301307';
+;(window.HJ_HAN = window.HJ_HAN || {})['omosa.js'] = 'h20261230-06t12301328';

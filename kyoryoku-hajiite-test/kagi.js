@@ -47,4 +47,4 @@
   window.HAJIITE_KAGI = { on: function () { return on; }, dasu: dasu, tomeru: tomeru }; dasu();
 })();
 
-;(window.HJ_HAN = window.HJ_HAN || {})['kagi.js'] = 'hk20261230-07t12301307';
+;(window.HJ_HAN = window.HJ_HAN || {})['kagi.js'] = 'hk20261230-07t12301328';

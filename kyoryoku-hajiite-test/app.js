@@ -277,6 +277,7 @@
     var o = JSON.parse(js);
     S.proj.items = o.items; S.proj.drawings = o.drawings; if (o.te) S.proj.te = o.te;
     if (S.curItem && !itemById(S.curItem)) { S.curItem = null; S.tracing = false; S.last = null; }
+    if (!S.tracing) S.proj.items = S.proj.items.filter(function (x) { return !(x.segs && !x.segs.length && x.rises && !x.rises.length && x.counts && !x.counts.length); });   // 線を全部戻した拾いを、空のまま数に残さない
     S.selSeg = null; S.ugo = S.awase = S.kou = S.onaji = null; modoshita();
   }
   // 差し替え・レイヤを戻したときは、図面の絵も描き直す
@@ -3858,4 +3859,4 @@
   var ready = window.NTSM_READY = init();
 })();
 
-;(window.HJ_HAN = window.HJ_HAN || {})['app.js'] = 'hk20261230-07t12301307';
+;(window.HJ_HAN = window.HJ_HAN || {})['app.js'] = 'hk20261230-07t12301328';
