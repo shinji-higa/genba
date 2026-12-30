@@ -64,7 +64,7 @@
     if (!x || !x.ok) throw Object.assign(new Error((x && x.error) || 'サーバーでエラーが出ました'), { denied: !!(x && x.denied), tan: x && x.tan });
     return uke(action, x);
   }
-  function uke(action, x) { if (action === 'ok' && x) { MA = !!x.m; $('btnTanmatsu').hidden = MA; } return x; }
+  function uke(action, x) { if (action === 'ok' && x) { MA = !!x.m; $('btnTanmatsu').hidden = MA; try { MA ? localStorage.setItem('tan_master', '1') : localStorage.removeItem('tan_master'); } catch (e) { } } return x; }
 
   // ---------------- 画面を隠す窓（終わるまで、頼んだ操作は待つ） ----------------
   function machi(x) {
@@ -124,6 +124,7 @@
 
   // ---------------- 設定 → 登録した端末 ----------------
   var bt = document.createElement('button'); bt.id = 'btnTanmatsu'; bt.type = 'button'; bt.textContent = '登録した端末'; bt.title = 'このアカウントで使える端末を見る・外す'; $('btnSettings').before(bt);
+  try { bt.hidden = localStorage.getItem('tan_master') === '1'; } catch (e) { }   // マスターには出さない。確かめのあとで消えると、開いているメニューが動くので、前に開いたときの答えで初めから決める（2026-12-30）
   bt.onclick = async function () { try { ichiran(await srv('tanIchiran')); } catch (e) { UI.toast('読めませんでした：' + e.message, true); } };
   function ichiran(r) {
     UI.modal('<h3>登録した端末（' + r.d.length + '台／' + r.dai + '台まで）</h3><div class="tanLi">' + r.d.map(function (d) { return '<div class="tanR"><span><b>' + esc(d.n) + '</b><small>' + (d.me ? 'この端末' : (d.now ? '使用中' : '最後に使った：' + toki(d.t))) + '</small></span><button type="button" data-i="' + esc(d.i) + '"' + (r.nokori ? '' : ' disabled') + '>解除</button></div>'; }).join('') + '</div><p id="tanLm">自分で解除できるのは7日で' + r.kai + '回まで（あと' + r.nokori + '回）。急ぐときはエクスケアダクトに連絡してください。</p>', function () { }, '閉じる', true);

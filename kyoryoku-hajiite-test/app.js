@@ -3847,4 +3847,4 @@
   var ready = window.NTSM_READY = init();
 })();
 
-;(window.HJ_HAN = window.HJ_HAN || {})['app.js'] = 'hk20261230-03t12301024';
+;(window.HJ_HAN = window.HJ_HAN || {})['app.js'] = 'hk20261230-04t12301035';
