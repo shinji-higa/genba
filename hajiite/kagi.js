@@ -22,12 +22,13 @@
     d.addEventListener('click', function (e) { var b = e.target.closest('[data-kagi]'); if (b) SH[b.getAttribute('data-kagi')](); });
   });
   /* 拾いの帯は「線に吸い付く」の真横、同じ段に置く（2026-12-30 ユーザー「承認済みは線を引くの真横に付けて。少し邪魔だね」）。
-     横に入りきらない幅（iPad で左右の欄を出したときなど）だけ、下の段に置く */
+     狭いときは名前を省く。それでも入らない幅（iPad で左右の欄を出したときなど）だけ、下の段に置く */
   function narabu() {
     var w = $('viewWrap'), d = obi.hiroi, R = w.getBoundingClientRect(); if (d.hidden || !R.width) { w.style.removeProperty('--kgH'); return; }
     var l = ['tglLeft', 'btnFit', 'btnHani', 'btnKake', 'penKiri', 'btnKyu', 'tglRight'].map($).filter(function (e) { return e && e.getClientRects().length; }).map(function (e) { return e.getBoundingClientRect(); });
     var ue = R.top + 10, dan = l.filter(function (r) { return r.top < ue + 20 && r.left < R.left + R.width - 60; }), x = Math.max.apply(null, [R.left + 2].concat(dan.map(function (r) { return r.right; }))) + 8 - R.left, haba = R.width - 56 - x;
-    d.style.maxWidth = 'none'; d.style.left = '0px'; var iru = d.offsetWidth, sita = haba < Math.min(iru, 300);
+    d.style.maxWidth = 'none'; d.style.left = '0px'; var na = d.querySelector('.kgNa'); if (na) na.style.display = ''; var iru = d.offsetWidth, naW = na ? na.offsetWidth + 10 : 0, sita = haba < iru - naW;   // 名前を省けば真横に入るなら、真横のまま（全部の名前は、マウスを止めると出る）
+    if (na && !sita && haba < iru - naW + 70) na.style.display = 'none';
     var l2 = l.filter(function (r) { return r.top >= ue + 20; }), x2 = l2.length ? Math.max.apply(null, l2.map(function (r) { return r.right; })) + 8 - R.left : 10, y2 = l2.length ? l2[0].top - R.top : 54;
     d.style.left = (sita ? x2 : x) + 'px'; d.style.top = (sita ? y2 : 10) + 'px'; d.style.maxWidth = (sita ? R.width - 10 - x2 : haba) + 'px';
     if (sita) w.style.setProperty('--kgH', (y2 + 44) + 'px'); else w.style.removeProperty('--kgH');   // 下の段に置いたときは、ほかの帯（同じ記号・拾いの帯）をさらに下げる
@@ -67,4 +68,4 @@
   window.HAJIITE_KAGI = { on: function () { return on; }, dasu: dasu, tomeru: tomeru }; dasu();
 })();
 
-;(window.HJ_HAN = window.HJ_HAN || {})['kagi.js'] = 'h20261230-07';
+;(window.HJ_HAN = window.HJ_HAN || {})['kagi.js'] = 'h20261230-08';

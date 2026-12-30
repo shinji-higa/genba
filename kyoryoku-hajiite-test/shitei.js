@@ -288,4 +288,4 @@
   root.HajiiteShitei = { Z: Z, kakidasu: kakidasu, hiraku: hiraku, erabu: erabu };
 })(typeof window !== 'undefined' ? window : this);
 
-;(window.HJ_HAN = window.HJ_HAN || {})['shitei.js'] = 'hk20261230-08t12301412';
+;(window.HJ_HAN = window.HJ_HAN || {})['shitei.js'] = 'hk20261230-09t12301430';
