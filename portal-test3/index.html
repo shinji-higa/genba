@@ -334,7 +334,7 @@ auth.languageCode = 'ja';   // パスワード再設定のメールと画面を�
 // 端末の控え（電波なしでも見られる）は1つのタブだけが持つ。2つ目からのタブは、開いている間だけの控えでサーバーと直接やりとりする。
 // 前は全部のタブで控えを分け合っていて、サーバーとやりとりするタブが裏にあると、ほかのタブに最新が届くまで約28秒待っていた（2026-11-05 確認）
 const db = initializeFirestore(app, { localCache: persistentLocalCache({ tabManager: persistentSingleTabManager() }) });
-const APP_VER = 'Ver.ポータル20261229-23（試し3 12/30 09:09）';
+const APP_VER = 'Ver.ポータル20261229-23（試し3 12/30 09:22）';
 /* 更新の内容（2026-11-16 ユーザー指示）。新しい Ver に入れ替わったあと最初に開いたとき、まだ見ていない Ver の分を窓で出す。設定の「更新履歴を見る」でも全部見られる。
    載せるもの（2026-11-16 ユーザー決定）：増えた機能／使う人が気づく不具合の直し（困っていた・報告が来たもの。裏の直しは載せない）／押す場所や使い方が変わる見た目の変更（色や大きさだけの変更は載せない）。
    1項目は短い1〜2文、です・ます、日本語と es（スペイン語）。who：all＝全員、mgr＝現場管理者とマスターだけ（この2つだけ）。
@@ -5830,7 +5830,7 @@ const aiChumon = (() => {
     for (const a of t.split(/[、,\n;]|(?<=[個本枚ヶケコこ台つ巻丁トーブ管プル])\s*(?:と|それと|あと|および)\s*|・(?=\s*\d|[^\d\s])/)) {
       let b = a.trim(), m; const re = new RegExp('^(.*?\\d\\s*' + CNT + ')\\s*(.+)$');
       while ((m = b.match(re)) && find(m[1]) && find(m[2].replace(/(NI|SP)サイズ/i, ''))) { out.push(m[1]); b = m[2].trim(); }   // 「エルボ200 2個 ニップル200 4個」
-      if (b) out.push(b);
+      if (/[^\sをはがのにでへもと。.・]/.test(b)) out.push(b);
     }
     return out;
   }
@@ -5857,11 +5857,41 @@ const aiChumon = (() => {
     if (p.qty == null) p.bad.push('数を書いてください。'); else if (!p.qty) p.bad.push('数は1以上で書いてください。');
     return p;
   }
+  /* 搬入日・材質：注文書1枚に1つなので、部材を読む前に文から抜き出す（2026-12-30 ユーザー「搬入日と材質も文から読めるようにして」）
+     年の無い日付は次に来る日。過ぎた日・無い日・2つ以上は入れずに知らせる */
+  const MATS = [['ガルバリウム鋼板', 'ガルバ(?:リウム)?(?:鋼板)?'], ['塩ビ鋼板', '塩ビ(?:鋼板)?(?!管)'], ['ステンレス', '(?:ステンレス(?:鋼板)?|ステン(?!レス)|(?<![A-Z])SUS-?(?:304)?(?!\\d))'], ['亜鉛鋼板', '亜鉛(?:引き?|めっき|メッキ)*(?:鋼板|鉄板)?']];
+  const KARA = '(?:\\s*(?:製の?|に(?:して|変えて|変更して?|直して)(?:ください|下さい|ね)?|で|の|に|を))?', YOBI = '日月火水木金土';
+  const ymd = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  function head(t, now) {
+    const h = { date: '', mat: '', bad: [] }, T = now ? new Date(now) : new Date(), day0 = new Date(T.getFullYear(), T.getMonth(), T.getDate()), plus = n => new Date(day0.getFullYear(), day0.getMonth(), day0.getDate() + n);
+    const mats = []; for (const [n, x] of MATS) t = t.replace(new RegExp('(?:材質[はを:]?\\s*)?(?:全部|全て|すべて)?\\s*' + x + '(?!\\s*(?:製の?)?フレキ)' + KARA, 'gi'), (m, i, s) => { if (!mats.includes(n)) mats.push(n); return /\d\s*$/.test(s.slice(0, i)) || /^[\s]*\d/.test(s.slice(i + m.length)) ? ' ' : ''; });
+    if (mats.length === 1) h.mat = mats[0]; else if (mats.length) h.bad.push('材質が2つ書いてあります（' + mats.join('・') + '）。注文書1枚に材質は1つなので、分けて書いてください。');
+    const KEY = '(?:搬入|納品|納入|納期|必着)', mk = (y, m, d) => { const x = new Date(y, m - 1, d); return x.getMonth() === m - 1 && x.getDate() === d ? x : null; };
+    const W = '(?:日曜|月曜|火曜|水曜|木曜|金曜|土曜)日?', D = '(?:(20\\d\\d)\\s*[年/.-]\\s*)?(?<![\\d×/])(\\d{1,2})\\s*(?:月\\s*(\\d{1,2})\\s*日|/\\s*(\\d{1,2})(?![\\d/×]))|(20\\d\\d)-(\\d{1,2})-(\\d{1,2})(?!\\d)|(\\d{1,2})\\s*日後|(?<!\\d)(\\d{1,2})\\s*日(?!\\d*\\s*(?:間|曜))|(今日|本日|明日|あした|明後日|あさって)|(再来週|来週|今週)?の?(' + W + ')';
+    const re = new RegExp('(発注日|注文日)?(?:' + KEY + '(?:日|予定日?|希望日?)*\\s*[はをが:]?\\s*)?(?:' + D + ')(?:\\s*\\([日月火水木金土]\\))?(?:\\s*(?:まで|[にの]?' + KEY + '|着|希望|予定))*' + KARA, 'g'), ds = [];
+    t = t.replace(re, (m, hat, y, mo, d1, d2, y2, m2, d3, ato, dd, kotoba, shu, yo) => {
+      if (hat) { h.bad.push('発注日は、注文書を作った日が入ります。変えるときは注文書で直してください。'); return ' '; }
+      let x = null, e = ''; const w = m.trim();
+      if (mo || m2) { const M = +(mo || m2), DD = +(d1 || d2 || d3), Y = +(y || y2 || 0); if (Y) { x = mk(Y, M, DD); if (x && x < day0) e = '過ぎています'; } else { x = mk(T.getFullYear(), M, DD) || mk(T.getFullYear() + 1, M, DD); if (x && x < day0) { x = mk(T.getFullYear() + 1, M, DD); if (x && x - day0 > 200 * 864e5) e = '過ぎています'; } } }
+      else if (ato) x = plus(+ato);
+      else if (dd) { x = mk(T.getFullYear(), T.getMonth() + 1, +dd); if (!x || x < day0) { const n = new Date(T.getFullYear(), T.getMonth() + 1, 1); x = mk(n.getFullYear(), n.getMonth() + 1, +dd); } }
+      else if (kotoba) x = plus(/今日|本日/.test(kotoba) ? 0 : /明日|あした/.test(kotoba) ? 1 : 2);
+      else { const k = YOBI.indexOf(yo[0]), kyo = day0.getDay(); if (shu) { x = plus((k + 6) % 7 - (kyo + 6) % 7 + (shu === '来週' ? 7 : shu === '再来週' ? 14 : 0)); if (x < day0) e = '過ぎています'; } else x = plus((k - kyo + 7) % 7 || 7); }
+      if (!x) e = 'カレンダーに無い日です'; const mj = w.replace(/[\s]*(に|で|の|を)$/, '');
+      if (e) h.bad.push('搬入日「' + mj + '」は' + e + '。'); else if (!ds.includes(ymd(x))) ds.push(ymd(x)); return ' ';
+    });
+    if (ds.length === 1) h.date = ds[0]; else if (ds.length) h.bad.push('搬入日が2つ書いてあります（' + ds.map(jp).join('・') + '）。注文書1枚に1つです。');
+    h.t = t.replace(/(?<=(?:個|本|枚|台|つ))\s*[をはがで]\s*(?=$|[、,\n;])/g, ''); return h;
+  }
+  const jp = s => { const d = new Date(s + 'T00:00:00'); return (d.getFullYear() !== new Date().getFullYear() ? d.getFullYear() + '年' : '') + (d.getMonth() + 1) + '月' + d.getDate() + '日（' + YOBI[d.getDay()] + '）'; };
   /* 文を読む。注文の文でなければ null（ふつうの質問としてAIへ）。verb＝「入れて」などが付いている */
-  function read(text) {
+  function read(text, now) {
     let t = norm(text).trim(); if (/[?？]\s*$|(?:ですか|ますか|とは|は)\s*$/.test(t)) return null;
     const verb = VERB.test(t); t = t.replace(VERB, '').replace(/^\s*(?:丸ダクトの?)?(?:注文書|注文|下書き)(?:に|へ|で|は|を|:|：)\s*/, '').trim();
-    const list = []; let before = null; for (const a of split(t)) { const p = one(a, before); list.push(p); if (p.type && p.sizes.length === 1) before = p.sizes; }
+    const h = head(t, now), some = h.date || h.mat || h.bad.length; t = h.t;
+    const list = []; list.head = { date: h.date, mat: h.mat, bad: h.bad }; let before = null;
+    if (some && !/[^\sをはがのにでへもと、,。.;・!！]/.test(t.replace(/(?:に)?(?:して|変えて|変更して?|直して|お願いします|お願い|ください|下さい)/g, ''))) return verb || /搬入|納品|納入|納期|材質/.test(norm(text)) ? list : null;   // 搬入日・材質だけの文
+    for (const a of split(t)) { const p = one(a, before); list.push(p); if (p.type && p.sizes.length === 1) before = p.sizes; }
     const good = list.filter(p => p.type && (p.sizes.length || p.qty != null)).length;
     if (verb ? !good : !list.length || list.some(p => !p.type || p.qty == null || !p.sizes.length)) return null;
     return list;
@@ -5897,14 +5927,15 @@ const aiChumon = (() => {
   const openForm = () => { const f = document.querySelector('#denpyoOverlay.open iframe'); try { const w = f && /maru\.html/.test(f.src) && f.contentWindow; return w && w.HOST && w.newItem && w.S ? w : null; } catch (e) { return null; } };
   const wait = async (f, n) => { for (let i = 0; i < n; i++) { const x = f(); if (x) return x; await new Promise(r => setTimeout(r, 100)); } return null; };
   /* 下書きに入れる。add＝開いている注文書に足す。保存は注文書のいつもの自動保存（入力中のまま）。提出はしない */
-  async function put(its, add) {
+  async function put(its, add, h) {
     const w = await wait(openForm, 150); if (!w) throw new Error('注文書を開けませんでした。');
     if (add) { if (w.revLocked()) throw new Error('開いている注文書は提出済みなので、足せません。'); }
     else { await wait(() => w.ME, 80); if (w.S.items.length || w.SRV.fileId || w.S.status) { const id = w.S.id; w.newSlip(); if (!await wait(() => w.S.id !== id && !w.S.items.length && !w.SRV.fileId, 100)) throw new Error('新しい注文書を作れませんでした。'); } w.closeSheet('slipsBg'); }
-    const n = w.S.items.length; its.forEach(x => { const it = w.JSON.parse(JSON.stringify(x)); it.id = w.uid(); const T = w.TYPES[it.type]; if (!T.noT) it.th = w.specTh(); w.S.items.push(it); }); w.changed();
-    if (w.S.items.length !== n + its.length) throw new Error('全部は入りませんでした。注文書を確かめてください。');
+    const n = w.S.items.length; its.forEach(x => { const it = w.JSON.parse(JSON.stringify(x)); it.id = w.uid(); const T = w.TYPES[it.type]; if (!T.noT) it.th = w.specTh(); w.S.items.push(it); });
+    if (h && h.date) w.S.delivDate = h.date; if (h && h.mat) w.S.spec.mat = h.mat; w.changed();
+    if (w.S.items.length !== n + its.length || (h && h.date && w.S.delivDate !== h.date) || (h && h.mat && w.S.spec.mat !== h.mat)) throw new Error('全部は入りませんでした。注文書を確かめてください。');
   }
-  return { read, engine, make, openForm, put };
+  return { read, jp, engine, make, openForm, put };
 })();
 /* AI（エク助）に聞く画面（2026-12-29）。ポータルのプログラムの終わりに足す（db・auth・storage・esc・uiAlert・uiConfirm を使う）
    質問は aiq/{番号} に置き、社内のPCの「エク助の係」が取りに来て答えを書く。受け取ったら消すので、溜まらない。控えはこの端末の中だけ（10件まで）
@@ -5912,9 +5943,10 @@ const aiChumon = (() => {
    12/30：見た目を作り直し。PCは窓を切り離せる（画面の部品をそのまま別の窓へ移す）。「〜を表示して」はAIに送らず、ここで画面を開く（開くだけ。入力・保存・送信はしない） */
 import * as aiSt from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-storage.js';
 (() => {
+  const KAO = `<svg viewBox="0 0 64 64" aria-hidden="true"><rect x="7" y="33" width="6" height="12" rx="3" fill="#64748b"/><rect x="51" y="33" width="6" height="12" rx="3" fill="#64748b"/><rect x="11" y="22" width="42" height="35" rx="14" fill="#e8eef7" stroke="#64748b" stroke-width="1.8"/><rect x="16" y="30" width="32" height="20" rx="9" fill="#14213d"/><rect x="22.5" y="35" width="5" height="8" rx="2.5" fill="#5eead4"/><rect x="36.5" y="35" width="5" height="8" rx="2.5" fill="#5eead4"/><path d="M29 43.5q3 3 6 0" fill="none" stroke="#5eead4" stroke-width="2" stroke-linecap="round"/><path d="M14 24a18 16.560000000000002 0 0 1 36 0z" fill="#fbbf24" stroke="#b45309" stroke-width="1.6" stroke-linejoin="round"/><path d="M29 7.800000000000001h6v15.2h-6z" fill="#fde68a"/><rect x="11" y="22.4" width="42" height="4.4" rx="2.2" fill="#f59e0b" stroke="#b45309" stroke-width="1.4"/></svg>`;   // キャラの顔（案は kyara.mjs）
   let P = null, zm = null, win = null;   // P：AIの画面（切り離すと別の窓の中にいる） zm：絵を大きく win：切り離した窓
   const G = id => (P && P.querySelector('#' + id)) || document.getElementById(id), ic = n => `<i class="k-ic" style="--ic:var(--i-${n})"></i>`, uid = () => auth.currentUser ? auth.currentUser.uid : '', master = () => !!(me && me.isMaster);
-  const MATSU = 20000, NAGAI = 200000, EXT = ['jpg', 'jpeg', 'png', 'webp', 'gif', 'heic', 'heif', 'avif', 'bmp', 'tif', 'tiff', 'pdf'], MIHON = [['book-open', '施工要領書', '共板の低圧ダクト、長辺600の板厚は？'], ['circle-help', '使い方', '日報はいつまでに入れる？'], ['layout-grid', '画面を開く', '丸ダクト注文の画面を表示して'], ['file-pen-line', '丸ダクト注文の下書き', '200の90°エルボ2個、200のニップル4個を注文書に入れて']];
+  const MATSU = 20000, NAGAI = 200000, EXT = ['jpg', 'jpeg', 'png', 'webp', 'gif', 'heic', 'heif', 'avif', 'bmp', 'tif', 'tiff', 'pdf'], MIHON = [['book-open', '施工要領書', '共板の低圧ダクト、長辺600の板厚は？'], ['circle-help', '使い方', '日報はいつまでに入れる？'], ['layout-grid', '画面を開く', '丸ダクト注文の画面を表示して'], ['file-pen-line', '丸ダクト注文の下書き', '来週の月曜搬入、ガルバで、200の90°エルボ2個を注文書に入れて']];
   let on = null, onUid = '', open = false, files = [], log = [], logUid = '', now = null, urls = {};   // now：答えを待っている質問
   const key = () => 'portalAi:' + uid();
   const load = () => { if (logUid === uid()) return; logUid = uid(); try { log = JSON.parse(localStorage.getItem(key())) || []; } catch (e) { log = []; } };
@@ -5922,24 +5954,26 @@ import * as aiSt from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-stora
   const jobs = id => ({ d: doc(db, 'aiq', id), f: i => stRef(storage, 'aiq/' + uid() + '/' + id + '/' + i) });
 
   const st = document.createElement('style');
-  st.id = 'aiCss'; st.textContent = `html.ui2 #aiBtn { order: 4; width: 40px; height: 38px; border: 0; border-radius: 10px; background: #111827; color: #fff; font: 800 15px/1 var(--kFont); letter-spacing: .5px; }
+  st.id = 'aiCss'; st.textContent = `#aiBtn { position: fixed; z-index: 9700; right: 12px; bottom: calc(var(--kTabH, 64px) + 34px + env(safe-area-inset-bottom)); width: 58px; height: 58px; min-height: 0; margin: 0; padding: 4px; display: grid; place-items: center; border: 2px solid #1d4ed8; border-radius: 50%; background: #fff; box-shadow: 0 3px 12px rgba(0,0,0,.35); cursor: pointer; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+#aiBtn svg { width: 46px; height: 46px; pointer-events: none; } #aiBtn.mv { cursor: grabbing; box-shadow: 0 8px 22px rgba(0,0,0,.45); }
+html.ai-open #aiBtn { display: none !important; }
 html.ui2.ui2-out #aiBtn, #aiBtn[hidden], html:not(.ui2) #aiBtn, #aiP[hidden], #aiZoom[hidden], #aiP [hidden] { display: none !important; }
-html.ui2[data-theme=dark] #aiBtn { background: #475b75; border: 1px solid #94a3b8; }
-@media (min-width: 700px) { html.ui2 #ptestNotify { right: 144px !important; } }
+html[data-theme=dark] #aiBtn { border-color: #60a5fa; }
 #aiBtn:focus-visible, #aiP :focus-visible { outline: 3px solid #2563eb; outline-offset: 2px; }
-#aiP { position: fixed; z-index: 4000; top: 0; right: 0; bottom: 0; width: 460px; max-width: 100vw; box-sizing: border-box; display: flex; flex-direction: column; background: var(--kBg); color: var(--kInk); border-left: 1px solid var(--kLine2); font: 400 16px/1.75 var(--kFont, sans-serif); text-align: left; }
+#aiP { position: fixed; z-index: 9750; top: 0; right: 0; bottom: 0; width: 460px; max-width: 100vw; box-sizing: border-box; display: flex; flex-direction: column; background: var(--kBg); color: var(--kInk); border-left: 1px solid var(--kLine2); font: 400 16px/1.75 var(--kFont, sans-serif); text-align: left; }
 #aiP * { box-sizing: border-box; }
 #aiP button { font: 700 15px/1.4 var(--kFont, sans-serif); color: var(--kInk); background: var(--kCard); border: 1px solid var(--kLine2); border-radius: var(--kRm); min-height: 44px; margin: 0; padding: 8px 14px; width: auto; cursor: pointer; }
 #aiP button:hover { background: var(--kSoft); }
 #aiP .ai-h { display: flex; align-items: center; gap: 4px; min-height: var(--kTopH); padding: 5px 8px 5px 14px; padding-top: calc(5px + env(safe-area-inset-top)); background: var(--kCard); border-bottom: 1px solid var(--kLine2); }
-#aiP .ai-mk { flex: none; width: 34px; height: 34px; border-radius: 11px; display: grid; place-items: center; background: #1d4ed8; color: #fff; }
-#aiP .ai-mk .k-ic { width: 19px; height: 19px; }
+#aiP .ai-mk { flex: none; width: 34px; height: 34px; border-radius: 11px; display: grid; place-items: center; }
+#aiP .ai-mk svg { width: 100%; height: 100%; }
 #aiP .ai-h b { flex: 1; min-width: 0; font-size: 18px; font-weight: 800; padding-left: 8px; }
 #aiP .ai-h button { flex: none; width: 44px; padding: 0; display: grid; place-items: center; border: 0; background: none; color: var(--kInk2); }
+#aiP .ai-h #aiPop { width: auto; display: flex; align-items: center; gap: 6px; padding: 0 10px; font-size: 14px; }
 #aiP .ai-h button:hover { background: var(--kSoft); }
 #aiLog { flex: 1; overflow-y: auto; overscroll-behavior: contain; padding: 18px 16px 24px; }
 #aiP .ai-w { min-height: 100%; display: flex; flex-direction: column; justify-content: center; gap: 10px; }
-#aiP .ai-w .ai-mk { width: 56px; height: 56px; border-radius: 18px; margin: 0 auto; } #aiP .ai-w .ai-mk .k-ic { width: 30px; height: 30px; }
+#aiP .ai-w .ai-mk { width: 84px; height: 84px; margin: 0 auto; }
 #aiP .ai-w h2 { margin: 4px 0 10px; font-size: 21px; font-weight: 800; line-height: 1.5; text-align: center; color: var(--kInk); border: 0; padding: 0; background: none; }
 #aiP .ai-w button { display: flex; align-items: center; gap: 12px; padding: 12px 14px; text-align: left; font-weight: 700; border-color: transparent; box-shadow: var(--kShadow); }
 #aiP .ai-w button .k-ic { color: #2563eb; } html[data-theme=dark] #aiP .ai-w button .k-ic { color: #93c5fd; }
@@ -5982,6 +6016,7 @@ html.ui2[data-theme=dark] #aiBtn { background: #475b75; border: 1px solid #94a3b
 #aiZoom.big img { width: 250%; height: auto; max-width: none; cursor: zoom-out; }
 #aiP #aiZoom button { margin: 8px; min-height: 48px; border-color: #fff; background: #111; color: #fff; }
 #aiP.pop { position: fixed; inset: 0; width: 100%; border: 0; }
+html.ui2 #u2Toast, .app-toast { z-index: 9760 !important; }   /* 知らせは印より手前 */
 html.ai-open #bugFab { display: none; }
 @media (max-width: 699px) { #aiP { width: 100vw; border: 0; } html.ai-open, html.ai-open body { overflow: hidden; } }
 @media (min-width: 1100px) { html.ai-open.ui2 body { padding-right: 460px; } html.ai-open.ui2 #denpyoOverlay { right: 460px !important; width: auto !important; } }
@@ -6014,7 +6049,7 @@ html.ai-open #bugFab { display: none; }
   function paint() {
     if (!open) return; const L = G('aiLog');
     L.innerHTML = log.length || now ? log.map(one).join('') + (now ? qh(now.q, now.name) + '<div class="ai-a" role="status"><span class="ai-dot"><i></i><i></i><i></i></span><span id="aiWait">' + esc(waitText()) + '</span></div>' : '')
-      : '<div class="ai-w"><span class="ai-mk">' + ic('message-square-text') + '</span><h2>何を調べますか？</h2>' + MIHON.map(m => '<button type="button" data-ex="' + esc(m[2]) + '">' + ic(m[0]) + '<span><small>' + esc(m[1]) + '</small>' + esc(m[2]) + '</span></button>').join('') + '</div>';
+      : '<div class="ai-w"><span class="ai-mk">' + KAO + '</span><h2>何を調べますか？</h2>' + MIHON.map(m => '<button type="button" data-ex="' + esc(m[2]) + '">' + ic(m[0]) + '<span><small>' + esc(m[1]) + '</small>' + esc(m[2]) + '</span></button>').join('') + '</div>';
     L.querySelectorAll('.ai-pic').forEach(pic); const q = L.querySelectorAll('.ai-q'); if (q.length) L.scrollTop = Math.max(0, q[q.length - 1].offsetTop - L.offsetTop - 10); else L.scrollTop = 0;
     G('aiClear').hidden = !log.length; bar();
   }
@@ -6085,24 +6120,31 @@ html.ai-open #bugFab { display: none; }
       if (T.c === 'safety' && !isManagerOf(s)) return note(q, 'この現場の「安全書類」は開けません（マスターと現場管理者だけです）。');
       oCat = T.c; showDetail(s.id, '', '注文');
       if (T.k) { const b = await wait(() => { const e = document.querySelector('#oRoot [data-o="' + T.k + '"]'); return e && uiSiteId === s.id ? e : null; }); if (b && !b.disabled) b.click(); else done = false;
-        if (done && T.its) { try { await aiChumon.put(T.its); } catch (e) { return note(q, e.message); } if (innerWidth < 1100 && !win) { log.push({ q, go: odMsg(T.its.length) + '\n（' + s.siteName + '）' }); save(); show(false); return u2Toast('下書きに入れました。確かめてから提出してください'); } return note(q, odMsg(T.its.length) + '\n（' + s.siteName + '）'); } }
+        if (done && T.its) { try { await aiChumon.put(T.its, false, T.h); } catch (e) { return note(q, e.message); } if (innerWidth < 1100 && !win) { log.push({ q, go: odMsg(T.its.length, T.h) + '\n（' + s.siteName + '）' }); save(); show(false); return u2Toast('下書きに入れました。確かめてから提出してください'); } return note(q, odMsg(T.its.length, T.h) + '\n（' + s.siteName + '）'); } }
     }
     if (innerWidth < 1100 && !win) { log.push({ q, go: '「' + T.n + '」を開きました。' + (s ? '\n' + s.siteName : '') }); save(); show(false); return u2Toast(done ? '「' + T.n + '」を開きました' : '「' + T.n + '」は開けませんでした'); }
     note(q, done ? '「' + T.n + '」を開きました。' + (s ? '（' + s.siteName + '）' : '') : '「' + T.n + '」は開けませんでした。');
   }
   /* 丸ダクト注文の下書き：読んだ物を一覧で見せ、押されたら注文書に入れる（ai_chumon.js） */
-  const odMsg = n => '下書きに ' + n + '件 入れました。まだ提出していません。\n搬入日・ダクト仕様と、部材を確かめてから「工場へ提出」を押してください。';
-  async function odShow(q, list, site) {
-    let w; try { w = await aiChumon.engine(); } catch (e) { return note(q, e.message); }
+  const odMsg = (n, h) => '下書きに ' + [n ? n + '件' : '', h && h.date ? '搬入日' : '', h && h.mat ? '材質' : ''].filter(Boolean).join('・') + ' を入れました。まだ提出していません。\n' + (h && h.date ? '' : '搬入日・') + 'ダクト仕様と、部材を確かめてから「工場へ提出」を押してください。';
+  async function odShow(q, list, site, h) {
+    let w; try { w = await aiChumon.engine(); } catch (e) { return note(q, e.message); } h = h || { date: '', mat: '', bad: [] }; w.S.spec.mat = h.mat || '亜鉛鋼板';
     const od = list.map(p => ({ ...aiChumon.make(w, p), p, ask: p.ask ? 1 : 0 })); od.forEach(o => { if (o.ask) { o.t = 'エルボ'; o.s = o.p.sizes.length ? 'φ' + o.p.sizes.join('×') : ''; o.it = null; o.bad = o.p.bad.concat('90°か45°かを選んでください。'); } });
-    const ok = od.filter(o => o.it).length, wait = od.some(o => o.ask), fw = aiChumon.openForm(), add = fw && !fw.revLocked() && (!site || site === uiSiteId), sel = [];
+    const ok = od.filter(o => o.it).length, wait = od.some(o => o.ask), fw = aiChumon.openForm(), add = fw && !fw.revLocked() && (!site || site === uiSiteId), sel = [], hs = [];
+    // 搬入日・材質。開いている注文書の中身が変わるときは、足す前に知らせる
+    const kae = (x, y, n) => add && x && y && x !== y && (n || fw.S.items.length) ? ['開いている注文書に足すと、注文書全部の' + (n ? '搬入日が ' + aiChumon.jp(y) : '材質が ' + y) + ' から変わります。'] : [];
+    if (h.date) hs.push({ t: '搬入日', s: aiChumon.jp(h.date), bad: [], note: kae(h.date, fw && fw.S.delivDate, 1) }); if (h.mat) hs.push({ t: '材質', s: h.mat + '（注文書全部）', bad: [], note: kae(h.mat, fw && fw.S.spec.mat) }); if (h.bad.length) hs.push({ t: h.date || h.mat ? '入れられない所' : '搬入日・材質', s: '', bad: h.bad, note: [] });
+    if (!list.length) {   // 搬入日・材質だけの文は、開いている注文書を直す
+      const can = add && (h.date || h.mat); if (can) sel.push({ n: '開いている注文書に入れる', od: 'add', pri: 1 });
+      note(q, can ? '開いている丸ダクト注文書に、これを入れますか？' : !(h.date || h.mat) ? '入れられませんでした。赤い字の所を直して、もう一度書いてください。' : fw && fw.revLocked() ? '開いている注文書は提出済みなので、変えられません。' : '先に丸ダクト注文書を開くか、部材も一緒に書いてください。', sel); Object.assign(log[log.length - 1], { od: hs, head: h, site: site || '' }); save(); return paint();
+    }
     if (ok && !wait) { const part = ok < od.length ? '読めた' + ok + '件だけ' : ''; if (add) sel.push({ n: '開いている注文書に' + (part || '足す'), od: 'add', pri: 1 }); sel.push({ n: '新しい注文書に' + (part || '入れる'), od: 'new', pri: !add }); }
-    note(q, wait ? 'エルボの角度を選んでください。' : ok ? '丸ダクト注文書に、この内容で入れますか？\n書いていない所（NI・板厚・長さなど）は、注文書の初めの値です。' : '入れられる部材がありません。赤い字の所を直して、もう一度書いてください。', sel); const x = log[log.length - 1]; x.od = od; x.site = site || ''; save(); paint();
+    note(q, wait ? 'エルボの角度を選んでください。' : ok ? '丸ダクト注文書に、この内容で入れますか？\n書いていない所（' + (h.mat ? '' : '材質・') + 'NI・板厚・長さなど）は、' + (add ? '注文書の今の値か、' : '') + '注文書の初めの値です。' : '入れられる部材がありません。赤い字の所を直して、もう一度書いてください。', sel); const x = log[log.length - 1]; x.od = hs.concat(od); x.head = h; x.site = site || ''; save(); paint();
   }
   async function odGo(x, y) {
-    const its = x.od.filter(o => o.it).map(o => o.it), T = { n: '丸ダクト注文', k: 'maru', c: 'order', its }; x.sel = [];
+    const its = x.od.filter(o => o.it).map(o => o.it), T = { n: '丸ダクト注文', k: 'maru', c: 'order', its, h: x.head }; x.sel = [];
     const live = allSites || [], inSite = uiSiteId && document.getElementById('panelDetail').classList.contains('active') ? uiSiteId : '', id = x.site || inSite, s = live.find(a => a.id === id);
-    if (y.od === 'add' || (aiChumon.openForm() && id === uiSiteId)) { const n = innerWidth < 1100 && !win; try { await aiChumon.put(its, y.od === 'add'); note(y.n, odMsg(its.length)); if (n) { show(false); u2Toast('下書きに入れました。確かめてから提出してください'); } } catch (e) { note(y.n, e.message); } return; }
+    if (y.od === 'add' || (aiChumon.openForm() && id === uiSiteId)) { const n = innerWidth < 1100 && !win; try { await aiChumon.put(its, y.od === 'add', x.head); note(y.n, odMsg(its.length, x.head)); if (n) { show(false); u2Toast('下書きに入れました。確かめてから提出してください'); } } catch (e) { note(y.n, e.message); } return; }
     if (s) return goto(y.n, T, s);
     note(y.n, live.length ? 'どの現場の注文書に入れますか？' + (live.length > 20 ? '\nここに無い現場は、先に現場を開いてから書いてください。' : '') : '開ける現場がありません。', live.slice(0, 20).map(a => ({ n: a.siteName, T, id: a.id })));
   }
@@ -6113,7 +6155,7 @@ html.ai-open #bugFab { display: none; }
     if (hit) { t = q.trim().slice(hit.siteName.length).replace(/^\s*(の|に|で|へ|、|：|:)\s*/, ''); site = hit.id; }
     const list = aiChumon.read(t); if (!list) return false;
     const ng = t.match(ODNG); if (ng) { note(q, '下書きを作れるのは、今は丸ダクト注文だけです。「' + ng[1] + '」は画面から入力してください。'); return true; }
-    odShow(q, list, site); return true;
+    odShow(q, list, site, list.head); return true;
   }
   function open_(q) {   // 画面を開く言い方なら true
     const r = navi(q); if (!r) return false; const { T } = r, live = allSites || [];
@@ -6155,7 +6197,7 @@ html.ai-open #bugFab { display: none; }
 
   function build() {
     const p = P = document.createElement('div'); p.id = 'aiP'; p.hidden = true; p.setAttribute('role', 'dialog'); p.setAttribute('aria-label', 'エク助に聞く');
-    p.innerHTML = '<div class="ai-h"><span class="ai-mk">' + ic('message-square-text') + '</span><b>エク助</b><button type="button" id="aiClear" title="控えを消す" aria-label="控えを消す" hidden>' + ic('trash-2') + '</button><button type="button" id="aiPop" title="窓を分ける" aria-label="窓を分ける">' + ic('copy') + '</button><button type="button" id="aiClose" title="閉じる" aria-label="閉じる">' + ic('x') + '</button></div><div id="aiLog"></div>'
+    p.innerHTML = '<div class="ai-h"><span class="ai-mk">' + KAO + '</span><b>エク助</b><button type="button" id="aiClear" title="控えを消す" aria-label="控えを消す" hidden>' + ic('trash-2') + '</button><button type="button" id="aiPop" title="窓を分ける" aria-label="窓を分ける">' + ic('copy') + '窓を分ける</button><button type="button" id="aiClose" title="閉じる" aria-label="閉じる">' + ic('x') + '</button></div><div id="aiLog"></div>'
       + '<div class="ai-f"><div id="aiMsg2" role="status" hidden></div><div class="ai-box"><div id="aiFiles"></div><div class="ai-row"><button type="button" id="aiAdd" title="写真・PDFを付ける" aria-label="写真・PDFを付ける">' + ic('paperclip') + '</button><textarea id="aiQ" rows="1" maxlength="1000" placeholder="エク助に聞く" aria-label="聞きたいこと"></textarea><button type="button" id="aiSend" title="聞く" aria-label="聞く">' + ic('arrow-up') + '</button></div></div>'
       + '<div class="ai-n">間違うことがあります。1回ごとに全部書いてください。<br>給与・個人情報・パスワード・契約書は付けない</div><input type="file" id="aiFile" accept="image/*,.heic,.heif,.pdf,application/pdf" multiple hidden></div>';
     document.body.appendChild(p);
@@ -6174,7 +6216,7 @@ html.ai-open #bugFab { display: none; }
       const b = e.target.closest('button'); if (!b) return; const D = b.dataset;
       if (D.del != null) { files.splice(+D.del, 1); bar(); } else if (D.ex && !now) { q.value = D.ex; send(); }
       else if (D.again != null && !now) { q.value = log[+D.again].q; grow(); q.focus(); if (log[+D.again].n) say('写真・PDFは、もう一度付けてください。'); }
-      else if (D.ask) { const x = log.pop(), p = x.od.map(o => o.p); p[+D.n1].type = D.ask; p[+D.n1].ask = 0; odShow(x.q, p, x.site); }
+      else if (D.ask) { const x = log.pop(), p = x.od.map(o => o.p); p[+D.n1].type = D.ask; p[+D.n1].ask = 0; odShow(x.q, p.filter(Boolean), x.site, x.head); }
       else if (D.sel != null) { const x = log[log.length - 1], y = x.sel[+D.sel]; if (y.od) return odGo(x, y); const s = (allSites || []).find(a => a.id === y.id); x.sel = []; goto(y.n, y.T, s, y.ok); }
       else if (D.f && b.querySelector('img')) { const g = zm.querySelector('img'); g.src = b.querySelector('img').src; g.alt = D.n; zm.classList.remove('big'); zm.hidden = false; }
     });
@@ -6188,10 +6230,10 @@ html.ai-open #bugFab { display: none; }
     if (!w) return say('窓を分けられませんでした。');
     const d = w.document; d.title = 'エク助'; d.documentElement.lang = 'ja'; d.documentElement.className = 'ui2'; if (document.documentElement.dataset.theme) d.documentElement.dataset.theme = document.documentElement.dataset.theme;
     document.querySelectorAll('link[rel=stylesheet]').forEach(l => { if (/kyotsu/.test(l.href)) { const n = d.createElement('link'); n.rel = 'stylesheet'; n.href = l.href; d.head.appendChild(n); } }); const c = d.createElement('style'); c.textContent = st.textContent; d.head.appendChild(c);
-    win = w; P.classList.add('pop'); d.body.appendChild(P); document.documentElement.classList.remove('ai-open'); G('aiPop').title = '元の画面に戻す'; G('aiPop').setAttribute('aria-label', '元の画面に戻す'); G('aiPop').innerHTML = ic('corner-down-left');
+    win = w; P.classList.add('pop'); d.body.appendChild(P); document.documentElement.classList.remove('ai-open'); G('aiPop').title = '元の画面に戻す'; G('aiPop').setAttribute('aria-label', '元の画面に戻す'); G('aiPop').innerHTML = ic('corner-down-left') + '元に戻す';
     w.addEventListener('pagehide', () => { if (win === w) { back(); show(true); } }); paint(); G('aiQ').focus();
   }
-  function back() { win = null; P.classList.remove('pop'); document.body.appendChild(P); G('aiPop').title = '窓を分ける'; G('aiPop').setAttribute('aria-label', '窓を分ける'); G('aiPop').innerHTML = ic('copy'); }
+  function back() { win = null; P.classList.remove('pop'); document.body.appendChild(P); G('aiPop').title = '窓を分ける'; G('aiPop').setAttribute('aria-label', '窓を分ける'); G('aiPop').innerHTML = ic('copy') + '窓を分ける'; }
   function show(v) {
     if (!G('aiP')) build(); open = v; G('aiP').hidden = !v; if (!v) zm.hidden = true; document.documentElement.classList.toggle('ai-open', v);
     if (!v) { const b = document.getElementById('aiBtn'); if (b) b.focus({ preventScroll: true }); return; }
@@ -6199,11 +6241,25 @@ html.ai-open #bugFab { display: none; }
     paint(); if (matchMedia('(pointer: fine)').matches) G('aiQ').focus();
   }
 
+  /* 印はどの画面でも出す。引っぱると動かせる。離すと近い方の左右のはしに付き、場所はこの端末が覚える（2026-12-30 ユーザー「AIアイコンはどこでも表示できるように」） */
+  const BA = 'portalAiPos';
+  function oku(b) {   // 覚えた場所に置く（画面の大きさが変わっても、はみ出さない）
+    let p = null; try { p = JSON.parse(localStorage.getItem(BA)); } catch (e) {} if (!p || !(p.y >= 0 && p.y <= 1)) return;
+    b.style.right = p.l ? 'auto' : ''; b.style.left = p.l ? (innerWidth >= 700 ? 84 : 12) + 'px' : ''; b.style.bottom = 'auto'; b.style.top = Math.round(8 + p.y * Math.max(0, innerHeight - 74)) + 'px';
+  }
+  function ugoku(b) {
+    let d = null, moved = false;
+    b.addEventListener('pointerdown', e => { if (e.button) return; const r = b.getBoundingClientRect(); d = { x: e.clientX, y: e.clientY, l: r.left, t: r.top }; moved = false; b.setPointerCapture(e.pointerId); });
+    b.addEventListener('pointermove', e => { if (!d) return; const x = e.clientX - d.x, y = e.clientY - d.y; if (!moved && Math.hypot(x, y) < 8) return; moved = true; b.classList.add('mv'); b.style.right = b.style.bottom = 'auto'; b.style.left = Math.max(4, Math.min(innerWidth - 62, d.l + x)) + 'px'; b.style.top = Math.max(8, Math.min(innerHeight - 66, d.t + y)) + 'px'; });
+    const owari = () => { if (!d) return; d = null; b.classList.remove('mv'); if (!moved) return; const r = b.getBoundingClientRect(); try { localStorage.setItem(BA, JSON.stringify({ l: r.left + 29 < innerWidth / 2 ? 1 : 0, y: Math.max(0, Math.min(1, (r.top - 8) / Math.max(1, innerHeight - 74))) })); } catch (e) {} oku(b); };
+    b.addEventListener('pointerup', owari); b.addEventListener('pointercancel', owari);
+    b.onclick = () => { if (moved) { moved = false; return; } win ? win.focus() : show(!open); }; b.ondragstart = () => false; addEventListener('resize', () => oku(b)); oku(b);
+  }
   function draw() {
-    const u = G('ui2User'); if (!u) return; let b = G('aiBtn');
+    if (!G('ui2User')) return; let b = document.getElementById('aiBtn');
     if (onUid !== uid()) { onUid = uid(); on = null; urls = {}; if (win) { const w = win; back(); w.close(); } if (open) show(false); if (now) { clearInterval(now.tick); if (now.stop) now.stop(); now = null; } }
     if (on === null && master()) { const w = onUid; on = false; getDoc(doc(db, 'meta', 'ai')).then(s => { if (w === onUid) { on = !(s.exists() && s.data().on === false); go(); if (G('aiOn')) G('aiOn').checked = on; } }).catch(() => {}); }
-    if (!b) { b = document.createElement('button'); b.type = 'button'; b.id = 'aiBtn'; b.className = 'k-iconbtn'; b.textContent = 'AI'; b.title = 'エク助に聞く'; b.setAttribute('aria-label', 'エク助に聞く'); b.onclick = () => win ? win.focus() : show(!open); u.parentNode.insertBefore(b, u); }
+    if (!b) { b = document.createElement('button'); b.type = 'button'; b.id = 'aiBtn'; b.innerHTML = KAO; b.title = 'エク助に聞く（動かせます）'; b.setAttribute('aria-label', 'エク助に聞く'); ugoku(b); document.body.appendChild(b); }
     const hide = !(on && master()); if (b.hidden !== hide) b.hidden = hide;
   }
   function card() {
@@ -6251,7 +6307,7 @@ document.getElementById('ptestNotify').onclick = async function () {
 };
 </script>
 <div style="position:fixed;top:0;left:0;right:0;height:3px;background:#c00;z-index:99999;pointer-events:none;"></div>
-<div id="ptestLabel" style="position:fixed;top:calc(env(safe-area-inset-top) + 6px);left:50%;transform:translateX(-50%);z-index:99999;pointer-events:none;background:#c00;color:#fff;font-weight:800;font-size:12px;padding:2px 10px;border-radius:10px;white-space:nowrap;transition:opacity .5s;">試し用3（AIアイコン）（本番ではありません）12/30 09:09</div>
+<div id="ptestLabel" style="position:fixed;top:calc(env(safe-area-inset-top) + 6px);left:50%;transform:translateX(-50%);z-index:99999;pointer-events:none;background:#c00;color:#fff;font-weight:800;font-size:12px;padding:2px 10px;border-radius:10px;white-space:nowrap;transition:opacity .5s;">試し用3（AIアイコン）（本番ではありません）12/30 09:22</div>
 <script>setTimeout(function () { var l = document.getElementById('ptestLabel'); if (l) { l.style.opacity = '0'; setTimeout(function () { l.remove(); }, 600); } }, 4000);</script>
 </body>
 </html>
