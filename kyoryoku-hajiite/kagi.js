@@ -17,10 +17,30 @@
     '#hjMsg2 button', '#hjJun *', '#hjForm [data-s=shiki]', '#hjForm [data-s=inK]', '#hjForm [data-b=settei]', '#hjTot2 [data-b=zo]', '#hjTot2 [data-b=zi]', '#hjTot2 [data-b=xlsx]', '#hjTot2 [data-b=insatsu]',   // 見積書
     '#infoOk', '#infoFuku', '#infoCancel', '#inTanto', '#inMemo'].join(',');   // 物件情報：担当者とメモは見積書に出ない
   var on = false, obi = {}, t0 = 0;
-  [['hiroi', 'zuObi', 1], ['te', 'hjEnt', 0], ['mitsu', 'hjBar', 0]].forEach(function (x) {   // 知らせの帯（見積書は sho.js の知らせの行に出す）
-    var d = document.createElement('div'), m = $(x[1]); d.className = 'hjKagi'; d.hidden = true; d.setAttribute('role', 'status'); if (x[2]) m.prepend(d); else m.before(d); obi[x[0]] = d;
+  [['hiroi', 'viewWrap', 1], ['te', 'hjEnt', 0], ['mitsu', 'hjBar', 0]].forEach(function (x) {   // 知らせの帯（見積書は sho.js の知らせの行に出す）
+    var d = document.createElement('div'), m = $(x[1]); d.className = 'hjKagi'; d.hidden = true; d.setAttribute('role', 'status'); if (x[2]) m.append(d); else m.before(d); obi[x[0]] = d;
     d.addEventListener('click', function (e) { var b = e.target.closest('[data-kagi]'); if (b) SH[b.getAttribute('data-kagi')](); });
   });
+  /* 拾いの帯は「線に吸い付く」の真横、同じ段に置く（2026-12-30 ユーザー「承認済みは線を引くの真横に付けて。少し邪魔だね」）。
+     横に入りきらない幅（iPad で左右の欄を出したときなど）だけ、下の段に置く */
+  function narabu() {
+    var w = $('viewWrap'), d = obi.hiroi, R = w.getBoundingClientRect(); if (d.hidden || !R.width) { w.style.removeProperty('--kgH'); return; }
+    var l = ['tglLeft', 'btnFit', 'btnHani', 'btnKake', 'penKiri', 'btnKyu', 'tglRight'].map($).filter(function (e) { return e && e.getClientRects().length; }).map(function (e) { return e.getBoundingClientRect(); });
+    var ue = R.top + 10, dan = l.filter(function (r) { return r.top < ue + 20 && r.left < R.left + R.width - 60; }), x = Math.max.apply(null, [R.left + 2].concat(dan.map(function (r) { return r.right; }))) + 8 - R.left, haba = R.width - 56 - x;
+    d.style.maxWidth = 'none'; d.style.left = '0px'; var iru = d.offsetWidth, sita = haba < Math.min(iru, 300);
+    var l2 = l.filter(function (r) { return r.top >= ue + 20; }), x2 = l2.length ? Math.max.apply(null, l2.map(function (r) { return r.right; })) + 8 - R.left : 10, y2 = l2.length ? l2[0].top - R.top : 54;
+    d.style.left = (sita ? x2 : x) + 'px'; d.style.top = (sita ? y2 : 10) + 'px'; d.style.maxWidth = (sita ? R.width - 10 - x2 : haba) + 'px';
+    if (sita) w.style.setProperty('--kgH', (y2 + 44) + 'px'); else w.style.removeProperty('--kgH');   // 下の段に置いたときは、ほかの帯（同じ記号・拾いの帯）をさらに下げる
+  }
+  new ResizeObserver(narabu).observe($('viewWrap')); new MutationObserver(function () { setTimeout(narabu, 0); }).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
+  ['btnHani', 'btnKake', 'btnKyu', 'empty', 'viewWrap'].forEach(function (i) { if ($(i)) new MutationObserver(narabu).observe($(i), { attributes: true, attributeFilter: ['class', 'hidden'] }); });
+  /* 物件を開いて、前の見積と承認を確かめている間は、真ん中に読み込みのマーク（2026-12-30 ユーザー）。下の画面は触れる（承認済みの物は、確かめ終わるまで直せない） */
+  function mark() {
+    var on = SH.tashiChu() || (G.yomi === 'yomu' && !!S.proj.driveId && !window.NTSM_NET.off), w = $('kgMark');
+    if (!on) { if (w) w.remove(); return; }
+    if (!w) { w = document.createElement('div'); w.id = 'kgMark'; w.setAttribute('role', 'status'); w.innerHTML = '<div class="hzB"><div class="hzL"><img alt="" src="' + UI.esc((document.querySelector('link[rel=icon]') || {}).href || 'icon.png') + '"></div><b></b></div>'; document.body.appendChild(w); }
+    var t = SH.tashiChu() ? '承認を確かめています…' : '見積を読んでいます…', b = w.querySelector('b'); if (b.textContent !== t) b.textContent = t;
+  }
   function shimeru(el) { if (el.disabled || el.matches(OK)) return; el.disabled = true; el.setAttribute('data-kg', ''); }
   function akeru(r) { var l = r.querySelectorAll('[data-kg]'); if (r.hasAttribute('data-kg')) { r.disabled = false; r.removeAttribute('data-kg'); } l.forEach(function (e) { e.disabled = false; e.removeAttribute('data-kg'); }); }
   function atarashii() { return $('infoTitle').textContent === '新しい物件'; }   // 新しい物件を作る窓は、今の見積と関係ない
@@ -29,8 +49,8 @@
   var mo = new MutationObserver(function (l) { if (!on) return; var s = []; l.forEach(function (m) { var r = OKU.map($).find(function (z) { return z && z.contains(m.target); }); if (r && s.indexOf(r) < 0) s.push(r); }); s.forEach(kakeru); });
   OKU.forEach(function (i) { var e = $(i); if (e) mo.observe(e, { childList: true, subtree: true, attributes: true, attributeFilter: ['disabled', 'hidden'] }); });
   function dasu() {
-    var k = SH.kagi(), h = SH.kagiJi();
-    Object.keys(obi).forEach(function (i) { var d = obi[i]; if (d._h !== h) { d._h = h; d.innerHTML = h; } d.hidden = !h; });
+    var k = SH.kagi(), h = SH.kagiJi(); mark();
+    Object.keys(obi).forEach(function (i) { var d = obi[i]; if (d._h !== h) { d._h = h; d.innerHTML = h; } d.hidden = !h; if (i === 'hiroi') d.title = d.textContent.replace(/(修正する|修正を終わる)$/, '').trim(); }); narabu();
     if (k === on) return; on = k; document.body.classList.toggle('hj-kagi', on);
     if (on) { if (S.hjTomeru) S.hjTomeru(); if (G.nara) { G.nara = false; H.byoga(); } OKU.forEach(function (i) { if ($(i)) kakeru($(i)); }); } else OKU.forEach(function (i) { if ($(i)) akeru($(i)); });
   }
@@ -47,4 +67,4 @@
   window.HAJIITE_KAGI = { on: function () { return on; }, dasu: dasu, tomeru: tomeru }; dasu();
 })();
 
-;(window.HJ_HAN = window.HJ_HAN || {})['kagi.js'] = 'hk20261230-06';
+;(window.HJ_HAN = window.HJ_HAN || {})['kagi.js'] = 'hk20261230-08';

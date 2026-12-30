@@ -114,7 +114,13 @@
   function emptyProj() { return { app: 'nazotte-hiroi', ver: 3, name: '', info: blankInfo(), drawings: [], items: [], te: [], seq: 1, keitouList: keitouDef(), keitouSeed: 1, kubunList: [], sel: { kouji: null, system: '', kubun: '' } }; }
   // 前の版のデータを今の形にそろえる
   // 2026-12-11（Web版 ver3）：分け方を PLANEST と同じ「工事区分・区分・系統」に。前の区分1〜3（図面の区分＋拾いの区分）は「本館／1F」のようにつないで区分1つにする
+  // 協力会社のログインで使っているか（はじいて君 協力会社用と、同じログインで使う なぞって君）
+  function kyoKa() { var l = null; try { l = localStorage.getItem('ntsm_kyo'); } catch (e) { } return window.NTSM_AP === 'k' || (!window.NTSM_AP && l === '1'); }
+  function banNashi(p) {   // 協力会社：要領書の番号を名前から外す。それだけなら「保存していない所あり」にしない
+    if (!kyoKa()) return; var sumi = p.hozon && sigOf(p) === p.hozon; if (C.banNashi(p) && sumi) p.hozon = sigOf(p);
+  }
   function fixProj(p) {
+    banNashi(p);
     p.items.forEach(function (it) { C.migrateItem(it); if (MAT_OLD[it.material]) it.material = '亜鉛鉄板'; });
     // この現場（物件）の登録。無ければ「ひな形」からコピーして持たせる
     p.master = p.master ? cleanMaster(p.master) : cloneMaster(TEMPLATE || cleanMaster(null));
@@ -3211,7 +3217,7 @@
   // 開き終わるまで（本物で10秒前後）、前の物件を触れないようにする。触れると、その間に直した分が、開き終わったときに黙って消える（2026-12-30 運営の通しで見つけた）
   function ooi() {
     if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
-    var o = document.createElement('div'), k = function (e) { e.stopPropagation(); e.preventDefault(); }; o.className = 'yomuOoi'; o.innerHTML = '<p>物件を開いています…</p>'; document.body.appendChild(o); window.addEventListener('keydown', k, true);
+    var o = document.createElement('div'), k = function (e) { e.stopPropagation(); e.preventDefault(); }; o.className = 'yomuOoi'; o.innerHTML = '<div class="hzB"><div class="hzL"><img alt="" src="' + esc((document.querySelector('link[rel=icon]') || {}).href || 'icon.png') + '"></div><b>物件を開いています…</b></div>'; document.body.appendChild(o); window.addEventListener('keydown', k, true);
     return function () { window.removeEventListener('keydown', k, true); o.remove(); };
   }
   async function openBukken(id) {
@@ -3371,7 +3377,7 @@
   function newId(p) { return p + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
   function cleanMaster(m) {
     m = m || {};
-    var d = C.defaultMaster();
+    var d = C.defaultMaster(); if (kyoKa()) { C.banNashi(d); C.banNashi(m); }
     return {
       hv: C.HIN_VER,   // 品目の一覧の版。前の版の登録には、足した部材を入れる（2026-12-12）
       sv: C.SPEC_VER,   // 仕様の版。前の登録の丸ダクトは、高圧を外して厨房排気を足す（2026-12-16）
@@ -3629,6 +3635,8 @@
   // ---------------- はじめ ----------------
   var TEMPLATE = null; // 新しい現場のきほんの登録（ひな形）
   // ドライブを使える人は、ドライブのひな形（なぞって君データ／ひな形）を使う。ログインでドライブが使えるとわかったときに login.js から呼ばれる（2026-12-11）
+  // ログインできたとき（login.js から）。初めてのログインは、画面を作ったあとに協力会社と分かるので、ここで番号を外して描き直す
+  window.NTSM_kyo = async function () { await ready; if (!kyoKa() || !S.proj) return; banNashi(S.proj); S.master = S.proj.master; if (TEMPLATE) C.banNashi(TEMPLATE); applyMaster(); renderForm(); renderLists(); };
   window.NTSM_onDrive = async function () {
     try { var r = await window.NTSM.drive('hinaGet'); if (r.hina) { TEMPLATE = cleanMaster(r.hina); await idbPut('kv', 'template', JSON.stringify(TEMPLATE)); } } catch (e) { }
     await ready; hanMiru();

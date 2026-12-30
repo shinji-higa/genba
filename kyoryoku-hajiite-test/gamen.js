@@ -102,6 +102,7 @@
     });
   }
   function katachi(o, key) {
+    if (window.HJ_KAI) C.banNashi(o);   // 協力会社：控え・手直しの鍵に入っている仕様の名前も、拾いとそろえる
     var m = Mi.shin(key); Object.keys(m).forEach(function (k) { if (o[k] != null) m[k] = o[k]; });
     m.han = o.han || (o.at > 0 ? 1 : A.HAN);   // 当て方の版が無い前の見積は、金額が変わらないように前の当て方のまま（「単価を読み直す」で今の当て方になる）
     m.keihi = o.keihi || null;   // 経費の自動ができる前の見積は、金額が変わらないように自動にしない
@@ -120,7 +121,7 @@
     var c = await kv('current'); if (S.proj.mitsuKey !== key) return;
     var ari = !!(c && c.key === key); if (ari) G.M = katachi(c, key);
     if (isNew || !p.driveId) { G.yomi = ''; dasu(); return; }
-    dasu();
+    dasu(); if (window.HAJIITE_KAGI) window.HAJIITE_KAGI.dasu();   // 読んでいる間のマーク
     try {
       if (!window.HAJIITE_TEST) await matsu();
       var x = await srv('mitsuGet', { key: key }); if (S.proj.mitsuKey !== key) return;
@@ -131,7 +132,7 @@
       dasu();
     } catch (e) {
       if (S.proj.mitsuKey !== key) return;
-      G.yomi = ari ? '' : 'ng'; G.yomiErr = e.message; if (window.HAJIITE_SHO) window.HAJIITE_SHO.uke(key); if (ari) UI.toast('クラウドの見積を読めませんでした（この端末の控えで続けます）：' + e.message, true); dasu();
+      G.yomi = ari ? '' : 'ng'; G.yomiErr = e.message; if (window.HAJIITE_SHO) window.HAJIITE_SHO.uke(key); if (ari) UI.toast('クラウドの見積を読めませんでした（この端末の控えで続けます）：' + e.message, true); dasu(); if (window.HAJIITE_KAGI) window.HAJIITE_KAGI.dasu();
     }
   }
   function matsu() {   // ログインが済むのを待つ
@@ -1282,4 +1283,4 @@
   window.NTSM_READY.then(function () { if (!G.M) load(); });
 })();
 
-;(window.HJ_HAN = window.HJ_HAN || {})['gamen.js'] = 'hk20261230-07t12301341';
+;(window.HJ_HAN = window.HJ_HAN || {})['gamen.js'] = 'hk20261230-08t12301412';

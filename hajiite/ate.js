@@ -158,8 +158,8 @@
     var mono = this.opt.han > 4 && !sei && (q.table === '機器類取付' || q.table === '器具類');
     if (mono) iru = q.table === '機器類取付' ? 'tori' : 'mono';
     var noTori = this.opt.han > 5 && q.table === '丸ダクト' && norm(q.kj) !== norm('直管'); if (noTori) iru = 'sei';   // 版6：丸の継手は製作（物）だけ。取付費は入れない
-    var f = this.tk.find(Object.assign({ use: this.opt.use }, q)), o = { key: g.key, sub: sub, kubun: g.kubun, qty: g.qty, unit: g.unit, name: name, q: q, status: 'ok', why: '', note: [] };
-    if (!f.found) { o.status = 'nashi'; o.why = f.why; return o; }
+    var f = this.tk.find(Object.assign({ use: this.opt.use }, q), g.kubun), o = { key: g.key, sub: sub, kubun: g.kubun, qty: g.qty, unit: g.unit, name: name, q: q, status: 'ok', why: '', note: [] };
+    if (!f.found) { o.status = 'nashi'; o.why = f.why; o.nai = true; return o; }
     var p = f.mitsumori; o.mitsumori = p; o.genka = f.genka; o.teika = f.teika; o.hyoji = f.hyoji; o.from = f.file + '／' + f.sheet + '／' + f.line + '行'; if (f.memo) o.note.push(f.memo);
     var ks = p.seisaku > 0, kt = p.toritsuke > 0, lack = [];
     if ((iru === 'both' || iru === 'sei') && !ks) lack.push('製作（材料）');
@@ -398,7 +398,7 @@
     var n = norm(kj), box = /ボックス/.test(n), sho = /^消音/.test(n), km = n === '角丸', need = {}, k = box ? (/^[56]面/.test(n) ? kj : '') : kj;
     if (!k) need['形状'] = ['６面ボックス', '５面ボックス'];
     if (sho ? !(ov.m2 > 0) : !(s[0] > 0 && s[1] > 0 && s[2] > 0)) need[sho ? '1個の面積' : 'サイズ（W×H×L）'] = []; else if (km && !(s[3] > 0)) need['丸の太さ φ'] = [];
-    var atsu = ''; if (km && this.opt.han > 6 && !ov.inn) { var ta = kakumaruAtsu(ov.ik, ov.kh, s); if (ta) { ov = Object.assign({}, ov, { inn: ta }); atsu = '板厚は長辺 ' + Math.max(s[0], s[1]) + ' から ' + ta + 't（施工要領書の表）'; } }
+    var atsu = ''; if (km && this.opt.han > 6 && !ov.inn) { var ta = kakumaruAtsu(ov.ik, ov.kh, s); if (ta) { ov = Object.assign({}, ov, { inn: ta }); atsu = '板厚は長辺 ' + Math.max(s[0], s[1]) + ' から ' + ta + 't' + (root.HJ_KAI ? '' : '（施工要領書の表）'); } }
     if (!ov.ik) need['板厚基準'] = ['低圧', '高圧'];
     if (!ov.zs) need['材質'] = km ? ['亜鉛引鉄板', 'ガルバリウム', 'SUS', '塩ビ被覆鉄板'] : ['亜鉛引鉄板', 'ガルバリウム', 'SUS', '1.6t鋼板'];
     if (!box && !ov.kh) need['工法'] = ['共板', 'FG', '亜鉛FG', 'SUSFG'];
@@ -437,4 +437,4 @@
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.HajiiteAte = api;
 })(typeof window !== 'undefined' ? window : this);
 
-;(window.HJ_HAN = window.HJ_HAN || {})['ate.js'] = 'h20261230-05';
+;(window.HJ_HAN = window.HJ_HAN || {})['ate.js'] = 'h20261230-07';

@@ -382,6 +382,19 @@
   function normSpec(s) {
     return { id: String(s.id), name: String(s.name || ''), rows: (s.rows || []).map(function (r) { return [r[0] == null || r[0] === Infinity ? Infinity : Number(r[0]), Number(r[1])]; }) };
   }
+  /* 協力会社の画面には、弊社の施工要領書の番号を出さない（2026-12-30 ユーザー「要領書の番号も消して」）。
+     仕様の名前は、登録・拾い・見積の控えの鍵にも入っているので、鍵も中身も同じ名前にそろえる。直した物があれば true */
+  function banNashi(o) {
+    var RE = /（(施工)?要領書[^（）]*）/g, ari = false, n = function (s) { if (s.indexOf('要領書') < 0) return s; var t = s.replace(RE, ''); if (t !== s) ari = true; return t; };
+    (function mi(x) {
+      if (!x || typeof x !== 'object' || !(Array.isArray(x) || Object.prototype.toString.call(x) === '[object Object]')) return;
+      Object.keys(x).forEach(function (k) {
+        var v = x[k], k2 = Array.isArray(x) ? k : n(k); if (typeof v === 'string') v = n(v); else mi(v);
+        if (k2 !== k) { delete x[k]; if (!(k2 in x)) x[k2] = v; } else if (v !== x[k]) x[k] = v;
+      });
+    })(o);
+    return ari;
+  }
   function setSpecs(specs) {
     cur.specs = { rect: ((specs && specs.rect) || []).map(normSpec), round: ((specs && specs.round) || []).map(normSpec) };
   }
@@ -623,7 +636,7 @@
     dims: dims, flexName: flexName, tukuText: tukuText, kazu1: kazu1, bunkai: bunkai,
     PT_MM: PT_MM, DEFAULT_SPECS: DEFAULT_SPECS, MARU_SIYO: MARU_SIYO, SPEC_VER: SPEC_VER, fixRoundSpecs: fixRoundSpecs, DEFAULT_HIN: DEFAULT_HIN, RETIRED: RETIRED, SIZE_TYPES: SIZE_TYPES, CALCS: CALCS,
     get SPECS() { return cur.specs; }, GROUPS: GROUPS, TABS: TABS, tabById: tabById, hinCat: hinCat, itemTab: itemTab, tabOrder: tabOrder, catNames: catNames, setSpecs: setSpecs, defaultMaster: defaultMaster, checkSpec: checkSpec, checkHin: checkHin,
-    findSpec: findSpec, thicknessFor: thicknessFor, specName: specName,
+    findSpec: findSpec, thicknessFor: thicknessFor, specName: specName, banNashi: banNashi,
     segLenM: segLenM, itemLenM: itemLenM, itemThickness: itemThickness, rectAreaM2: rectAreaM2,
     itemQty: itemQty, hinValue: hinValue, sizeText: sizeText, kubunOf: kubunOf, migrateItem: migrateItem,
     summarize: summarize, summarizeByDrawing: summarizeByDrawing, summarizeByKubun: summarizeByKubun, ceilQty: ceilQty, scaleFromCalib: scaleFromCalib,
@@ -633,4 +646,4 @@
   else root.HiroiCalc = api;
 })(typeof window !== 'undefined' ? window : this);
 
-;(window.HJ_HAN = window.HJ_HAN || {})['calc.js'] = 'h20261230-05';
+;(window.HJ_HAN = window.HJ_HAN || {})['calc.js'] = 'h20261230-07';

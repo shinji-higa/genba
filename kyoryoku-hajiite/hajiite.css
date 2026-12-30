@@ -440,12 +440,12 @@ html[data-theme=dark] :is(.hjT, #hjEnt) table.hjKiT { background: #111827; } htm
 
 /* 承認の順番（見積書の左の欄）と、会社の設定の承認者・人ごとの印鑑（2026-12-29） */
 .shJun { list-style: none; margin: 4px 0 10px; padding: 0; font-size: 14px; } .shJun li { display: grid; grid-template-columns: 40px 1fr auto; gap: 8px; align-items: baseline; padding: 7px 0; border-bottom: 1px solid var(--line2); color: var(--ink2); }
-.shJun li b { font-weight: 700; } .shJun li i { font-style: normal; font-size: 12.5px; white-space: nowrap; } .shJun li.sumi i { color: #166534; font-weight: 700; } .shJun li.ima { color: var(--ink); } .shJun li.ima i { color: #b45309; font-weight: 700; }
+.shJun li b { font-weight: 700; } .shJun li span { word-break: keep-all; } .shJun li i { font-style: normal; font-size: 12.5px; white-space: nowrap; } .shJun li.sumi i { color: #166534; font-weight: 700; } .shJun li.ima { color: var(--ink); } .shJun li.ima i { color: #b45309; font-weight: 700; }
 #hjForm select { display: block; width: 100%; margin-top: 3px; min-height: 36px; font: inherit; font-weight: 400; font-size: 14px; } #hjMsg2 .shMachi { color: #b45309; }
 html[data-theme=dark] .shJun li.sumi i, html[data-theme=dark] #hjMsg2 .shOk { color: #86efac; } html[data-theme=dark] .shJun li.ima i, html[data-theme=dark] #hjMsg2 .shMachi { color: #fdba74; }
 #stF .stSn { display: grid; grid-template-columns: 1fr 1fr; gap: 0 12px; } #stF .stSn select { width: 100%; }
 #stF .stHk { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; } .stHk1 { display: flex; flex-direction: column; gap: 4px; min-width: 0; } .stHk1 > b { font-size: 14px; } .stHk1 .stG { width: auto; }
-.shJun li.hz { grid-template-columns: 40px 1fr auto auto; } .shJun li button { padding: 3px 9px; font-size: 12.5px; min-height: 30px; }
+.shJun li.hz { grid-template-columns: 40px 1fr auto auto; } .shJun li button { white-space: nowrap; padding: 3px 9px; font-size: 12.5px; min-height: 30px; }
 /* 自社の書式を追加するお願い（shoshiki.js。2026-12-30） */
 #stSkO { margin: 10px 0 4px; } #stSkO .b:disabled, #skPane button:disabled { opacity: .5; cursor: default; }
 #skPane { z-index: 14; } #skPane .box { width: 640px; box-sizing: border-box; min-width: 0; } #skPane .b { display: inline-block; padding: 7px 14px; border: 1.5px solid #334155; border-radius: 7px; background: #fff; color: #1f2937; font-size: 14px; font-weight: 700; cursor: pointer; }
@@ -456,11 +456,14 @@ html[data-theme=dark] .shJun li.sumi i, html[data-theme=dark] #hjMsg2 .shOk { co
 
 /* 承認済みの鍵（2026-12-30 ユーザー決定「承認後は全てグレーアウトして、修正するボタン」。kagi.js） */
 .hjKagi { padding: 8px 16px; background: var(--aCard); color: var(--aInk); border: 1px solid var(--aLine2); border-radius: 10px; margin-bottom: 8px; font-size: 14px; line-height: 1.7; } .hjKagi[hidden] { display: none; }
-#zuObi > .hjKagi { margin: 0; max-width: 100%; box-sizing: border-box; box-shadow: 0 3px 12px rgba(0,0,0,.35); }
+#viewWrap > .hjKagi { position: absolute; z-index: 5; margin: 0; height: 38px; box-sizing: border-box; padding: 0 4px 0 12px; display: flex; align-items: center; gap: 10px; white-space: nowrap; font-size: 13.5px; box-shadow: 0 2px 8px rgba(0,0,0,.22); }
+#viewWrap > .hjKagi[hidden] { display: none; } #viewWrap > .hjKagi b, #viewWrap > .hjKagi button { flex: none; } #viewWrap > .hjKagi .kgNa { min-width: 0; overflow: hidden; text-overflow: ellipsis; } #viewWrap > .hjKagi button { min-height: 30px; height: 30px; padding: 0 14px; margin: 0; font-size: 13.5px; }
+#viewWrap[style*="--kgH"] #zuObi { top: var(--kgH) !important; } .hjKagi .kgNa { margin-left: 6px; } #viewWrap > .hjKagi .kgNa { margin-left: 0; }
+#kgMark { position: fixed; inset: 0; z-index: 38; display: flex; align-items: center; justify-content: center; pointer-events: none; } #kgMark .hzB { box-sizing: border-box; min-width: 260px; padding: 24px 24px 20px; border-radius: 18px; background: var(--kCard); color: var(--kInk); text-align: center; box-shadow: 0 18px 50px rgba(0,0,0,.35); } #kgMark b { display: block; margin-top: 16px; font-size: 17px; }
 .hjKagi .shOk { color: #166534; } .hjKagi .shMachi { color: #b45309; } html[data-theme=dark] .hjKagi .shOk { color: #86efac; } html[data-theme=dark] .hjKagi .shMachi { color: #fdba74; }
 .hjKagi button, #hjMsg2 button.kgGo { min-height: 36px; padding: 4px 18px; margin-left: 8px; border: 1px solid var(--aLine); border-radius: 8px; background: var(--aCard); color: var(--aInk); font-size: 14px; font-weight: 700; }
 .hjKagi button.kgGo, #hjMsg2 button.kgGo { background: #b45309 !important; border-color: #b45309 !important; color: #fff !important; }
-@media (pointer: coarse) { .hjKagi button, #hjMsg2 button.kgGo { min-height: 44px; } }
+@media (pointer: coarse) { .hjKagi button, #hjMsg2 button.kgGo { min-height: 44px; } #viewWrap > .hjKagi { height: 44px; } #viewWrap > .hjKagi button { min-height: 38px; height: 38px; } }
 body.hj-kagi [data-kg] { opacity: .5 !important; filter: grayscale(1); cursor: not-allowed !important; } body.hj-kagi :is(input, select, textarea)[data-kg] { background-color: #d1d5db !important; } html[data-theme=dark] body.hj-kagi :is(input, select, textarea)[data-kg] { background-color: #374151 !important; }
 #hjMitsu .hjKagi { margin-top: 10px; } body.hj-kagi #btnStart[data-kg] { opacity: 1 !important; background: #9ca3af !important; border-color: #9ca3af !important; color: #fff !important; } body.hj-kagi #modeText { visibility: hidden; }
 body.hj-kagi label:has([data-kg]) { color: var(--aInk2); } body.hj-kagi #hjTeList tr { cursor: default; }

@@ -114,7 +114,13 @@
   function emptyProj() { return { app: 'nazotte-hiroi', ver: 3, name: '', info: blankInfo(), drawings: [], items: [], te: [], seq: 1, keitouList: keitouDef(), keitouSeed: 1, kubunList: [], sel: { kouji: null, system: '', kubun: '' } }; }
   // 前の版のデータを今の形にそろえる
   // 2026-12-11（Web版 ver3）：分け方を PLANEST と同じ「工事区分・区分・系統」に。前の区分1〜3（図面の区分＋拾いの区分）は「本館／1F」のようにつないで区分1つにする
+  // 協力会社のログインで使っているか（はじいて君 協力会社用と、同じログインで使う なぞって君）
+  function kyoKa() { var l = null; try { l = localStorage.getItem('ntsm_kyo'); } catch (e) { } return window.NTSM_AP === 'k' || (!window.NTSM_AP && l === '1'); }
+  function banNashi(p) {   // 協力会社：要領書の番号を名前から外す。それだけなら「保存していない所あり」にしない
+    if (!kyoKa()) return; var sumi = p.hozon && sigOf(p) === p.hozon; if (C.banNashi(p) && sumi) p.hozon = sigOf(p);
+  }
   function fixProj(p) {
+    banNashi(p);
     p.items.forEach(function (it) { C.migrateItem(it); if (MAT_OLD[it.material]) it.material = '亜鉛鉄板'; });
     // この現場（物件）の登録。無ければ「ひな形」からコピーして持たせる
     p.master = p.master ? cleanMaster(p.master) : cloneMaster(TEMPLATE || cleanMaster(null));
@@ -277,6 +283,7 @@
     var o = JSON.parse(js);
     S.proj.items = o.items; S.proj.drawings = o.drawings; if (o.te) S.proj.te = o.te;
     if (S.curItem && !itemById(S.curItem)) { S.curItem = null; S.tracing = false; S.last = null; }
+    if (!S.tracing) S.proj.items = S.proj.items.filter(function (x) { return !(x.segs && !x.segs.length && x.rises && !x.rises.length && x.counts && !x.counts.length); });   // 線を全部戻した拾いを、空のまま数に残さない
     S.selSeg = null; S.ugo = S.awase = S.kou = S.onaji = null; modoshita();
   }
   // 差し替え・レイヤを戻したときは、図面の絵も描き直す
@@ -3219,9 +3226,16 @@
     try { var r = await window.NTSM.drive('bukkenHan', { id: id }); if (S.proj.driveId === id && r.han && r.han !== S.proj.han && [].concat(S.proj.hanT || []).indexOf(r.han) < 0 && $('modal').hidden && !S.tracing) kyogo(r, true); } catch (e) { }
   }
   document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible' && hanAt && Date.now() - hanAt > 600000) hanMiru(); });
+  // 開き終わるまで（本物で10秒前後）、前の物件を触れないようにする。触れると、その間に直した分が、開き終わったときに黙って消える（2026-12-30 運営の通しで見つけた）
+  function ooi() {
+    if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+    var o = document.createElement('div'), k = function (e) { e.stopPropagation(); e.preventDefault(); }; o.className = 'yomuOoi'; o.innerHTML = '<div class="hzB"><div class="hzL"><img alt="" src="' + esc((document.querySelector('link[rel=icon]') || {}).href || 'icon.png') + '"></div><b>物件を開いています…</b></div>'; document.body.appendChild(o); window.addEventListener('keydown', k, true);
+    return function () { window.removeEventListener('keydown', k, true); o.remove(); };
+  }
   async function openBukken(id) {
+    if (document.querySelector('.yomuOoi')) return false;
     $('bkPane').hidden = true;
-    toast('物件を読んでいます…');
+    toast('物件を読んでいます…'); var hazusu = ooi();
     try {
       var g = await window.NTSM.drive('bukkenGet', { id: id, na: (function (b) { return b ? [b.client, b.name].filter(Boolean).join('／') : ''; })((BK || []).filter(function (x) { return x.id === id; })[0]) });
       var o = JSON.parse(g.hiroi);
@@ -3241,7 +3255,7 @@
       delete o.proj.info.name;
       await loadProject(o.proj, pdfs, true);
       toast('開きました：' + (o.proj.info.no ? o.proj.info.no + ' ' : '') + (o.proj.name || '（物件名なし）') + (miss ? '（図面 ' + miss + '枚がドライブにありません）' : ''), miss > 0); return true;
-    } catch (e) { toast('開けませんでした：' + e.message, true); return false; }
+    } catch (e) { toast('開けませんでした：' + e.message, true); return false; } finally { hazusu(); }
   }
   $('fileProj').onchange = async function () {
     var f = $('fileProj').files[0]; $('fileProj').value = '';
@@ -3378,7 +3392,7 @@
   function newId(p) { return p + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
   function cleanMaster(m) {
     m = m || {};
-    var d = C.defaultMaster();
+    var d = C.defaultMaster(); if (kyoKa()) { C.banNashi(d); C.banNashi(m); }
     return {
       hv: C.HIN_VER,   // 品目の一覧の版。前の版の登録には、足した部材を入れる（2026-12-12）
       sv: C.SPEC_VER,   // 仕様の版。前の登録の丸ダクトは、高圧を外して厨房排気を足す（2026-12-16）
@@ -3594,7 +3608,11 @@
 
   // ---------------- 図面の追加 ----------------
   $('btnAddPdf').onclick = function () { $('filePdf').click(); };
-  $('btnHelp').onclick = function () { toast('Web版の使い方の説明は準備中です'); };
+  // 使い方：Web説明書を別のタブで開く（2026-12-30 ユーザー「『使い方』から説明書が開くようにして」）。はじいて君は協力会社用だけにボタンを出す（弊社用の説明書はまだ無い。hajiite.css・公開.js）
+  $('btnHelp').onclick = function () {
+    if (navigator.onLine === false) return toast('ネットにつながっていないので、使い方を開けません', true);
+    window.open('https://genba.excureduct.com/setsumei/' + (window.NTSM_AP === 'k' ? 'kyoryoku-hajiite' : 'nazotte') + '/', '_blank', 'noopener');
+  };
   // 左右メニューの開閉（小さいモニターで図面を広く使うため）
   function updateToggles() {
     var m = document.querySelector('main');
@@ -3635,6 +3653,8 @@
   // ---------------- はじめ ----------------
   var TEMPLATE = null; // 新しい現場のきほんの登録（ひな形）
   // ドライブを使える人は、ドライブのひな形（なぞって君データ／ひな形）を使う。ログインでドライブが使えるとわかったときに login.js から呼ばれる（2026-12-11）
+  // ログインできたとき（login.js から）。初めてのログインは、画面を作ったあとに協力会社と分かるので、ここで番号を外して描き直す
+  window.NTSM_kyo = async function () { await ready; if (!kyoKa() || !S.proj) return; banNashi(S.proj); S.master = S.proj.master; if (TEMPLATE) C.banNashi(TEMPLATE); applyMaster(); renderForm(); renderLists(); };
   window.NTSM_onDrive = async function () {
     try { var r = await window.NTSM.drive('hinaGet'); if (r.hina) { TEMPLATE = cleanMaster(r.hina); await idbPut('kv', 'template', JSON.stringify(TEMPLATE)); } } catch (e) { }
     await ready; hanMiru();
@@ -3852,4 +3872,4 @@
   var ready = window.NTSM_READY = init();
 })();
 
-;(window.HJ_HAN = window.HJ_HAN || {})['app.js'] = 'h20261230-05';
+;(window.HJ_HAN = window.HJ_HAN || {})['app.js'] = 'h20261230-07';

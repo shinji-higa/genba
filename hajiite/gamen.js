@@ -51,15 +51,27 @@
     return window.NTSM_NET && window.NTSM_NET.off ? '<span class="na">ネットにつながっていません。</span>単価や、ほかの端末で直した分が最新か、確かめられません。客先に出す前に、つなげてから見直してください。' : '';
   }
   function netKiku(go) { if (!window.NTSM_NET.off) return go(); UI.modal('<p>' + chui() + '</p><p>このまま出しますか？</p>', function () { setTimeout(go, 50); }, 'このまま出す'); }   // ネットが無いときは、見積書・実行予算を出す前に確かめる
+  /* ほかの人が単価表を直したとき：開いたままの画面でも、物件を開いたとき・見積などに切り替えたときに、裏で新しい単価表に替える（2026-12-30 運営の通しで見つけた。
+     前は開き直すまで古いままで、同じ見積の金額が人によってちがい、承認が外れ続けた）。決まっている行の金額は、見積の控え（kotei）のまま変わらない */
+  var tkMoto = '', tkToki = 0, tkIma = false;
+  async function atarashii() {
+    if (!G.tk || G.kari || G.loading || tkIma || Date.now() - tkToki < (window.HJ_KAI ? 10000 : 300000)) return; tkIma = true; tkToki = Date.now();
+    try {
+      var s = JSON.stringify(await srv('tanka', { ita: 1 })); if (s === tkMoto) return;
+      for (var n = 0; n < 240 && (osu || mati.length || !$('modal').hidden || $('tankaPane') && !$('tankaPane').hidden || /^(INPUT|SELECT|TEXTAREA)$/.test((document.activeElement || {}).tagName)); n++) await new Promise(function (r) { setTimeout(r, 500); });   // 打っている途中・窓が開いている間は待つ
+      if (n === 240) { tkToki = 0; return; }
+      await yomu(true); if (!G.err) UI.toast('単価表が新しくなっていたので、読み直しました');
+    } catch (e) { } finally { tkIma = false; }
+  }
   function yomu(force) {
     if (G.loading || (G.tk && !G.kari && !force)) return G.loading || Promise.resolve();
     G.err = '';
     G.loading = (async function () {
       try {
-        var kr = srv('keihiGet').catch(function (e) { if (!e.net) UI.toast('経費の初めの率を読めませんでした。' + (Mi.kara() ? '率は空のままです：' : '決まった率で出しています：') + e.message, true); return null; }), x = await srv('tanka', { ita: 1 }); if (window.HJ_KAI) { G.kaiT = x; x = { tanka: window.HajiiteHyo.kasaneru(x.tanka, 't', x.v), genka: window.HajiiteHyo.kasaneru(x.genka, 'g', x.v) }; if (window.HajiiteTorikomi) window.HajiiteTorikomi.jsec(G.kaiT.j); }
+        var kr = srv('keihiGet').catch(function (e) { if (!e.net) UI.toast('経費の初めの率を読めませんでした。' + (Mi.kara() ? '率は空のままです：' : '決まった率で出しています：') + e.message, true); return null; }), x = await srv('tanka', { ita: 1 }), x0 = JSON.stringify(x); if (window.HJ_KAI) { G.kaiT = x; x = { tanka: window.HajiiteHyo.kasaneru(x.tanka, 't', x.v), genka: window.HajiiteHyo.kasaneru(x.genka, 'g', x.v) }; if (window.HajiiteTorikomi) window.HajiiteTorikomi.jsec(G.kaiT.j); }
         var h = window.HajiiteHyo.hodoku(x.tanka, x.genka, window.HajiiteYobina, window.HJ_KAI ? G.kaiT.j : null);
         kr = await kr; if (kr) { G.keihi = Mi.ritsuOf(kr.d); G.genR = Yo.ritsuOf(kr.d && kr.d.gen); }
-        G.tk = tkOf(h.book, x.genka && x.genka['フカガワ']); G.kari = false; kv('erabi', erabiDake(h.book));   // 丸ダクトの原価はフカガワの仕切値（版3）
+        tkMoto = x0; tkToki = Date.now(); G.tk = tkOf(h.book, x.genka && x.genka['フカガワ']); G.kari = false; kv('erabi', erabiDake(h.book));   // 丸ダクトの原価はフカガワの仕切値（版3）
         if (h.komatta.length) UI.toast('単価表に読めない所があります：' + h.komatta[0] + (h.komatta.length > 1 ? '（ほか ' + (h.komatta.length - 1) + '件）' : ''), true);
       } catch (e) {
         G.err = '単価表を読めませんでした：' + e.message;
@@ -90,6 +102,7 @@
     });
   }
   function katachi(o, key) {
+    if (window.HJ_KAI) C.banNashi(o);   // 協力会社：控え・手直しの鍵に入っている仕様の名前も、拾いとそろえる
     var m = Mi.shin(key); Object.keys(m).forEach(function (k) { if (o[k] != null) m[k] = o[k]; });
     m.han = o.han || (o.at > 0 ? 1 : A.HAN);   // 当て方の版が無い前の見積は、金額が変わらないように前の当て方のまま（「単価を読み直す」で今の当て方になる）
     m.keihi = o.keihi || null;   // 経費の自動ができる前の見積は、金額が変わらないように自動にしない
@@ -100,7 +113,7 @@
   function kara(M) { return !M || !(M.at > 0); }   // まだ何も入れていない見積
   // 物件が開いたとき（app.js から）。この端末の控えとドライブの、新しい方を使う
   async function load() {
-    var p = S.proj, key = p.mitsuKey, isNew = !key;
+    var p = S.proj, key = p.mitsuKey, isNew = !key; atarashii();
     if (isNew) { key = p.mitsuKey = Mi.shin().key; UI.changed(); }
     G.M = Mi.shin(key); if (window.HAJIITE_SHO) window.HAJIITE_SHO.tojiru();   // 承認済みの鍵は、開き直すと掛かる（kagi.js）
     G.undo = []; G.redo = []; G.sel = null; G.open = null; G.R = null; G.naosu = 0; G.entKey = null; G.zen = false;   // 「全部に同じ答え」は初めは外す（2026-12-17 ユーザー「デフォはチェック外しておいて」。付いたままだと、1階の板厚を直したら2階も変わった）
@@ -108,7 +121,7 @@
     var c = await kv('current'); if (S.proj.mitsuKey !== key) return;
     var ari = !!(c && c.key === key); if (ari) G.M = katachi(c, key);
     if (isNew || !p.driveId) { G.yomi = ''; dasu(); return; }
-    dasu();
+    dasu(); if (window.HAJIITE_KAGI) window.HAJIITE_KAGI.dasu();   // 読んでいる間のマーク
     try {
       if (!window.HAJIITE_TEST) await matsu();
       var x = await srv('mitsuGet', { key: key }); if (S.proj.mitsuKey !== key) return;
@@ -119,7 +132,7 @@
       dasu();
     } catch (e) {
       if (S.proj.mitsuKey !== key) return;
-      G.yomi = ari ? '' : 'ng'; G.yomiErr = e.message; if (window.HAJIITE_SHO) window.HAJIITE_SHO.uke(key); if (ari) UI.toast('ドライブの見積を読めませんでした（この端末の控えで続けます）：' + e.message, true); dasu();
+      G.yomi = ari ? '' : 'ng'; G.yomiErr = e.message; if (window.HAJIITE_SHO) window.HAJIITE_SHO.uke(key); if (ari) UI.toast('ドライブの見積を読めませんでした（この端末の控えで続けます）：' + e.message, true); dasu(); if (window.HAJIITE_KAGI) window.HAJIITE_KAGI.dasu();
     }
   }
   function matsu() {   // ログインが済むのを待つ
@@ -167,10 +180,17 @@
      i＝0 工事区分・1 区分・2 系統。kubunKazu：その名前を使っている手拾い入力の数（「○件使用」に足す＝使っている工事区分は消せない）。
      kubunKae([[i, 前の名前, 新しい名前]])：手拾い入力の名前も直す。空にすると（なし）。kubunNamae(i)：手拾い入力で使っている名前。kubunMada：前の見積を読んでいる間は直させない（mada が知らせる） */
   function kubunKazu(i, n) { return G.M && n ? (G.M.tasu || []).filter(function (t) { return (t.kubun || [])[i] === n; }).length : 0; }
+  // 手で直した単価・数量・金額・選んだ答え・並べた順は、段（工事区分・区分・系統）の名前の入った印で覚えている。名前を直したら、その印も直す（2026-12-30 運営の通しで見つけた。前は、名前を直すと手で入れた単価が消えた）
+  function shirushiKae(M, x) {
+    var n = 0, mo = function (k) { var done = false; return String(k).replace(/\["(?:[^"\\]|\\.)*","(?:[^"\\]|\\.)*","(?:[^"\\]|\\.)*"\]/g, function (m) { if (done) return m; done = true; var kb = JSON.parse(m); if (kb[x[0]] !== x[1]) return m; kb[x[0]] = x[2]; n++; return JSON.stringify(kb); }); };
+    var hako = function (o, k) { var d = o && o[k], r = {}; if (!d) return; Object.keys(d).forEach(function (y) { if (mo(y) === y) r[y] = d[y]; }); Object.keys(d).forEach(function (y) { var z = k === 'kotei' && y.charAt(0) !== 'N' ? y : mo(y); if (!(z in r)) r[z] = d[y]; }); o[k] = r; };
+    hako(M, 'te'); hako(M, 'over'); hako(M, 'kotei'); hako(M.keihi, 'kin'); hako(M.keihi, 'dai'); hako(M.jikko, 'te'); hako(M.jikko, 'kin'); hako(M.jun, 'row');
+    if (M.jun && M.jun.kb) M.jun.kb = M.jun.kb.map(mo); if (M.jun && M.jun.row) Object.keys(M.jun.row).forEach(function (k) { M.jun.row[k] = M.jun.row[k].map(mo); }); return n;
+  }
   function kubunKae(l) {
     var hbA = function (x) { return Object.keys((G.M && G.M.hanbai) || {}).concat(Object.keys(((G.M && G.M.futai) || {}).d || {})).concat(Object.keys(((G.M && G.M.zou) || {}).d || {})).some(function (k) { return JSON.parse(k)[x[0]] === x[1]; }); };   // 販売のみの印・附帯工事のチェックも名前に付いていく
-    var a = (l || []).filter(function (x) { return x[1] && x[1] !== x[2] && (kubunKazu(x[0], x[1]) || hbA(x)); }); if (!a.length) return;
-    naosu(function (M) { a.forEach(function (x) { M.tasu.forEach(function (t) { if (t.kubun && t.kubun[x[0]] === x[1]) t.kubun[x[0]] = x[2]; });
+    var a = (l || []).filter(function (x) { return x[1] && x[1] !== x[2] && (kubunKazu(x[0], x[1]) || hbA(x) || G.M && shirushiKae(JSON.parse(JSON.stringify(G.M)), x)); }); if (!a.length) return;
+    naosu(function (M) { a.forEach(function (x) { shirushiKae(M, x); M.tasu.forEach(function (t) { if (t.kubun && t.kubun[x[0]] === x[1]) t.kubun[x[0]] = x[2]; });
       var hb = {}; Object.keys(M.hanbai || {}).forEach(function (k) { var kb = JSON.parse(k); if (kb[x[0]] === x[1]) kb[x[0]] = x[2]; hb[JSON.stringify(kb)] = true; }); M.hanbai = hb;
       if (M.futai && M.futai.d) { var fd = {}; Object.keys(M.futai.d).forEach(function (k) { var kb = JSON.parse(k); if (kb[x[0]] === x[1]) kb[x[0]] = x[2]; fd[JSON.stringify(kb)] = M.futai.d[k]; }); M.futai = { h: M.futai.h, d: fd }; }
       if (M.zou && M.zou.d) { var zd = {}; Object.keys(M.zou.d).forEach(function (k) { var kb = JSON.parse(k); if (kb[x[0]] === x[1]) kb[x[0]] = x[2]; zd[JSON.stringify(kb)] = M.zou.d[k]; }); M.zou = Object.assign({}, M.zou, { d: zd }); } }); });   // 数の割増の段ごとの数も
@@ -265,7 +285,7 @@
     mainH.style.display = t === 'hiroi' ? '' : 'none'; box.hidden = t !== 'mitsu'; sho.hidden = t !== 'sho'; jik.hidden = t !== 'jik'; te.hidden = t !== 'te'; sm.hidden = t !== 'sum'; if ($('sumPane')) $('sumPane').hidden = t !== 'sum'; if (t === 'te') G.teReset = true; document.body.setAttribute('data-hj-tab', t);
     document.body.classList.toggle('hj-on', t !== 'hiroi');
     Array.prototype.forEach.call(nav.children, function (b) { b.classList.toggle('on', b.getAttribute('data-t') === t); });
-    if (t === 'hiroi') window.dispatchEvent(new Event('resize')); else if (t === 'sum') sumDasu(); else { if (!G.tk || G.kari) yomu(); dasu(); }
+    if (t === 'hiroi') window.dispatchEvent(new Event('resize')); else if (t === 'sum') sumDasu(); else { if (!G.tk || G.kari) yomu(); else atarashii(); dasu(); }
   }
   // なぞって君のキー操作（Delete・U・D など）は、見積の画面では動かさない。Ctrl+S（保存）だけ通す
   document.addEventListener('keydown', function (e) {
@@ -696,7 +716,7 @@
         case 'yominaosu':
           UI.modal('<p>単価表を読み直して、この見積を<b>今の単価で計算し直し</b>ますか？<br>' + (G.M.han < A.HAN ? '単価の当て方も今の決まりになります：' + kawari(G.M.han).join('。') + '。<br>' : '') + '手で直した単価は、そのまま残ります。</p>', function () {
             var m = G.R ? G.R.kei : 0; UI.toast('単価表を読んでいます…');
-            yomu(true).then(function () { if (G.err) return; naosu(function (M) { M.kotei = {}; M.han = A.HAN; }); UI.toast('今の単価で計算し直しました（' + yen(m) + ' → ' + yen(G.R.kei) + '）'); });
+            yomu(true).then(function () { if (G.err) return; naosu(function (M) { var k2 = {}; Object.keys(M.kotei || {}).forEach(function (k) { if (k.charAt(0) === 'N') k2[k] = M.kotei[k]; }); M.kotei = k2; M.han = A.HAN; }); UI.toast('今の単価で計算し直しました（' + yen(m) + ' → ' + yen(G.R.kei) + '）'); });
           }, '計算し直す'); return;
         case 'khow': naosu(function (M) { var K = M.keihi; K.un = Object.assign(Mi.ritsuOf(K).un, { how: v }); delete (K.kin || {})[kkey(x)]; }); return;
         case 'kmoto': naosu(function (M) { delete M.keihi.kin[kkey(x)]; }); return;
@@ -1263,4 +1283,4 @@
   window.NTSM_READY.then(function () { if (!G.M) load(); });
 })();
 
-;(window.HJ_HAN = window.HJ_HAN || {})['gamen.js'] = 'h20261230-05';
+;(window.HJ_HAN = window.HJ_HAN || {})['gamen.js'] = 'h20261230-07';

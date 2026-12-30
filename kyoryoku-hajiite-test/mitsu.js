@@ -375,4 +375,4 @@
   if (node) module.exports = api; else root.HajiiteMitsu = api;
 })(typeof window !== 'undefined' ? window : this);
 
-;(window.HJ_HAN = window.HJ_HAN || {})['mitsu.js'] = 'hk20261230-07t12301341';
+;(window.HJ_HAN = window.HJ_HAN || {})['mitsu.js'] = 'hk20261230-08t12301412';

@@ -128,16 +128,16 @@ function start() {
     const id = ($('loginId').value || '').trim(), pw = $('loginPw').value || '';
     if (!id || !pw) { msg('メールアドレスとパスワードを入れてください', true); return; }
     msg(''); busy(true);
-    let e = null;
+    let e = null, tome = false;
     for (const a of AUTHS) {
       e = null; auth = a;
       try { LS.setItem('ntsm_login', a === kyo ? 'k' : 'p'); await signInWithEmailAndPassword(a, id, pw); uchi = [id, pw]; break; }
-      catch (x) { e = x; if (((x && x.code) || '') === 'auth/network-request-failed') break; }
+      catch (x) { e = x; if (x && x.code === 'auth/user-disabled') tome = true; if (((x && x.code) || '') === 'auth/network-request-failed') break; }
     }
     if (e) {
       busy(false);
       const c = (e && e.code) || '';
-      msg(c === 'auth/network-request-failed' ? 'サーバーにつながりませんでした。ネットにつながっているか確認してください。' : 'ログインできませんでした。メールアドレスとパスワードを確かめてください。', true);
+      msg(tome ? 'このアカウントは今は使えません。エクスケアダクトに連絡してください。' : c === 'auth/network-request-failed' ? 'サーバーにつながりませんでした。ネットにつながっているか確認してください。' : 'ログインできませんでした。メールアドレスとパスワードを確かめてください。', true);
     }
   }
   if ($('loginBtn')) $('loginBtn').onclick = doLogin;
@@ -156,7 +156,7 @@ function start() {
       const x = await readMe(u);
       // 権限が無いときもログアウトはさせない（同じ端末のポータルまでログアウトになるため。2026-12-11）。知らせと「別のアカウントで入る」だけ出す
       if (!x.ok) { showDenied(u.email || u.uid, '「はじいて君」の権限がありません。使うときは管理者に連絡してください。'); return; }
-      me = x;
+      me = x; if (auth === kyo) LS.setItem('ntsm_kyo', '1'); else LS.removeItem('ntsm_kyo'); if (window.NTSM_kyo) window.NTSM_kyo();   // 協力会社の画面には、弊社の要領書の番号を出さない
       const ng = await (window.HAJIITE || window.NTSM_TAN).kengen(u.uid);   // 使ってよいかと端末の登録（サーバーが決める）
       if (ng) { me = null; showDenied(u.email || u.uid, ng); return; }
       if (nu.hairu(id)) { location.reload(); return; }   // 人が替わった。その人の「前回の続き」で開き直す

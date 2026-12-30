@@ -51,12 +51,13 @@
   }
   // ---------------- 承認済みの鍵（2026-12-30 ユーザー決定）。押せなくする所は kagi.js ----------------
   function kagi() { return !!(G.M && SN.key === G.M.key && Object.keys(SN.s).length && !SN.aki && (SN.ima || SN.tashi) && !(K && ST.nin() && !shoC(''))); }
+  function tashiChu() { return kagi() && SN.tashi; }
   function kagiDasu() { if (window.HAJIITE_KAGI) window.HAJIITE_KAGI.dasu(); }
   function sumiJi() { return Object.keys(SN.s).filter(function (k) { return SN.s[k].h === SN.h; }).sort(function (a, b) { return SN.s[a].t - SN.s[b].t; }).map(function (k) { return ST.BAN[Number(k.charAt(0))] + ' ' + esc(toki(SN.s[k])); }).join('、'); }
   function kagiBtn() { return kagi() && !SN.tashi ? ' <button type="button" class="kgGo" data-kagi="aku" data-b="aku">修正する</button>' : SN.aki && SN.ima && SN.key === G.M.key ? ' <b class="shMachi">修正中</b>（中身を変えると、承認が外れます） <button type="button" data-kagi="tojiru" data-b="tojiru">修正を終わる</button>' : ''; }
   function kagiJi() {   // 拾い・手拾い入力・見積の上に出す帯
-    if (!G.M || SN.key !== G.M.key || !Object.keys(SN.s).length) return ''; if (kagi() && SN.tashi) return '承認を確かめています…';
-    if (kagi()) return '<b class="shOk">' + (SN.s['2'] && SN.s['2'].h === SN.h ? '承認済み' : '承認の途中') + '</b>　' + sumiJi() + kagiBtn();
+    if (!G.M || SN.key !== G.M.key || !Object.keys(SN.s).length) return ''; if (kagi() && SN.tashi) return '';   // 確かめている間は、真ん中のマーク（kagi.js）
+    if (kagi()) return '<b class="shOk">' + (SN.s['2'] && SN.s['2'].h === SN.h ? '承認済み' : '承認の途中') + '</b> <span class="kgNa">' + sumiJi() + '</span>' + kagiBtn();
     return !SN.aki ? '' : SN.ima ? kagiBtn().trim() : '<b class="shMachi">承認が外れました。</b>保存してから、もう一度承認してください。';
   }
   function aku() {   // 「修正する」
@@ -285,7 +286,7 @@
     var gr = { name: '見本の工事', sub: '1F', secs: secs, kei: secs[0].kei + secs[1].kei }, n = { mei: '○○ダクト工事', no: '00-00-00-000', hi: kyo(), nebiki: '', tokki: '見本の特記事項です。', shiki: '', pH: true }, moto = K;
     K = Kd; try { return [uchiwake(n, { groups: [gr] }, [[3, 3]], gr.kei), meisai(n, gr, 1, 3)[0]]; } finally { K = moto; }
   }
-  window.HAJIITE_SHO = { hyoshiMihon: hyoshiMihon, nakaMihon: nakaMihon, kaishaKawatta: function (d) { K = d; fKey = null; dasu(); }, dasu: dasu, uke: uke, shirabe: shirabe, kagi: kagi, kagiJi: kagiJi, aku: aku, tojiru: tojiru, onaji: onaji, pages: function () { return PG; }, naka: naka, print: function (on) { style.textContent = on ? '@page{size:A4 portrait;margin:0}' : ''; document.body.classList.toggle('hj-print', !!on); } };
+  window.HAJIITE_SHO = { hyoshiMihon: hyoshiMihon, nakaMihon: nakaMihon, kaishaKawatta: function (d) { K = d; fKey = null; dasu(); }, dasu: dasu, uke: uke, shirabe: shirabe, kagi: kagi, tashiChu: tashiChu, kagiJi: kagiJi, aku: aku, tojiru: tojiru, onaji: onaji, pages: function () { return PG; }, naka: naka, print: function (on) { style.textContent = on ? '@page{size:A4 portrait;margin:0}' : ''; document.body.classList.toggle('hj-print', !!on); } };
 })();
 
-;(window.HJ_HAN = window.HJ_HAN || {})['sho.js'] = 'hk20261230-06';
+;(window.HJ_HAN = window.HJ_HAN || {})['sho.js'] = 'hk20261230-08';
