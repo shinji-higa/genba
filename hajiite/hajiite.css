@@ -453,3 +453,14 @@ html[data-theme=dark] .shJun li.sumi i, html[data-theme=dark] #hjMsg2 .shOk { co
 #skL > div { display: flex; align-items: center; gap: 10px; padding: 7px 2px; border-bottom: 1px solid var(--line2); } #skL span { flex: 1; min-width: 0; overflow-wrap: anywhere; font-weight: 700; } #skL small { font-size: 13px; white-space: nowrap; } #skL p { margin: 10px 0 0; }
 #skPane .skH { display: block; margin-top: 14px; font-weight: 700; font-size: 14px; } #skPane textarea { display: block; width: 100%; box-sizing: border-box; margin-top: 4px; padding: 8px 10px; border: 1.5px solid var(--line2); border-radius: 7px; background: var(--panel); color: var(--ink); font: inherit; font-weight: 400; font-size: 16px; }
 #skMsg { min-height: 1.5em; margin-top: 8px; font-weight: 700; white-space: pre-line; } #skMsg.err { color: #b91c1c; } html[data-theme=dark] #skMsg.err { color: #fca5a5; }
+
+/* 承認済みの鍵（2026-12-30 ユーザー決定「承認後は全てグレーアウトして、修正するボタン」。kagi.js） */
+.hjKagi { padding: 8px 16px; background: var(--aCard); color: var(--aInk); border: 1px solid var(--aLine2); border-radius: 10px; margin-bottom: 8px; font-size: 14px; line-height: 1.7; } .hjKagi[hidden] { display: none; }
+#zuObi > .hjKagi { margin: 0; max-width: 100%; box-sizing: border-box; box-shadow: 0 3px 12px rgba(0,0,0,.35); }
+.hjKagi .shOk { color: #166534; } .hjKagi .shMachi { color: #b45309; } html[data-theme=dark] .hjKagi .shOk { color: #86efac; } html[data-theme=dark] .hjKagi .shMachi { color: #fdba74; }
+.hjKagi button, #hjMsg2 button.kgGo { min-height: 36px; padding: 4px 18px; margin-left: 8px; border: 1px solid var(--aLine); border-radius: 8px; background: var(--aCard); color: var(--aInk); font-size: 14px; font-weight: 700; }
+.hjKagi button.kgGo, #hjMsg2 button.kgGo { background: #b45309 !important; border-color: #b45309 !important; color: #fff !important; }
+@media (pointer: coarse) { .hjKagi button, #hjMsg2 button.kgGo { min-height: 44px; } }
+body.hj-kagi [data-kg] { opacity: .5 !important; filter: grayscale(1); cursor: not-allowed !important; } body.hj-kagi :is(input, select, textarea)[data-kg] { background-color: #d1d5db !important; } html[data-theme=dark] body.hj-kagi :is(input, select, textarea)[data-kg] { background-color: #374151 !important; }
+#hjMitsu .hjKagi { margin-top: 10px; } body.hj-kagi #btnStart[data-kg] { opacity: 1 !important; background: #9ca3af !important; border-color: #9ca3af !important; color: #fff !important; } body.hj-kagi #modeText { visibility: hidden; }
+body.hj-kagi label:has([data-kg]) { color: var(--aInk2); } body.hj-kagi #hjTeList tr { cursor: default; }

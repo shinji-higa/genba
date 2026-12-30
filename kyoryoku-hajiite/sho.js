@@ -31,22 +31,39 @@
   // ---------------- 承認（2026-12-29 ユーザー決定） ----------------
   // 決まりは1つ：作った人（担当）→ 足した承認者（確認。何人でも）→ 承認者（承認）。計算は settei.js の michi・shonin。管理者がいない協力会社では動かない（今までどおり）。
   // 記録（SN.s＝番ごと、SN.kaku＝足した承認者）はサーバーが書いた物。今の中身の指紋（SN.h）と合う記録だけを承認とみなす
-  var SN = { key: '', s: {}, kaku: null, me: '', h: '', at: 0, ima: false, U: 0, kiku: null };
+  var SN = { key: '', s: {}, kaku: null, me: '', h: '', at: 0, ima: false, U: 0, kiku: null, tashi: false, aki: false };   // tashi＝開いたばかりで、承認と中身が合うかを確かめている間。aki＝「修正する」で鍵を開けた
   function hiOf(t) { var d = new Date(t); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
   function wakeru(sho) { var o = {}; Object.keys(sho || {}).forEach(function (k) { if (/^(0|1|2|1:.+)$/.test(k)) o[k] = sho[k]; }); return o; }
   function uke(key, x) {   // 物件を開いたとき（gamen.js）・読み直したとき。x が無い＝つながらなかった：この端末の控えを使う
     if (!x) return H.kv('shonin').then(function (c) { if (c && c.key === key && SN.key !== key) uke(key, { sho: Object.assign({}, c.s, { kaku: c.kaku || undefined }), me: c.me, hikae: 1 }); });
-    if (SN.key !== key) SN.ima = false; SN.key = key; SN.s = wakeru(x.sho); SN.kaku = x.sho && x.sho.kaku || null; SN.me = x.me || ''; SN.h = ''; if (!x.hikae) { SN.at = Date.now(); H.kv('shonin', { key: key, s: SN.s, kaku: SN.kaku, me: SN.me }); }
-    if (!Object.keys(SN.s).length) { SN.ima = false; return; } var n = 0, t = setInterval(function () { if (SN.key !== key || ++n > 200) return clearInterval(t); if (G.tk && !G.yomi && G.M && G.M.key === key) { clearInterval(t); shirabe(); if (G.tab === 'sho') dasu(); } }, 300);
+    if (SN.key !== key) SN.ima = SN.aki = false; SN.key = key; SN.s = wakeru(x.sho); SN.kaku = x.sho && x.sho.kaku || null; SN.me = x.me || ''; SN.h = ''; if (!x.hikae) { SN.at = Date.now(); H.kv('shonin', { key: key, s: SN.s, kaku: SN.kaku, me: SN.me }); }
+    if (!Object.keys(SN.s).length) { SN.ima = SN.tashi = false; kagiDasu(); return; } SN.tashi = !SN.ima; kagiDasu();
+    var n = 0, owari = function () { clearInterval(t); if (SN.key === key) { SN.tashi = false; kagiDasu(); } }, t = setInterval(function () { if (SN.key !== key || ++n > 200) return owari(); if (G.tk && !G.yomi && G.M && G.M.key === key) { clearInterval(t); shirabe(); owari(); if (G.tab === 'sho') dasu(); } }, 300);
+    if (!G.tk) H.yomu().then(function () { if (!G.tk || G.kari) owari(); });   // 拾いの画面で開いたときも、単価を読んで承認と合うかを確かめる（読めないときは鍵を掛けない）
   }
   function yubiIma() { return G.R && G.R.groups.length ? ST.yubi(naka(), G.M.sho, shoR(naka())) : ''; }
   // 今の中身と承認が合うかを調べ直す。承認が外れる直しなら、1回だけ知らせる（やめれば元に戻す。mitsu＝見積の画面で直した）
   function shirabe(mitsu) {
     if (!G.M || SN.key !== G.M.key || !Object.keys(SN.s).length || G.yomi || !H.keisan()) return;
-    SN.h = yubiIma(); var ima = Object.keys(SN.s).some(function (i) { return SN.s[i].h === SN.h; }), mae = SN.ima; SN.ima = ima; if (ima) { SN.U = (S.undo || []).length; SN.kigen = (S.proj.info || {}).kigen || ''; return; } if (!mae) return;
+    SN.h = yubiIma(); var ima = Object.keys(SN.s).some(function (i) { return SN.s[i].h === SN.h; }), mae = SN.ima; SN.ima = ima; SN.tashi = false; kagiDasu(); if (ima !== mae && SN.aki && G.tab === 'sho') setTimeout(dasu, 0); if (ima) { SN.U = (S.undo || []).length; SN.kigen = (S.proj.info || {}).kigen || ''; return; } if (!mae || SN.aki) return;   // 「修正する」で開けたあとは、もう聞かない
     var modoru = mitsu || (S.undo || []).length > SN.U, na = Object.keys(SN.s).sort().map(function (i) { return SN.s[i].na; }).filter(function (x, i, l) { return l.indexOf(x) === i; }).join('、');
-    setTimeout(function () { UI.modal('<p>この見積は承認されています（' + esc(na) + '）。<br>' + (modoru ? 'このまま直すと、承認が外れます。直しますか？' : '中身が変わったので、承認が外れます。元の中身に戻せば、承認も戻ります。') + '</p>', function () { if (G.tab === 'sho') setTimeout(dasu, 0); }, modoru ? '直す（承認が外れる）' : 'わかった', !modoru, { no: function () { var i = S.proj.info || {}; if ((i.kigen || '') !== SN.kigen) { S.proj.info = Object.assign({}, i, { kigen: SN.kigen }); UI.changed(); } if (mitsu) H.modosu(); else UI.undo(); }, noText: 'やめて元に戻す' }); }, 0);
+    setTimeout(function () { UI.modal('<p>この見積は承認されています（' + esc(na) + '）。<br>' + (modoru ? 'このまま直すと、承認が外れます。直しますか？' : '中身が変わったので、承認が外れます。元の中身に戻せば、承認も戻ります。') + '</p>', function () { SN.aki = true; kagiDasu(); if (G.tab === 'sho') setTimeout(dasu, 0); }, modoru ? '直す（承認が外れる）' : 'わかった', !modoru, { no: function () { var i = S.proj.info || {}; if ((i.kigen || '') !== SN.kigen) { S.proj.info = Object.assign({}, i, { kigen: SN.kigen }); UI.changed(); } if (mitsu) H.modosu(); else UI.undo(); }, noText: 'やめて元に戻す' }); }, 0);
   }
+  // ---------------- 承認済みの鍵（2026-12-30 ユーザー決定）。押せなくする所は kagi.js ----------------
+  function kagi() { return !!(G.M && SN.key === G.M.key && Object.keys(SN.s).length && !SN.aki && (SN.ima || SN.tashi) && !(K && ST.nin() && !shoC(''))); }
+  function kagiDasu() { if (window.HAJIITE_KAGI) window.HAJIITE_KAGI.dasu(); }
+  function sumiJi() { return Object.keys(SN.s).filter(function (k) { return SN.s[k].h === SN.h; }).sort(function (a, b) { return SN.s[a].t - SN.s[b].t; }).map(function (k) { return ST.BAN[Number(k.charAt(0))] + ' ' + esc(toki(SN.s[k])); }).join('、'); }
+  function kagiBtn() { return kagi() && !SN.tashi ? ' <button type="button" class="kgGo" data-kagi="aku" data-b="aku">修正する</button>' : SN.aki && SN.ima && SN.key === G.M.key ? ' <b class="shMachi">修正中</b>（中身を変えると、承認が外れます） <button type="button" data-kagi="tojiru" data-b="tojiru">修正を終わる</button>' : ''; }
+  function kagiJi() {   // 拾い・手拾い入力・見積の上に出す帯
+    if (!G.M || SN.key !== G.M.key || !Object.keys(SN.s).length) return ''; if (kagi() && SN.tashi) return '承認を確かめています…';
+    if (kagi()) return '<b class="shOk">' + (SN.s['2'] && SN.s['2'].h === SN.h ? '承認済み' : '承認の途中') + '</b>　' + sumiJi() + kagiBtn();
+    return !SN.aki ? '' : SN.ima ? kagiBtn().trim() : '<b class="shMachi">承認が外れました。</b>保存してから、もう一度承認してください。';
+  }
+  function aku() {   // 「修正する」
+    if (!kagi()) return; UI.modal('<p>この見積は承認されています（' + sumiJi() + '）。</p><p>中身を変えると<b>承認が外れて、1番目の人からやり直し</b>になります。<br>何も変えなければ、承認は残ります。</p>', function () { SN.aki = true; kagiDasu(); if (G.tab === 'sho') setTimeout(dasu, 0); }, '修正する');
+  }
+  function tojiru() { SN.aki = false; kagiDasu(); if (G.tab === 'sho') dasu(); }   // 「修正を終わる」・物件を開き直したとき
+  function onaji() { if (!H.keisan()) return true; var h = yubiIma(); return Object.keys(SN.s).some(function (i) { return SN.s[i].h === h; }); }   // 今の中身が、承認した中身のままか
   function yomiNaosu() {   // 承認の記録だけ読み直す（ほかの人が承認・取り消しをしたとき）
     if (SN.kiku) return SN.kiku; var key = G.M.key; SN.at = Date.now();
     return SN.kiku = H.srv('mitsuGet', { key: key, shoDake: 1 }).then(function (x) { SN.kiku = null; if (ninKae(x.l) && G.M && G.M.key === key) { fKey = null; setTimeout(dasu, 0); } if (G.M && G.M.key === key && JSON.stringify([wakeru(x.sho), x.sho && x.sho.kaku || null]) !== JSON.stringify(SN.key === key ? [SN.s, SN.kaku] : [{}, null])) { var i0 = SN.ima; uke(key, x); if (G.tk && !G.yomi) { SN.ima = false; shirabe(); } else SN.ima = i0; dasu(); } else if (G.M && G.M.key === key) { var m0 = SN.me; SN.key = key; SN.me = x.me || SN.me; if (m0 !== SN.me) dasu(); } }, function (e) { SN.kiku = null; if (!e.net) UI.toast('承認の記録を読めませんでした：' + e.message, true); });
@@ -64,7 +81,7 @@
   function shoRan(c) {   // 上に出す知らせと、押すボタン
     var me = ore(), sumi = c.yo.filter(function (y) { return c.sumi[y.k]; }).map(function (y) { return ST.BAN[y.w] + ' ' + esc(toki(c.sumi[y.k])); }).join('、');
     return (c.ok ? '<b class="shOk">承認済み</b>　' + sumi : '<span class="na">未承認</span>　<b class="shMachi">承認待ち：' + esc(dareN(c.tugi)) + '</b>（' + ST.BAN[c.tugi.w] + '）' + (sumi ? '　済み：' + sumi : '') + '。印刷・PDF・Excel に「未承認」と入り、角印は出ません。' + (c.furui.length ? '中身か順番が変わったので、前の承認（' + esc(hoka(c.furui.map(toki))) + '）は外れました。' : '')) +
-      (me && c.tugi && c.tugi.hito.some(function (x) { return x.id === me.id; }) ? ' <button type="button" class="shGo" data-b="shonin">承認する</button>' : '') + (me && Object.keys(c.sumi).some(function (i) { return c.sumi[i].id === me.id; }) ? ' <button type="button" data-b="torikesu">承認を取り消す</button>' : '');
+      (me && c.tugi && c.tugi.hito.some(function (x) { return x.id === me.id; }) ? ' <button type="button" class="shGo" data-b="shonin">承認する</button>' : '') + (me && Object.keys(c.sumi).some(function (i) { return c.sumi[i].id === me.id; }) ? ' <button type="button" data-b="torikesu">承認を取り消す</button>' : '') + kagiBtn();
   }
   // 左の欄：承認の順番と、承認者を足す・外す所（管理者だけ）
   function junRan(c) {
@@ -82,7 +99,7 @@
   }
   async function okuru(na, d, iu) {
     if (shoIma) return; shoIma = true; var key = G.M.key; UI.toast(iu[0]);
-    try { var x = await H.srv(na, Object.assign({ key: key }, d)); ninKae(x.l); if (G.M.key === key) { SN.ima = false; uke(key, x); shirabe(); dasu(); } UI.toast(iu[1]); }
+    try { var x = await H.srv(na, Object.assign({ key: key }, d)); ninKae(x.l); if (G.M.key === key) { if (na === 'shonin' && !d.torikesu) SN.aki = false; SN.ima = false; uke(key, x); shirabe(); dasu(); } UI.toast(iu[1]); }
     catch (e) {   // 会社の設定か承認が、ほかの人に変えられているかもしれないので、読み直す
       UI.toast(iu[2] + e.message, true); if (!e.net) { ST.yomu(true).then(function (d) { K = d; if (G.M.key === key) yomiNaosu().then(function () { junDasu(null); dasu(); }); }, function () { }); } dasu();
     }
@@ -240,7 +257,7 @@
     });
     UI.saveBlob(new Blob([XLSX.write(wb, { bookType: 'xlsx', type: 'array' })], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), namae() + '.xlsx', 'Excel（見積書）', { 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet': ['.xlsx'] });
   }
-  box.addEventListener('click', function (e) { var b = e.target.closest('[data-b]'); if (!b) return; b = b.getAttribute('data-b'); if (b === 'mitsu') { G.filter = 'all'; H.tab('mitsu'); } if (b === 'insatsu') H.netKiku(function () { tashika(insatsu); }); if (b === 'xlsx') H.netKiku(function () { tashika(excel); }); if (b === 'shonin') osuHito(false); if (b === 'torikesu') osuHito(true); if (b === 'settei') ST.hiraku(); if (b === 'zi' || b === 'zo') zoom(b === 'zi' ? 1 : -1);
+  box.addEventListener('click', function (e) { var b = e.target.closest('[data-b]'); if (!b) return; b = b.getAttribute('data-b'); if (b === 'mitsu') { G.filter = 'all'; H.tab('mitsu'); } if (b === 'insatsu') H.netKiku(function () { tashika(insatsu); }); if (b === 'xlsx') H.netKiku(function () { tashika(excel); }); if (b === 'shonin') osuHito(false); if (b === 'torikesu') osuHito(true); if (b === 'aku') aku(); if (b === 'tojiru') tojiru(); if (b === 'settei') ST.hiraku(); if (b === 'zi' || b === 'zo') zoom(b === 'zi' ? 1 : -1);
     if (b === 'wkb' || b === 'wsys') { var on = naka()[b]; H.naosu(function (M) { M.sho = Object.assign({}, M.sho); M.sho[b] = !on; }); UI.toast((b === 'wkb' ? '区分' : '系統') + (on ? 'をまとめました' : 'ごとに分けました') + '（見積書だけ。もう一度押すと戻ります）'); }
   });
   zoom(0); $('hjPages').addEventListener('wheel', function (e) { if (!e.ctrlKey) return; e.preventDefault(); zoom(e.deltaY < 0 ? 1 : -1); }, { passive: false });
@@ -268,7 +285,7 @@
     var gr = { name: '見本の工事', sub: '1F', secs: secs, kei: secs[0].kei + secs[1].kei }, n = { mei: '○○ダクト工事', no: '00-00-00-000', hi: kyo(), nebiki: '', tokki: '見本の特記事項です。', shiki: '', pH: true }, moto = K;
     K = Kd; try { return [uchiwake(n, { groups: [gr] }, [[3, 3]], gr.kei), meisai(n, gr, 1, 3)[0]]; } finally { K = moto; }
   }
-  window.HAJIITE_SHO = { hyoshiMihon: hyoshiMihon, nakaMihon: nakaMihon, kaishaKawatta: function (d) { K = d; fKey = null; dasu(); }, dasu: dasu, uke: uke, shirabe: shirabe, pages: function () { return PG; }, naka: naka, print: function (on) { style.textContent = on ? '@page{size:A4 portrait;margin:0}' : ''; document.body.classList.toggle('hj-print', !!on); } };
+  window.HAJIITE_SHO = { hyoshiMihon: hyoshiMihon, nakaMihon: nakaMihon, kaishaKawatta: function (d) { K = d; fKey = null; dasu(); }, dasu: dasu, uke: uke, shirabe: shirabe, kagi: kagi, kagiJi: kagiJi, aku: aku, tojiru: tojiru, onaji: onaji, pages: function () { return PG; }, naka: naka, print: function (on) { style.textContent = on ? '@page{size:A4 portrait;margin:0}' : ''; document.body.classList.toggle('hj-print', !!on); } };
 })();
 
-;(window.HJ_HAN = window.HJ_HAN || {})['sho.js'] = 'hk20261230-04';
+;(window.HJ_HAN = window.HJ_HAN || {})['sho.js'] = 'hk20261230-05';

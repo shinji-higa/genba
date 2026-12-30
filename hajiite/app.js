@@ -1113,7 +1113,7 @@
     var p = evPt(e);
     if (S.box) { if (e.button === 2) { S.box.flip = !S.box.flip; draw(); } return; }   // 囲んでいる間の右クリック：選び方を切り替え
     if (e.button === 2 && S.hold) { boxStart(); S.box.flip = true; draw(); return; }   // 左を押したまま右も押した＝左右ドラッグ：掛かった物も選ぶ
-    S.down = { x: p.x, y: p.y, px: S.panX, py: S.panY, btn: e.button };
+    S.down = { x: p.x, y: p.y, px: S.panX, py: S.panY, btn: e.button === 0 && KG(1) ? 1 : e.button, hj: e.button === 0 };
     S.panning = e.button === 1; // 移動（パン）は中ボタンだけ
     if (e.button === 1) e.preventDefault();
     // なぞり中：左ボタンを押して上にずらすと立上り・下で立下り（長押しなし）
@@ -1172,7 +1172,7 @@
       // 上下にずらしていない＝ふつうのクリック→下の通常処理で点を置く
     }
     if (!S.down) return;
-    var wasPan = S.panning, btn = S.down.btn;
+    var wasPan = S.panning, btn = S.down.btn; if (!wasPan && btn === 1 && S.down.hj && e.target === cv) KG();
     S.down = null; S.panning = false;
     if (wasPan) { saveView(); scheduleHi(); return; }
     if (e.target !== cv || !S.base) return;
@@ -1182,7 +1182,10 @@
   });
   function saveView() { var d = curDrawing(); if (d) { d.view = { z: S.zoom, x: S.panX, y: S.panY }; changed(); } }
 
+  function KG(damaru) { var k = window.HAJIITE_KAGI; return !!k && (damaru ? k.on() : k.tomeru()); }
+  S.hjTomeru = function () { if (S.tracing) stopTracing(true); if (S.editId) editYame(); if (S.onaji) onajiYame(); if (S.more) moreYame(); if (S.hani) haniSet(false); S.calib = S.awase = S.ugo = S.drawSel = S.selSeg = null; hideCtx(); mulSetSel(null); mulBar(); kuraBar(); };
   function leftClick(w, e) {
+    if (KG()) return;
     if (S.awase) { awaseOsu(w); return; }
     if (S.onaji) { onajiOsu(w); return; }
     if (S.ugo) { ugokasu(e.ctrlKey ? w : kyuTen(w).p); return; }
@@ -1249,6 +1252,7 @@
   }
   // 右クリック（2026-12-16 ユーザー「いちいち拾う部材選んでボタン押すってのがすごく手間」→「それで作って」）
   function rightClick(w, e) {
+    if (KG()) return;
     if (S.calib || S.awase || S.ugo || S.onaji) return;
     if (S.multi) mulSetSel(null);
     var hit = hitTest(w), hitIt = hit && itemById(hit.itemId);
@@ -1524,6 +1528,7 @@
   var GEO = { seg: 'segs', rise: 'rises', count: 'counts' };
   function holdOff() { if (S.hold) { clearTimeout(S.hold.t); S.hold = null; } }
   function holdOn(p, e, ms) {
+    if (KG(1)) return;
     holdOff();
     var it = S.tracing ? itemById(S.curItem) : null;
     if (!S.base || S.calib || (it && !isCount(it) && S.last)) return;   // 線を引いている途中は、押したまま上下＝立上り・立下り
@@ -1835,9 +1840,10 @@
     if (yb) {
       if ((PG && !PG.yubi) || Date.now() - PT < 400 || Math.max(e.width || 0, e.height || 0) > 90) return;   // ペンを使っている間と直後、広く当たった物＝手のひら
       PF[e.pointerId] = p; PM = yubiMoto();
-      if (PG || SET.penAri || PM.n > 1) { if (PG) { penYame(); if (S.box) S.box = null; draw(); } hideCtx(); return; }
+      if (PG || SET.penAri || PM.n > 1 || KG(1)) { if (PG) { penYame(); if (S.box) S.box = null; draw(); } hideCtx(); return; }
       penOri(e, p); PG.yubi = true; return;
     }
+    if (KG()) return;
     PF = {}; PM = null; penYame(); S.box = null;   // ペンが当たったら、先に当たっていた手は無かったことにする
     try { cv.setPointerCapture(e.pointerId); } catch (x) { }
     penOri(e, p);
@@ -2549,6 +2555,7 @@
   $('btnDelSeg').onclick = function () { if (S.selSeg) deleteSel(); else toast('消したい線か点を、図面でクリックして選んでから押してください', true); };
 
   function askRise(dir, at) {
+    if (KG()) return;
     var it = S.tracing ? itemById(S.curItem) : null;
     if (!it || isCount(it)) return toast('長さを拾っているときに使えます（数える品目のときは使えません）', true);
     at = at || S.last || S.mouse;
@@ -3845,4 +3852,4 @@
   var ready = window.NTSM_READY = init();
 })();
 
-;(window.HJ_HAN = window.HJ_HAN || {})['app.js'] = 'h20261230-04';
+;(window.HJ_HAN = window.HJ_HAN || {})['app.js'] = 'h20261230-05';
