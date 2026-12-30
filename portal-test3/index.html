@@ -334,7 +334,7 @@ auth.languageCode = 'ja';   // パスワード再設定のメールと画面を�
 // 端末の控え（電波なしでも見られる）は1つのタブだけが持つ。2つ目からのタブは、開いている間だけの控えでサーバーと直接やりとりする。
 // 前は全部のタブで控えを分け合っていて、サーバーとやりとりするタブが裏にあると、ほかのタブに最新が届くまで約28秒待っていた（2026-11-05 確認）
 const db = initializeFirestore(app, { localCache: persistentLocalCache({ tabManager: persistentSingleTabManager() }) });
-const APP_VER = 'Ver.ポータル20261230-01（試し3 12/30 13:48）';
+const APP_VER = 'Ver.ポータル20261230-01（試し3 12/30 14:46）';
 /* 更新の内容（2026-11-16 ユーザー指示）。新しい Ver に入れ替わったあと最初に開いたとき、まだ見ていない Ver の分を窓で出す。設定の「更新履歴を見る」でも全部見られる。
    載せるもの（2026-11-16 ユーザー決定）：増えた機能／使う人が気づく不具合の直し（困っていた・報告が来たもの。裏の直しは載せない）／押す場所や使い方が変わる見た目の変更（色や大きさだけの変更は載せない）。
    1項目は短い1〜2文、です・ます、日本語と es（スペイン語）。who：all＝全員、mgr＝現場管理者とマスターだけ（この2つだけ）。
@@ -6627,6 +6627,15 @@ import * as aiSt from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-stora
   const TR = aiToroku({ G, ic, uid, master, stDel: aiSt.deleteObject, bar: () => bar(), toast: t => u2Toast(t), ask: t => { const q = G('aiQ'); q.value = t; grow(); q.focus(); q.setSelectionRange(t.length, t.length); } });
   // 社内の人（マスターと EXD社員）だけ、「社内だけ」の資料からも答えをもらえる。決まり（firestore.rules の aiNaka）でも止めている（2026-12-30）
   const naka = () => master() || !!(me && me.group === 'エクスケア社員'), scope = () => naka() && !TR.soto() ? 'in' : 'all';
+  // 日報・有給・給料日は、ポータルで「日報」の印が付いている人とマスターだけに答える（2026-12-30 ユーザー決定）。AIの答えが日報・有給の説明書から出た時も、渡さずに断る
+  const nip = () => !TR.soto() && (master() || !!(me && me.canDaily));
+  const nipDame = q => /[ぁ-んァ-ヶ一-龠]/.test(q) ? '日報・有給・給料日のことは、日報を使う人だけにお答えしています。\n分からないときは、EXD担当者に聞いてください。' : 'Solo respondo sobre el parte diario, las vacaciones y el día de pago a quienes usan el parte diario.\nSi tiene dudas, pregunte al encargado de EXD.';
+  const nipMon = (q, a) => /setsumei\/(nippo|yukyu)\//.test(a) || /給料日|給与日|(給料|給与).{0,8}(いつ|何日)|d[ií]a de (pago|cobro)/i.test(q) || (/日報|有給|有休|給料|給与/.test(q) && /(^|答え：)\s*\**不明/.test(a));
+  // あいさつと「何ができるの？」は、AIに送らずにここで答える
+  const AISATSU = [[/^(どうも|本当に|いつも)?(ありがとう|有難う|有り難う|サンキュー|助かった|助かりました|助かります)(ございます|ございました|ね|よ)?$/, 'どういたしまして。また聞いてください。'], [/^(了解|わかった|分かった|わかりました|分かりました|ok|オッケー)(です|しました|よ)?$/i, 'また聞いてください。'], [/^(こんにちは|こんばんは|おはよう(ございます)?|お疲れ(様|さま)?(です|でした)?|はじめまして|よろしく(お願いします)?)$/, 'お疲れさまです。何を調べますか？'],
+    [/^((あなた|君|きみ|エク助|これ|ai)(は|って|で|に))?(何|なに|どんなこと|どういうこと)(が|を)?(できる|出来る|できます|出来ます|してくれる|してくれます|聞ける|聞けます|聞いたらいい|聞けばいい)(の|ん)?(ですか|か)?$|^(あなた|君|エク助)(は|って)(だれ|誰|何|なに)(なの|ですか)?$/i, 'エク助です。こんなことができます。\n・施工要領書や、登録した資料から答える（例：共板の低圧ダクト、長辺600の板厚は？）\n・ポータルの使い方を答える（例：もう工場に出した注文書を直したい）\n・画面を開く（例：丸ダクト注文の画面を表示して）\n・注文書の下書きを作る（例：200の90°エルボ2個を注文書に入れて）\n・付けた写真やPDFを読む']
+    , [/^((muchas|mil) )?gracias$/i, 'De nada. Pregunte cuando quiera.'], [/^(hola|buenos d[ií]as|buenas( tardes| noches)?)$/i, '¡Hola! ¿Qué quiere saber?']];
+  const aisatsu = q => { const t = q.normalize('NFKC').replace(/[!！?？。、~〜ー\s]+$/g, '').replace(/^[¡¿\s]+/, ''), h = AISATSU.find(([re]) => re.test(t)); return h ? h[1] : ''; };
   const key = () => 'portalAi:' + uid();
   const load = () => { if (logUid === uid()) return; logUid = uid(); try { log = JSON.parse(localStorage.getItem(key())) || []; } catch (e) { log = []; } };
   const save = () => { log = log.slice(-10); try { localStorage.setItem(key(), JSON.stringify(log.map(({ err, ...x }) => err ? { ...x, err } : x))); } catch (e) {} };
@@ -6731,7 +6740,7 @@ html.ai-open #bugFab { display: none; }
   function paint() {
     if (!open) return; const L = G('aiLog');
     L.innerHTML = log.length || now ? log.map(one).join('') + (now ? qh(now.q, now.name) + '<div class="ai-a ai-kg" role="status"><img src="' + aiKao.k + '" alt=""><div><span class="ai-dot"><i></i><i></i><i></i></span><span id="aiWait">' + esc(waitText()) + '</span></div></div>' : '')
-      : '<div class="ai-w"><span class="ai-mk"><img src="' + aiKao.b + '" alt=""></span><h2>何を調べますか？</h2>' + MIHON.map(m => '<button type="button" data-ex="' + esc(m[2]) + '">' + ic(m[0]) + '<span><small>' + esc(m[1]) + '</small>' + esc(m[2]) + '</span></button>').join('') + '</div>';
+      : '<div class="ai-w"><span class="ai-mk"><img src="' + aiKao.b + '" alt=""></span><h2>何を調べますか？</h2>' + MIHON.map(m => /日報/.test(m[2]) && !nip() ? [m[0], m[1], 'もう工場に出した注文書を直したい'] : m).map(m => '<button type="button" data-ex="' + esc(m[2]) + '">' + ic(m[0]) + '<span><small>' + esc(m[1]) + '</small>' + esc(m[2]) + '</span></button>').join('') + '</div>';
     L.querySelectorAll('.ai-pic').forEach(pic); const q = L.querySelectorAll('.ai-q'); if (q.length) L.scrollTop = Math.max(0, q[q.length - 1].offsetTop - L.offsetTop - 10); else L.scrollTop = 0;
     G('aiClear').hidden = !log.length; bar();
   }
@@ -6758,7 +6767,7 @@ html.ai-open #bugFab { display: none; }
         machi = true; setTimeout(() => { if (now !== n) return; n.stop(); mite(); }, 800); return;
       }
       nai = 0;
-      if (d.st === 'done') return end({ a: d.a || '', pics: d.pics || [] });
+      if (d.st === 'done') return !(n.nip === undefined ? nip() : n.nip) && nipMon(n.q, d.a || '') ? end({ go: nipDame(n.q) }) : end({ a: d.a || '', pics: d.pics || [] });
       if (d.st === 'err') return end({ err: 'エク助が答えられませんでした。もう一度聞いてください。' });
       n.st = d.st; n.n = d.n; if (G('aiWait')) G('aiWait').textContent = waitText();
     }, () => { if (now === n) end({ err: '質問を送れませんでした。' }); }); };
@@ -6801,7 +6810,8 @@ html.ai-open #bugFab { display: none; }
     const o = document.getElementById('denpyoOverlay'); if (o && o.classList.contains('open')) oClose();
     const wait = async f => { for (let i = 0; i < 80; i++) { const e = f(); if (e) return e; await new Promise(z => setTimeout(z, 100)); } return null; };
     let done = true;
-    if (T.nav) document.querySelector('#ui2Nav [data-k=' + T.nav + ']').click();
+    if (T.nav === 'daily' && !nip()) return note(q, nipDame(q));
+    if (T.nav) { const b = document.querySelector('#ui2Nav [data-k=' + T.nav + ']'); if (!b) return note(q, 'あなたの画面には「' + T.n + '」がありません。'); b.click(); }
     else if (T.tab) { if (T.tab === '担当' && !isManagerOf(s)) return note(q, 'この現場の「担当」は開けません（マスターと現場管理者だけです）。'); showDetail(s.id, '', T.tab); }
     else {
       if (T.c === 'safety' && !isManagerOf(s)) return note(q, 'この現場の「安全書類」は開けません（マスターと現場管理者だけです）。');
@@ -6864,14 +6874,15 @@ html.ai-open #bugFab { display: none; }
       if (fs.length && /(登録|覚え)(を|さ|し|て|頼|た|お)/.test(q)) { files = []; G('aiQ').value = ''; grow(); bar(); return TR.form(fs); }
       if (!fs.length && /^(登録した|登録ずみの?|登録済みの?)資料(の一覧)?(を|は)?(見せて|表示して|開いて|見たい|出して)?(ください|下さい)?[。？?]*$/.test(q)) { G('aiQ').value = ''; grow(); return TR.list(); }
     }
+    if (!fs.length && aisatsu(q)) { G('aiQ').value = ''; grow(); return note(q, aisatsu(q)); }
     if (!fs.length && (open_(q) || order_(q))) { G('aiQ').value = ''; grow(); return; }
     if (navigator.onLine === false) { say('電波がありません。つながってから聞いてください。'); return; }
-    const id = Array.from(crypto.getRandomValues(new Uint8Array(12)), b => b.toString(16).padStart(2, '0')).join(''), n = now = { id, q, name: fs.map(f => f.name).join('、').slice(0, 120), c: fs.length, fs, st: fs.length ? 'up' : 'wait', t: Date.now() };
+    const id = Array.from(crypto.getRandomValues(new Uint8Array(12)), b => b.toString(16).padStart(2, '0')).join(''), n = now = { id, q, name: fs.map(f => f.name).join('、').slice(0, 120), c: fs.length, fs, st: fs.length ? 'up' : 'wait', t: Date.now(), nip: nip() };
     files = []; G('aiQ').value = ''; grow(); paint();
     try {
       await Promise.all(fs.map((f, i) => uploadBytesResumable(jobs(id).f(i), f)));
       if (now !== n) return;
-      n.st = 'wait'; n.sent = true; try { localStorage.setItem(key() + ':now', JSON.stringify({ id, q, name: n.name, c: n.c, t: n.t })); } catch (e) {}
+      n.st = 'wait'; n.sent = true; try { localStorage.setItem(key() + ':now', JSON.stringify({ id, q, name: n.name, c: n.c, t: n.t, nip: n.nip })); } catch (e) {}
       const p = setDoc(jobs(id).d, { uid: uid(), q, files: fs.map(f => ({ ext: f.name.split('.').pop().toLowerCase() })), st: 'wait', scope: scope() }); watch(); await p;
     } catch (e) { if (now === n) end({ err: n.sent ? '質問を送れませんでした。' : '写真・PDFを送れませんでした。電波の良い所で、もう一度聞いてください。' }); }
   }
@@ -7010,7 +7021,7 @@ document.getElementById('ptestNotify').onclick = async function () {
 };
 </script>
 <div style="position:fixed;top:0;left:0;right:0;height:3px;background:#c00;z-index:99999;pointer-events:none;"></div>
-<div id="ptestLabel" style="position:fixed;top:calc(env(safe-area-inset-top) + 6px);left:50%;transform:translateX(-50%);z-index:99999;pointer-events:none;background:#c00;color:#fff;font-weight:800;font-size:12px;padding:2px 10px;border-radius:10px;white-space:nowrap;transition:opacity .5s;">試し用3（AIアイコン）（本番ではありません）12/30 13:48</div>
+<div id="ptestLabel" style="position:fixed;top:calc(env(safe-area-inset-top) + 6px);left:50%;transform:translateX(-50%);z-index:99999;pointer-events:none;background:#c00;color:#fff;font-weight:800;font-size:12px;padding:2px 10px;border-radius:10px;white-space:nowrap;transition:opacity .5s;">試し用3（AIアイコン）（本番ではありません）12/30 14:46</div>
 <script>setTimeout(function () { var l = document.getElementById('ptestLabel'); if (l) { l.style.opacity = '0'; setTimeout(function () { l.remove(); }, 600); } }, 4000);</script>
 </body>
 </html>
