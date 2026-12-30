@@ -3596,7 +3596,11 @@
 
   // ---------------- 図面の追加 ----------------
   $('btnAddPdf').onclick = function () { $('filePdf').click(); };
-  $('btnHelp').onclick = function () { toast('Web版の使い方の説明は準備中です'); };
+  // 使い方：Web説明書を別のタブで開く（2026-12-30 ユーザー「『使い方』から説明書が開くようにして」）。はじいて君は協力会社用だけにボタンを出す（弊社用の説明書はまだ無い。hajiite.css・公開.js）
+  $('btnHelp').onclick = function () {
+    if (navigator.onLine === false) return toast('ネットにつながっていないので、使い方を開けません', true);
+    window.open('https://genba.excureduct.com/setsumei/' + (window.NTSM_AP === 'k' ? 'kyoryoku-hajiite' : 'nazotte') + '/', '_blank', 'noopener');
+  };
   // 左右メニューの開閉（小さいモニターで図面を広く使うため）
   function updateToggles() {
     var m = document.querySelector('main');
@@ -3854,4 +3858,4 @@
   var ready = window.NTSM_READY = init();
 })();
 
-;(window.HJ_HAN = window.HJ_HAN || {})['app.js'] = 'hk20261230-05t12301124';
+;(window.HJ_HAN = window.HJ_HAN || {})['app.js'] = 'hk20261230-06t12301223';
