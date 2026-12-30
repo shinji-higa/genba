@@ -334,7 +334,7 @@ auth.languageCode = 'ja';   // パスワード再設定のメールと画面を�
 // 端末の控え（電波なしでも見られる）は1つのタブだけが持つ。2つ目からのタブは、開いている間だけの控えでサーバーと直接やりとりする。
 // 前は全部のタブで控えを分け合っていて、サーバーとやりとりするタブが裏にあると、ほかのタブに最新が届くまで約28秒待っていた（2026-11-05 確認）
 const db = initializeFirestore(app, { localCache: persistentLocalCache({ tabManager: persistentSingleTabManager() }) });
-const APP_VER = 'Ver.ポータル20261229-23（試し3 12/30 11:33）';
+const APP_VER = 'Ver.ポータル20261229-23（試し3 12/30 12:24）';
 /* 更新の内容（2026-11-16 ユーザー指示）。新しい Ver に入れ替わったあと最初に開いたとき、まだ見ていない Ver の分を窓で出す。設定の「更新履歴を見る」でも全部見られる。
    載せるもの（2026-11-16 ユーザー決定）：増えた機能／使う人が気づく不具合の直し（困っていた・報告が来たもの。裏の直しは載せない）／押す場所や使い方が変わる見た目の変更（色や大きさだけの変更は載せない）。
    1項目は短い1〜2文、です・ます、日本語と es（スペイン語）。who：all＝全員、mgr＝現場管理者とマスターだけ（この2つだけ）。
@@ -6480,6 +6480,132 @@ const aiKanagu = (() => {
   const pick = (p, v) => { p.sel = { ...(p.sel || {}), ...v }; }, openForm = () => aiChumon.openForm(/kanagu\.html/), put = aiChumon.ireru(() => openForm());
   return { read, engine, make, pick, openForm, put, norm };
 })();
+/* エク助に資料を登録する（2026-12-30）。ai.js の前に足す。aiToroku(c) を ai.js が1回だけ呼ぶ
+   流れ：頼む（aireg/{番号} と、付けた物 aireg/{人}/{番号}/0）→ 管理者がOK → 社内のPCの係が共有ドライブ「エク助」へ写し、AIに読ませる → 付けた物は消える。OKが出ない物は7日で係が消す（溜まらない）
+   登録ずみの一覧は meta/aidocs の1つだけ（書くのは係）。外す・入れ替えるときは、係が元のファイルを削除フォルダへ移す。試しの間はマスターだけ */
+const aiToroku = c => {
+  const { G, ic, uid, master, stDel } = c, KIND = ['カタログ', '仕様書・要領書', '図面', '手順・決まり', 'その他'], SC = { in: '社内だけ', all: '全員（社内・協力会社）' }, HI = 7 * 864e5;
+  let reqs = [], docs = [], mode = '', stops = [], who = '', q = [], F = null, ver = 0;   // mode：''＝話の画面 list form view　q：これから登録するファイル　F：書いている用紙
+  const css = document.createElement('style'); css.id = 'aiRegCss'; css.textContent = `#aiP.reg #aiLog, #aiP.reg .ai-f { display: none !important; }
+#aiBtn { overflow: visible !important; } #aiBtn img { border-radius: 50%; }
+.ai-bd { position: absolute; top: -6px; right: -6px; min-width: 24px; height: 24px; padding: 0 6px; box-sizing: border-box; border-radius: 12px; background: #b91c1c; color: #fff; font: 700 14px/24px sans-serif; text-align: center; pointer-events: none; }
+#aiP .ai-h #aiDocs { position: relative; } #aiP .ai-h #aiDocs .ai-bd { top: 0; right: 0; min-width: 20px; height: 20px; line-height: 20px; padding: 0 5px; font-size: 13px; }
+#aiReg { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 14px 16px calc(24px + env(safe-area-inset-bottom)); }
+#aiReg h2 { margin: 0; font-size: 19px; font-weight: 800; line-height: 1.5; color: var(--kInk); border: 0; padding: 0; background: none; } #aiReg h3 { margin: 24px 0 8px; font-size: 16px; font-weight: 800; color: var(--kInk); border: 0; padding: 0; background: none; }
+#aiReg .rg-top { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; } #aiReg .rg-top h2 { flex: 1; min-width: 0; } #aiReg .rg-top button { flex: none; display: flex; align-items: center; gap: 6px; }
+#aiReg .pri { background: #1d4ed8; border-color: #1d4ed8; color: #fff; } #aiReg .pri:hover { background: #1e40af; }
+#aiReg .wide { width: 100%; display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 50px; }
+#aiReg .rg-c { background: var(--kCard); border-radius: var(--kRm); box-shadow: var(--kShadow); padding: 12px 14px; margin-top: 10px; overflow-wrap: anywhere; } #aiReg .rg-c b { display: block; font-size: 16px; } #aiReg .rg-c small { display: block; font-size: 14px; color: var(--kInk2); line-height: 1.6; } #aiReg .rg-c em { display: block; font-style: normal; font-weight: 700; font-size: 15px; margin-top: 4px; } #aiReg .rg-c em.ng { color: #b91c1c; } html[data-theme=dark] #aiReg .rg-c em.ng { color: #fca5a5; }
+#aiReg .rg-l { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--kLine2); overflow-wrap: anywhere; } #aiReg .rg-l span { flex: 1; min-width: 0; } #aiReg .rg-l b, #aiReg .rg-l small { display: block; } #aiReg .rg-l small { font-size: 14px; color: var(--kInk2); line-height: 1.6; } #aiReg .rg-l button { flex: none; }
+#aiReg .rg-n { font-size: 14px; color: var(--kInk2); line-height: 1.7; margin: 8px 0 0; } #aiReg .rg-w { font-weight: 700; line-height: 1.7; margin: 14px 0 0; }
+#aiReg label.t, #aiReg .t { display: block; font-weight: 700; margin: 16px 0 6px; }
+#aiReg input[type=text], #aiReg input[type=date], #aiReg select { display: block; width: 100%; height: 48px; margin: 0; padding: 0 12px; font: 400 16px/1.4 var(--kFont, sans-serif); color: var(--kInk); background: var(--kCard); border: 1px solid var(--kLine); border-radius: var(--kRm); -webkit-appearance: none; appearance: none; text-align: left; } #aiReg select { -webkit-appearance: auto; appearance: auto; }
+#aiReg input[type=date] { display: flex; align-items: center; } #aiReg input[type=date]::-webkit-date-and-time-value { margin: 0; text-align: left; }
+#aiReg .rg-ch { display: flex; flex-wrap: wrap; gap: 8px; } #aiReg .rg-ch button[aria-pressed=true] { background: #1d4ed8; border-color: #1d4ed8; color: #fff; }
+#aiReg .rg-pg { margin-top: 10px; text-align: center; } #aiReg .rg-pg canvas, #aiReg .rg-pg img { display: block; width: 100%; height: auto; background: #fff; border: 1px solid var(--kLine2); } #aiReg .rg-pg small { font-size: 14px; color: var(--kInk2); }
+#aiReg .rg-ft { position: sticky; bottom: calc(-24px - env(safe-area-inset-bottom)); display: flex; gap: 8px; padding: 10px 0 calc(10px + env(safe-area-inset-bottom)); background: var(--kBg); } #aiReg .rg-ft button { flex: 1; }
+#aiAsk { padding: 0 4px 8px; } #aiP #aiAsk button, #aiP .ai-keep { display: flex; align-items: center; gap: 8px; width: 100%; text-align: left; font-size: 14px; } #aiP .ai-keep { margin-top: 12px; }`;
+  document.head.appendChild(css);
+  const flat = s => String(s || '').normalize('NFKC').replace(/[\s_\-・、。()（）「」]/g, '').toUpperCase(), jd = d => { const m = String(d || '').match(/^(\d{4})-(\d\d)-(\d\d)$/); return m ? +m[1] + '年' + +m[2] + '月' + +m[3] + '日' : ''; };
+  const ymd = t => { const d = new Date(t), z = n => String(n).padStart(2, '0'); return d.getFullYear() + '-' + z(d.getMonth() + 1) + '-' + z(d.getDate()); }, R = id => doc(db, 'aireg', id), S = (u, id) => stRef(storage, 'aireg/' + u + '/' + id + '/0');
+  const newId = () => Array.from(crypto.getRandomValues(new Uint8Array(12)), b => b.toString(16).padStart(2, '0')).join('');
+  const matsu = () => master() ? reqs.filter(r => r.st === 'wait').length : 0;
+  function badge() { const n = matsu(); for (const b of [document.getElementById('aiBtn'), G('aiDocs')]) if (b) { let e = b.querySelector('.ai-bd'); if (!n) { if (e) e.remove(); continue; } if (!e) { e = b.ownerDocument.createElement('b'); e.className = 'ai-bd'; b.appendChild(e); } if (e.textContent !== String(n)) e.textContent = n; } }
+  function start() {   // マスターが使える間だけ、頼みと一覧を見ておく（どちらも数件）
+    if (who === uid()) return; stop(); who = uid();
+    stops = [onSnapshot(collection(db, 'aireg'), s => { reqs = s.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => a.at - b.at); badge(); if (mode === 'list') list(); }, () => {}),
+      onSnapshot(doc(db, 'meta', 'aidocs'), s => { docs = s.exists() ? s.data().list || [] : []; if (mode === 'list') list(); }, () => {})];
+  }
+  function stop() { stops.forEach(f => f()); stops = []; who = ''; reqs = []; docs = []; q = []; F = null; if (mode) close(); badge(); }
+  function box(m) { mode = m; ver++; const p = G('aiP'); p.classList.add('reg'); let b = G('aiReg'); if (!b) { b = p.ownerDocument.createElement('div'); b.id = 'aiReg'; p.appendChild(b); b.addEventListener('click', click); b.addEventListener('input', input); } return b; }
+  function close() { mode = ''; ver++; F = null; q = []; const p = G('aiP'), b = G('aiReg'); if (b) b.remove(); if (p) p.classList.remove('reg'); }
+  const top = (t, back) => '<div class="rg-top"><h2>' + esc(t) + '</h2><button type="button" data-r="' + back + '">' + ic('chevron-left') + '戻る</button></div>', btn = (r, t, id, cls) => '<button type="button" data-r="' + r + '" data-id="' + (id || '') + '"' + (cls ? ' class="' + cls + '"' : '') + '>' + esc(t) + '</button>';
+  const sub = r => [r.kind, jd(r.date), SC[r.scope]].filter(Boolean).join('・');
+  function card(r) {
+    const del = r.op === 'del', nokori = Math.max(1, Math.ceil((r.at + HI - Date.now()) / 864e5)), my = r.uid === uid(), kae = r.kae && docs.find(d => d.id === r.kae);
+    const wait = Date.now() - r.at > 6e5 && r.st === 'ok';
+    const em = r.st === 'wait' ? '管理者のOK待ちです（あと' + nokori + '日で消えます）' : r.st === 'ok' ? (del ? '外すのを待っています…' : '登録を待っています…') + (wait ? '（社内のPCのエク助が止まっているようです。動くと進みます）' : '') : r.st === 'work' ? (del ? '外しています…' : 'AIが読んでいます…（写真や絵だけの紙は、1ページ10〜20秒）') : r.st === 'done' ? '登録しました（' + (r.n || 1) + 'ページ）。エク助に聞いて、答えが元のページと合っているか確かめてください。' : r.st === 'no' ? '登録しないことになりました。' : (r.msg || 'できませんでした。');
+    let b = ''; const m = master();
+    if (r.st === 'wait') b = (m ? btn('view', '中を見る', r.id) + btn('ok', 'OKして登録', r.id, 'pri') + btn('edit', '直す', r.id) : '') + (m && !my ? btn('no', '断る', r.id) : btn('drop', '取り消す', r.id));
+    else if (r.st === 'err') b = (m ? (del ? '' : btn('edit', '直す', r.id)) + btn('ok', 'もう一度', r.id, 'pri') : '') + btn('drop', 'やめる', r.id);
+    else if (r.st === 'done') b = btn('try', 'エク助に聞く', r.id, 'pri') + btn('drop', '知らせを消す', r.id); else if (r.st === 'no') b = btn('drop', '知らせを消す', r.id); else if (r.st === 'ok') b = btn('drop', 'やめる', r.id);
+    return '<div class="rg-c"><b>' + esc((del ? '外す：' : '') + r.title) + '</b>' + (del ? '' : '<small>' + esc(sub(r)) + '</small>') + (r.st === 'wait' || r.st === 'err' ? '<small>' + esc((r.name || '') + '　' + new Date(r.at).toLocaleString('ja-JP', { month: 'numeric', day: 'numeric', hour: 'numeric', minute: '2-digit' })) + '</small>' : '') + (kae && r.st !== 'done' ? '<small>「' + esc(kae.title) + '」（' + esc(jd(kae.date) || '日付なし') + '）と入れ替える</small>' : '') + '<em' + (r.st === 'err' ? ' class="ng"' : '') + '>' + esc(em) + '</em>' + (b ? '<div class="ai-btns">' + b + '</div>' : '') + '</div>';
+  }
+  function list() {
+    const b = box('list'), y = b.scrollTop, mine = reqs.filter(r => master() || r.uid === uid());
+    b.innerHTML = top('登録した資料', 'close') + '<button type="button" class="pri wide" data-r="add">' + ic('file-plus') + '資料を登録する</button><p class="rg-n">登録した資料は、みんながエク助に何度でも聞けます。PDFか写真を、1つずつ登録します。</p>'
+      + (mine.length ? '<h3>登録の頼み</h3>' + mine.map(card).join('') : '')
+      + '<h3>登録ずみ（' + docs.length + '件）</h3>' + (docs.length ? docs.map(d => '<div class="rg-l"><span><b>' + esc(d.title) + '</b><small>' + esc(sub(d)) + '・' + (+d.n || 1) + 'ページ</small>' + (d.nai ? '<small>※ 共有ドライブに元のファイルがありません。</small>' : '') + '</span>' + (master() ? btn('del', '外す', d.id) : '') + '</div>').join('') : '<p class="rg-n">まだありません。</p>')
+      + '<h3>はじめから入っている資料</h3><p class="rg-n">施工要領書（使用材料・ステンレス）、アプリの説明書。</p>';
+    b.scrollTop = y; badge();
+  }
+  // ---- 用紙
+  function form(files) { q = [...files]; next(); }
+  async function next() {
+    let f = q.shift(); if (!f) return list(); if (window.heicFix) f = await window.heicFix(f);
+    const t = f.name.replace(/\.\w+$/, '').replace(/[_　]+/g, ' ').trim().slice(0, 60); F = { f, ext: (f.name.split('.').pop() || '').toLowerCase(), title: /^(image|img[_ ]?\d*|写真|\d+)$/i.test(t) ? '' : t, kind: '', date: ymd(f.lastModified || Date.now()), scope: 'in', kae: '', te: false }; paint();
+  }
+  const onaji = () => docs.find(d => flat(d.title) === flat(F.title));
+  function paint(msg) {
+    const b = box('form'); if (!F.te) { const o = F.title && onaji(); F.kae = o ? o.id : F.id ? F.kae : ''; }
+    const ch = (k, v, t) => '<button type="button" data-k="' + k + '" data-v="' + esc(v) + '" aria-pressed="' + (F[k] === v) + '">' + esc(t) + '</button>';
+    b.innerHTML = top(F.id ? '登録の中身を直す' : '資料を登録する', F.id ? 'list' : 'back') + (F.f ? '<p class="rg-n" style="margin-top:0">' + esc(F.f.name) + '（' + (F.f.size / 1048576 < .1 ? '0.1' : (F.f.size / 1048576).toFixed(1)) + 'MB）' + (q.length ? '　このあと、もう1つあります。' : '') + '</p>' : '')
+      + '<label class="t" for="rgT">資料の名前</label><input type="text" id="rgT" maxlength="60" placeholder="例：アルミテープ カタログ" value="' + esc(F.title) + '"><p class="rg-n">この名前を書いて聞くと、その資料から答えます。</p>'
+      + '<div class="t">種類</div><div class="rg-ch">' + KIND.map(k => ch('kind', k, k)).join('') + '</div>'
+      + '<label class="t" for="rgD">資料の日付</label><input type="date" id="rgD" value="' + esc(F.date) + '"><p class="rg-n">初めは、ファイルの日付が入っています。</p>'
+      + '<div class="t">見せる範囲</div><div class="rg-ch">' + ch('scope', 'in', SC.in) + ch('scope', 'all', SC.all) + '</div>'
+      + (docs.length ? '<label class="t" for="rgK">前の資料と入れ替える</label><select id="rgK"><option value="">入れ替えない（新しく足す）</option>' + docs.map(d => '<option value="' + esc(d.id) + '"' + (d.id === F.kae ? ' selected' : '') + '>' + esc(d.title + '（' + (jd(d.date) || '日付なし') + '）') + '</option>').join('') + '</select>' : '')
+      + '<p class="rg-w">給与・個人情報・パスワード・契約書・注文書は登録しないでください。</p><p class="rg-w" id="rgMsg" role="status" style="color:#b91c1c"' + (msg ? '' : ' hidden') + '>' + esc(msg || '') + '</p>'
+      + '<div class="ai-btns" id="rgBtns">' + (F.id ? btn('save', '直した内容で保存', '', 'pri') : master() ? btn('send1', '登録する', '', 'pri') + btn('send0', 'OK待ちに入れる', '') : btn('send0', '登録を頼む', '', 'pri')) + '</div>';
+  }
+  function input(e) {
+    if (!F) return; const t = e.target; if (t.id === 'rgT') { F.title = t.value; if (!F.te && G('rgK')) { const o = onaji(); F.kae = o ? o.id : ''; G('rgK').value = F.kae; } } if (t.id === 'rgD') F.date = t.value; if (t.id === 'rgK') { F.kae = t.value; F.te = true; }
+  }
+  const tarinai = () => !F.title.trim() ? '資料の名前を書いてください。' : !F.kind ? '種類を選んでください。' : !/^\d{4}-\d\d-\d\d$/.test(F.date) ? '資料の日付を入れてください。' : '';
+  const naka = () => ({ title: F.title.trim().slice(0, 60), kind: F.kind, date: F.date, scope: F.scope, kae: F.kae });
+  async function send(st) {
+    const ng = tarinai(); if (ng) { paint(ng); return G('rgMsg').scrollIntoView({ block: 'center' }); } if (navigator.onLine === false) return paint('電波がありません。つながってから押してください。');
+    const x = F, id = newId(), u = uid(), v = ver; G('rgBtns').innerHTML = '<b role="status">送っています…</b>';
+    try { await uploadBytesResumable(S(u, id), x.f); await setDoc(R(id), { op: 'add', uid: u, name: String(me.name || '').slice(0, 40), ...naka(), ext: x.ext, size: x.f.size, at: Date.now(), st }); }
+    catch (e) { if (stDel) stDel(S(u, id)).catch(() => {}); if (ver === v) paint('送れませんでした。電波の良い所で、もう一度押してください。'); return; }
+    if (ver !== v) return; F = null; q.length ? next() : list();
+  }
+  // ---- 中を見る（管理者が、OKの前に確かめる）
+  async function view(r) {
+    const b = box('view'), v = ver; b.innerHTML = top(r.title, 'list') + '<div id="rgPg"><p class="rg-n">開いています…</p></div>' + (r.st === 'wait' ? '<div class="rg-ft">' + btn('ok', 'OKして登録', r.id, 'pri') + '</div>' : ''); b.scrollTop = 0; const pg = G('rgPg'), D = pg.ownerDocument;
+    try {
+      const f = await getBlob(S(r.uid, r.id)); if (v !== ver) return;
+      if (r.ext !== 'pdf') { const i = D.createElement('img'); i.alt = r.title; i.onerror = () => { if (v === ver) pg.innerHTML = '<p class="rg-w">この形の写真は、ここでは見られません。頼んだ人に確かめてください。</p>'; }; i.src = URL.createObjectURL(f); pg.innerHTML = '<div class="rg-pg"></div>'; pg.firstChild.appendChild(i); return; }
+      const lib = await loadPdfJs(), pdf = await lib.getDocument({ data: new Uint8Array(await f.arrayBuffer()), ...PDF_OPTS }).promise; if (v !== ver) return pdf.destroy();
+      pg.innerHTML = ''; let n = 0;
+      const more = async () => {
+        const e = Math.min(pdf.numPages, n + 10);
+        while (n < e) { const p = await pdf.getPage(++n); if (v !== ver) return pdf.destroy(); const a = p.getViewport({ scale: 1 }), w = Math.min(1400, Math.max(300, pg.clientWidth) * Math.min(2, devicePixelRatio || 1)), vp = p.getViewport({ scale: w / a.width }), cv = document.createElement('canvas'); cv.width = vp.width; cv.height = vp.height; await p.render({ canvasContext: cv.getContext('2d'), viewport: vp }).promise; if (v !== ver) return; const d = D.createElement('div'); d.className = 'rg-pg'; d.appendChild(cv); const s = D.createElement('small'); s.textContent = n + ' / ' + pdf.numPages + 'ページ'; d.appendChild(s); pg.appendChild(d); }
+        if (n < pdf.numPages) { const m = D.createElement('button'); m.type = 'button'; m.className = 'wide'; m.style.marginTop = '12px'; m.textContent = '続きを見る（あと' + (pdf.numPages - n) + 'ページ）'; m.onclick = () => { m.remove(); more(); }; pg.appendChild(m); }
+      }; await more();
+    } catch (e) { if (v === ver) pg.innerHTML = '<p class="rg-w">' + (e && e.name === 'PasswordException' ? 'パスワードがかかっているので開けません。このままでは、エク助も読めません。' : '開けませんでした。電波の良い所で、もう一度開いてください。') + '</p>'; }
+  }
+  const sure = (b, t) => { if (b.dataset.sure) return true; const o = b.textContent; b.dataset.sure = 1; b.textContent = t; setTimeout(() => { if (b.isConnected) { delete b.dataset.sure; b.textContent = o; } }, 5000); return false; };   // 2回押して決める
+  async function click(e) {
+    const b = e.target.closest('button'); if (!b) return; const D = b.dataset, r = reqs.find(x => x.id === D.id);
+    if (D.k && F) { F[D.k] = D.v; b.parentNode.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); return; }
+    try {
+      switch (D.r) {
+        case 'close': return close(); case 'list': F = null; return list(); case 'back': F = null; q = []; return list(); case 'add': return G('aiRegFile').click();
+        case 'send1': return send('ok'); case 'send0': return send('wait');
+        case 'save': { const ng = tarinai(); if (ng) return paint(ng); await updateDoc(R(F.id), naka()); F = null; return list(); }
+        case 'edit': if (r) { F = { id: r.id, title: r.title, kind: r.kind, date: r.date, scope: r.scope, kae: r.kae || '', te: true }; paint(); G('aiReg').scrollTop = 0; } return;
+        case 'view': return r && view(r);
+        case 'ok': if (r) { b.disabled = true; await updateDoc(R(r.id), { st: 'ok' }); if (mode !== 'list') list(); } return;
+        case 'no': if (r && sure(b, 'もう一度押すと断ります')) await updateDoc(R(r.id), { st: 'no' }); return;
+        case 'drop': if (r && (/done|no/.test(r.st) || sure(b, 'もう一度押すと消します'))) { if (r.op === 'add' && stDel && !/done|no/.test(r.st)) await stDel(S(r.uid, r.id)).catch(() => {}); await deleteDoc(R(r.id)); } return;
+        case 'try': if (r) { const t = r.title; close(); c.ask('「' + t + '」の'); } return;
+        case 'del': { const d = docs.find(x => x.id === D.id); if (!d || reqs.some(x => x.op === 'del' && x.kae === d.id) || !sure(b, 'もう一度押すと外します')) return; await setDoc(R(newId()), { op: 'del', uid: uid(), name: String(me.name || '').slice(0, 40), title: d.title, kind: d.kind, date: d.date, scope: d.scope, kae: d.id, ext: d.ext || 'pdf', size: 0, at: Date.now(), st: 'ok' }); }
+      }
+    } catch (x) { b.disabled = false; c.toast('できませんでした。電波の良い所で、もう一度押してください。'); }
+  }
+  return { start, stop, badge, form, list, close, mode: () => mode };
+};
 /* AI（エク助）に聞く画面（2026-12-29）。ポータルのプログラムの終わりに足す（db・auth・storage・esc・uiAlert・uiConfirm を使う）
    質問は aiq/{番号} に置き、社内のPCの「エク助の係」が取りに来て答えを書く。受け取ったら消すので、溜まらない。控えはこの端末の中だけ（10件まで）
    出す・出さないは meta/ai（マスターの設定）。試しの間、使えるのはマスターだけ
@@ -6490,7 +6616,9 @@ import * as aiSt from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-stora
   let P = null, zm = null, win = null;   // P：AIの画面（切り離すと別の窓の中にいる） zm：絵を大きく win：切り離した窓
   const G = id => (P && P.querySelector('#' + id)) || document.getElementById(id), ic = n => `<i class="k-ic" style="--ic:var(--i-${n})"></i>`, uid = () => auth.currentUser ? auth.currentUser.uid : '', master = () => !!(me && me.isMaster);
   const MATSU = 20000, NAGAI = 200000, EXT = ['jpg', 'jpeg', 'png', 'webp', 'gif', 'heic', 'heif', 'avif', 'bmp', 'tif', 'tiff', 'pdf'], MIHON = [['book-open', '施工要領書', '共板の低圧ダクト、長辺600の板厚は？'], ['circle-help', '使い方', '日報はいつまでに入れる？'], ['layout-grid', '画面を開く', '丸ダクト注文の画面を表示して'], ['file-pen-line', '角ダクト注文の下書き', '600×300の直管 L1200 2本と、90°エルボ1個を注文書に入れて'], ['file-pen-line', '丸ダクト注文の下書き', '来週の月曜搬入、ガルバで、200の90°エルボ2個を注文書に入れて'], ['package', '消耗品注文の下書き', 'アルミテープ5巻と、ボルトM8×25 100個を注文書に入れて'], ['file-pen-line', 'フード注文の下書き', '箱型フード 1500×900×500 300×300の開口 吊り穴 1台を注文書に入れて'], ['file-pen-line', '金物注文の下書き', '三角ブラケット 1000×500 L50×6 4台を注文書に入れて']];
-  let on = null, onUid = '', open = false, files = [], log = [], logUid = '', now = null, urls = {};   // now：答えを待っている質問
+  let on = null, onUid = '', open = false, files = [], log = [], logUid = '', now = null, urls = {}, keep = null;   // now：答えを待っている質問　keep：聞いたときに付けた物（答えの下の「登録する」で使う。端末のメモリーの中だけ）
+  // 資料の登録（ai_toroku.js）
+  const TR = aiToroku({ G, ic, uid, master, stDel: aiSt.deleteObject, toast: t => u2Toast(t), ask: t => { const q = G('aiQ'); q.value = t; grow(); q.focus(); q.setSelectionRange(t.length, t.length); } });
   const key = () => 'portalAi:' + uid();
   const load = () => { if (logUid === uid()) return; logUid = uid(); try { log = JSON.parse(localStorage.getItem(key())) || []; } catch (e) { log = []; } };
   const save = () => { log = log.slice(-10); try { localStorage.setItem(key(), JSON.stringify(log.map(({ err, ...x }) => err ? { ...x, err } : x))); } catch (e) {} };
@@ -6585,7 +6713,7 @@ html.ai-open #bugFab { display: none; }
   }
   const qh = (q, n) => '<div class="ai-q">' + esc(q) + (n ? '<small>' + ic('paperclip').replace('k-ic', 'k-ic s') + esc(n) + '</small>' : '') + '</div>';
   const one = (x, i) => qh(x.q, x.n) + '<div class="ai-a">' + (x.go ? '<div class="ai-big">' + esc(x.go) + '</div>' + (x.od ? '<div class="ai-od">' + x.od.map((o, k) => '<div><span><b>' + esc(o.t) + '</b>' + (o.s ? '<small>' + esc(o.s) + '</small>' : '') + (/^data:image\/svg\+xml/.test(o.fig || '') ? '<img class="ai-zu" src="' + esc(o.fig) + '" alt="' + esc(o.t) + 'の図">' : '') + o.bad.map(b => '<em>' + esc(b) + '</em>').join('') + o.note.map(b => '<small>※ ' + esc(b) + '</small>').join('') + (Array.isArray(o.ask) && i === log.length - 1 ? '<div class="ai-btns">' + o.ask.map((a, j) => '<button type="button"' + (a.fig ? ' class="zu"' : '') + ' data-ask="' + (typeof a.v === 'string' ? a.v : j) + '" data-j="' + j + '" data-n1="' + k + '">' + (/^data:image\/svg\+xml/.test(a.fig || '') ? '<img src="' + esc(a.fig) + '" alt="">' : '') + esc(a.n) + '</button>').join('') + '</div>' : '') + '</span>' + (o.qty ? '<strong>' + esc(o.qty) + '</strong>' : '') + '</div>').join('') + '</div>' : '') + ((x.sel || []).length && i === log.length - 1 ? '<div class="ai-btns">' + x.sel.map((y, j) => '<button type="button"' + (y.pri ? ' class="pri"' : '') + ' data-sel="' + j + '">' + esc(y.n) + '</button>').join('') + '</div>' : '')
-    : x.err ? (/^今は使えません/.test(x.err) ? '<div class="ai-kg"><img src="' + aiKao.z + '" alt=""><div class="ai-big">' + esc(x.err) + '</div></div>' : '<div class="ai-big">' + esc(x.err) + '</div>') + '<div class="ai-btns"><button type="button" data-again="' + i + '">もう一度聞く</button></div>' : answer(x)) + '</div>';
+    : x.err ? (/^今は使えません/.test(x.err) ? '<div class="ai-kg"><img src="' + aiKao.z + '" alt=""><div class="ai-big">' + esc(x.err) + '</div></div>' : '<div class="ai-big">' + esc(x.err) + '</div>') + '<div class="ai-btns"><button type="button" data-again="' + i + '">もう一度聞く</button></div>' : answer(x) + (keep && keep.x === x ? '<button type="button" class="ai-keep" data-keep="1">' + ic('file-plus') + 'この資料を登録する（みんなが聞けるように残す）</button>' : '')) + '</div>';
   const waitText = () => { const s = Math.floor((Date.now() - now.t) / 1000); return now.st === 'up' ? '写真・PDFを送っています…' : now.st === 'que' ? `順番待ちです（前に ${now.n || 1} 件）　${s}秒` : now.st === 'work' ? `調べています…　${s}秒` : 'エク助を呼んでいます…'; };
   async function pic(b) {
     const f = b.dataset.f; if (!/^[\w-]+\.png$/.test(f)) return;
@@ -6601,14 +6729,14 @@ html.ai-open #bugFab { display: none; }
   }
   function bar() {
     G('aiFiles').innerHTML = files.map((f, i) => `<button type="button" data-del="${i}" aria-label="${esc(f.name)} を外す">${esc(f.name.length > 24 ? f.name.slice(0, 20) + '…' : f.name)}${ic('x').replace('k-ic', 'k-ic s')}</button>`).join('');
-    G('aiSend').disabled = !!now; G('aiAdd').disabled = !!now;
+    G('aiAsk').hidden = !files.length || !!now; G('aiSend').disabled = !!now; G('aiAdd').disabled = !!now;
   }
   const grow = () => { const q = G('aiQ'); q.style.height = '44px'; q.style.height = Math.max(44, Math.min(160, q.scrollHeight)) + 'px'; };
   const say = t => { const m = G('aiMsg2'); m.textContent = t || ''; m.hidden = !t; };   // 知らせは窓の中に出す（切り離した窓でも見えるように）
 
   function end(o) {   // 答え・誤りを受け取った。置いた質問はすぐ消す
     const n = now; if (!n) return; now = null; clearInterval(n.tick); if (n.stop) n.stop();
-    log.push({ q: n.q, n: n.name || '', ...o }); save(); try { localStorage.removeItem(key() + ':now'); } catch (e) {}
+    log.push({ q: n.q, n: n.name || '', ...o }); keep = !o.err && n.fs && n.fs.length ? { x: log[log.length - 1], fs: n.fs } : null; save(); try { localStorage.removeItem(key() + ':now'); } catch (e) {}
     if (n.sent) deleteDoc(jobs(n.id).d).catch(() => {});
     if (o.err && aiSt.deleteObject) for (let i = 0; i < (n.c || 0); i++) aiSt.deleteObject(jobs(n.id).f(i)).catch(() => {});
     paint();
@@ -6719,9 +6847,13 @@ html.ai-open #bugFab { display: none; }
   async function send() {
     const q = G('aiQ').value.trim(), fs = files; if (now) return;
     say(''); if (!q) { say(fs.length ? '付けた物について、聞きたいことを書いてください。' : '聞きたいことを書いてください。'); G('aiQ').focus(); return; }
+    if (/(登録|覚え)/.test(q) && q.length <= 40) {   // 「この資料を登録して」「登録した資料を見せて」
+      if (fs.length && /(登録|覚え)(を|さ|し|て|頼|た|お)/.test(q)) { files = []; G('aiQ').value = ''; grow(); bar(); return TR.form(fs); }
+      if (!fs.length && /^(登録した|登録ずみの?|登録済みの?)資料(の一覧)?(を|は)?(見せて|表示して|開いて|見たい|出して)?(ください|下さい)?[。？?]*$/.test(q)) { G('aiQ').value = ''; grow(); return TR.list(); }
+    }
     if (!fs.length && (open_(q) || order_(q))) { G('aiQ').value = ''; grow(); return; }
     if (navigator.onLine === false) { say('電波がありません。つながってから聞いてください。'); return; }
-    const id = Array.from(crypto.getRandomValues(new Uint8Array(12)), b => b.toString(16).padStart(2, '0')).join(''), n = now = { id, q, name: fs.map(f => f.name).join('、').slice(0, 120), c: fs.length, st: fs.length ? 'up' : 'wait', t: Date.now() };
+    const id = Array.from(crypto.getRandomValues(new Uint8Array(12)), b => b.toString(16).padStart(2, '0')).join(''), n = now = { id, q, name: fs.map(f => f.name).join('、').slice(0, 120), c: fs.length, fs, st: fs.length ? 'up' : 'wait', t: Date.now() };
     files = []; G('aiQ').value = ''; grow(); paint();
     try {
       await Promise.all(fs.map((f, i) => uploadBytesResumable(jobs(id).f(i), f)));
@@ -6729,6 +6861,10 @@ html.ai-open #bugFab { display: none; }
       n.st = 'wait'; n.sent = true; try { localStorage.setItem(key() + ':now', JSON.stringify({ id, q, name: n.name, c: n.c, t: n.t })); } catch (e) {}
       const p = setDoc(jobs(id).d, { uid: uid(), q, files: fs.map(f => ({ ext: f.name.split('.').pop().toLowerCase() })), st: 'wait' }); watch(); await p;
     } catch (e) { if (now === n) end({ err: n.sent ? '質問を送れませんでした。' : '写真・PDFを送れませんでした。電波の良い所で、もう一度聞いてください。' }); }
+  }
+  function toroku(list) {   // 登録する物を選んだ・ドロップした（大きさ・種類の決まりは、質問に付けるときと同じ）
+    const ok = [], bad = []; for (const f of list) { const x = (f.name.match(/\.(\w+)$/) || [])[1]; if (!EXT.includes(String(x).toLowerCase())) bad.push(f.name + '：写真とPDFだけ登録できます。'); else if (f.size > 50 * 1048576) bad.push(f.name + '：50MBまでです。'); else if (!f.size) bad.push(f.name + '：中身がありません。'); else ok.push(f); }
+    if (bad.length) u2Toast(bad.join('\n')); if (ok.length) TR.form(ok);
   }
   // 大きすぎる写真（10MB超）は、読める大きさのまま軽くする
   const small = async f => { try { const b = await createImageBitmap(f), k = Math.min(1, 4000 / Math.max(b.width, b.height)), c = document.createElement('canvas'); c.width = Math.round(b.width * k); c.height = Math.round(b.height * k); c.getContext('2d').drawImage(b, 0, 0, c.width, c.height); const o = await new Promise(r => c.toBlob(r, 'image/jpeg', .9)); return o ? new File([o], f.name.replace(/\.\w+$/, '') + '.jpg', { type: 'image/jpeg' }) : f; } catch (e) { return f; } };
@@ -6748,30 +6884,33 @@ html.ai-open #bugFab { display: none; }
 
   function build() {
     const p = P = document.createElement('div'); p.id = 'aiP'; p.hidden = true; p.setAttribute('role', 'dialog'); p.setAttribute('aria-label', 'エク助に聞く');
-    p.innerHTML = '<div class="ai-h"><span class="ai-mk">' + KAO + '</span><b>エク助</b><button type="button" id="aiClear" title="控えを消す" aria-label="控えを消す" hidden>' + ic('trash-2') + '</button><button type="button" id="aiPop" title="窓を分ける" aria-label="窓を分ける">' + ic('copy') + '窓を分ける</button><button type="button" id="aiClose" title="閉じる" aria-label="閉じる">' + ic('x') + '</button></div><div id="aiLog"></div>'
-      + '<div class="ai-f"><div id="aiMsg2" role="status" hidden></div><div class="ai-box"><div id="aiFiles"></div><div class="ai-row"><button type="button" id="aiAdd" title="写真・PDFを付ける" aria-label="写真・PDFを付ける">' + ic('paperclip') + '</button><textarea id="aiQ" rows="1" maxlength="1000" placeholder="エク助に聞く" aria-label="聞きたいこと"></textarea><button type="button" id="aiSend" title="聞く" aria-label="聞く">' + ic('arrow-up') + '</button></div></div>'
-      + '<div class="ai-n">間違うことがあります。1回ごとに全部書いてください。<br>給与・個人情報・パスワード・契約書は付けない</div><input type="file" id="aiFile" accept="image/*,.heic,.heif,.pdf,application/pdf" multiple hidden></div>';
+    p.innerHTML = '<div class="ai-h"><span class="ai-mk">' + KAO + '</span><b>エク助</b><button type="button" id="aiDocs" title="登録した資料" aria-label="登録した資料">' + ic('folder-open') + '</button><button type="button" id="aiClear" title="控えを消す" aria-label="控えを消す" hidden>' + ic('trash-2') + '</button><button type="button" id="aiPop" title="窓を分ける" aria-label="窓を分ける">' + ic('copy') + '窓を分ける</button><button type="button" id="aiClose" title="閉じる" aria-label="閉じる">' + ic('x') + '</button></div><div id="aiLog"></div>'
+      + '<div class="ai-f"><div id="aiMsg2" role="status" hidden></div><div class="ai-box"><div id="aiFiles"></div><div id="aiAsk" hidden><button type="button" data-keep="0">' + ic('file-plus') + '聞かずに登録する（みんなが聞けるように残す）</button></div><div class="ai-row"><button type="button" id="aiAdd" title="写真・PDFを付ける" aria-label="写真・PDFを付ける">' + ic('paperclip') + '</button><textarea id="aiQ" rows="1" maxlength="1000" placeholder="エク助に聞く" aria-label="聞きたいこと"></textarea><button type="button" id="aiSend" title="聞く" aria-label="聞く">' + ic('arrow-up') + '</button></div></div>'
+      + '<div class="ai-n">間違うことがあります。1回ごとに全部書いてください。<br>給与・個人情報・パスワード・契約書は付けない</div><input type="file" id="aiFile" accept="image/*,.heic,.heif,.pdf,application/pdf" multiple hidden><input type="file" id="aiRegFile" accept="image/*,.heic,.heif,.pdf,application/pdf" multiple hidden></div>';
     document.body.appendChild(p);
     zm = document.createElement('div'); zm.id = 'aiZoom'; zm.hidden = true; zm.innerHTML = '<div><img alt=""></div><button type="button">閉じる</button>'; p.appendChild(zm);
     zm.querySelector('button').onclick = () => { zm.hidden = true; }; zm.querySelector('img').onclick = () => zm.classList.toggle('big');
     G('aiPop').hidden = !matchMedia('(pointer: fine)').matches || innerWidth < 700; G('aiPop').onclick = () => win ? win.close() : pop();
     G('aiClose').onclick = () => { if (win) { const w = win; back(); w.close(); } show(false); }; G('aiSend').onclick = send; G('aiAdd').onclick = () => G('aiFile').click();
     G('aiFile').onchange = e => { const a = [...e.target.files]; e.target.value = ''; add(a); };
+    G('aiDocs').onclick = () => TR.mode() ? TR.close() : TR.list(); G('aiRegFile').onchange = e => { const a = [...e.target.files]; e.target.value = ''; toroku(a); }; TR.badge();
     let sure = 0; G('aiClear').onclick = () => { if (now) return; if (Date.now() - sure > 6000) { sure = Date.now(); return say('もう一度ごみ箱を押すと、この端末にある質問と答えの控えを消します。'); } sure = 0; say(''); log = []; save(); paint(); };
     const q = G('aiQ'); q.oninput = grow;
     q.onkeydown = e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && e.keyCode !== 229 && matchMedia('(pointer: fine)').matches) { e.preventDefault(); send(); } };
-    p.addEventListener('paste', e => { const a = [...(e.clipboardData && e.clipboardData.files || [])]; if (a.length) { e.preventDefault(); add(a); } });
+    p.addEventListener('paste', e => { const a = [...(e.clipboardData && e.clipboardData.files || [])]; if (a.length) { e.preventDefault(); TR.mode() ? toroku(a) : add(a); } });
     p.addEventListener('dragover', e => { e.preventDefault(); e.stopPropagation(); p.classList.add('drop'); }); p.addEventListener('dragleave', e => { if (!p.contains(e.relatedTarget)) p.classList.remove('drop'); });
-    p.addEventListener('drop', e => { e.preventDefault(); e.stopPropagation(); p.classList.remove('drop'); add([...e.dataTransfer.files]); });
+    p.addEventListener('drop', e => { e.preventDefault(); e.stopPropagation(); p.classList.remove('drop'); TR.mode() ? toroku([...e.dataTransfer.files]) : add([...e.dataTransfer.files]); });
     p.addEventListener('click', e => {
       const b = e.target.closest('button'); if (!b) return; const D = b.dataset;
+      if (D.keep != null) { const a = +D.keep ? keep.fs : files; if (!+D.keep) { files = []; bar(); } return TR.form(a); }
+      if (b.closest('#aiReg')) return;
       if (D.del != null) { files.splice(+D.del, 1); bar(); } else if (D.ex && !now) { q.value = D.ex; send(); }
       else if (D.again != null && !now) { q.value = log[+D.again].q; grow(); q.focus(); if (log[+D.again].n) say('写真・PDFは、もう一度付けてください。'); }
       else if (D.ask) { const x = log.pop(), p = x.od.map(o => o.p), kd = x.kd || 'maru'; KD[kd].F.pick(p[+D.n1], x.od[+D.n1].ask[+D.j].v); odShow(x.q, p.filter(Boolean), x.site, x.head, kd); }
       else if (D.sel != null) { const x = log[log.length - 1], y = x.sel[+D.sel]; if (y.od) return odGo(x, y); const s = (allSites || []).find(a => a.id === y.id); x.sel = []; goto(y.n, y.T, s, y.ok); }
       else if (D.f && b.querySelector('img')) { const g = zm.querySelector('img'); g.src = b.querySelector('img').src; g.alt = D.n; zm.classList.remove('big'); zm.hidden = false; }
     });
-    p.addEventListener('keydown', e => { if (e.key !== 'Escape') return; e.stopPropagation(); if (!zm.hidden) zm.hidden = true; else if (!win) show(false); });
+    p.addEventListener('keydown', e => { if (e.key !== 'Escape') return; e.stopPropagation(); if (!zm.hidden) zm.hidden = true; else if (TR.mode()) TR.close(); else if (!win) show(false); });
     // iPhone：文字を打つ板が出たら、見えている高さに合わせる
     const vv = window.visualViewport, fit = () => { const k = open && innerWidth < 700 && vv && vv.scale < 1.05 && innerHeight - vv.height > 80; p.style.height = k ? vv.height + 'px' : ''; p.style.top = k ? vv.offsetTop + 'px' : ''; p.style.bottom = k ? 'auto' : ''; }; if (vv) { vv.addEventListener('resize', fit); vv.addEventListener('scroll', fit); }
   }
@@ -6780,7 +6919,7 @@ html.ai-open #bugFab { display: none; }
     let w; try { w = window.documentPictureInPicture ? await documentPictureInPicture.requestWindow({ width: 460, height: 720 }) : window.open('', 'aiWin', 'popup,width=460,height=720'); } catch (e) { try { w = window.open('', 'aiWin', 'popup,width=460,height=720'); } catch (x) {} }
     if (!w) return say('窓を分けられませんでした。');
     const d = w.document; d.title = 'エク助'; d.documentElement.lang = 'ja'; d.documentElement.className = 'ui2'; if (document.documentElement.dataset.theme) d.documentElement.dataset.theme = document.documentElement.dataset.theme;
-    document.querySelectorAll('link[rel=stylesheet]').forEach(l => { if (/kyotsu/.test(l.href)) { const n = d.createElement('link'); n.rel = 'stylesheet'; n.href = l.href; d.head.appendChild(n); } }); const c = d.createElement('style'); c.textContent = st.textContent; d.head.appendChild(c);
+    document.querySelectorAll('link[rel=stylesheet]').forEach(l => { if (/kyotsu/.test(l.href)) { const n = d.createElement('link'); n.rel = 'stylesheet'; n.href = l.href; d.head.appendChild(n); } }); const c = d.createElement('style'); c.textContent = st.textContent; d.head.appendChild(c); const c2 = d.createElement('style'); c2.textContent = document.getElementById('aiRegCss').textContent; d.head.appendChild(c2);
     win = w; P.classList.add('pop'); d.body.appendChild(P); document.documentElement.classList.remove('ai-open'); G('aiPop').title = '元の画面に戻す'; G('aiPop').setAttribute('aria-label', '元の画面に戻す'); G('aiPop').innerHTML = ic('corner-down-left') + '元に戻す';
     w.addEventListener('pagehide', () => { if (win === w) { back(); show(true); } }); paint(); G('aiQ').focus();
   }
@@ -6808,10 +6947,10 @@ html.ai-open #bugFab { display: none; }
   }
   function draw() {
     if (!G('ui2User')) return; let b = document.getElementById('aiBtn');
-    if (onUid !== uid()) { onUid = uid(); on = null; urls = {}; if (win) { const w = win; back(); w.close(); } if (open) show(false); if (now) { clearInterval(now.tick); if (now.stop) now.stop(); now = null; } }
+    if (onUid !== uid()) { onUid = uid(); on = null; urls = {}; keep = null; TR.stop(); if (win) { const w = win; back(); w.close(); } if (open) show(false); if (now) { clearInterval(now.tick); if (now.stop) now.stop(); now = null; } }
     if (on === null && master()) { const w = onUid; on = false; getDoc(doc(db, 'meta', 'ai')).then(s => { if (w === onUid) { on = !(s.exists() && s.data().on === false); go(); if (G('aiOn')) G('aiOn').checked = on; } }).catch(() => {}); }
     if (!b) { b = document.createElement('button'); b.type = 'button'; b.id = 'aiBtn'; b.innerHTML = KAO; b.title = 'エク助に聞く（動かせます）'; b.setAttribute('aria-label', 'エク助に聞く'); ugoku(b); document.body.appendChild(b); }
-    const hide = !(on && master()); if (b.hidden !== hide) b.hidden = hide;
+    const hide = !(on && master()); if (b.hidden !== hide) b.hidden = hide; if (hide) TR.stop(); else TR.start(); TR.badge();
   }
   function card() {
     const ps = G('panelSettings'), at = G('nfOn') || G('bugSw'); if (!ps || !at || G('aiCard') || !master()) return;
@@ -6858,7 +6997,7 @@ document.getElementById('ptestNotify').onclick = async function () {
 };
 </script>
 <div style="position:fixed;top:0;left:0;right:0;height:3px;background:#c00;z-index:99999;pointer-events:none;"></div>
-<div id="ptestLabel" style="position:fixed;top:calc(env(safe-area-inset-top) + 6px);left:50%;transform:translateX(-50%);z-index:99999;pointer-events:none;background:#c00;color:#fff;font-weight:800;font-size:12px;padding:2px 10px;border-radius:10px;white-space:nowrap;transition:opacity .5s;">試し用3（AIアイコン）（本番ではありません）12/30 11:33</div>
+<div id="ptestLabel" style="position:fixed;top:calc(env(safe-area-inset-top) + 6px);left:50%;transform:translateX(-50%);z-index:99999;pointer-events:none;background:#c00;color:#fff;font-weight:800;font-size:12px;padding:2px 10px;border-radius:10px;white-space:nowrap;transition:opacity .5s;">試し用3（AIアイコン）（本番ではありません）12/30 12:24</div>
 <script>setTimeout(function () { var l = document.getElementById('ptestLabel'); if (l) { l.style.opacity = '0'; setTimeout(function () { l.remove(); }, 600); } }, 4000);</script>
 </body>
 </html>
