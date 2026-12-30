@@ -118,7 +118,7 @@ function addLogoutBtn(name) {
     if (ui && ui.modal) ui.modal(auth === kyo ? '<p>ログアウトしますか？</p>' : '<p>ログアウトしますか？<br>この端末の現場管理ポータルなども、いっしょにログアウトになります（同じアカウントのため）。</p>', go, 'ログアウト');
     else go();
   };
-  tb.insertBefore(b, tb.querySelector('.mVer'));
+  tb.insertBefore(b, tb.querySelector('.mVer')); const ma = $('btnLogoutMachi'); if (ma) ma.remove();
 }
 
 function start() {

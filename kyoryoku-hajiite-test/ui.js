@@ -36,12 +36,15 @@
   var more = $('btnMore'), menu = $('moreMenu');
   if (more) { more.textContent = '設定'; more.title = '客先情報・会社の設定・画面となぞり方・フィードバック'; }
   if ($('btnSettings')) $('btnSettings').textContent = '画面・なぞり方の設定';
+  // ログインの確かめが終わるまで、「ログアウト」の場所を空けておく（あとから足されてメニューが動かないように。login.js の addLogoutBtn が入れ替える）
+  if (menu && !$('btnLogout') && menu.querySelector('.mVer')) { var ma = document.createElement('button'); ma.id = 'btnLogoutMachi'; ma.type = 'button'; ma.disabled = true; ma.textContent = 'ログアウト'; ma.style.visibility = 'hidden'; menu.insertBefore(ma, menu.querySelector('.mVer')); }
   if (more && menu) more.addEventListener('click', function () {   // 元は上の帯の右の下に出す。帯の横（スマホは上）に出し直す
     if (menu.hidden) return;
-    var r = more.getBoundingClientRect(), h = menu.offsetHeight, w = menu.offsetWidth, yoko = r.top > innerHeight - 90 && r.left > 100;
-    menu.style.right = 'auto';
-    if (yoko) { menu.style.left = Math.max(6, innerWidth - w - 6) + 'px'; menu.style.top = Math.max(6, r.top - h - 8) + 'px'; }
-    else { menu.style.left = (r.right + 8) + 'px'; menu.style.top = Math.max(6, Math.min(r.bottom - h, innerHeight - h - 6)) + 'px'; }
+    var r = more.getBoundingClientRect(), w = menu.offsetWidth, yoko = r.top > innerHeight - 90 && r.left > 100;
+    menu.style.right = menu.style.top = 'auto';   // 下の端を決めて置く。開いたあとで一番上にボタンが足されても（アカウント管理）、ほかのボタンは動かない（2026-12-30）
+    if (yoko) { menu.style.left = Math.max(6, innerWidth - w - 6) + 'px'; menu.style.bottom = innerHeight - r.top + 8 + 'px'; }
+    else { menu.style.left = (r.right + 8) + 'px'; menu.style.bottom = Math.max(6, innerHeight - r.bottom) + 'px'; }
+    menu.style.maxHeight = innerHeight - parseFloat(menu.style.bottom) - 6 + 'px';
   });
 
   // ---------- 拾い：左 ----------
