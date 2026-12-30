@@ -125,7 +125,7 @@
     try {
       if (!window.HAJIITE_TEST) await matsu();
       var x = await srv('mitsuGet', { key: key }); if (S.proj.mitsuKey !== key) return;
-      var m = x.text ? JSON.parse(x.text) : null; G.yomi = ''; if (window.HAJIITE_SHO) window.HAJIITE_SHO.uke(key, x);   // 承認の記録（sho.js）
+      var m = x.text ? JSON.parse(x.text) : null; G.yomi = ''; if (window.HAJIITE_SHO) window.HAJIITE_SHO.uke(key, x, true);   // 承認の記録（sho.js）
       if (m && m.key === key && m.at > (G.M.at || 0)) { G.M = katachi(m, key); G.M.hozonAt = G.M.at; await kv('current', G.M); }
       else if (m && m.key === key && m.at === G.M.at && !G.M.hozonAt) G.M.hozonAt = G.M.at;   // ドライブと同じ＝保存してある
       if (UI.mada) UI.mada();
@@ -1131,11 +1131,11 @@
   function yomiE() {
     var d = E[G.kd], n = function (k) { return num(d[k]); }, x = { kubun: KB.map(function (v) { return String(v || '').trim(); }) }, sp;
     var sl = function () { return [0, 1, 2, 3, 4].map(function (i) { var v = d['s' + i], w = num(v); return v == null ? '' : w == null ? v : w; }); };
-    var iru = function (l) { for (var i = 0; i < l.length; i++) if (!(n(l[i][0]) > 0)) return l[i][1] + 'を入れてください'; return ''; };
+    var iru = function (l) { for (var i = 0; i < l.length; i++) if (!(n(l[i][0]) > 0)) return l[i][1] + 'を入れてください'; else if (l[i][0] !== 'qty' && n(l[i][0]) > 9999) return l[i][1] + 'が大きすぎます（9,999 まで）'; return ''; };   // けた違いの打ちまちがいを止める（2026-12-30 深いテスト）
     var hm = HT[G.kd] ? hinOf(d.kj) : null;
     if (hm) {   // 登録の品目：拾いの品目と同じ形（kind hin）で足す
       var it = { kind: 'hin', sizeType: hm.sizeType }, dl = C.dims(it);
-      for (var di = 0; di < dl.length; di++) { var dv = n('z' + dl[di][0]); if (dv > 0) it[dl[di][0]] = dv; else if (!dl[di][2]) { x.err = dl[di][1] + 'を入れてください'; return x; } }
+      for (var di = 0; di < dl.length; di++) { var dv = n('z' + dl[di][0]); if (dv > 9999) { x.err = dl[di][1] + 'が大きすぎます（9,999 まで）'; return x; } if (dv > 0) it[dl[di][0]] = dv; else if (!dl[di][2]) { x.err = dl[di][1] + 'を入れてください'; return x; } }
       if ((x.err = iru([['n', hinKazu(hm).replace(/（.*$/, '')]]))) return x;
       var zs = String(d.zsz || '').trim(), sz = !dl.length ? (hm.sizeType === 'NO' && zs ? '#' + zs : zs) : /^(BL|CL)$/.test(hm.sizeType) ? C.sizeText(Object.assign(it, { no: zs })) : C.sizeText(it);
       x.g = { kind: 'hin', tab: C.hinCat(hm), hinId: hm.id, name: hm.name, sizeType: hm.sizeType, calc: hm.calc, size: sz, W: it.W || 0, H: it.H || 0, D: it.D || 0, unit: hm.unit || '個', qty: n('n') }; x.memo = sz;
@@ -1169,6 +1169,7 @@
       var q = { table: G.kd === 'round' ? '丸ダクト' : d.table, kj: d.kj, s: sl() }; ['ik', 'zs', 'kh'].forEach(function (k) { if (d[k]) q[k] = d[k]; }); if (d.inn) q.inn = num(d.inn);
       x.g = { kind: 'hyo', q: q, unit: d.unit || '個', qty: n('n') }; x.memo = q.s.filter(function (v) { return v !== ''; }).join('×');
     }
+    if (x.g && !(x.g.qty > 0)) { x.err = '数量が 0 になります。長さを確かめてください'; return x; }
     if (teKiOk() && !x.err) { var d2 = E[G.kd], rr = function (k) { var v = Ki.ritsu(d2[k]); return v > 0 ? v : null; };
       if (['kgr', 'kur'].some(function (k) { return isNaN(Ki.ritsu(d2[k])); })) { x.err = '掛率は 0.45 か 45% のように入れてください'; return x; }
       if (d2.kiki) { x.kiki = d2.kiki; } if (d2.kiki || (G.kd === 'kiki' && (d2.fz || []).some(function (f) { return f.kiki; }))) { x.kgr = rr('kgr'); x.kur = rr('kur'); } }
@@ -1283,4 +1284,4 @@
   window.NTSM_READY.then(function () { if (!G.M) load(); });
 })();
 
-;(window.HJ_HAN = window.HJ_HAN || {})['gamen.js'] = 'h20261230-08t12301430';
+;(window.HJ_HAN = window.HJ_HAN || {})['gamen.js'] = 'h20261230-09t12301501';
