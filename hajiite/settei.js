@@ -180,6 +180,7 @@
 
   function hiraku() {
     P.hidden = false; $('stIma').textContent = '見積書の会社の欄'; $('stF').innerHTML = '<p>読んでいます…</p>'; $('stPv').innerHTML = ''; $('stBar').innerHTML = ''; $('stSave').hidden = true;
+    if (root.HajiiteShoshiki) root.HajiiteShoshiki.yomu();
     Promise.all([yomu(true), hitoYomu()]).then(function (a) { var d = a[0]; ST.hito = a[1]; ST.miru = !ST.hito.kan; $('stSave').hidden = ST.miru; W = JSON.parse(JSON.stringify(d)); ST.nao = false; ST.sel = null; form(); mihon(); }, function (e) { $('stF').innerHTML = '<p class="na">会社の設定を読めませんでした：' + UI.esc(e.message) + '</p>'; });
   }
   // 弊社のマスターだけ：ポータルの名簿のうち、はじいて君と弊社の単価を使える社員（まだ開いたことのない人も）
@@ -231,13 +232,14 @@
     var e = UI.esc, I = function (k, lb, ph) { return '<label>' + lb + '<input data-w="' + k + '" value="' + e(W[k]) + '"' + (ph ? ' placeholder="' + ph + '"' : '') + '></label>'; };
     $('stF').innerHTML = (ST.miru ? '' : ST.hajime ? '<p class="stHj">まだ保存していません。' + (root.HJ_KAI ? '自分の会社の住所・電話・ロゴ・印を入れてください。' : '前の見積書の社名・ロゴと、請求管理と同じ住所で始めています。') + '</p>' : '') +
       '<h2>見積書の書式と色</h2><div class="stSk">' + SHIKI.map(function (s) { var c = iroOf(W, s.k), on = W.shiki === s.k; return '<button type="button" data-sk="' + s.k + '" aria-pressed="' + on + '"><i data-kj="' + s.k + '" style="background:linear-gradient(' + c.koi + ' 55%,' + c.usu + ' 55%)"></i>' + s.na + '</button>'; }).join('') + '</div>' + iroRan() +
-      '<p class="hint">表紙・工事内訳書・内訳明細書に効きます。右の見本を下に送ると、3枚とも見られます。見積書ごとに書式を変えるときは、見積書の画面の左の欄で選びます。色は書式ごとに覚えます。</p>' +
+      '<p class="hint">表紙・工事内訳書・内訳明細書に効きます。右の見本を下に送ると、3枚とも見られます。見積書ごとに書式を変えるときは、見積書の画面の左の欄で選びます。色は書式ごとに覚えます。</p><div id="stSkO"></div>' +
       '<h2>会社の情報</h2>' + I('name', '社名') + '<div class="stRow">' + I('zip', '〒', root.HJ_KAI ? '530-0001' : '661-0961') + I('tel', 'TEL') + I('fax', 'FAX') + '</div>' + I('addr', '住所') +
       '<label>ほかの行（1行ずつ。例：登録番号）<textarea data-w="hoka" rows="2">' + e(W.hoka) + '</textarea></label>' +
       '<h2>ロゴ・角印</h2><div class="stGs">' + gz('logo', W.logo, 'ロゴなし', 'ロゴ（PNG か JPEG）') + gz('kaku', W.kaku, '角印なし', '角印（背景が透明な PNG）', mmOf(W.hai.kaku.w)) + '</div>' +
       shoninRan() + hankoRan() +
       '<p class="hint">印は本当の大きさ（mm）で表紙に出ます。画像に書かれた細かさ（電子印鑑は 300dpi）か、ファイル名の「○mm」から読みます。違うときは大きさの欄を直してください。</p><p class="hint">画像は選ぶか、欄に落とすとすぐ見本に出ます（保存を押すまでは見積書は変わりません）。公開の場所には置かず、はじいて君を使える人だけが読める所に入れます。</p>';
     var c = iroOf(W, W.shiki); Array.prototype.forEach.call($('stF').querySelectorAll('.stIro'), function (b) { waAwase(b, c[b.getAttribute('data-iro')]); });
+    if (root.HajiiteShoshiki) root.HajiiteShoshiki.ran($('stSkO'), !!ST.miru);   // 自社の書式を追加するお願い（shoshiki.js）
     $('stF').classList.toggle('miru', !!ST.miru); if (ST.miru) Array.prototype.forEach.call($('stF').querySelectorAll('input,textarea,select,button'), function (t) { t.disabled = true; });
   }
   // 色の欄：色を見て選ぶ・RGB の数字（0〜255）。文字の色は変えない
@@ -412,4 +414,4 @@
   api.hiraku = hiraku;
 })(typeof window !== 'undefined' ? window : this);
 
-;(window.HJ_HAN = window.HJ_HAN || {})['settei.js'] = 'h20261230-01';
+;(window.HJ_HAN = window.HJ_HAN || {})['settei.js'] = 'h20261230-02';
