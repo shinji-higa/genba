@@ -1282,4 +1282,4 @@
   window.NTSM_READY.then(function () { if (!G.M) load(); });
 })();
 
-;(window.HJ_HAN = window.HJ_HAN || {})['gamen.js'] = 'hk20261230-07t12301328';
+;(window.HJ_HAN = window.HJ_HAN || {})['gamen.js'] = 'hk20261230-07t12301341';

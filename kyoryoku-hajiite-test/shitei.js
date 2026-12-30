@@ -281,11 +281,11 @@
     for (var i = 0; i < 600 && !H.G.co; i++) await new Promise(function (r) { setTimeout(r, 500); }); if (!H.G.co) return;
     if (Z.dir && Z.dir.name !== winNa('はじいて君_' + H.G.co)) Z.dir = null;   // 会社が変わった人。前の会社のフォルダには書かない
     if (!Z.dir) {   // 初めて開いたPC：保存先を聞く（2026-12-27 ユーザー「最初に起動したときにどこに保存するか聞いた方がよくない？」）。登録やパスワードの窓が出ている間は待つ
-      if (Z.nashi || root.HJ_SHI_KIKANAI) return; while ($('tanW') || $('tanH') || !$('modal').hidden) await new Promise(function (r) { setTimeout(r, 500); }); if (Z.dir || !P.hidden) return; Z.kiku = true; hiraku(); return;
+      if (Z.nashi || root.HJ_SHI_KIKANAI) return; while ($('tanW') || $('tanH') || !$('modal').hidden || Array.prototype.some.call(document.querySelectorAll('[id$=Pane]'), function (p) { return p !== P && p.id !== 'sumPane' && p.getClientRects().length; })) await new Promise(function (r) { setTimeout(r, 500); }); if (Z.dir || !P.hidden) return; Z.kiku = true; hiraku(); return;
     }
     Z.kyoka = await Z.dir.queryPermission({ mode: 'readwrite' }); if (Z.kyoka === 'granted') setTimeout(function () { kakidasu(true); }, 3000); else B.hidden = false; if (!P.hidden) kaku0();
   })();
   root.HajiiteShitei = { Z: Z, kakidasu: kakidasu, hiraku: hiraku, erabu: erabu };
 })(typeof window !== 'undefined' ? window : this);
 
-;(window.HJ_HAN = window.HJ_HAN || {})['shitei.js'] = 'hk20261230-07t12301328';
+;(window.HJ_HAN = window.HJ_HAN || {})['shitei.js'] = 'hk20261230-07t12301341';

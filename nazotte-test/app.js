@@ -3208,9 +3208,16 @@
     try { var r = await window.NTSM.drive('bukkenHan', { id: id }); if (S.proj.driveId === id && r.han && r.han !== S.proj.han && [].concat(S.proj.hanT || []).indexOf(r.han) < 0 && $('modal').hidden && !S.tracing) kyogo(r, true); } catch (e) { }
   }
   document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible' && hanAt && Date.now() - hanAt > 600000) hanMiru(); });
+  // 開き終わるまで（本物で10秒前後）、前の物件を触れないようにする。触れると、その間に直した分が、開き終わったときに黙って消える（2026-12-30 運営の通しで見つけた）
+  function ooi() {
+    if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+    var o = document.createElement('div'), k = function (e) { e.stopPropagation(); e.preventDefault(); }; o.className = 'yomuOoi'; o.innerHTML = '<p>物件を開いています…</p>'; document.body.appendChild(o); window.addEventListener('keydown', k, true);
+    return function () { window.removeEventListener('keydown', k, true); o.remove(); };
+  }
   async function openBukken(id) {
+    if (document.querySelector('.yomuOoi')) return false;
     $('bkPane').hidden = true;
-    toast('物件を読んでいます…');
+    toast('物件を読んでいます…'); var hazusu = ooi();
     try {
       var g = await window.NTSM.drive('bukkenGet', { id: id, na: (function (b) { return b ? [b.client, b.name].filter(Boolean).join('／') : ''; })((BK || []).filter(function (x) { return x.id === id; })[0]) });
       var o = JSON.parse(g.hiroi);
@@ -3230,7 +3237,7 @@
       delete o.proj.info.name;
       await loadProject(o.proj, pdfs, true);
       toast('開きました：' + (o.proj.info.no ? o.proj.info.no + ' ' : '') + (o.proj.name || '（物件名なし）') + (miss ? '（図面 ' + miss + '枚がドライブにありません）' : ''), miss > 0); return true;
-    } catch (e) { toast('開けませんでした：' + e.message, true); return false; }
+    } catch (e) { toast('開けませんでした：' + e.message, true); return false; } finally { hazusu(); }
   }
   $('fileProj').onchange = async function () {
     var f = $('fileProj').files[0]; $('fileProj').value = '';

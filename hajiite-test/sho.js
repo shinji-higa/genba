@@ -288,4 +288,4 @@
   window.HAJIITE_SHO = { hyoshiMihon: hyoshiMihon, nakaMihon: nakaMihon, kaishaKawatta: function (d) { K = d; fKey = null; dasu(); }, dasu: dasu, uke: uke, shirabe: shirabe, kagi: kagi, kagiJi: kagiJi, aku: aku, tojiru: tojiru, onaji: onaji, pages: function () { return PG; }, naka: naka, print: function (on) { style.textContent = on ? '@page{size:A4 portrait;margin:0}' : ''; document.body.classList.toggle('hj-print', !!on); } };
 })();
 
-;(window.HJ_HAN = window.HJ_HAN || {})['sho.js'] = 'h20261230-06t12301328';
+;(window.HJ_HAN = window.HJ_HAN || {})['sho.js'] = 'h20261230-06t12301341';

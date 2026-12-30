@@ -39,4 +39,4 @@
   };
 })(typeof window !== 'undefined' ? window : this);
 
-;(window.HJ_HAN = window.HJ_HAN || {})['kikikake.js'] = 'hk20261230-07t12301328';
+;(window.HJ_HAN = window.HJ_HAN || {})['kikikake.js'] = 'hk20261230-07t12301341';
