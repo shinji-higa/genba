@@ -102,7 +102,7 @@
   async function load() {
     var p = S.proj, key = p.mitsuKey, isNew = !key;
     if (isNew) { key = p.mitsuKey = Mi.shin().key; UI.changed(); }
-    G.M = Mi.shin(key);
+    G.M = Mi.shin(key); if (window.HAJIITE_SHO) window.HAJIITE_SHO.tojiru();   // 承認済みの鍵は、開き直すと掛かる（kagi.js）
     G.undo = []; G.redo = []; G.sel = null; G.open = null; G.R = null; G.naosu = 0; G.entKey = null; G.zen = false;   // 「全部に同じ答え」は初めは外す（2026-12-17 ユーザー「デフォはチェック外しておいて」。付いたままだと、1階の板厚を直したら2階も変わった）
     G.yomi = isNew ? '' : 'yomu';   // 前の見積を読み終わるまで直せない（読めていないまま直して保存すると、前の見積を上書きしてしまうため）
     var c = await kv('current'); if (S.proj.mitsuKey !== key) return;
@@ -199,17 +199,24 @@
       h < 6 ? '丸ダクトの継手に取付費を入れなくなります（継手は物の単価だけ）' : '', h < 7 ? '角丸は、角の長辺から板厚を決めて、その板厚の1台の値段になります（面積は使いません）' : '', h < 5 ? 'メーカー品（機器・制気口・ベントキャップなど）は、物の単価が空白でも決まります。取付は見積書の「同上取付費」に入ります（物の値段は見積で入れる・支給品なら「御社支給」）' : ''].filter(Boolean);
   }
   function modosu() {
-    if (!G.undo.length) return UI.toast('これ以上は戻せません');
+    if (!G.undo.length) return UI.toast('これ以上は戻せません'); if (kagiU(G.undo)) return;
     var u = G.undo.pop();
     G.redo.push(ima_(u)); if (G.redo.length > 40) G.redo.shift();
     hirogeru(u); UI.toast('ひとつ戻しました');
   }
   // 戻したあとに、戻す前の形へ進む（2026-12-17 ユーザー「一つ戻ると戻った状態からの進むも追加」）
   function susumu() {
-    if (!G.redo.length) return UI.toast('これ以上は進めません');
+    if (!G.redo.length) return UI.toast('これ以上は進めません'); if (kagiU(G.redo)) return;
     var u = G.redo.pop();
     G.undo.push(ima_(u)); if (G.undo.length > 40) G.undo.shift();
     hirogeru(u); UI.toast('ひとつ進みました');
+  }
+  // 承認済みの鍵が掛かっているとき：承認した中身が変わる「戻す・進む」はしない（書式・原価など、承認が外れない物は戻せる）
+  function kagiU(l) {
+    var s = window.HAJIITE_SHO; if (!s || !s.kagi()) return false; var M = G.M, it = S.proj.items, u = l[l.length - 1], ok;
+    if (u.charAt(0) === '\u0001') { var o = JSON.parse(u.slice(1)); G.M = o.M; S.proj.items = o.items; } else G.M = JSON.parse(u);
+    try { ok = s.onaji(); } finally { G.M = M; S.proj.items = it; keisan(); }
+    if (!ok) window.HAJIITE_KAGI.tomeru(); return !ok;
   }
   function ima_(u) { return u.charAt(0) === '\u0001' ? '\u0001' + JSON.stringify({ M: G.M, items: S.proj.items }) : JSON.stringify(G.M); }   // 今の形を、u と同じ形で控える
   function hirogeru(u) {
@@ -267,7 +274,7 @@
     if (e.ctrlKey && /^z$/i.test(e.key) && !/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName) && $('modal').hidden) { e.preventDefault(); modosu(); }
     if (e.ctrlKey && /^y$/i.test(e.key) && !/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName) && $('modal').hidden) { e.preventDefault(); susumu(); }
   });
-  function dasu() { if (G.tab === 'sum') sumDasu(); else if (G.tab === 'mitsu') byoga(); else if (G.tab === 'te') teByoga(); else if (G.tab === 'sho' && window.HAJIITE_SHO) window.HAJIITE_SHO.dasu(); else if (G.tab === 'jik' && window.HAJIITE_YOSAN) window.HAJIITE_YOSAN.dasu(); }
+  function dasu() { if (G.tab === 'sum') sumDasu(); else if (G.tab === 'mitsu') byoga(); else if (G.tab === 'te') teByoga(); else if (G.tab === 'sho' && window.HAJIITE_SHO) window.HAJIITE_SHO.dasu(); else if (G.tab === 'jik' && window.HAJIITE_YOSAN) window.HAJIITE_YOSAN.dasu(); if (window.HAJIITE_KAGI) window.HAJIITE_KAGI.dasu(); }
 
   // ---------------- 見積の画面 ----------------
   te.innerHTML = '<div class="hjTeIn"><div class="hjTeHd"><h2>手拾い入力</h2><p>図面に無い物や、拾いで拾えない物を、ここで打ち込んで足します。足した物は「見積」に入ります。</p></div><div id="hjEnt"></div><div id="hjTeMsg"></div><h3>手で足した物 <span id="hjTeN"></span> <small class="hjTeH">行を押すと、上の欄で直せます</small></h3><div id="hjTeList"></div></div>';
@@ -1256,4 +1263,4 @@
   window.NTSM_READY.then(function () { if (!G.M) load(); });
 })();
 
-;(window.HJ_HAN = window.HJ_HAN || {})['gamen.js'] = 'h20261230-04t12301035';
+;(window.HJ_HAN = window.HJ_HAN || {})['gamen.js'] = 'h20261230-05t12301124';
