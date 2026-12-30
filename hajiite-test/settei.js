@@ -414,4 +414,4 @@
   api.hiraku = hiraku;
 })(typeof window !== 'undefined' ? window : this);
 
-;(window.HJ_HAN = window.HJ_HAN || {})['settei.js'] = 'h20261230-09t12301501';
+;(window.HJ_HAN = window.HJ_HAN || {})['settei.js'] = 'h20261230-10t12301507';

@@ -156,4 +156,4 @@ if (typeof module !== 'undefined') module.exports = { std, FIRST, tidy, canSteel
   if (typeof window === 'undefined') root.exports = module.exports; else root.JuryoCalc = module.exports;
 })(typeof window !== 'undefined' ? window : module);
 
-;(window.HJ_HAN = window.HJ_HAN || {})['juryo_calc.js'] = 'h20261230-09t12301501';
+;(window.HJ_HAN = window.HJ_HAN || {})['juryo_calc.js'] = 'h20261230-10t12301507';
