@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8">
+<title>現場SDS（試作）</title>
+<meta name="robots" content="noindex, nofollow">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+:root{color-scheme:light;--ink:#1d1f21;--sub:#3f4347;--line:#9ea3a8;--bg:#e8eaed}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Hiragino Sans","Noto Sans JP","Yu Gothic UI",Meiryo,sans-serif;overflow-x:clip}
+header{position:sticky;top:0;z-index:5;background:#1d1f21;color:#fff;display:flex;align-items:center;gap:8px;min-height:54px;padding:4px 14px}
+header h1{font-size:18px;margin:0;flex:1;line-height:1.25}
+header button{background:none;border:0;color:#fff;font:inherit;font-weight:700;min-height:44px;padding:0 10px 0 0}
+main{max-width:620px;margin:0 auto;padding:14px 14px 110px}
+button,label.btn{cursor:pointer;font-family:inherit;color:inherit}
+.btn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:58px;border-radius:12px;border:2px solid #1d1f21;background:#1d1f21;color:#fff!important;font-size:18px;font-weight:700;padding:4px 8px;text-align:center}
+.btn.w{background:#fff;color:#1d1f21!important}.btn:disabled{background:#6e7479;border-color:#6e7479}
+.btn svg{width:26px;height:26px;flex:none}.two{display:flex;gap:10px}
+input[type=file]{position:absolute;opacity:0;width:1px;height:1px}
+input[type=file]:focus-visible+label,button:focus-visible,input:focus-visible,textarea:focus-visible,summary:focus-visible{outline:3px solid #0b63ce;outline-offset:2px}
+input[type=text],input[type=date],textarea{width:100%;min-height:50px;border:1.5px solid #6e7479;border-radius:10px;padding:10px 12px;font:inherit;background:#fff;color:var(--ink);-webkit-appearance:none}
+textarea{min-height:84px;resize:vertical;display:block}
+input::placeholder,textarea::placeholder{color:#5a5f64;opacity:1}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:14px}
+.it{background:#fff;border:1px solid var(--line);border-radius:12px;padding:8px;text-align:left;font-size:16px;font-weight:700;line-height:1.35;display:flex;flex-direction:column;gap:6px;overflow-wrap:anywhere}
+.it .ph,.nop{height:120px;border-radius:8px;background:#d5d9dd;display:flex;align-items:center;justify-content:center;overflow:hidden;width:100%;color:var(--sub);font-size:14px;font-weight:400}
+.it img{width:100%;height:100%;object-fit:cover}
+h2{font-size:20px;margin:26px 0 8px;line-height:1.35}h2:first-child{margin-top:4px}
+h3{font-size:17px;margin:20px 0 8px}
+.lead{margin:0 0 10px}
+#cam{display:flex;gap:12px;align-items:center;margin-bottom:10px}#cam img{width:120px;height:120px;object-fit:cover;border-radius:10px;background:#d5d9dd}#cam>div{flex:1}
+.ch{display:flex;flex-wrap:wrap;gap:8px}
+.ch button{min-height:46px;padding:6px 14px;border-radius:10px;border:1.5px solid #6e7479;background:#fff;font-size:16px;line-height:1.3;text-align:left}
+.ch button[aria-pressed=true]{background:#1d1f21;color:#fff;border-color:#1d1f21;font-weight:700}
+.pk{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.pk button{background:#fff;border:1.5px solid var(--line);border-radius:12px;padding:8px 2px;font-size:13px;opacity:1}.pk img{width:60px;height:60px;display:block;margin:0 auto 2px;opacity:.45}
+.pk button[aria-pressed=true]{border:3px solid #1d1f21;padding:6.5px 1px;font-weight:700}.pk button[aria-pressed=true] img{opacity:1}
+.msg{font-weight:700;margin:12px 2px}
+.top{display:flex;gap:12px;background:#fff;border-radius:12px;padding:12px;align-items:center}
+.top>img{width:104px;height:104px;object-fit:cover;border-radius:8px}
+.top h2{margin:0 0 6px;font-size:21px;overflow-wrap:anywhere}
+.cls{display:inline-block;font-weight:700;border-radius:6px;padding:4px 10px;font-size:15px;border:1.5px solid #1d1f21}
+.c1{background:#d3121b;color:#fff}.c2{background:#ffd800;color:#111}.c3{background:#0b57b8;color:#fff}.c0,.c{background:#fff}
+.pic{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0 0;justify-content:space-around;background:#fff;border-radius:12px;padding:10px 6px}
+.pic div{text-align:center;font-size:13px;font-weight:700;flex:1 0 70px}.pic img{width:62px;height:62px;display:block;margin:0 auto 2px}
+.ppe{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.ppe div{background:#fff;border-radius:12px;padding:10px;font-weight:700;font-size:16px;line-height:1.4;text-align:center}
+.ppe svg{width:54px;height:54px;display:block;margin:0 auto 4px}
+.row{background:#fff;border-radius:12px;padding:4px 14px}
+.row p{margin:0;padding:11px 0;border-bottom:1px solid #c3c7cb;overflow-wrap:anywhere}.row p:last-child{border:0}.row b{display:block;font-size:14px;color:var(--sub)}
+.old{font-weight:700;color:#a11212;margin:12px 2px 0}
+.foot{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--line);padding:10px 14px calc(10px + env(safe-area-inset-bottom));z-index:6}
+.foot div{max-width:592px;margin:0 auto;display:flex;gap:10px}
+.note{color:var(--sub);font-size:14px;margin:14px 2px 0}
+.link{background:none;border:0;text-decoration:underline;font-size:16px;min-height:44px;padding:0 6px}
+#pages img,#paper img{width:100%;display:block;background:#fff;border:1px solid var(--line);margin-bottom:10px}
+#ov{position:fixed;inset:0;background:var(--bg);z-index:20;overflow:auto;padding:0 10px 90px}
+#ov .btn{position:fixed;left:14px;right:14px;bottom:14px;width:auto}
+@media(min-width:560px){.grid{grid-template-columns:repeat(3,minmax(0,1fr))}.ppe{grid-template-columns:repeat(4,minmax(0,1fr))}.pk{grid-template-columns:repeat(5,minmax(0,1fr))}}
+.warn{font-weight:700;color:#a30d14;font-size:16px;line-height:1.6;margin:14px 0}
+.lb{display:block;font-weight:700;margin:14px 0 4px}
+@media print{@page{size:A4 portrait;margin:0}html,body{background:#fff;margin:0}header,.foot,#m>*:not(#paper){display:none!important}main{max-width:none;margin:0;padding:0}#paper img{width:99.5%;border:0;margin:0 auto;break-inside:avoid}#paper img+img{break-before:page}}
+</style></head><body>
+<header><button id="back" hidden>‹ 戻る</button><h1 id="ttl">現場SDS（試作）</h1></header>
+<main id="m"></main>
+<div class="foot" id="foot" hidden><div id="fb"></div></div>
+<script src="read.js?v=20261230-04"></script><script src="doc.js?v=20261230-04"></script><script src="app.js?v=20261230-04"></script>
+</body></html>
