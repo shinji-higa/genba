@@ -69,7 +69,7 @@ html[data-theme=dark] .hjT tr.d.ok td, html[data-theme=dark] .hjT tr.op.ok td { 
 .hjT .rw { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px 10px; margin-top: 8px; } .hjT .rw label { display: flex; flex-direction: column; gap: 3px; font-size: 12.5px; font-weight: 700; color: var(--ink2); } .hjT .rw input, .hjT .rw select { font-size: 14px; padding: 5px 8px; font-weight: 400; }
 .hjKara { padding: 30px; text-align: center; color: var(--mut); }
 
-.hjT tr.g td.w { padding-top: 3px; padding-bottom: 3px; white-space: nowrap; } .hjT .wr { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; font-weight: 600; } .hjT .wr input { width: 46px; padding: 2px 5px; font-size: 13.5px; text-align: right; }
+.hjT tr.g td.w { padding-top: 3px; padding-bottom: 3px; white-space: nowrap; } .hjT .wr { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; font-weight: 600; } .hjT .wr input { width: 46px; padding: 2px 5px; font-size: 13.5px; text-align: right; } @media (max-width: 900px) { .hjT tr.g .wr { gap: 2px; } .hjT tr.g .wr input { width: 34px; padding: 2px 3px; } }   /* iPad の縦向きで、割増の欄が金額に重なっていた（2026-12-30） */
 
 /* 下の合計 */
 #hjTot, .hjTot2 { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 24px; padding: 9px 16px; background: #1f2937; color: #fff; font-size: 14px; } #hjTot:empty, .hjTot2:empty { display: none; }
@@ -108,6 +108,7 @@ html[data-theme=dark] .hjT tr.d.ok td, html[data-theme=dark] .hjT tr.op.ok td { 
   body.hj-print #hjSho { display: block; height: auto; } body.hj-print .hjSide, body.hj-print #hjMsg2, body.hj-print .hjTot2 { display: none !important; }
   body.hj-print .pg tr.mt td { background: none; box-shadow: none; }
   body.hj-print .hjBody, body.hj-print #hjPages { display: block; padding: 0; overflow: visible; background: #fff; }
+  body.hj-print #hjSho, body.hj-print .hjBody, body.hj-print #hjPages { display: block !important; height: auto !important; max-height: none !important; min-height: 0 !important; overflow: visible !important; background: #fff !important; padding: 0 !important; }   /* 縦向き（900px まで）の画面の決まりが紙にも残り、iPad で灰色のページが挟まっていた（2026-12-30） */
   html:has(body.hj-print) { height: auto; overflow: visible; } body.hj-print { overflow: visible; } body.hj-print #hjPages .pw { width: auto; height: auto; overflow: visible; box-shadow: none; break-after: page; } body.hj-print #hjPages .pg { transform: none; } body.hj-print #hjPages .pw:last-child { break-after: auto; }
 }
 
@@ -183,6 +184,7 @@ html[data-theme=dark] .hjT .nt { color: #93c5fd; }
 .pg.jk table.t { font-size: 10.5px; } .pg.jk table.t th { font-size: 10.5px; letter-spacing: 0; padding: 3px 2px; line-height: 1.25; } .pg.jk table.t td { padding: 2.5px 4px; white-space: nowrap; overflow: hidden; } .pg.jk tr.i td.nm { padding-left: 12px !important; } .pg.jk tr.tot td { font-size: 11px; } .pg.jk tr.chu td { border: 0; padding-top: 6px; color: #b91c1c; font-size: 11.5px; font-weight: 700; }
 @media print {
   body.hj-printJ { background: #fff; height: auto; overflow: visible; } body.hj-printJ > *:not(#hjJPr) { display: none !important; } html:has(body.hj-printJ) { height: auto; overflow: visible; }
+  body.hj-ipad #hjPages .pw, body.hj-ipad #hjJPr .pw { width: 794px !important; height: 1060px !important; overflow: hidden !important; } body.hj-ipad #hjPages .pg, body.hj-ipad #hjJPr .pg { transform: scale(.944) !important; transform-origin: 50% 0 !important; }   /* iPad の Safari は紙の周りに自分の余白を付けるので、1枚を少し小さくして収める */
   body.hj-printJ #hjJPr { display: block; } body.hj-printJ #hjJPr .pw { break-after: page; } body.hj-printJ #hjJPr .pw:last-child { break-after: auto; }
 }
 @media screen and (max-width: 1250px) { .jkT .j2 { width: 112px; } .jkT .j6 { width: 92px; } .jkT .j7 { width: 80px; } .jkT .j3b { width: 66px; } .jkT .j3 { width: 54px; } }

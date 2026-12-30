@@ -200,8 +200,7 @@
     var c = chu(G.J), go = function () {
       kami.innerHTML = pages().map(function (p) { return '<div class="pw">' + p + '</div>'; }).join('');
       var t = document.title; document.title = namae(); style.textContent = '@page{size:A4 portrait;margin:0}'; document.body.classList.add('hj-printJ');   // 題名がPDFのファイル名になる
-      var end = function () { window.removeEventListener('afterprint', end); document.title = t; style.textContent = ''; document.body.classList.remove('hj-printJ'); kami.innerHTML = ''; };
-      window.addEventListener('afterprint', end); window.print();
+      window.HAJIITE_SHO.insatsuSuru(function () { document.title = t; style.textContent = ''; document.body.classList.remove('hj-printJ'); kami.innerHTML = ''; });
     };
     if (c.length) UI.modal('<p>' + c.map(esc).join('<br>') + '</p><p>このまま印刷しますか？</p>', function () { setTimeout(go, 50); }, 'このまま印刷'); else go();
   }
@@ -230,4 +229,4 @@
   window.HAJIITE_YOSAN = { dasu: dasu, pages: pages, book: book };
 })();
 
-;(window.HJ_HAN = window.HJ_HAN || {})['yosan_gamen.js'] = 'hk20261230-12';
+;(window.HJ_HAN = window.HJ_HAN || {})['yosan_gamen.js'] = 'hk20261230-13';
