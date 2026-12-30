@@ -334,7 +334,7 @@ auth.languageCode = 'ja';   // パスワード再設定のメールと画面を�
 // 端末の控え（電波なしでも見られる）は1つのタブだけが持つ。2つ目からのタブは、開いている間だけの控えでサーバーと直接やりとりする。
 // 前は全部のタブで控えを分け合っていて、サーバーとやりとりするタブが裏にあると、ほかのタブに最新が届くまで約28秒待っていた（2026-11-05 確認）
 const db = initializeFirestore(app, { localCache: persistentLocalCache({ tabManager: persistentSingleTabManager() }) });
-const APP_VER = 'Ver.ポータル20261229-23（試し3 12/30 10:28）';
+const APP_VER = 'Ver.ポータル20261229-23（試し3 12/30 10:44）';
 /* 更新の内容（2026-11-16 ユーザー指示）。新しい Ver に入れ替わったあと最初に開いたとき、まだ見ていない Ver の分を窓で出す。設定の「更新履歴を見る」でも全部見られる。
    載せるもの（2026-11-16 ユーザー決定）：増えた機能／使う人が気づく不具合の直し（困っていた・報告が来たもの。裏の直しは載せない）／押す場所や使い方が変わる見た目の変更（色や大きさだけの変更は載せない）。
    1項目は短い1〜2文、です・ます、日本語と es（スペイン語）。who：all＝全員、mgr＝現場管理者とマスターだけ（この2つだけ）。
@@ -5902,7 +5902,7 @@ const aiChumon = (() => {
   async function hiraku(src, id, ok) {
     const a = document.createElement('iframe'); a.id = id; a.tabIndex = -1; a.setAttribute('aria-hidden', 'true'); a.style.cssText = 'position:fixed;left:-9999px;top:0;width:10px;height:10px;border:0;visibility:hidden'; document.body.appendChild(a);
     const b = a.contentDocument.createElement('iframe'); b.src = new URL(src, location.href).href; a.contentDocument.body.appendChild(b);   // 2重にして、ポータルの保存の入口が見えないようにする
-    for (let i = 0; i < 150; i++) { const w = b.contentWindow; try { if (w && ok(w)) { w.S = w.blank(); return w; } } catch (e) {} await new Promise(r => setTimeout(r, 100)); }
+    for (let i = 0; i < 150; i++) { const w = b.contentWindow; try { if (w && ok(w)) { w.S = (w.blank || w.blankSlip)(); return w; } } catch (e) {} await new Promise(r => setTimeout(r, 100)); }
     a.remove(); throw new Error('注文書の決まりを読み込めませんでした。電波を確かめてください。');
   }
   let eng = null;   // 見えない maru.html
@@ -6057,6 +6057,119 @@ const aiShomo = (() => {
   }
   return { read, engine, make, pick, openForm, put, KOTOBA, norm };
 })();
+/* エク助：書いた文から、角ダクト注文書の下書きを作る（2026-12-30 ユーザー「角ダクトの下書きも簡単な形から作って」）
+   ・今できる形は 直管（短管・定尺）・エルボ（角度つきも）・ホッパー・S管・閉止板。ほかの形は、まだだと知らせる
+   ・読むのはここの決まり（AIには送らない）。自動で入る寸法・間違いの判定・図・板厚は denpyo.html の物をそのまま使う（denpyo.html は変えていない）
+   ・図の向きで形が変わる所（ホッパーの寄せ、高さが変わるときの上下）は、書いていなければ選んでもらう */
+const aiKaku = (() => {
+  const CNT = '(?:個|本|枚|ヶ|ケ|コ|こ|台|つ|丁)', KAZU = { 一: 1, 二: 2, 三: 3, 四: 4, 五: 5, 六: 6, 七: 7, 八: 8, 九: 9, 十: 10 }, PAIR = /(?<![A-Z\d./])\d{2,4}(?:\.\d)?×\d{2,4}/i,
+    KI = k => '(?<![A-Z])' + k + '(?:1\\s*[=:]\\s*|1\\s+(?=\\d{2})|\\s*[=:]?\\s*)',   // 「L1200」は L＝1200。「L1=200」「L1 200」だけ L1 と読む
+    MARU = /丸ダクト|スパイラル|φ|パイ(?!プ)|フレキ|ニップル/;
+  const MADA = /チャンバー|ボックス|BOX|ドレン|消音\S*?エルボー?|ハリマキ|梁巻き?|[二三]又|三叉|角丸|勾配\S*|キャンバス|器具短管|切板|ハゴイタ|ガラリ|陣笠|額縁|ガクブチ|タイコ|変形短管|管末勾配|2枚取り|角度ホッパー|ホッパーR|フレダクト/i;
+  const TYPES = [['f_elb', /角度エルボー?|角?エルボー?|曲がり/], ['f_s', /S管|S字管?/i], ['f_hop', /角?ホッパー/], ['r', /レジューサー?|レデューサー?|片落ち?管?/], ['f_hei', /閉止(?:板|蓋|フタ|め)?/], ['straight', /直管|短管|直ダクト|定尺/]];
+  const ELB = ['内角外角', '内R外角', '内角外R', '内直外角', '内直', '両R'], UD = ['地平', '天平', '芯'];
+  const norm = t => String(t).normalize('NFKC').replace(/[−–‐]/g, '-').replace(/(?<![\d×])(\d{1,2}),(\d{3})(?!\d)/g, '$1$2').replace(/[φΦϕ∅⌀]/g, 'φ').replace(/(\d)\s*[xX✕╳*×]\s*(?=\d)/g, '$1×').replace(new RegExp('([一二三四五六七八九十])(?=' + CNT + ')', 'g'), (_, k) => KAZU[k])
+    .replace(new RegExp(KI('W') + '(\\d+)\\s*[×、,]?\\s*' + KI('H') + '(\\d+)', 'gi'), '$1×$2').replace(/\s*(?:→|⇒|➡|->|=>)\s*|(?<=\d)\s*から\s*(?=\d+×)/g, '→');
+  const KIKU = /教えて|知りたい|とは|方法|やり方|作り方|使い方|違い|何|なに|なぜ|どう|どこ|どれ|どの|いくら|重さ|強度|写真|画面/;
+  const find = s => { for (const [k, re] of TYPES) { const m = s.match(re); if (m) return [k, m]; } return null; };
+  const qtyRe = '×?\\s*(\\d+)\\s*' + CNT;
+  function split(t) {   // 1つずつに分ける。数が出るまでは前の続き（「600×300の直管、L1200、2本」）
+    const a = []; for (const x of t.split(/[、,;\n]|(?<=[個本枚ヶケコこ台つ丁])\s*(?:と|それと|あと|および)\s*/)) {
+      let b = x.trim(), m; const re = new RegExp('^(.*?\\d\\s*' + CNT + ')\\s*(.+)$'); while ((m = b.match(re)) && /\d/.test(m[2]) && (find(m[2]) || PAIR.test(m[2]) || /\d\s*L|L\s*=?\d/i.test(m[2]) && new RegExp(CNT).test(m[2]))) { a.push(m[1]); b = m[2].replace(/^[をと、\s]+/, ''); }
+      if (/[^\sをはがのにでへもと。.・]/.test(b)) a.push(b);
+    }
+    const out = [], kazu = s => new RegExp(qtyRe).test(s); for (const b of a) { const q = out[out.length - 1]; if (q && !kazu(q) && (!find(b) || !find(q)) && !MADA.test(b) && !aiChumonOnly(b)) out[out.length - 1] = q + ' ' + b; else out.push(b); }
+    return out;
+  }
+  const kotoba = s => typeof aiShomo !== 'undefined' && aiShomo.KOTOBA.test(aiShomo.norm(s)), aiChumonOnly = s => !PAIR.test(s) && !find(s) && !!aiChumon.find(s);
+  /* 1つ分を読む */
+  function one(src, mae, mei) {
+    let s = src; const p = { src: src.trim(), bad: [], note: [], sel: {} }, take = re => { const m = s.match(re); if (m) s = s.slice(0, m.index) + ' ' + s.slice(m.index + m[0].length); return m; };
+    let m = take(/(?:部材)?(?:NO|№)\.?\s*([A-Z]*-?\d+)|(?<![A-Z])((?:SA|RA|OA|EA|SEA|KEA)-?\d+(?:-\d+)?)/i); if (m) p.no = (m[1] || m[2]).toUpperCase();
+    m = s.match(MADA) || (mei && !find(s) && (aiChumon.find(s) || [])[1]); if (m) { p.bad.push('「' + m[0] + '」は、まだ下書きできません。角ダクト注文書の画面から入れてください。'); p.mada = 1; return p; }
+    m = take(/定尺\s*([346])\s*尺|([346])\s*尺(?:の?定尺)?/); if (m) { p.type = 'straight'; p.kind = '定尺'; p.ita = (m[1] || m[2]) + '尺'; } else if (/定尺/.test(s)) { p.type = 'straight'; p.kind = '定尺'; }
+    for (const k of ELB) if (s.includes(k)) { p.kind = k; p.type = 'f_elb'; s = s.replace(k, ' '); break; }
+    m = find(s); if (m) { p.type = p.type || m[0]; s = s.slice(0, m[1].index) + ' ' + s.slice(m[1].index + m[1][0].length); if (p.type === 'f_elb') { m = s.match(/^(.*?)(?<![\d×])(\d{2,3}(?:\.\d)?)\s*$/); } const x = find(s); if (x && x[0] !== p.type) p.bad.push('部材が2つ書いてあります。「、」で分けてください。'); }
+    if (p.type === 'r') p.type = 'f_hop';
+    const all = [...s.matchAll(new RegExp(qtyRe, 'g'))], q = all[all.length - 1]; if (q) { p.qty = +q[1]; s = s.slice(0, q.index) + ' ' + s.slice(q.index + q[0].length); }
+    m = take(/(?<![\d×])(\d{1,3}(?:\.\d)?)\s*(?:°|度)/); if (m) p.A = +m[1]; else if (p.type === 'f_elb' && (m = src.match(/(?<![\d×.])(15|22\.5|30|45|60|90)\s*の?(?:角度|角)?エルボ/) || src.match(/エルボー?\s*(15|22\.5|30|45|60|90)(?![\d×.])/))) { p.A = +m[1]; s = s.replace(new RegExp('(?<![\\d×.])' + m[1].replace('.', '\\.') + '(?![\\d×.])'), ' '); }
+    m = take(/地地\s*(\d+)\s*(DN|UP|下がり|上がり)|地地\s*(DN|UP)\s*(\d+)/i); if (m) { p.base = '地地' + (/UP|上/i.test(m[2] || m[3]) ? 'UP' : 'DN'); p.baseVal = m[1] || m[4]; }
+    m = take(/地平|天平/); if (m) p.base = m[0]; m = take(/(?:天地)?(?:芯割り?|芯|センター|中心)/); if (m) { p.shin = 1; }
+    m = take(/(\d+(?:\.\d)?)\s*(?:t(?![a-z])|ミリ厚)/i) || take(/(?<![A-Z])t\s*(\d\.\d+)/i); if (m) p.t = m[1];
+    m = take(/(正FG|相FG|内FG|内T|FG|TDC|共板|T2|ドン補|切|T)\s*-\s*(正FG|相FG|内FG|内T|FG|TDC|共板|T2|ドン補|切|T)(?![A-Z管])/i); const jn = x => /^(TDC|共板|T)$/i.test(x) ? 'T' : x;
+    if (m) p.joints = [jn(m[1]), jn(m[2])]; else { m = take(/(?:両方|両側|両端)?\s*((?:正|相|内)FG|FG|TDC|内T|共板|ドン補)(?:フランジ|工法)?/i); if (m) { const j = jn(m[1]); if (p.type === 'f_hei') p.kind = j === 'FG' ? 'FG' : '共板'; else p.joints = [j, j]; } }
+    m = take(new RegExp('(?:(?:ずれ|ズレ|フリ|フレ|振り)\\s*[=:]?\\s*|' + KI('F') + ')(-?\\d+)', 'i')) || take(/(\d+)\s*(?:mm)?\s*の?(?:ずれ|ズレ|フリ|フレ|振り)/); if (m) p.F = +m[1];
+    m = take(new RegExp('(?:内R\\s*[=:]?\\s*|' + KI('R') + ')(\\d+)', 'i')); if (m) p.R = +m[1]; m = take(/横\s*[=:]?\s*(\d+)/); if (m) p.X = +m[1]; m = take(/縦\s*[=:]?\s*(\d+)/); if (m) p.Y = +m[1];
+    m = take(new RegExp('(?:(?:全長|長さ)\\s*[=:]?\\s*|' + KI('L') + ')(\\d+(?:\\.\\d+)?)\\s*(mm|m)?(?![a-z])', 'i')) || take(/(?<![×\d])(\d+)\s*L(?![A-Z])/i); if (m) p.L = m[2] && m[2].toLowerCase() === 'm' ? Math.round(+m[1] * 1000) : +m[1];
+    m = p.L == null && (take(/(\d+)×(\d+)×(\d+)\s*L(?![A-Z])/i)); if (m) { p.L = +m[3]; s = m[1] + '×' + m[2] + ' ' + s; }
+    if (p.L == null) { m = take(/(?<![×\d.])(\d+(?:\.\d+)?)\s*(?:m(?!m)|メートル)/i); if (m) p.L = Math.round(+m[1] * 1000); }
+    const saki = /^[^\d]*→\s*\d/.test(s), kuchi = [...s.matchAll(/(\d+(?:\.\d)?)×(\d+(?:\.\d)?)(?:×(\d+(?:\.\d)?))?/g)]; s = s.replace(/\d+(?:\.\d)?(?:×\d+(?:\.\d)?){1,2}/g, ' ');
+    if (/φ/.test(s)) { p.bad.push('丸の口がある形（角丸など）は、まだ下書きできません。角ダクト注文書の画面から入れてください。'); p.mada = 1; return p; }
+    p.k1 = kuchi[0] && [+kuchi[0][1], +kuchi[0][2]]; p.k2 = kuchi[1] && [+kuchi[1][1], +kuchi[1][2]]; if (saki && p.k1 && !p.k2 && mae && (mae.k2 || mae.k1)) { p.k2 = p.k1; p.k1 = mae.k2 || mae.k1; p.note.push('元の大きさは、1つ前と同じ ' + p.k1.join('×') + ' にしています。'); } for (const k of kuchi) if (k[3]) { if (p.L == null) p.L = +k[3]; else p.note.push('長さが2つ書いてあるので、L' + p.L + ' にしています。'); }
+    if (kuchi.length > 2) p.bad.push('大きさが3つ以上書いてあります。「、」で分けてください。');
+    const ns = (s.replace(/mm|ミリ/gi, ' ').match(/\d+(?:\.\d+)?/g) || []).map(Number); if (p.L == null && ns.length === 1 && ns[0] >= 50 && /^(straight|f_hop|f_s)$/.test(p.type || (mae && mae.type))) { p.L = ns[0]; ns.pop(); } p.amari = ns.some(x => x >= 50); if (ns.length) p.note.push('「' + ns.join('」「') + '」が何の数か読めませんでした。注文書で確かめてください。');
+    const rest = s.replace(/\d+(?:\.\d+)?/g, ' ').replace(/mm|ミリ|ダクト|サイズ|フランジ|工法|を|の|が|で|は|に|も|と|へ|から|両方|両側|[×→\-－・:：()（）「」。.\s]/g, ' ').trim().split(/\s+/).filter(Boolean);
+    if (rest.length) p.note.push('「' + rest.join('」「') + '」は読めませんでした。注文書で直してください。' + (rest.some(x => /圧|厨房|排煙/.test(x)) ? '圧力・用途は、注文書の「ダクト仕様」で選びます。' : ''));
+    if (!p.type && mae && !p.k2) { p.type = mae.type; p.kind = p.kind || mae.kind; if (p.A == null) p.A = mae.A; if (mae.ita && !p.ita) p.ita = mae.ita; p.note.push('形は、1つ前と同じにしています。'); } else if (!p.type) { p.type = p.k2 ? 'f_hop' : 'straight'; p.note.push('形が書いていないので、' + (p.k2 ? 'ホッパー' : '直管') + 'にしています。'); }
+    if (!p.k1 && mae && (mae.k2 || mae.k1)) { p.k1 = mae.k2 || mae.k1; p.note.push('大きさは、1つ前と同じ ' + p.k1.join('×') + ' にしています。'); }
+    if (!p.k1) p.bad.push('大きさ（幅×高さ）を書いてください。例：600×300'); if (p.qty == null) p.bad.push('数を書いてください。'); else if (!p.qty) p.bad.push('数は1以上で書いてください。');
+    return p;
+  }
+  /* 文を読む。角ダクトの注文でなければ null。mix＝丸ダクト・消耗品と混ざっている */
+  function read(text, now) {
+    let t = norm(text).trim(); if (/[?？]\s*$|(?:ですか|ますか|とは|は)\s*$/.test(t)) return null;
+    const verb = aiChumon.VERB.test(t); t = t.replace(aiChumon.VERB, ''); const mei = /角ダクト|矩形(?:ダクト)?/.test(t); if (mei) t = t.replace(/(?:角ダクト|矩形(?:ダクト)?)(?:注文書?)?(?=\s*(?:で|に|へ|の|を|:|、|,|\s|\d))\s*(?:で|に|へ|の|を|:|、|,)?|角ダクト|矩形(?:ダクト)?/g, ' '); t = t.replace(/^\s*の?(?:注文書|注文|下書き)(?:に|へ|で|は|を|の|:|：)?\s*/, '').trim();
+    const zenK = kotoba(t), h = aiChumon.head(t, now), frag = split(h.t), list = [], hit = s => !MARU.test(s) && !!(PAIR.test(s) && ((find(s) && find(s)[0] !== 'r') || /→/.test(s) || !aiChumon.find(s) && !zenK) || /ホッパー|閉止板/.test(s) || MADA.test(s) && !kotoba(s) || mei);
+    if (!frag.some(hit)) return null; let mix = false, mae = null;
+    for (const f of frag) { const tuzuki = mae && !MARU.test(f) && !find(f) && !kotoba(f) && !aiChumon.find(f) && /\d/.test(f), k = hit(f) || (mae && !MARU.test(f) && find(f) && find(f)[0] !== 'r') || tuzuki; if (!k) { mix = true; continue; } const p = one(f, mae, mei); if (p.amari && /^(f_elb|f_hei)$/.test(p.type) && !PAIR.test(f) && !mei) { mix = true; continue; } list.push(p); if (!p.mada && p.k1) mae = p; }
+    list.head = { date: h.date, mat: h.mat, bad: h.bad }; list.mix = mix;
+    if (!list.length || (!verb && (KIKU.test(t) || (!mix && list.some(p => !p.mada && (p.qty == null || !p.k1)))))) return null; return list;
+  }
+  let eng = null;   // 見えない denpyo.html
+  const engine = () => eng = eng || aiChumon.hiraku(O_KIND.kaku.src, 'aiEngK', w => w.fxAuto && w.itemErrors && w.S && w.TYPES.f_hop.base.includes('地平')).catch(e => { eng = null; throw e; });
+  /* 読んだ物を、注文書の部材の形にする。ask＝選んでもらう物 */
+  function make(w, p) {
+    const o = { t: p.src, s: '', bad: p.bad.slice(), note: p.note.slice(), qty: p.qty == null ? '' : p.qty + '本' }; if (p.mada || !p.type || !p.k1) return o;
+    let type = p.type, kind = p.kind || ''; const kaku90 = type === 'f_elb' && p.A != null && p.A !== 90; if (kaku90) { if (kind && kind !== '両R') o.bad.push('90°でない「' + kind + '」のエルボは、まだ下書きできません。'); type = 'f_kel'; kind = '半径'; }
+    const it = w.newItem(type), T = w.TYPES[type]; if (T.kinds) it.kind = kind || T.kinds[0]; it.uf = {}; const set = (k, v) => { it.d[k] = String(v); it.uf[k] = true; w.fxAuto(it, k); }, big = [...p.k1, ...(p.k2 || []), p.L || 0].find(x => x > 9999); if (big) o.bad.push('寸法は9999までです（' + big + '）。');
+    if (p.ita) it.o = { ita: p.ita }; const [W, H] = p.k1, [W2, H2] = p.k2 || p.k1, sel = p.sel || {};
+    if (type === 'straight') { set('W', W); set('H', H); if (p.k2) o.bad.push('口の大きさが変わる物はホッパーです。「ホッパー」と書いてください。'); if (kind === '定尺') { if (p.L != null) o.note.push('定尺なので、長さ ' + p.L + ' は入れません。'); if (!p.ita) o.note.push('板の大きさが書いていないので、6尺にしています。'); } else if (p.L) set('L', p.L); else o.bad.push('長さを書いてください（例：L1200）。'); }
+    else if (type === 'f_hei') { set('W1', W); set('H1', H); }
+    else {
+      set('W1', W); set('H1', H); if (p.k2) { set('W2', W2); set('H2', H2); } else if (type === 'f_hop') o.bad.push('先の大きさを書いてください（例：600×300→400×300）。');
+      if (type === 'f_kel') set('A', p.A); else if (type === 'f_elb' && p.A == null) o.note.push('角度が書いていないので、90°にしています。');
+      if (type === 'f_hop' || type === 'f_s') { if (p.L) set('L1', p.L); else o.bad.push('長さを書いてください（例：L500）。'); }
+      if (type === 'f_s') { if (p.F) { set('F1', p.F); if (p.F > 0) o.note.push('図と逆に振るときは「ずれ-' + p.F + '」と書いてください。'); } else o.bad.push('ずれを書いてください（例：ずれ200）。'); }
+      if (p.R != null && /R1/.test(Object.keys(it.d).join()) && w.fxDef(it).f.some(f => f[0] === 'R1')) set('R1', p.R); else if (p.R != null) o.note.push('この形に R は入れられません。');
+      if (w.fxDef(it).f.some(f => f[0] === 'X')) { if (p.X && p.Y) { set('X', p.X); set('Y', p.Y); } else o.bad.push('「' + kind + '」は、内側の横と縦も書いてください（例：横100 縦100）。'); }
+      if (p.k2 && type === 'f_hop') { const y = p.F != null ? 'F' : W === W2 ? '芯' : sel.yose || (p.shin ? '芯' : ''); if (y === 'F') set('F1', p.F); else if (y) set('F1', y === '芯' ? (W - W2) / 2 : y === '上' ? 0 : W - W2); else if (!o.bad.length) { o.bad.push('幅が ' + W + '→' + W2 + ' に変わります。上から見た図で、どの形か選んでください。'); o.ask = [['芯', '芯', (W - W2) / 2], ['上側がまっすぐ', '上', 0], ['下側がまっすぐ', '下', W - W2]].map(([n, yose, F1]) => { const c = JSON.parse(JSON.stringify(it)); c.d.F1 = String(F1); c.d.F2 = String(W - W2 - F1); c.base = '無'; return { n, v: { yose }, fig: zu(w, c) }; }); } }
+      if (p.base && (H !== H2 || /地地/.test(p.base))) { it.base = p.base; it.baseVal = p.baseVal || ''; } else if (H !== H2) { const b = sel.ud || (p.shin ? '芯' : ''); if (b) it.base = b; else if (!o.bad.length) { o.bad.push('高さが ' + H + '→' + H2 + ' に変わります。上下のそろえ方を選んでください。'); o.ask = UD.map(x => ({ n: x === '地平' ? '地平（下をそろえる）' : x === '天平' ? '天平（上をそろえる）' : '芯（真ん中）', v: { ud: x } })); } }
+    }
+    if (p.joints && T.ends && T.ends.length) { if (p.joints.some(j => j === '正FG')) o.bad.push('正FGは鋼材も選ぶので、まだ下書きできません。画面から入れてください。'); else { it.joints = T.ends.map((_, i) => p.joints[i]); it.kimeta = 1; } }
+    if (p.t) { const t = w.T_PICK.find(x => +x === +p.t); if (t) it.t = t; else o.bad.push('板厚 ' + p.t + 't は選べません（' + w.T_PICK.join('・') + '）。'); }
+    if (p.no) it.no = p.no; it.qty = p.qty == null ? '' : String(p.qty); if (!o.bad.length) o.bad.push(...w.itemErrors(it)); const at = it.t ? {} : w.autoThick(w.longSide(it), it); if (at.over) o.note.push(at.over + '。');
+    o.t = w.itemName(it) + (type === 'f_elb' ? ' 90°' : ''); o.s = [p.no ? 'NO.' + p.no : '', w.summary(it).replace(/^\S*?(?:（[^）]*）)? (?=W1 )/, ''), w.jointText(it), w.thickOf(it) ? w.fmtT(w.thickOf(it)) : ''].filter(Boolean).join('　'); if (o.ask) o.s = W + '×' + H + '→' + W2 + '×' + H2 + (p.L ? '　L' + p.L : ''); if (!o.bad.length) { o.it = JSON.parse(JSON.stringify(it)); o.fig = zu(w, it); } return o;
+  }
+  /* 注文書と同じ図。絵（img）にして出すので、中の字は動かない */
+  function zu(w, it) {
+    try { const d = w.document.createElement('div'); d.innerHTML = w.draw(it); const v = d.querySelector('svg'); if (!v) return ''; d.style.cssText = 'position:absolute;left:0;top:0;width:600px'; w.document.body.appendChild(d); let b = (v.getAttribute('viewBox') || '').split(/[\s,]+/).map(Number); try { const g = v.getBBox(); if (g.width > 20 && g.height > 20) { b = [g.x - 10, g.y - 10, g.width + 20, g.height + 20].map(Math.round); v.setAttribute('viewBox', b.join(' ')); } } catch (e) {} d.remove(); v.setAttribute('xmlns', 'http://www.w3.org/2000/svg'); if (b.length === 4) { v.setAttribute('width', b[2]); v.setAttribute('height', b[3]); } v.removeAttribute('style'); const x = new XMLSerializer().serializeToString(v); return x.length < 60000 ? 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(x) : ''; } catch (e) { return ''; }
+  }
+  const pick = (p, v) => { p.sel = { ...(p.sel || {}), ...v }; }, openForm = () => aiChumon.openForm(/denpyo\.html/);
+  async function put(its, add, h) {
+    const w = await aiChumon.junbi(openForm, add), S = w.S, n = S.items.length, no = x => String(x.no || '').trim(), used = S.items.map(no), kaburi = its.filter((x, i) => x.no && (used.includes(no(x)) || its.findIndex(y => no(y) === no(x)) !== i)); if (kaburi.length) throw new Error('部材NO ' + kaburi[0].no + ' は、もう使われています。番号を変えて書いてください。');
+    const mine = its.map(no).filter(Boolean);
+    its.forEach(x => {
+      const it = w.JSON.parse(JSON.stringify(x)); it.id = w.uid(); if (!it.kimeta) it.joints = w.newItem(it.type).joints; delete it.kimeta;
+      if (!it.no) { const b = S.items.filter(y => !y.uke).pop(), m = b && /^(.*?)(\d+)$/.exec(no(b)); let a = m ? m[1] : ((S.spec.sys || []).filter(y => /^(SA|RA|OA|EA|SEA|KEA)$/.test(y))[0] || 'SA') + '-', k = m ? +m[2] : 0; const u = S.items.map(no).concat(mine); do k++; while (u.includes(a + k)); it.no = a + k; }   // 注文書の画面と同じ番号の付け方
+      S.items.push(it);
+    });
+    if (h && h.date) S.delivDate = h.date; if (h && h.mat) S.spec.mat = h.mat;
+    if (S.items.some(x => (x.joints || []).some(j => w.FG_JOINTS.includes(j))) && !S.spec.joint.includes('FG')) S.spec.joint.push('FG'); if (S.items.some(x => (x.joints || []).includes('T')) && !S.spec.joint.includes('TDC')) S.spec.joint.unshift('TDC');   // 画面で決定したときと同じ
+    w.syncHokyo(); w.renderAll(); w.changed();
+    if (S.items.length !== n + its.length || (h && h.date && S.delivDate !== h.date) || (h && h.mat && S.spec.mat !== h.mat)) throw new Error('全部は入りませんでした。注文書を確かめてください。');
+  }
+  return { read, engine, make, pick, openForm, put, find, norm };
+})();
 /* AI（エク助）に聞く画面（2026-12-29）。ポータルのプログラムの終わりに足す（db・auth・storage・esc・uiAlert・uiConfirm を使う）
    質問は aiq/{番号} に置き、社内のPCの「エク助の係」が取りに来て答えを書く。受け取ったら消すので、溜まらない。控えはこの端末の中だけ（10件まで）
    出す・出さないは meta/ai（マスターの設定）。試しの間、使えるのはマスターだけ
@@ -6066,7 +6179,7 @@ import * as aiSt from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-stora
   const KAO = '<img src="' + aiKao.f + '" alt="" draggable="false">';   // キャラの顔（ai_kao.js）
   let P = null, zm = null, win = null;   // P：AIの画面（切り離すと別の窓の中にいる） zm：絵を大きく win：切り離した窓
   const G = id => (P && P.querySelector('#' + id)) || document.getElementById(id), ic = n => `<i class="k-ic" style="--ic:var(--i-${n})"></i>`, uid = () => auth.currentUser ? auth.currentUser.uid : '', master = () => !!(me && me.isMaster);
-  const MATSU = 20000, NAGAI = 200000, EXT = ['jpg', 'jpeg', 'png', 'webp', 'gif', 'heic', 'heif', 'avif', 'bmp', 'tif', 'tiff', 'pdf'], MIHON = [['book-open', '施工要領書', '共板の低圧ダクト、長辺600の板厚は？'], ['circle-help', '使い方', '日報はいつまでに入れる？'], ['layout-grid', '画面を開く', '丸ダクト注文の画面を表示して'], ['file-pen-line', '丸ダクト注文の下書き', '来週の月曜搬入、ガルバで、200の90°エルボ2個を注文書に入れて'], ['package', '消耗品注文の下書き', 'アルミテープ5巻と、ボルトM8×25 100個を注文書に入れて']];
+  const MATSU = 20000, NAGAI = 200000, EXT = ['jpg', 'jpeg', 'png', 'webp', 'gif', 'heic', 'heif', 'avif', 'bmp', 'tif', 'tiff', 'pdf'], MIHON = [['book-open', '施工要領書', '共板の低圧ダクト、長辺600の板厚は？'], ['circle-help', '使い方', '日報はいつまでに入れる？'], ['layout-grid', '画面を開く', '丸ダクト注文の画面を表示して'], ['file-pen-line', '角ダクト注文の下書き', '600×300の直管 L1200 2本と、90°エルボ1個を注文書に入れて'], ['file-pen-line', '丸ダクト注文の下書き', '来週の月曜搬入、ガルバで、200の90°エルボ2個を注文書に入れて'], ['package', '消耗品注文の下書き', 'アルミテープ5巻と、ボルトM8×25 100個を注文書に入れて']];
   let on = null, onUid = '', open = false, files = [], log = [], logUid = '', now = null, urls = {};   // now：答えを待っている質問
   const key = () => 'portalAi:' + uid();
   const load = () => { if (logUid === uid()) return; logUid = uid(); try { log = JSON.parse(localStorage.getItem(key())) || []; } catch (e) { log = []; } };
@@ -6094,6 +6207,7 @@ html[data-theme=dark] #aiBtn { border-color: #60a5fa; }
 #aiLog { flex: 1; overflow-y: auto; overscroll-behavior: contain; padding: 18px 16px 24px; }
 #aiP .ai-w { min-height: 100%; display: flex; flex-direction: column; justify-content: center; gap: 10px; }
 #aiP .ai-w .ai-mk { width: 120px; height: 150px; margin: 0 auto; border-radius: 0; } #aiP .ai-w .ai-mk img { border-radius: 0; } html[data-theme=dark] #aiP .ai-w .ai-mk img { filter: drop-shadow(0 0 1px #cbd5e1) drop-shadow(0 0 1px #cbd5e1); }
+@media (max-width: 699px) { #aiP .ai-w { gap: 8px; } #aiP .ai-w .ai-mk { width: 72px; height: 90px; } #aiP .ai-w h2 { margin: 0 0 4px; font-size: 19px; } #aiP .ai-w button { padding: 9px 14px; } }
 #aiP .ai-kg { display: flex; align-items: center; gap: 12px; } #aiP .ai-kg > img { flex: none; width: 56px; height: 56px; border-radius: 50%; border: 2px solid #1d4ed8; background: #fff; }
 #aiP .ai-w h2 { margin: 4px 0 10px; font-size: 21px; font-weight: 800; line-height: 1.5; text-align: center; color: var(--kInk); border: 0; padding: 0; background: none; }
 #aiP .ai-w button { display: flex; align-items: center; gap: 12px; padding: 12px 14px; text-align: left; font-weight: 700; border-color: transparent; box-shadow: var(--kShadow); }
@@ -6103,7 +6217,7 @@ html[data-theme=dark] #aiBtn { border-color: #60a5fa; }
 #aiLog > .ai-q:first-child { margin-top: 0; }
 #aiP .ai-q small { display: flex; align-items: center; gap: 5px; font-size: 14px; margin-top: 2px; }
 #aiP .ai-a { background: var(--kCard); border-radius: 4px 18px 18px 18px; box-shadow: var(--kShadow); padding: 14px 16px; overflow-wrap: anywhere; }
-#aiP .ai-big { font-size: 17px; font-weight: 700; line-height: 1.7; } #aiP .ai-big.s { font-size: 26px; font-weight: 800; line-height: 1.4; }
+#aiP .ai-big { font-size: 17px; font-weight: 700; line-height: 1.7; } #aiP .ai-big:not(.s) { white-space: pre-line; } #aiP .ai-big.s { font-size: 26px; font-weight: 800; line-height: 1.4; }
 #aiP .ai-rest { margin-top: 6px; }
 #aiP .ai-t { font-size: 14px; font-weight: 700; color: var(--kInk2); margin-top: 14px; }
 #aiP .ai-sub { font-size: 15px; color: var(--kInk2); margin-top: 8px; }
@@ -6113,8 +6227,9 @@ html[data-theme=dark] #aiBtn { border-color: #60a5fa; }
 #aiP .ai-pic { flex: 0 0 150px; display: flex; flex-direction: column; gap: 6px; align-items: center; padding: 8px; }
 #aiP .ai-pic img { width: 100%; height: 180px; object-fit: contain; background: #fff; border-radius: 4px; }
 #aiP .ai-pic > i { height: 180px; display: flex; align-items: center; font-style: normal; font-weight: 400; color: var(--kInk2); }
+#aiP .ai-btns .zu { flex: 1 1 84px; max-width: 150px; padding: 6px 4px; font-size: 14px; line-height: 1.4; } #aiP .ai-btns .zu img { display: block; width: 100%; height: 76px; object-fit: contain; margin: 0 auto 4px; background: #fff; border-radius: 4px; }
 #aiP .ai-btns { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
-#aiP .ai-od { margin-top: 10px; border-top: 1px solid var(--kLine2); } #aiP .ai-od > div { display: flex; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--kLine2); } #aiP .ai-od span { flex: 1; min-width: 0; } #aiP .ai-od b { display: block; } #aiP .ai-od small { display: block; font-size: 14px; color: var(--kInk2); line-height: 1.6; } #aiP .ai-od em { display: block; font-style: normal; font-size: 14px; font-weight: 700; color: #b91c1c; line-height: 1.6; } html[data-theme=dark] #aiP .ai-od em { color: #fca5a5; } #aiP .ai-od strong { flex: none; font-size: 18px; }
+#aiP .ai-od { margin-top: 10px; border-top: 1px solid var(--kLine2); } #aiP .ai-od > div { display: flex; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--kLine2); } #aiP .ai-od span { flex: 1; min-width: 0; } #aiP .ai-od b { display: block; } #aiP .ai-od small { display: block; font-size: 14px; color: var(--kInk2); line-height: 1.6; } #aiP .ai-od em { display: block; font-style: normal; font-size: 14px; font-weight: 700; color: #b91c1c; line-height: 1.6; } html[data-theme=dark] #aiP .ai-od em { color: #fca5a5; } #aiP .ai-od strong { flex: none; font-size: 18px; } #aiP .ai-od .ai-zu { display: block; width: 100%; max-width: 300px; height: auto; max-height: 220px; object-fit: contain; margin: 8px 0 4px; background: #fff; border-radius: 6px; }
 #aiP .ai-btns .pri { background: #1d4ed8; border-color: #1d4ed8; color: #fff; } #aiP .ai-btns .pri:hover { background: #1e40af; }
 #aiP .ai-dot { display: inline-flex; gap: 5px; margin-right: 10px; } #aiP .ai-dot i { width: 8px; height: 8px; border-radius: 50%; background: #2563eb; animation: aiDot 1.2s infinite; } #aiP .ai-dot i:nth-child(2) { animation-delay: .2s; } #aiP .ai-dot i:nth-child(3) { animation-delay: .4s; }
 @keyframes aiDot { 0%, 60%, 100% { opacity: .25; } 30% { opacity: 1; } }
@@ -6159,7 +6274,7 @@ html.ai-open #bugFab { display: none; }
       + ((x.pics || []).length ? '<div class="ai-pics">' + x.pics.map(p => '<button type="button" class="ai-pic" data-f="' + esc(p.f) + '" data-n="' + esc(p.n) + '"><i>読み込み中…</i><span>' + esc(p.n) + '</span></button>').join('') + '</div>' : '');
   }
   const qh = (q, n) => '<div class="ai-q">' + esc(q) + (n ? '<small>' + ic('paperclip').replace('k-ic', 'k-ic s') + esc(n) + '</small>' : '') + '</div>';
-  const one = (x, i) => qh(x.q, x.n) + '<div class="ai-a">' + (x.go ? '<div class="ai-big">' + esc(x.go) + '</div>' + (x.od ? '<div class="ai-od">' + x.od.map((o, k) => '<div><span><b>' + esc(o.t) + '</b>' + (o.s ? '<small>' + esc(o.s) + '</small>' : '') + o.bad.map(b => '<em>' + esc(b) + '</em>').join('') + o.note.map(b => '<small>※ ' + esc(b) + '</small>').join('') + (Array.isArray(o.ask) && i === log.length - 1 ? '<div class="ai-btns">' + o.ask.map((a, j) => '<button type="button" data-ask="' + (typeof a.v === 'string' ? a.v : j) + '" data-j="' + j + '" data-n1="' + k + '">' + esc(a.n) + '</button>').join('') + '</div>' : '') + '</span>' + (o.qty ? '<strong>' + esc(o.qty) + '</strong>' : '') + '</div>').join('') + '</div>' : '') + ((x.sel || []).length && i === log.length - 1 ? '<div class="ai-btns">' + x.sel.map((y, j) => '<button type="button"' + (y.pri ? ' class="pri"' : '') + ' data-sel="' + j + '">' + esc(y.n) + '</button>').join('') + '</div>' : '')
+  const one = (x, i) => qh(x.q, x.n) + '<div class="ai-a">' + (x.go ? '<div class="ai-big">' + esc(x.go) + '</div>' + (x.od ? '<div class="ai-od">' + x.od.map((o, k) => '<div><span><b>' + esc(o.t) + '</b>' + (o.s ? '<small>' + esc(o.s) + '</small>' : '') + (/^data:image\/svg\+xml/.test(o.fig || '') ? '<img class="ai-zu" src="' + esc(o.fig) + '" alt="' + esc(o.t) + 'の図">' : '') + o.bad.map(b => '<em>' + esc(b) + '</em>').join('') + o.note.map(b => '<small>※ ' + esc(b) + '</small>').join('') + (Array.isArray(o.ask) && i === log.length - 1 ? '<div class="ai-btns">' + o.ask.map((a, j) => '<button type="button"' + (a.fig ? ' class="zu"' : '') + ' data-ask="' + (typeof a.v === 'string' ? a.v : j) + '" data-j="' + j + '" data-n1="' + k + '">' + (/^data:image\/svg\+xml/.test(a.fig || '') ? '<img src="' + esc(a.fig) + '" alt="">' : '') + esc(a.n) + '</button>').join('') + '</div>' : '') + '</span>' + (o.qty ? '<strong>' + esc(o.qty) + '</strong>' : '') + '</div>').join('') + '</div>' : '') + ((x.sel || []).length && i === log.length - 1 ? '<div class="ai-btns">' + x.sel.map((y, j) => '<button type="button"' + (y.pri ? ' class="pri"' : '') + ' data-sel="' + j + '">' + esc(y.n) + '</button>').join('') + '</div>' : '')
     : x.err ? (/^今は使えません/.test(x.err) ? '<div class="ai-kg"><img src="' + aiKao.z + '" alt=""><div class="ai-big">' + esc(x.err) + '</div></div>' : '<div class="ai-big">' + esc(x.err) + '</div>') + '<div class="ai-btns"><button type="button" data-again="' + i + '">もう一度聞く</button></div>' : answer(x)) + '</div>';
   const waitText = () => { const s = Math.floor((Date.now() - now.t) / 1000); return now.st === 'up' ? '写真・PDFを送っています…' : now.st === 'que' ? `順番待ちです（前に ${now.n || 1} 件）　${s}秒` : now.st === 'work' ? `調べています…　${s}秒` : 'エク助を呼んでいます…'; };
   async function pic(b) {
@@ -6247,23 +6362,25 @@ html.ai-open #bugFab { display: none; }
     note(q, done ? '「' + T.n + '」を開きました。' + (s ? '（' + s.siteName + '）' : '') : '「' + T.n + '」は開けませんでした。');
   }
   // 下書きを作れる注文書
-  const KD = { maru: { F: aiChumon, n: '丸ダクト注文', mono: '部材', tashika: 'ダクト仕様と、部材' }, cons: { F: aiShomo, n: '消耗品注文', mono: '品', tashika: '品・サイズ・数' } };
-  /* 注文書の下書き：読んだ物を一覧で見せ、押されたら注文書に入れる（ai_chumon.js・ai_shomo.js） */
+  const KD = { maru: { F: aiChumon, n: '丸ダクト注文', mono: '部材', tashika: 'ダクト仕様と、部材' }, kaku: { F: aiKaku, n: '角ダクト注文', mono: '部材', tashika: 'ダクト仕様（用途・圧力・系統など）と、図・寸法' }, cons: { F: aiShomo, n: '消耗品注文', mono: '品', tashika: '品・サイズ・数' } };
+  /* 注文書の下書き：読んだ物を一覧で見せ、押されたら注文書に入れる（ai_chumon.js・ai_shomo.js・ai_kaku.js） */
   const odMsg = (n, h, k) => '下書きに ' + [n ? n + '件' : '', h && h.date ? '搬入日' : '', h && h.mat ? '材質' : ''].filter(Boolean).join('・') + ' を入れました。まだ提出していません。\n' + (h && h.date ? '' : '搬入日・') + KD[k].tashika + 'を確かめてから「工場へ提出」を押してください。';
   async function odShow(q, list, site, h, kd) {
-    const K = KD[kd], F = K.F, maru = kd === 'maru'; let w; try { w = await F.engine(); } catch (e) { return note(q, e.message); } h = h || { date: '', mat: '', bad: [] }; if (maru) w.S.spec.mat = h.mat || '亜鉛鋼板';
-    if (!maru && h.mat) h = { date: h.date, mat: '', bad: h.bad.concat('消耗品注文書には、注文書全部の材質の欄がありません。材質は品ごとに直してください。') };
+    const K = KD[kd], F = K.F, maru = kd === 'maru', cons = kd === 'cons'; let w; try { w = await F.engine(); } catch (e) { return note(q, e.message); } h = h || { date: '', mat: '', bad: [] }; 
+    const fw = F.openForm(), add = fw && !fw.revLocked() && (!site || site === uiSiteId), sel = [], hs = [];
+    if (maru) w.S.spec.mat = h.mat || '亜鉛鋼板'; if (kd === 'kaku') { w.S.spec = add ? w.JSON.parse(JSON.stringify(fw.S.spec)) : w.defaultSpec(); w.S.up = !!(add && fw.S.up); if (h.mat) w.S.spec.mat = h.mat; }   // 板厚は、入れる注文書の仕様で出す
+    if (cons && h.mat) h = { date: h.date, mat: '', bad: h.bad.concat('消耗品注文書には、注文書全部の材質の欄がありません。材質は品ごとに直してください。') };
     const od = list.map(p => ({ ...F.make(w, p), p })); od.forEach(o => { if (maru && o.p.ask) { o.ask = [{ n: '90°', v: 'e90' }, { n: '45°', v: 'e45' }]; o.t = 'エルボ'; o.s = o.p.sizes.length ? 'φ' + o.p.sizes.join('×') : ''; o.it = null; o.bad = o.p.bad.concat('90°か45°かを選んでください。'); } });
-    const ok = od.filter(o => o.it).length, wait = od.some(o => o.ask && !o.ask[0].v.free), fw = F.openForm(), add = fw && !fw.revLocked() && (!site || site === uiSiteId), sel = [], hs = [];
+    const ok = od.filter(o => o.it).length, wait = od.some(o => o.ask && !o.ask[0].v.free); if (wait) od.forEach(o => { delete o.fig; });   // 選ぶ間は、図を出さずに短く
     // 搬入日・材質。開いている注文書の中身が変わるときは、足す前に知らせる
     const kae = (x, y, n) => add && x && y && x !== y && (n || fw.S.items.length) ? ['開いている注文書に足すと、注文書全部の' + (n ? '搬入日が ' + aiChumon.jp(y) : '材質が ' + y) + ' から変わります。'] : [];
-    if (h.date) hs.push({ t: '搬入日', s: aiChumon.jp(h.date), bad: [], note: kae(h.date, fw && fw.S.delivDate, 1) }); if (h.mat) hs.push({ t: '材質', s: h.mat + '（注文書全部）', bad: [], note: kae(h.mat, maru && fw && fw.S.spec.mat) }); if (h.bad.length) hs.push({ t: h.date || h.mat ? '入れられない所' : '搬入日・材質', s: '', bad: h.bad, note: [] });
+    if (h.date) hs.push({ t: '搬入日', s: aiChumon.jp(h.date), bad: [], note: kae(h.date, fw && fw.S.delivDate, 1) }); if (h.mat) hs.push({ t: '材質', s: h.mat + '（注文書全部）', bad: [], note: kae(h.mat, !cons && fw && fw.S.spec.mat) }); if (h.bad.length) hs.push({ t: h.date || h.mat ? '入れられない所' : '搬入日・材質', s: '', bad: h.bad, note: [] });
     if (!list.length) {   // 搬入日・材質だけの文は、開いている注文書を直す
       const can = add && (h.date || h.mat); if (can) sel.push({ n: '開いている注文書に入れる', od: 'add', pri: 1 });
       note(q, can ? '開いている' + K.n + '書に、これを入れますか？' : !(h.date || h.mat) ? '入れられませんでした。赤い字の所を直して、もう一度書いてください。' : fw && fw.revLocked() ? '開いている注文書は提出済みなので、変えられません。' : '先に注文書を開くか、注文する物も一緒に書いてください。', sel); Object.assign(log[log.length - 1], { kd, od: hs, head: h, site: site || '' }); save(); return paint();
     }
     if (ok && !wait) { const part = ok < od.length ? '読めた' + ok + '件だけ' : ''; if (add) sel.push({ n: '開いている注文書に' + (part || '足す'), od: 'add', pri: 1 }); sel.push({ n: '新しい注文書に' + (part || '入れる'), od: 'new', pri: !add }); }
-    note(q, wait ? (maru ? 'エルボの角度を選んでください。' : '赤い字の所を選んでください。') : ok ? K.n + '書に、この内容で入れますか？' + (maru ? '\n書いていない所（' + (h.mat ? '' : '材質・') + 'NI・板厚・長さなど）は、' + (add ? '注文書の今の値か、' : '') + '注文書の初めの値です。' : '') : '入れられる' + K.mono + 'がありません。赤い字の所を直して、もう一度書いてください。', sel); const x = log[log.length - 1]; x.od = hs.concat(od); x.head = h; x.kd = kd; x.site = site || ''; save(); paint();
+    note(q, wait ? (maru ? 'エルボの角度を選んでください。' : '赤い字の所を選んでください。') : ok ? K.n + '書に、この内容で入れますか？' + (maru ? '\n書いていない所（' + (h.mat ? '' : '材質・') + 'NI・板厚・長さなど）は、' + (add ? '注文書の今の値か、' : '') + '注文書の初めの値です。' : kd === 'kaku' ? '\n図を見て確かめてください。書いていない所は、' + (add ? '注文書の今の仕様か、' : '') + '初めの仕様（低圧・TDC）です。' : '') : '入れられる' + K.mono + 'がありません。赤い字の所を直して、もう一度書いてください。', sel); const x = log[log.length - 1]; x.od = hs.concat(od); x.head = h; x.kd = kd; x.site = site || ''; save(); paint(); if (wait) { const a = G('aiLog').querySelector('[data-ask]'); if (a) a.scrollIntoView({ block: 'center' }); }
   }
   async function odGo(x, y) {
     const its = x.od.filter(o => o.it).map(o => o.it), kd = x.kd || 'maru', F = KD[kd].F, T = { n: KD[kd].n, k: kd, c: 'order', its, h: x.head }; x.sel = [];
@@ -6272,15 +6389,16 @@ html.ai-open #bugFab { display: none; }
     if (s) return goto(y.n, T, s);
     note(y.n, live.length ? 'どの現場の注文書に入れますか？' + (live.length > 20 ? '\nここに無い現場は、先に現場を開いてから書いてください。' : '') : '開ける現場がありません。', live.slice(0, 20).map(a => ({ n: a.siteName, T, id: a.id })));
   }
-  const ODNG = /(角ダクト|矩形ダクト|フード|金物)/;
+  const ODNG = /(フード|金物)/;
   function order_(q) {   // 注文の文なら true
     if (q.length > 1000) return false; let t = q, site = '', hit = null;
     for (const s of (allSites || [])) { const n = String(s.siteName || ''); if (n && q.trim().startsWith(n) && (!hit || n.length > hit.siteName.length)) hit = s; }
     if (hit) { t = q.trim().slice(hit.siteName.length).replace(/^\s*(の|に|で|へ|、|：|:)\s*/, ''); site = hit.id; }
-    const so = aiShomo.read(t); if (so && so.mix) { note(q, '丸ダクトと消耗品は、注文書が別です。1つずつ分けて書いてください。'); return true; } if (so) { odShow(q, so, site, so.head, 'cons'); return true; }
-    const list = aiChumon.read(t); if (!list) return false;
-    const ng = t.match(ODNG); if (ng) { note(q, '下書きを作れるのは、今は丸ダクト注文と消耗品注文だけです。「' + ng[1] + '」は画面から入力してください。'); return true; }
-    odShow(q, list, site, list.head, !list.length && aiShomo.openForm() ? 'cons' : 'maru'); return true;
+    const ka = aiKaku.read(t); if (ka && !ka.mix && !ODNG.test(t)) { odShow(q, ka, site, ka.head, 'kaku'); return true; }
+    const so = ka ? ka : aiShomo.read(t); if (so && so.mix) { note(q, '角ダクト・丸ダクト・消耗品は、注文書が別です。1つずつ分けて書いてください。'); return true; } if (so && !ka) { odShow(q, so, site, so.head, 'cons'); return true; }
+    const list = ka || aiChumon.read(t); if (!list) return false;
+    const ng = t.match(ODNG); if (ng) { note(q, '下書きを作れるのは、今は角ダクト注文・丸ダクト注文・消耗品注文です。「' + ng[1] + '」は画面から入力してください。'); return true; }
+    odShow(q, list, site, list.head, list.length ? 'maru' : aiKaku.openForm() ? 'kaku' : aiShomo.openForm() ? 'cons' : 'maru'); return true;
   }
   function open_(q) {   // 画面を開く言い方なら true
     const r = navi(q); if (!r) return false; const { T } = r, live = allSites || [];
@@ -6432,7 +6550,7 @@ document.getElementById('ptestNotify').onclick = async function () {
 };
 </script>
 <div style="position:fixed;top:0;left:0;right:0;height:3px;background:#c00;z-index:99999;pointer-events:none;"></div>
-<div id="ptestLabel" style="position:fixed;top:calc(env(safe-area-inset-top) + 6px);left:50%;transform:translateX(-50%);z-index:99999;pointer-events:none;background:#c00;color:#fff;font-weight:800;font-size:12px;padding:2px 10px;border-radius:10px;white-space:nowrap;transition:opacity .5s;">試し用3（AIアイコン）（本番ではありません）12/30 10:28</div>
+<div id="ptestLabel" style="position:fixed;top:calc(env(safe-area-inset-top) + 6px);left:50%;transform:translateX(-50%);z-index:99999;pointer-events:none;background:#c00;color:#fff;font-weight:800;font-size:12px;padding:2px 10px;border-radius:10px;white-space:nowrap;transition:opacity .5s;">試し用3（AIアイコン）（本番ではありません）12/30 10:44</div>
 <script>setTimeout(function () { var l = document.getElementById('ptestLabel'); if (l) { l.style.opacity = '0'; setTimeout(function () { l.remove(); }, 600); } }, 4000);</script>
 </body>
 </html>
