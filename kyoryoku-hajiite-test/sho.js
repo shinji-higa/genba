@@ -117,7 +117,7 @@
     return okuru('kakunin', hazusu ? { hazusu: id } : { tasu: id, na: ((SY || []).filter(function (x) { return x.id === id; })[0] || {}).na }, ['変えています…', hazusu ? '承認者を外しました' : '承認者を追加しました', '変えられませんでした：']).then(function () { junDasu(null); dasu(); });
   }
   function furuiKiku(go) {   // 開いたあとに、ほかの人が保存していれば、古い中身のまま出してよいか聞く
-    var f = SN.furui; if (!f || f.han !== S.proj.han) return go(); UI.modal('<p>この物件を開いたあとに、<b>' + esc(f.na) + '</b>さんが直して保存しています。今の画面は<b>古い中身</b>です。</p><p>「開く」から開き直すと、新しい中身になります。</p>', function () { setTimeout(go, 50); }, '古い中身のまま出す', true);
+    var f = SN.furui; if (!f || f.han !== S.proj.han) return go(); UI.modal('<p>この物件を開いたあとに、<b>' + esc(f.na) + '</b>さんが直して保存しています。今の画面は<b>古い中身</b>です。</p><p>「開く」から開き直すと、新しい中身になります。</p>', function () { setTimeout(go, 50); }, '古い中身のまま出す');
   }
   function tashika(go0) {
     var go = function () { furuiKiku(go0); };   // 印刷・Excel の前に、承認の記録が古ければ読み直す
@@ -295,4 +295,4 @@
   window.HAJIITE_SHO = { hyoshiMihon: hyoshiMihon, nakaMihon: nakaMihon, kaishaKawatta: function (d) { K = d; fKey = null; dasu(); }, dasu: dasu, uke: uke, shirabe: shirabe, kagi: kagi, tashiChu: tashiChu, kagiJi: kagiJi, aku: aku, tojiru: tojiru, onaji: onaji, pages: function () { return PG; }, naka: naka, print: function (on) { style.textContent = on ? '@page{size:A4 portrait;margin:0}' : ''; document.body.classList.toggle('hj-print', !!on); } };
 })();
 
-;(window.HJ_HAN = window.HJ_HAN || {})['sho.js'] = 'hk20261230-11t12301507';
+;(window.HJ_HAN = window.HJ_HAN || {})['sho.js'] = 'hk20261230-12t12301514';
