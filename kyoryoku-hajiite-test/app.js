@@ -2084,7 +2084,7 @@
     var fs = tkFields(), v = tkOf(), hm = S.kind === 'hin' && hinById(S.form.hin.hinId), h = ''; if (!fs.length) return '';
     var on = {}; fs.forEach(function (k) { on[k] = v[k]; });
     var t = C.tukuText(on);
-    h += '<button type="button" class="fold" id="fTkB">' + (S.openTk ? '▼' : '▶') + ' 高所' + (fs.indexOf('shiage') >= 0 ? '・仕上' : '') + (fs.indexOf('shikyu') >= 0 ? '・支給' : '') + '<b>' + esc(t || 'ふつう') + '</b></button>';
+    h += '<button type="button" class="fold" id="fTkB">' + (S.openTk ? '▼' : '▶\uFE0E') + ' 高所' + (fs.indexOf('shiage') >= 0 ? '・仕上' : '') + (fs.indexOf('shikyu') >= 0 ? '・支給' : '') + '<b>' + esc(t || 'ふつう') + '</b></button>';
     if (!S.openTk) return h;
     var row = function (n, k, list) { return '<div class="f"><span>' + n + '</span><select data-tk="' + k + '">' + opts(list, v[k]) + '</select></div>'; };
     var has = function (k) { return fs.indexOf(k) >= 0; };
@@ -2099,7 +2099,7 @@
   // 「付属品」の欄
   function fzHtml() {
     var ks = fzKinds(), z = fzOf(), h = '', t = fzText(fzItem()); if (!ks.length) return '';
-    h += '<button type="button" class="fold" id="fFzB">' + (S.openFz ? '▼' : '▶') + ' ' + (S.kind !== 'hin' ? '一緒に付けるダンパー' : '付属品（1台ごと）') + '<b>' + esc(t || 'なし') + '</b></button>';
+    h += '<button type="button" class="fold" id="fFzB">' + (S.openFz ? '▼' : '▶\uFE0E') + ' ' + (S.kind !== 'hin' ? '一緒に付けるダンパー' : '付属品（1台ごと）') + '<b>' + esc(t || 'なし') + '</b></button>';
     if (!S.openFz) return h;
     var n = function (p, v) { return '<input type="number" min="0" data-fz="' + p + '" value="' + esc(v) + '">'; };
     var c = function (p, v, name) { return '<label class="ck"><input type="checkbox" data-fz="' + p + '"' + (v ? ' checked' : '') + '> ' + name + '</label>'; };
@@ -3050,7 +3050,7 @@
       } catch (e) { if (e && e.name === 'AbortError') return; }
     }
     var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = fn; document.body.appendChild(a); a.click();
-    setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 2000);
+    setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 600000);
     toast('保存しました：' + fn + '（ダウンロードのフォルダ）');
   }
   function ymd() { var d = new Date(); return d.getFullYear() + ('0' + (d.getMonth() + 1)).slice(-2) + ('0' + d.getDate()).slice(-2); }
@@ -3134,7 +3134,7 @@
       } catch (e) { if (e && e.name === 'AbortError') return; }
     }
     var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = fn; document.body.appendChild(a); a.click();
-    setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 2000);
+    setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 600000);
     hozonZumi(); toast('保存しました：' + fn + '（ダウンロードのフォルダ）' + nameHint);
   }
   $('btnSave').onclick = saveFile;
@@ -3875,4 +3875,4 @@
   var ready = window.NTSM_READY = init();
 })();
 
-;(window.HJ_HAN = window.HJ_HAN || {})['app.js'] = 'hk20261230-12t12301514';
+;(window.HJ_HAN = window.HJ_HAN || {})['app.js'] = 'hk20261230-13t12301608';

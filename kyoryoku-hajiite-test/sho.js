@@ -237,11 +237,17 @@
   var ZM = [.35, .45, .55, .72, .85, 1, 1.2, 1.5, 2], ZI = (function () { var n = Number(localStorage.getItem('hjZoom')); return n >= 0 && n < ZM.length && localStorage.getItem('hjZoom') !== null ? n : matchMedia('(max-width: 900px)').matches ? 1 : 3; })();
   function zoom(d) { var n = Math.max(0, Math.min(ZM.length - 1, ZI + d)); if (d && n === ZI) return UI.toast(d > 0 ? 'これ以上は大きくできません' : 'これ以上は小さくできません'); ZI = n; if (d) localStorage.setItem('hjZoom', ZI); $('hjPages').style.setProperty('--hjZ', ZM[ZI]); var t = $('hjZv'); if (t) t.textContent = Math.round(ZM[ZI] * 100) + '%'; }
   function namae() { var n = naka(), c = sho1(); return ((c && c.mi ? '未承認_' : '') + '見積書_' + n.no + '_' + n.mei).replace(/[\\\/:*?"<>|]/g, '_'); }
+  // 印刷して、終わったら片付ける（見積書と実行予算書で使う）。iPad は印刷の画面を開いた直後に「終わった」と知らせ、そのあとで紙を作り直すので、次に画面を触るまで片付けない（すぐ片付けると3ページが6ページになり、灰色のページが挟まった。2026-12-30 試験用 iPad で見つけた）
+  var ATO = null, IPAD = /iPad|iPhone|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+  function suru(kata) {
+    if (ATO) ATO(); var end = ATO = function () { ATO = null; window.removeEventListener('afterprint', ato); ['pointerdown', 'keydown'].forEach(function (k) { window.removeEventListener(k, end, true); }); document.body.classList.remove('hj-ipad'); kata(); };
+    var ato = function () { if (!IPAD) return end(); ['pointerdown', 'keydown'].forEach(function (k) { window.addEventListener(k, end, true); }); };
+    if (IPAD) document.body.classList.add('hj-ipad'); window.addEventListener('afterprint', ato); window.print();
+  }
   function insatsu() {
     var go = function () {
       var t = document.title; document.title = namae(); style.textContent = '@page{size:A4 portrait;margin:0}'; document.body.classList.add('hj-print');   // 題名がPDFのファイル名になる
-      var end = function () { window.removeEventListener('afterprint', end); document.title = t; style.textContent = ''; document.body.classList.remove('hj-print'); };
-      window.addEventListener('afterprint', end); window.print();
+      suru(function () { document.title = t; style.textContent = ''; document.body.classList.remove('hj-print'); });
     };
     if (G.R.nokori) { UI.modal('<p>決まっていない行が <b>' + G.R.nokori + '</b> つあります。その行は「未定」と出て、合計にも入りません。<br>このまま印刷しますか？</p>', function () { setTimeout(go, 50); }, 'このまま印刷'); return; }
     go();
@@ -292,7 +298,7 @@
     var gr = { name: '見本の工事', sub: '1F', secs: secs, kei: secs[0].kei + secs[1].kei }, n = { mei: '○○ダクト工事', no: '00-00-00-000', hi: kyo(), nebiki: '', tokki: '見本の特記事項です。', shiki: '', pH: true }, moto = K;
     K = Kd; try { return [uchiwake(n, { groups: [gr] }, [[3, 3]], gr.kei), meisai(n, gr, 1, 3)[0]]; } finally { K = moto; }
   }
-  window.HAJIITE_SHO = { hyoshiMihon: hyoshiMihon, nakaMihon: nakaMihon, kaishaKawatta: function (d) { K = d; fKey = null; dasu(); }, dasu: dasu, uke: uke, shirabe: shirabe, kagi: kagi, tashiChu: tashiChu, kagiJi: kagiJi, aku: aku, tojiru: tojiru, onaji: onaji, pages: function () { return PG; }, naka: naka, print: function (on) { style.textContent = on ? '@page{size:A4 portrait;margin:0}' : ''; document.body.classList.toggle('hj-print', !!on); } };
+  window.HAJIITE_SHO = { insatsuSuru: suru, hyoshiMihon: hyoshiMihon, nakaMihon: nakaMihon, kaishaKawatta: function (d) { K = d; fKey = null; dasu(); }, dasu: dasu, uke: uke, shirabe: shirabe, kagi: kagi, tashiChu: tashiChu, kagiJi: kagiJi, aku: aku, tojiru: tojiru, onaji: onaji, pages: function () { return PG; }, naka: naka, print: function (on) { style.textContent = on ? '@page{size:A4 portrait;margin:0}' : ''; document.body.classList.toggle('hj-print', !!on); } };
 })();
 
-;(window.HJ_HAN = window.HJ_HAN || {})['sho.js'] = 'hk20261230-12t12301514';
+;(window.HJ_HAN = window.HJ_HAN || {})['sho.js'] = 'hk20261230-13t12301608';

@@ -106,7 +106,7 @@
   $('tkOut').onclick = function () {
     if (!K.hyo) return; var a = document.createElement('a'), d = new Date(), p = function (n) { return ('0' + n).slice(-2); };
     a.href = URL.createObjectURL(new Blob([JSON.stringify({ app: 'hajiite-kai-tanka', ver: 2, v: K.v, j: K.j, o: K.o })], { type: 'application/json' })); a.download = '自社の単価表_' + d.getFullYear() + p(d.getMonth() + 1) + p(d.getDate()) + '.json'; document.body.appendChild(a); a.click();
-    setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 2000); UI.toast('PCに控えを保存しました：' + a.download);
+    setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 600000); UI.toast('PCに控えを保存しました：' + a.download);
   };
   $('tkIn').onclick = function () { if (K.hyo && !K.D) $('tkF').click(); };
   $('tkF').onchange = function () { var f = $('tkF').files[0]; $('tkF').value = ''; if (f) hikae(f); };
@@ -206,4 +206,4 @@
   root.HajiiteTankaGamen = { hiraku: hiraku, K: K, yominaoshi: yominaoshi };
 })(typeof window !== 'undefined' ? window : this);
 
-;(window.HJ_HAN = window.HJ_HAN || {})['tanka_gamen.js'] = 'hk20261230-12t12301514';
+;(window.HJ_HAN = window.HJ_HAN || {})['tanka_gamen.js'] = 'hk20261230-13t12301608';
