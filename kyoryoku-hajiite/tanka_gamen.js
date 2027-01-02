@@ -9,16 +9,16 @@
 (function (root) {
   'use strict';
   if (!root.HJ_KAI) return;
-  var H = root.HAJIITE, UI = root.NTSM_UI, Hy = root.HajiiteHyo, To = root.HajiiteTorikomi, Ka = root.HajiiteKara, esc = UI.esc, $ = function (i) { return document.getElementById(i); };
-  var BK = [['t', '見積に出す単価'], ['g', '原価（仕入れ）']], K = { v: {}, j: [], o: {}, mae: null, D: null, ix: null, at: 0, hyo: null, b: 't', i: 0, q: '', nao: false, machi: false };
+  var H = root.HAJIITE, UI = root.NTSM_UI, Hy = root.HajiiteHyo, To = root.HajiiteTorikomi, T = root.HajiiteTanka, Ka = root.HajiiteKara, esc = UI.esc, $ = function (i) { return document.getElementById(i); };
+  var BK = [['t', '見積に出す単価'], ['g', '原価（仕入れ）']], K = { v: {}, j: [], o: {}, mae: null, D: null, ix: null, at: 0, hyo: null, b: 't', bk: 't', s: '', jc: '', i: 0, q: '', nao: false, machi: false };
   var bt = document.createElement('button'); bt.id = 'btnTanka'; bt.type = 'button'; bt.textContent = '自社の単価表'; bt.title = '自分の会社の単価と原価を入れる'; $('moreMenu').prepend(bt);
   var P = document.createElement('div'); P.id = 'tankaPane'; P.hidden = true; document.body.appendChild(P);
   P.innerHTML = '<div class="kyH"><b>自社の単価表</b><span id="tkIma"></span><button type="button" id="tkKara">空の Excel を出す</button><button type="button" id="tkYomu">Excel を読み込む</button><button type="button" id="tkModo" hidden>取り込む前に戻す</button><button type="button" id="tkOut">PCに控えを保存</button><button type="button" id="tkIn">PCの控えを読む</button><button type="button" id="tkSave" class="hoz">保存</button><button type="button" id="tkNo">閉じる</button></div>' +
     '<div id="tkM"><div id="tkL"></div><div id="tkR"></div></div><div id="tkT" hidden></div><input type="file" id="tkF" accept=".json,application/json" hidden><input type="file" id="tkX" accept=".xlsx,.xlsm,.xls,.csv" hidden>';
 
   function kazoe() { var n = 0; for (var k in K.v) n++; return n; }
-  function ima(t) { $('tkIma').textContent = t || ((K.nao ? '保存していない所があります　' : '') + '入れた単価 ' + kazoe().toLocaleString() + ' か所' + (K.j.length ? '、取り込んだ品物 ' + K.j.length.toLocaleString() : '')); }
-  function hyoB() { return K.hyo.filter(function (h) { return h.b === K.b; }); }
+  function ima(t) { $('tkIma').textContent = t || ((K.nao ? '保存していない所があります　' : '') + '入れた単価 ' + kazoe().toLocaleString() + ' か所' + (K.j.length ? '、追加した品目 ' + K.j.length.toLocaleString() : '')); }
+  function hyoB() { return K.hyo.filter(function (h) { return h.b === (K.b === 'j' ? K.bk : K.b); }); }
   async function hiraku() {
     if (K.D) { P.hidden = false; return; }
     P.hidden = false; $('tkL').innerHTML = ''; $('tkR').innerHTML = '<p>単価表を読んでいます…</p>'; ima(' ');
@@ -30,11 +30,22 @@
   }
   function uketoru() { var x = H.G.kaiT; K.v = Object.assign({}, x.v); K.j = JSON.parse(JSON.stringify(x.j || [])); K.o = Object.assign({}, x.o); K.mae = x.mae || null; K.at = x.at; K.nao = false; $('tkModo').hidden = !K.mae; }
   function haitta(h) { var n = 0; h.gyo.forEach(function (g) { g.k.forEach(function (k) { if (k && K.v[k] != null) n++; }); }); return n; }
-  function hidari() {
-    var tab = '';
-    $('tkL').innerHTML = '<div class="tkB">' + BK.map(function (b) { return '<button type="button" data-b="' + b[0] + '" aria-pressed="' + (b[0] === K.b) + '">' + b[1] + '</button>'; }).join('') + '</div><button type="button" class="tkT" data-b="j" aria-pressed="' + (K.b === 'j') + '"><span>取り込んだ品物</span><small>' + (K.j.length || '') + '</small></button>' +
-      hyoB().map(function (h, i) { var n = haitta(h), t = h.tab === tab ? '' : '<h4>' + esc(h.tab) + '</h4>'; tab = h.tab; return t + '<button type="button" class="tkT" data-i="' + i + '" aria-pressed="' + (i === K.i) + '"><span>' + esc(h.na) + '</span><small>' + (n || '') + '</small></button>'; }).join('');
+  // 左の一覧：カテゴリ → 種類 → 品目（表）。種類を押すと、その中の品目と、足した品目が出る（2027-01-02 ユーザー「単価表もカテゴリ/種類/品目にして」）
+  function cOf(j) {   // 品物のカテゴリ／種類。表に無い大きさの物（r）は、その表の種類
+    if (!j.r) return Hy.bunSoroe(j.c); var t = Object.keys(T.TABLES).filter(function (n) { return ['koji', 'sei', 'kyodo'].some(function (u) { return (T.TABLES[n][u] || []).some(function (x) { return x[0] === j.r[0] && x[1] === j.r[1]; }); }); })[0]; return t ? Hy.bunT(t) : '';
   }
+  function jKazu(c) { return K.j.filter(function (j) { return cOf(j) === c; }).length; }
+  function hidari() {
+    var cat = '', mita = {}, hl = hyoB(), jun = Hy.SHURUI.slice(); hl.forEach(function (h) { var c = Hy.bun(h.tab).c; if (jun.indexOf(c) < 0) jun.splice(jun.length - 1, 0, c); mita[c] = 1; }); if (!K.s) K.s = jun[0];
+    $('tkL').innerHTML = '<div class="tkB">' + BK.map(function (b) { return '<button type="button" data-b="' + b[0] + '" aria-pressed="' + (b[0] === K.b) + '">' + b[1] + '</button>'; }).join('') + '</div><button type="button" class="tkT" data-b="j" data-c="" aria-pressed="' + (K.b === 'j' && !K.jc) + '"><span>' + Hy.TSUIKA + '（全部）</span><small>' + (K.j.length || '') + '</small></button>' +
+      jun.map(function (c) {
+        var p = c.split('／'), t = p[0] === cat ? '' : '<h4>' + esc(p[0]) + '</h4>', n = 0, l = '', ak = c === K.s, jn = jKazu(c); cat = p[0];
+        hl.forEach(function (h, i) { if (Hy.bun(h.tab).c !== c) return; var m = haitta(h); n += m; if (ak) l += '<button type="button" class="tkT tkN1" data-i="' + i + '" aria-pressed="' + (K.b !== 'j' && i === K.i) + '"><span>' + esc(h.na) + '</span><small>' + (m || '') + '</small></button>'; });
+        if (ak && c !== 'ダクト／製作用') l += '<button type="button" class="tkT tkN1" data-b="j" data-c="' + esc(c) + '" aria-pressed="' + (K.b === 'j' && K.jc === c) + '"><span>' + Hy.TSUIKA + '</span><small>' + (jn || '') + '</small></button>';
+        return t + '<button type="button" class="tkT tkSh" data-s="' + esc(c) + '" aria-expanded="' + ak + '"><span>' + (ak ? '▼ ' : '▶ ') + esc(p[1] || p[0]) + '</span><small>' + (n + jn || '') + '</small></button>' + l;
+      }).join('');
+  }
+  function hajime(c) { var l = hyoB(); for (var i = 0; i < l.length; i++) if (Hy.bun(l[i].tab).c === c) return i; return -1; }   // その種類の、初めの表
   function migi() {
     if (K.b === 'j') return hinHyo();
     var h = hyoB()[K.i]; if (!h) { $('tkR').innerHTML = '<p>表がありません</p>'; return; }
@@ -42,7 +53,7 @@
       var t = '', c = 0; while (c < r.length) { var n = 1; if (y < h.hd.length - 1) while (c + n < r.length && r[c + n] === r[c]) n++; t += '<th colspan="' + n + '">' + esc(r[c] === '仕切値' ? '原価' : r[c]) + '</th>'; c += n; }
       return '<tr>' + h.hidari.map(function (x) { return '<th class="s">' + (y === h.hd.length - 1 ? esc(x) : '') + '</th>'; }).join('') + t + '</tr>';
     }).join('');
-    $('tkR').innerHTML = '<div class="tkH"><b>' + esc(h.tab + '　' + h.na) + '</b><input id="tkQ" placeholder="行をさがす（サイズ・材質など）" autocomplete="off" value="' + esc(K.q) + '"><span>Enter で下へ。Excel の表もそのまま貼り付けられます。空のマスは「単価なし」になります</span></div>' +
+    $('tkR').innerHTML = '<div class="tkH"><b>' + esc(Hy.bun(h.tab).zen + '／' + h.na) + '</b><input id="tkQ" placeholder="行をさがす（サイズ・材質など）" autocomplete="off" value="' + esc(K.q) + '"><span>Enter で下へ。Excel の表もそのまま貼り付けられます。空のマスは「単価なし」になります</span></div>' +
       '<div class="tkW"><table><thead>' + hd + '</thead><tbody>' + h.gyo.map(function (g, y) {
         return '<tr data-y="' + y + '">' + g.t.map(function (x) { return '<th class="s">' + esc(x) + '</th>'; }).join('') + g.k.map(function (k, x) { return k ? '<td><input data-x="' + x + '" inputmode="decimal" autocomplete="off" value="' + (K.v[k] == null ? '' : K.v[k]) + '"></td>' : '<td></td>'; }).join('') + '</tr>';
       }).join('') + '</tbody></table></div>';
@@ -61,9 +72,9 @@
     var tr = el.closest('tr'), x = Number(el.getAttribute('data-x')) + dx; while (dy) { tr = dy > 0 ? tr.nextElementSibling : tr.previousElementSibling; if (!tr) return null; if (!tr.hidden) dy -= dy > 0 ? 1 : -1; }
     return tr.querySelector('input[data-x="' + x + '"]');
   }
-  $('tkR').addEventListener('input', function (e) { if (e.target.id === 'tkQ') { K.q = e.target.value; shiboru(); return; } if (e.target.hasAttribute('data-k')) { K.j[e.target.closest('tr').getAttribute('data-j')][e.target.getAttribute('data-k')] = e.target.value; K.nao = true; ima(); return; } if (e.target.hasAttribute('data-x')) ireru(e.target, e.target.value); });
+  $('tkR').addEventListener('input', function (e) { if (e.target.id === 'tkQ') { K.q = e.target.value; shiboru(); return; } if (e.target.hasAttribute('data-k')) { K.j[e.target.closest('tr').getAttribute('data-j')][e.target.getAttribute('data-k')] = e.target.value; K.nao = true; ima(); if (e.target.tagName === 'SELECT') hidari(); return; } if (e.target.hasAttribute('data-x')) ireru(e.target, e.target.value); });
   $('tkR').addEventListener('focusout', function (e) { if (e.target.hasAttribute('data-x')) hidariKazu(); });
-  function hidariKazu() { if (K.b === 'j') return; var s = $('tkL').querySelector('.tkT[data-i="' + K.i + '"] small'); if (s) s.textContent = haitta(hyoB()[K.i]) || ''; }
+  function hidariKazu() { if (K.b === 'j') return; var h = hyoB(), c = Hy.bun(h[K.i].tab).c, n = jKazu(c), b = $('tkL').querySelector('.tkT[data-i="' + K.i + '"] small'), q = Array.prototype.filter.call($('tkL').querySelectorAll('[data-s]'), function (x) { return x.getAttribute('data-s') === c; })[0]; h.forEach(function (x) { if (Hy.bun(x.tab).c === c) n += haitta(x); }); if (b) b.textContent = haitta(h[K.i]) || ''; if (q) q.querySelector('small').textContent = n || ''; }   // 数だけ書きかえる（作り直すと、左を押したときに押しそこなう）
   $('tkR').addEventListener('keydown', function (e) {
     if (!e.target.hasAttribute('data-x') || e.isComposing || e.keyCode === 229) return;
     var d = { Enter: e.shiftKey ? -1 : 1, ArrowDown: 1, ArrowUp: -1 }[e.key]; if (!d) return; e.preventDefault(); var n = ugoku(e.target, d, 0); if (n) { n.focus(); n.select(); }
@@ -74,28 +85,33 @@
     t.split('\n').forEach(function (l, y) { l.split('\t').forEach(function (s, x) { var el = ugoku(e.target, y, x); if (!el) { hami++; return; } el.value = s.trim(); if (ireru(el, s)) n++; else ng++; }); });
     hidariKazu(); UI.toast(n + ' マスに入れました' + (ng ? '。数字でないマスが ' + ng + ' あります（赤い所）' : '') + (hami ? '。表からはみ出した ' + hami + ' マスは入れていません' : ''), !!(ng || hami));
   });
-  // 取り込んだ品物の一覧（表に無い大きさ・自社だけの品物）。直す・消す・足す
+  // 追加した品目の一覧（表に無い大きさ・自社だけの品物）。直す・消す・足す
   function hinHyo() {
-    $('tkR').innerHTML = '<div class="tkH"><b>取り込んだ品物</b><input id="tkQ" placeholder="行をさがす（品名・サイズなど）" autocomplete="off" value="' + esc(K.q) + '"><button type="button" id="tkTasu">＋ 品物を足す</button><span>アプリの表に無い大きさと、自社だけの品物です。同じ物が表にもあるときは、ここの金額を使います</span></div><div class="tkW"><table><thead><tr>' +
-      ['品名', '材質', '仕様・工法', 'サイズ・型番', '単位'].concat(To.KIN, '').map(function (t) { return '<th>' + t + '</th>'; }).join('') + '</tr></thead><tbody></tbody></table></div><p id="tkN"></p>'; hinNaka();
+    $('tkR').innerHTML = '<div class="tkH"><b>' + esc((K.jc ? K.jc + '／' : '') + Hy.TSUIKA) + '</b><input id="tkQ" placeholder="行をさがす（品名・サイズなど）" autocomplete="off" value="' + esc(K.q) + '"><button type="button" id="tkTasu">＋ 品目を足す</button><span>アプリの表に無い大きさと、自社だけの品物です。同じ物が表にもあるときは、ここの金額を使います</span></div><div class="tkW"><table><thead><tr>' +
+      ['カテゴリ／種類', '品目', '材質', '仕様・工法', 'サイズ・型番', '単位'].concat(To.KIN, '').map(function (t) { return '<th>' + t + '</th>'; }).join('') + '</tr></thead><tbody></tbody></table></div><p id="tkN"></p>'; hinNaka();
   }
   function hinNaka() {
-    var q = yose(K.q), l = K.j.map(function (j, i) { return i; }).filter(function (i) { var j = K.j[i]; return !q || yose([j.n, j.z, j.h, j.s].join(' ')).indexOf(q) >= 0; });
+    var q = yose(K.q), l = K.j.map(function (j, i) { return i; }).filter(function (i) { var j = K.j[i]; return (!K.jc || cOf(j) === K.jc) && (!q || yose([j.n, j.z, j.h, j.s, j.c].join(' ')).indexOf(q) >= 0); });
     $('tkR').querySelector('tbody').innerHTML = l.slice(0, 300).map(function (i) {
-      var j = K.j[i]; return '<tr data-j="' + i + '">' + ['n', 'z', 'h', 's', 'u'].map(function (k) { return j.r ? '<th class="s">' + esc(j[k]) + '</th>' : '<td class="ji"><input data-k="' + k + '" autocomplete="off" value="' + esc(j[k]) + '"></td>'; }).join('') + j.v.map(function (v, x) { return '<td><input data-x="' + x + '" inputmode="decimal" autocomplete="off" value="' + (v == null ? '' : v) + '"></td>'; }).join('') + '<td><button type="button" data-kesu="' + i + '">消す</button></td></tr>';
-    }).join(''); $('tkN').textContent = l.length > 300 ? 'はじめの 300 件を出しています（全部で ' + l.length.toLocaleString() + ' 件）。ほかの品物は、上の欄でさがしてください' : l.length ? '' : K.j.length ? '合う品物がありません' : 'まだありません。「Excel を読み込む」か「＋ 品物を足す」で入れます';
+      var j = K.j[i], c = cOf(j); return '<tr data-j="' + i + '">' + (j.r ? '<th class="s">' + esc(c) + '</th>' : '<td class="ji"><select data-k="c" aria-label="カテゴリ／種類"><option value="">（選ぶ）</option>' + Hy.SHURUI.concat(c && Hy.SHURUI.indexOf(c) < 0 ? c : []).map(function (x) { return '<option' + (x === c ? ' selected' : '') + '>' + esc(x) + '</option>'; }).join('') + '</select></td>') + ['n', 'z', 'h', 's', 'u'].map(function (k) { return j.r ? '<th class="s">' + esc(j[k]) + '</th>' : '<td class="ji"><input data-k="' + k + '" autocomplete="off" value="' + esc(j[k]) + '"></td>'; }).join('') + j.v.map(function (v, x) { return '<td><input data-x="' + x + '" inputmode="decimal" autocomplete="off" value="' + (v == null ? '' : v) + '"></td>'; }).join('') + '<td><button type="button" data-kesu="' + i + '">消す</button></td></tr>';
+    }).join(''); $('tkN').textContent = l.length > 300 ? 'はじめの 300 件を出しています（全部で ' + l.length.toLocaleString() + ' 件）。ほかの品物は、上の欄でさがしてください' : l.length ? '' : K.j.length ? '合う品物がありません' : 'まだありません。「Excel を読み込む」か「＋ 品目を足す」で入れます';
   }
   $('tkR').addEventListener('click', function (e) {
-    if (e.target.id === 'tkTasu') { K.j.unshift({ n: '', z: '', h: '', s: '', u: '', c: '', v: [null, null, null, null], r: null }); K.nao = true; K.q = ''; hinHyo(); hidari(); ima(); $('tkR').querySelector('[data-k=n]').focus(); return; }
+    if (e.target.id === 'tkTasu') { K.j.unshift({ n: '', z: '', h: '', s: '', u: '', c: K.jc, v: [null, null, null, null], r: null }); K.nao = true; K.q = ''; hinHyo(); hidari(); ima(); $('tkR').querySelector('[data-k=n]').focus(); return; }
     if (e.target.hasAttribute('data-kesu')) { K.j.splice(Number(e.target.getAttribute('data-kesu')), 1); K.nao = true; hinNaka(); hidari(); ima(); }
   });
   $('tkL').addEventListener('click', function (e) {
-    var b = e.target.closest('button'); if (!b) return; if (b.hasAttribute('data-b')) { K.b = b.getAttribute('data-b'); K.i = 0; } else K.i = Number(b.getAttribute('data-i')); K.q = ''; hidari(); migi();
+    var b = e.target.closest('button'); if (!b) return; 
+    if (b.hasAttribute('data-s')) { var c = b.getAttribute('data-s'), t = hajime(c); K.s = c; if (t >= 0) { if (K.b === 'j') K.b = K.bk; K.i = t; } else { if (K.b !== 'j') K.bk = K.b; K.b = 'j'; K.jc = c; } }
+    else if (b.getAttribute('data-b') === 'j') { if (K.b !== 'j') K.bk = K.b; K.b = 'j'; K.jc = b.getAttribute('data-c'); }
+    else if (b.hasAttribute('data-b')) { K.b = K.bk = b.getAttribute('data-b'); K.i = Math.max(0, hajime(K.s)); K.s = Hy.bun(hyoB()[K.i].tab).c; }
+    else { if (K.b === 'j') K.b = K.bk; K.i = Number(b.getAttribute('data-i')); }
+    K.q = ''; hidari(); migi();
   });
   async function hozon() {
     if (!K.hyo || K.machi || K.D) return; var bad = $('tkR').querySelector('input.bad'); if (bad) { bad.focus(); return UI.toast('数字でないマスがあります（赤い所）', true); }
     var mei = {}, dame = K.j.filter(function (j) { var k = To.jkey(j), d = !String(j.n).trim() || !String(j.u).trim() || mei[k]; mei[k] = 1; return d; })[0];
-    if (dame) { K.b = 'j'; K.q = dame.n; hidari(); migi(); return UI.toast(!String(dame.n).trim() ? '品名の無い品物があります' : !String(dame.u).trim() ? '「' + dame.n + '」の単位が空です' : '「' + dame.n + '」に、同じ品物が2つあります', true); }
+    if (dame) { K.b = 'j'; K.jc = ''; K.q = dame.n; hidari(); migi(); return UI.toast(!String(dame.n).trim() ? '品目の名前が空の所があります' : !String(dame.u).trim() ? '「' + dame.n + '」の単位が空です' : '「' + dame.n + '」に、同じ品物が2つあります', true); }
     K.machi = true; var b = $('tkSave'); b.disabled = true; b.textContent = '保存しています…'; var d = { v: Object.assign({}, K.v), j: JSON.parse(JSON.stringify(K.j)), o: K.o }, okutta = JSON.stringify([d.v, d.j]);
     try {
       var x = await H.srv('tankaSave', Object.assign(d, { at: K.at })); K.at = x.at; K.nao = JSON.stringify([K.v, K.j]) !== okutta; await H.yomu(true); ima(); UI.toast('保存しました。作ってある見積に入れるときは、見積の「単価を読み直す」を押してください');
@@ -159,7 +175,7 @@
   function D1(id) { return K.D.tomo[id] !== false; }
   function kakunin() {
     var D = K.D, r = D.r, yo = {}, er = {}; r.kiku.forEach(function (k) { k.l.forEach(function (e) { (YOME[k.a] ? yo : er)[e.i] = 1; }); }); var n = r.kazu.shin + r.kazu.kawaru, ne = Object.keys(er).length, ny = Object.keys(yo).length, ob = Object.keys(D.tsukau).length, kt = Object.keys(D.ans), S = sakuin(), hy = {};
-    S.na.forEach(function (x) { (hy[x.t] = hy[x.t] || []).push(x); }); var zen = Object.keys(hy).map(function (t) { return '<optgroup label="' + esc(t) + '">' + hy[t].map(function (x) { return op(x.kj, x.na); }).join('') + '</optgroup>'; }).join('');
+    S.na.forEach(function (x) { (hy[x.t] = hy[x.t] || []).push(x); }); var zen = Object.keys(hy).map(function (t) { return '<optgroup label="' + esc(Hy.bunT(t)) + '">' + hy[t].map(function (x) { return op(x.kj, x.na); }).join('') + '</optgroup>'; }).join('');
     function kotae(id) { var k = D.toi[id], v = D.ans[id], o = k && k.opts && k.opts.filter(function (q) { return String(q[0]) === String(v); })[0]; return v === 'x' ? '入れない' : v === '自社の品物' ? '自社の品物として足す' : o ? o[1] : id.slice(0, 3) === 'na|' ? (S.na.filter(function (q) { return q.kj === v; })[0] || { na: v }).na + ' と同じ品物' : v; }
     function tile(c, t, v) { return '<div class="' + c + '">' + t + '<b>' + v.toLocaleString() + '<small> 行</small></b></div>'; }
     $('tkT').innerHTML = '<h3>' + esc(D.na) + '</h3><div class="tkS">' + tile('a', '新しく入る', r.kazu.shin) + tile('b', '金額が変わる', r.kazu.kawaru) + tile('c', 'どれのことか選ぶ', ne) + tile('d', '読めない', ny) + '</div>' +
@@ -206,4 +222,4 @@
   root.HajiiteTankaGamen = { hiraku: hiraku, K: K, yominaoshi: yominaoshi };
 })(typeof window !== 'undefined' ? window : this);
 
-;(window.HJ_HAN = window.HJ_HAN || {})['tanka_gamen.js'] = 'hk20270102-02';
+;(window.HJ_HAN = window.HJ_HAN || {})['tanka_gamen.js'] = 'hk20270102-04';

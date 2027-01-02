@@ -8,7 +8,7 @@
  * ========================================================================== */
 (function (root) {
   'use strict';
-  var MIDASHI = ['種類', '品名（必ず）', '材質', '仕様・工法', 'サイズ・型番', '単位（必ず）', '製作・材料 単価', '取付 単価', '原価（仕入れ）', '取付の原価'], HABA = [14, 26, 14, 20, 18, 13, 17, 13, 16, 13], KIN = MIDASHI.slice(6);
+  var MIDASHI = ['カテゴリ／種類', '品目（必ず）', '材質', '仕様・工法', 'サイズ・型番', '単位（必ず）', '製作・材料 単価', '取付 単価', '原価（仕入れ）', '取付の原価'], HABA = [24, 26, 14, 20, 18, 13, 17, 13, 16, 13], KIN = MIDASHI.slice(6);
   function esc(s) { return String(s == null ? '' : s).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\ufffe\uffff]/g, '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
   function retsu(x) { var s = ''; x++; while (x) { s = String.fromCharCode(65 + (x - 1) % 26) + s; x = Math.floor((x - 1) / 26); } return s; }
   // 見た目：0 ふつう 1 緑の見出し 2 灰の見出し 3 字のマス 4 金額のマス 5 題 6 折り返す字 7 太字 8 折り返す緑の見出し
@@ -27,9 +27,9 @@
     ji('単価の Excel の書き方', 5); r.push([]);
     ['1．自分の単価表から、列ごとにコピーして「一覧」のシートに貼る。全部を入れなくてよい。', '2．高さ×幅のように、サイズが縦と横に並ぶ表は「縦横」のシートに貼る。', '3．保存して、はじいて君の「自社の単価表」→「Excel を読み込む」で、このファイルを選ぶ。', '4．入れる前に、確かめる画面が出る。書いていないこと（板厚など）は、そこで聞かれる。'].forEach(function (s) { ji(s); });
     r.push([]); ji('決まり', 7);
-    ['・品名と単位、金額のどれか1つは必ず入れる。ほかの列は、分かる物だけでよい。', '・空のマス、0、「－」は「変えない」。前に入れた単価は消えない。', '・アプリにある品名は「アプリの品名」のシートで分かる。無い品名も、自社の品物としてそのまま足せる。', '・サイズは、100φ、300×200（幅×高さ）、0.5t のように書く。型番もここに書く。', '・列の順番を入れ替えても読める。見出しの行は消さない。'].forEach(function (s) { ji(s); });
+    ['・カテゴリ／種類は「ダクト／ダンパー」「機器」のように書く（「アプリの品名」のシートと同じ書き方）。見積のどの段に出すかが決まる。', '・品目と単位、金額のどれか1つは必ず入れる。ほかの列は、分かる物だけでよい。', '・空のマス、0、「－」は「変えない」。前に入れた単価は消えない。', '・アプリにある品名は「アプリの品名」のシートで分かる。無い品名も、自社の品物としてそのまま足せる。', '・サイズは、100φ、300×200（幅×高さ）、0.5t のように書く。型番もここに書く。', '・列の順番を入れ替えても読める。見出しの行は消さない。'].forEach(function (s) { ji(s); });
     r.push([]); ji('「一覧」の例（金額は例の数字）', 7); r.push(MIDASHI.map(function (s) { return [s, 1]; }));
-    [['角ダクト', '角ダクト', '亜鉛鉄板', '共板 低圧', '0.5t', '㎡', 1000, 1000, 500, 500], ['丸ダクト', '直管', '亜鉛', '低圧', '100φ', 'm', 2000, 1000, 1000, ''], ['ダンパー', 'VD', '鋼板', '', '300×200', '台', 3000, '', 1500, ''], ['点検口', '点検口（自社の品）', 'アルミ', '', '450角', '個', 3000, 2000, '', '']].forEach(function (l) { r.push(l.map(function (v, i) { return [v, i > 5 ? 4 : 3]; })); });
+    [['ダクト／角ダクト', '角ダクト', '亜鉛鉄板', '共板 低圧', '0.5t', '㎡', 1000, 1000, 500, 500], ['ダクト／スパイラル', '直管', '亜鉛', '低圧', '100φ', 'm', 2000, 1000, 1000, ''], ['ダクト／ダンパー', 'VD', '鋼板', '', '300×200', '台', 3000, '', 1500, ''], ['ダクト／その他', '点検口（自社の品）', 'アルミ', '', '450角', '個', 3000, 2000, '', '']].forEach(function (l) { r.push(l.map(function (v, i) { return [v, i > 5 ? 4 : 3]; })); });
     r.push([]); ji('「縦横」の例（金額は例の数字）', 7);
     [['品名', 'VD'], ['材質', '鋼板'], ['仕様・工法', ''], ['単位', '台'], ['入れる金額', KIN[0]]].forEach(function (l) { r.push([[l[0], 2], [l[1], 3]]); }); r.push(['高さ＼幅', '200', '300', '400', '500'].map(function (s) { return [s, 1]; })); [['200', 1000, 2000, 3000, 4000], ['300', '', 3000, 4000, 5000]].forEach(function (l) { r.push(l.map(function (v, i) { return [v, i ? 4 : 2]; })); });
     return sheet(r, { haba: HABA, awase: aw, taka: t, sen: false });
@@ -51,7 +51,7 @@
     S.push(['書き方', kakikata()]);
     S.push(['一覧', sheet([hd.map(function (s) { return [s, 1]; })].concat((nk || []).map(function (r) { return r.map(function (v, i) { return [v, i > 5 && i < 10 ? 4 : 3]; }); })), { haba: HABA.concat(nk ? [60, 22] : []), cs: cs.concat(nk ? [3, 3] : []), tomeru: true, ima: true, taka: { 0: 26 } })]);
     if (!nk) S.push(['縦横', tateyoko()]);
-    S.push(['アプリの品名', sheet([['種類', '品名', '単位'].map(function (s) { return [s, 1]; })].concat(o.na.map(function (n) { return [[n.t, 3], [n.na, 3], [n.u, 3]]; })), { haba: [22, 34, 10], tomeru: true })]);
+    S.push(['アプリの品名', sheet([['カテゴリ／種類', '品名', '単位'].map(function (s) { return [s, 1]; })].concat(o.na.map(function (n) { return [[n.c || n.t, 3], [n.na, 3], [n.u, 3]]; })), { haba: [28, 34, 10], tomeru: true })]);
     return hon(S, 1);
   }
   async function chijimu(t) { return new Uint8Array(await new Response(new Blob([t]).stream().pipeThrough(new CompressionStream('deflate-raw'))).arrayBuffer()); }
@@ -92,4 +92,4 @@
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.HajiiteKara = api;
 })(typeof window !== 'undefined' ? window : this);
 
-;(window.HJ_HAN = window.HJ_HAN || {})['karaxl.js'] = 'hk20270102-02';
+;(window.HJ_HAN = window.HJ_HAN || {})['karaxl.js'] = 'hk20270102-04';

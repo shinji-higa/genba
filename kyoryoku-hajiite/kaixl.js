@@ -9,7 +9,7 @@
 (function (root) {
   'use strict';
   var node = typeof module !== 'undefined' && module.exports, Hy = node ? require('./hyo.js') : root.HajiiteHyo, Ka = node ? require('./karaxl.js') : root.HajiiteKara, To = node ? require('./torikomi.js') : root.HajiiteTorikomi;
-  var MARK = '印', ITSU = 'いつ', JS = '取り込んだ品物', TS = '使い方', JR = [['c', '種類'], ['n', '品名'], ['z', '材質'], ['h', '仕様・工法'], ['s', 'サイズ・型番'], ['u', '単位']], KIN = ['製作・材料 単価', '取付 単価', '原価（仕入れ）', '取付の原価'];
+  var MARK = '印', ITSU = 'いつ', JS = '追加した品目', JS0 = '取り込んだ品物', TS = '使い方', JR = [['c', 'カテゴリ／種類'], ['n', '品目'], ['z', '材質'], ['h', '仕様・工法'], ['s', 'サイズ・型番'], ['u', '単位']], KIN = ['製作・材料 単価', '取付 単価', '原価（仕入れ）', '取付の原価'];
   var KY = [['code', 'コード'], ['name', '会社名'], ['kana', 'フリガナ'], ['dept', '部署'], ['person', '担当者'], ['honor', '敬称'], ['zip', '郵便番号'], ['addr1', '住所1'], ['addr2', '住所2'], ['tel', 'TEL'], ['fax', 'FAX'], ['email', 'メール']];
   function moji(v) { return String(v == null ? '' : v).trim(); }
   // マスの値 → 数。空は null、数でなければ undefined
@@ -33,20 +33,20 @@
           h.gyo.forEach(function (g, y) { if (!g.k.some(Boolean)) return; var r = id + '-' + y; rows.push([[r, 2]].concat(g.t.map(function (t) { return [t, 3]; }), g.k.map(function (k) { return k ? [x.v[k] == null ? '' : x.v[k], 4] : null; }))); M.push([r].concat(g.k)); });
           for (var i = 1; i <= nk + h.cols.length; i++) haba[i] = Math.max(haba[i] || 0, i <= nk ? Math.min(60, Math.max.apply(null, [12, nagasa(h.hidari[i - 1])].concat(h.gyo.map(function (g) { return nagasa(g.t[i - 1]); }))) + 3) : 13);
         });
-        S.push([shiito(b[2] + '_' + tab, atta), Ka.sheet(rows, { haba: haba, taka: taka, tomeru: true })]);
+        S.push([shiito(b[2] + '_' + Hy.bun(tab).zen.replace('／', '・'), atta), Ka.sheet(rows, { haba: haba, taka: taka, tomeru: true })]);
       });
     });
     var js = [[MARK].concat(JR.map(function (r) { return r[1]; }), KIN).map(function (t, i) { return [t, i ? 1 : 2]; })];
     (x.j || []).forEach(function (j, i) { js.push([['j' + i, 2]].concat(JR.map(function (r) { return [j[r[0]] || '', 3]; }), j.v.map(function (v) { return [v == null ? '' : v, 4]; }))); M.push(['j' + i, To.jkey(j)]); });
     S.unshift([TS, setsumei(['はじいて君の「自社の単価表」と同じ中身です。アプリで保存すると、ここも書きかわります。', '直すとき：金額のマスを直して保存し、はじいて君の「設定」→「指定フォルダ」→「フォルダから読み込む」を押します。変わる所を見て、確かめてから入ります。', '直しただけでは、アプリの単価は変わりません。', 'A列の「印」は消さないでください。行の並べ替えはできます。列の追加・入れ替えはできません。', '新しい品物は「' + JS + '」のシートの下に足します（A列は空のまま。品名・単位・金額は必ず入れる）。', '行を消しても、アプリの単価は消えません。'])]);
-    S.push([JS, Ka.sheet(js, { haba: [7, 14, 26, 14, 20, 18, 9, 16, 12, 15, 12], tomeru: true })]);
+    S.push([JS, Ka.sheet(js, { haba: [7, 26, 26, 14, 20, 18, 9, 16, 12, 15, 12], tomeru: true })]);
     M.unshift([ITSU, String(x.at || 0)]);   // いつの単価か（古い Excel を読み込むときに知らせる）
     S.push([MARK, Ka.sheet(M.map(function (r) { return r.map(function (v) { return [v, 0]; }); }), { haba: [10] }), true]);
     return Ka.honChijimu(S, 1);
   }
   function hiraku(X, buf) { var wb; try { wb = X.read(new Uint8Array(buf), { type: 'array' }); } catch (e) { throw new Error('Excel のファイルとして開けませんでした'); } return wb; }
   function naka(X, sh) { return X.utils.sheet_to_json(sh, { header: 1, raw: true, defval: '', blankrows: true }); }
-  function jibun(wb) { return !!(wb.Sheets[MARK] && wb.Sheets[JS]); }
+  function jibun(wb) { if (wb.Sheets[JS0] && !wb.Sheets[JS]) { wb.Sheets[JS] = wb.Sheets[JS0]; wb.SheetNames = wb.SheetNames.map(function (n) { return n === JS0 ? JS : n; }); } return !!(wb.Sheets[MARK] && wb.Sheets[JS]); }
   /* 返り { kawari:[{ k, na, mae, ato }]（k＝マスの鍵）, kara:[同じ形。空にした所], jk:[{ j, na, mae:[4], ato:[4] }], jn:[新しい品物], ng:[読めない所の説明], x } */
   function tankaYomu(X, buf, x) {
     var wb = hiraku(X, buf); if (!jibun(wb)) throw new Error('アプリが書いた単価表の Excel ではありません。ほかの Excel は「自社の単価表」の「Excel を読み込む」で入れてください');
@@ -63,7 +63,7 @@
         if (dame[tb]) return; if (mita[id]) { ng.push(sn + ' ' + (y + 1) + '行目：同じ印の行が2つあります。上の行だけ読みました'); return; } mita[id] = 1;
         var nk = Number(M[tb][1]), hd = JSON.parse(M[tb][2]);
         for (var i = 1; i < m.length; i++) {
-          var k = moji(m[i]); if (!k) continue; var c = l[nk + i], v = kazu(c), na = [k.charAt(0) === 'g' ? '原価' : '見積', k.split('|')[1]].concat(l.slice(1, nk + 1).map(moji).filter(Boolean), hd[nk + i - 1]).join('　');
+          var k = moji(m[i]); if (!k) continue; var c = l[nk + i], v = kazu(c), na = [k.charAt(0) === 'g' ? '原価' : '見積', Hy.bun(k.split('|')[1]).zen].concat(l.slice(1, nk + 1).map(moji).filter(Boolean), hd[nk + i - 1]).join('　');
           if (v === undefined) { ng.push(sn + ' ' + (y + 1) + '行目：数字でない物「' + moji(c).slice(0, 20) + '」があります'); continue; }
           var mae = x.v[k] == null ? null : x.v[k]; if (v === mae) continue; if (!ari[k]) { if (v != null) ng.push(sn + ' ' + (y + 1) + '行目：今のアプリの表に無い所です'); continue; }
           (v == null ? r.kara : r.kawari).push({ k: k, na: na, mae: mae, ato: v });
@@ -113,4 +113,4 @@
   if (node) module.exports = api; else root.HajiiteKaiXl = api;
 })(typeof window !== 'undefined' ? window : this);
 
-;(window.HJ_HAN = window.HJ_HAN || {})['kaixl.js'] = 'hk20270102-02';
+;(window.HJ_HAN = window.HJ_HAN || {})['kaixl.js'] = 'hk20270102-04';

@@ -218,6 +218,50 @@
   var SEI = '製作（材料）', TORI = '取付';
   function kind(v) { var n = N(v); return /^(製作|材料)/.test(n) ? 0 : /^取付/.test(n) ? 1 : -1; }
   function J(v) { return JSON.stringify(v); }
+
+  // ---------------- カテゴリ／種類／品目（2027-01-02 ユーザー「単価表もカテゴリ/種類/品目にして」） ----------------
+  /* シートの名前＝「カテゴリ／種類」（かっこは中の分け方）。種類の呼び名は手拾い入力と同じ。左は前の名前。
+     協力会社の金額の鍵（masuZen）とひな形には前の名前が入っているので、中では前の名前のまま使い、見せるときだけ bun() で替える */
+  var TABNA = [['角ダクト', 'ダクト／角ダクト'], ['ボックス・チャンバー', 'ダクト／ボックス・チャンバー'], ['丸ダクト', 'ダクト／スパイラル'], ['丸ダクト（板厚）', 'ダクト／スパイラル（直管）'], ['丸継手（板厚）', 'ダクト／スパイラル（継手）'], ['丸継手 低圧', 'ダクト／スパイラル（継手 低圧）'], ['丸継手 高圧', 'ダクト／スパイラル（継手 高圧）'],
+    ['フレキ', 'ダクト／フレキ'], ['ダンパー', 'ダクト／ダンパー'], ['フード', 'ダクト／フード'], ['器具', 'ダクト／制気口'], ['器具の取付', 'ダクト／制気口（取付）'], ['そのほか', 'ダクト／その他'], ['附帯工事', 'ダクト／その他（附帯工事）'], ['製作用', 'ダクト／製作用'], ['機器の取付', '機器']];
+  var SHURUI = ['角ダクト', 'スパイラル', 'フレキ', 'ボックス・チャンバー', 'ダンパー', 'フード', '制気口', 'その他'].map(function (s) { return 'ダクト／' + s; }).concat('機器'), HYOBUN = { '角ダクト': 0, '丸ダクト': 1, 'フレキ類': 2, 'ボックス': 3, 'チャンバー': 3, '消音エルボ': 3, '角丸': 3, 'ダンパー類': 4, 'ダンパー取付': 4, 'フード類': 5, '器具類': 6, '器具類取付': 6, '機器類取付': 8 };
+  function maeNa(tab) { var n = N(tab), h = TABNA.filter(function (t) { return N(t[1]) === n; })[0]; return h ? h[0] : tab; }
+  // 前の名前 → { zen: 全部の名前, c: カテゴリ／種類, cat, shu }
+  function bun(tab) { var n = N(tab), h = TABNA.filter(function (t) { return N(t[0]) === n; })[0], z = h ? h[1] : String(tab), c = z.replace(/（.*?）$/, ''), p = c.split('／'); return { zen: z, c: c, cat: p[0], shu: p[1] || p[0] }; }
+  // 単価を引く表（tanka.js の TABLES）の名前 → カテゴリ／種類
+  function bunT(t) { return t === JH ? TSUIKA : SHURUI[HYOBUN[t] == null ? 7 : HYOBUN[t]]; }
+  // 手で書いた「ダクト/ダンパー」などを、決まった書き方にそろえる。決まりに無い物は、そのまま
+  function bunSoroe(c) { var k = function (v) { return N(v).replace(/[\/>＞・\s]/g, ''); }, n = k(c), h = n && SHURUI.filter(function (s) { return k(s) === n || k(s.split('／')[1]) === n; })[0]; return h || String(c == null ? '' : c).trim(); }
+
+  // 足した品目の種類 → 見積の工事の段
+  var SEC = [[/撤去/, '撤去工事'], [/角ダクト|角丸/, '角ダクト工事'], [/丸ダクト|スパイラル|継手/, 'スパイラルダクト工事'], [/フレキ/, 'フレキ工事'], [/制気口|器具|ガラリ/, '制気口工事'], [/ボックス|チャンバー|消音/, 'ボックス・チャンバー工事'], [/ダンパー/, 'ダンパー工事'], [/実管/, '実管ダクト工事'], [/キャンバス/, 'キャンバス継手工事'], [/フード/, 'フード工事'], [/点検口|測定口/, '点検口工事'], [/機器|ファン|送風機|換気扇/, '機器類工事'], [/金物|アングル/, '金物類工事']];
+  function secOf(c) { var s = String(c == null ? '' : c).trim().normalize('NFKC'), h = SEC.filter(function (x) { return x[0].test(s); })[0]; return h ? h[1] : ''; }
+  function jsec(j) { T.JSEC = {}; (j || []).forEach(function (x) { if (!x.r) { var s = secOf(x.c); if (s) T.JSEC[N(x.n)] = s; } }); }
+
+  /* 弊社の単価表に足した品目（「◇ 追加した品目」の表。単価表＝製作・取付、原価表＝製作・取付の原価）→ 協力会社の品物と同じ形
+     見出し：カテゴリ｜種類｜品目｜材質｜仕様・工法｜サイズ・型番｜単位｜製作（材料）｜取付。空の行があっても、次の表まで読む */
+  var TSUIKA = '追加した品目';
+  function tsuika(tanka, genka, komatta) {
+    var out = [], ix = {}, moji = function (v) { return String(v == null ? '' : v).trim(); };
+    [[tanka, 0], [genka || {}, 2]].forEach(function (b) { Object.keys(b[0]).forEach(function (tab) {
+      var g = b[0][tab] || [], i, y; for (i = 0; i < g.length; i++) {
+        if (moji(g[i][0]).charAt(0) !== '◇') continue; var hd = (g[i + 1] || []).map(function (v) { return N(v); }), at = function (re) { for (var c = 0; c < hd.length; c++) if (re.test(hd[c])) return c; return -1; };
+        var A = { cat: at(/^カテゴリ/), shu: at(/^種類/), n: at(/^(品目|品名)/), z: at(/^材質/), h: at(/^仕様/), s: at(/^サイズ/), u: at(/^単位/), v0: at(/^(製作|材料)/), v1: at(/^取付/) };
+        if (A.n < 0 || A.u < 0 || A.v0 < 0 && A.v1 < 0) { komatta.push(tab + ' ' + (i + 2) + '行目：「' + TSUIKA + '」の見出しが変わっています'); continue; }
+        for (y = i + 2; y < g.length && !/[■◆◇]/.test(moji(g[y][0]).charAt(0)); y++) {
+          var r = g[y], t = function (k) { return A[k] < 0 ? '' : moji(r[A[k]]); }, doko = tab + ' ' + (y + 1) + '行目：', j = { n: t('n'), z: t('z'), h: t('h'), s: t('s'), u: t('u'), c: bunSoroe([t('cat'), t('shu')].filter(Boolean).join('／')), v: [null, null, null, null], r: null };
+          var kn = ['v0', 'v1'].map(function (k) { var v = t(k), n = num(v); if (v && n == null) komatta.push(doko + '数字でない物「' + v + '」があります'); return v && n != null ? n : null; }); if (!j.n && kn[0] == null && kn[1] == null) continue;
+          if (!j.n) { komatta.push(doko + '品目の名前が空です'); continue; } if (kn[0] == null && kn[1] == null) continue;   // 金額がまだの行は、単価なし
+          if (!j.u) { komatta.push(doko + '「' + j.n + '」の単位が空です'); continue; }
+          var k = [j.n, j.z, j.h, j.s, j.u].map(N).join('|'), o = ix[k]; if (!b[1] && o) { komatta.push(doko + '「' + j.n + '」が2か所にあります'); continue; }
+          if (b[1] && !o) { komatta.push(doko + '「' + j.n + '」が、単価表の「' + TSUIKA + '」にありません'); continue; }
+          if (!o) { o = ix[k] = j; out.push(j); } o.v[b[1]] = kn[0]; o.v[b[1] + 1] = kn[1];
+        }
+        i = y - 1;
+      }
+    }); });
+    return out;
+  }
   function uniq(a) { return a.filter(function (v, i) { return a.indexOf(v) === i; }); }
 
   // 幅×高さ の表を組む
@@ -378,7 +422,7 @@
       return function (h, o, kd, v) {
         var r = row(o), k = h.src.join('|') + '|' + r.map(N).join('|'), x = m[k];
         if (!x) { if (off && !((h.atsu || h.maru) && v)) return; x = m[k] = r.concat([0, 0, 0, 0, 0, 0, '', '', '', '', '']); if (off) x.genDake = true; book[h.src[0]][h.src[1]].push(x); }
-        if (!off && v && x[11 + kd] && x[11 + kd] !== v) komatta.push(h.tab + '「' + h.id + '」：' + r.filter(has).join(' ') + ' が2か所にあり、単価が違います');
+        if (!off && v && x[11 + kd] && x[11 + kd] !== v) komatta.push(bun(h.tab).zen + '「' + h.id + '」：' + r.filter(has).join(' ') + ' が2か所にあり、単価が違います');
         if (v) x[off + 11 + kd] = v;
       };
     }
@@ -404,7 +448,10 @@
       if (num(m0[15]) > 0) r[15] = num(m0[15]);
       if (!(r[14] > 0) && num(m0[14]) > 0 && T.MARU[k === '直管' ? 'choku' : 'tsugi'].ippan(num(r[6])) === r[4]) { r[14] = num(m0[14]); r.fk.moto = 'mae'; }
     }); });
-    if (jisha && jisha.length) jishaIre(book, jisha);
+    if (!jisha) {   // 弊社：シートに足した品目。ある時だけ、単価を引く表に加える
+      jisha = tsuika(tabs, genka, komatta); if (jisha.length) { T.TABLES[JH] = { koji: [[JH, JH]] }; T.JHS = true; jsec(jisha); } else if (T.JHS) { delete T.TABLES[JH]; T.JHS = false; T.JSEC = {}; }
+    }
+    if (jisha.length) jishaIre(book, jisha);
     Object.keys(book).forEach(function (f) { Object.keys(book[f]).forEach(function (s) { book[f][s].forEach(function (x) {
       if (x.jisha) { x[13] = x[11] + x[12]; x[16] = x[14] + x[15]; return; }
       if (!x.length) return; x[13] = x[11] + x[12]; x[16] = x[14] + x[15];
@@ -430,7 +477,7 @@
           if (ita ? /^(売値|仕切値)$/.test(last) && num(String(hd[0][c]).replace(/t$/i, '')) != null || (hd[0][c] === '取付' && !last) : h.masu ? num(last) : has(last) && kind(hd[at][c]) >= 0) cols.push(c);
         }
         for (var y = i + nh + 1; y < g.length; y++) { var k0 = moji((g[y] || [])[0]).charAt(0); if (k0 === '■' || k0 === '◆' || !(g[y] || []).some(has)) break; if (moji(g[y][0])) rows.push(g[y].slice(0, nk)); }
-        out.push({ tab: tab, mei: a, ita: ita, nh: nh, nk: nk, hd: hd, cols: cols, rows: rows }); i = y - 1;
+        out.push({ tab: maeNa(tab), mei: a, ita: ita, nh: nh, nk: nk, hd: hd, cols: cols, rows: rows }); i = y - 1;
       }
     });
     return out;
@@ -488,8 +535,8 @@
     return o;
   }
 
-  var api = { HYO: HYO, kumu: kumu, hodoku: hodoku, yomuIta: yomuIta, toridasu: toridasu, kara: kara, masuZen: masuZen, kasaneru: kasaneru, oya: oya, JH: JH };
+  var api = { HYO: HYO, kumu: kumu, hodoku: hodoku, yomuIta: yomuIta, toridasu: toridasu, kara: kara, masuZen: masuZen, kasaneru: kasaneru, oya: oya, JH: JH, bun: bun, bunT: bunT, bunSoroe: bunSoroe, SHURUI: SHURUI, TABNA: TABNA, TSUIKA: TSUIKA, secOf: secOf, jsec: jsec };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.HajiiteHyo = api;
 })(typeof window !== 'undefined' ? window : this);
 
-;(window.HJ_HAN = window.HJ_HAN || {})['hyo.js'] = 'h20270102-03';
+;(window.HJ_HAN = window.HJ_HAN || {})['hyo.js'] = 'h20270102-05';
