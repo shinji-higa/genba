@@ -1052,20 +1052,21 @@
     return h + RI(hinKazu(hm), 'n', 66, h ? {} : { hd: 1 }) + '<span class="hint">拾いの登録と同じ品目。単価は単価表の同じ名前の物、無ければ見積で入れます</span>';
   }
   function hinTasu(tab) {   // 「＋ 品目を足す…」：拾いの「＋ 足す」と同じ。この物件の登録に入る（拾いにも出る）
-    var t = C.tabById(tab), cn = C.catNames(tab), op = function (o, sel, no) { return Object.keys(o).filter(function (k) { return !(no && no[k]); }).map(function (k) { return '<option value="' + k + '"' + (k === sel ? ' selected' : '') + '>' + esc(o[k]) + '</option>'; }).join(''); };
-    UI.modal('<p><b>' + esc(cn[0] + (cn[1] ? '＞' + cn[1] : '')) + ' に品目を足す</b>（この物件の登録に入ります。拾いにも出ます）</p>' +
-      '<p><label>名前 <input id="hjNhName" type="text" style="width:240px"></label></p>' +
+    var t = C.tabById(tab), op = function (o, sel, no) { return Object.keys(o).filter(function (k) { return !(no && no[k]); }).map(function (k) { return '<option value="' + k + '"' + (k === sel ? ' selected' : '') + '>' + esc(o[k]) + '</option>'; }).join(''); };
+    UI.modal('<p><b>品目を足す</b>（この物件の登録に入ります。拾いにも出ます）</p>' +
+      '<p><label>カテゴリ／種類 <select id="hjNhCat">' + KD.filter(function (k) { return HT[k[0]] && !YASUMI[k[0]]; }).map(function (k) { return '<option value="' + k[0] + '"' + (HT[k[0]] === tab ? ' selected' : '') + '>' + (C.tabById(HT[k[0]]).g === 'duct' ? 'ダクト／' + k[1].replace('ダクトの', '') : k[1]) + '</option>'; }).join('') + '</select></label></p>' +
+      '<p><label>品目 <input id="hjNhName" type="text" style="width:240px"></label></p>' +
       '<p><label>サイズの入れ方 <select id="hjNhST">' + op(C.SIZE_TYPES, 'text', { FG: 1, WHLD: 1 }) + '</select></label></p>' +
       '<p><label>数え方 <select id="hjNhC">' + op(C.CALCS, 'count') + '</select></label></p>' +
       '<p><label>単位 <input id="hjNhU" type="text" value="' + (tab === 'kiki' ? '台' : '個') + '" style="width:70px"></label></p>' +
-      '<p class="hint">次の物件でも使うときは、拾いの「登録」の「ひな形に保存」を押してください。</p>', function () {
-      var name = $('hjNhName').value.trim(), unit = $('hjNhU').value.trim();
-      if (!name) { UI.toast('名前を入れてください', true); return false; }
+      '<p class="hint">次の物件でも使うときは、拾いの「登録」の「ひな形に保存」を押してください。<br>単価は、' + (window.HJ_KAI ? '「自社の単価表」' : '単価表のシート') + 'の「追加した品目」に同じ名前・同じ単位で入れると、自動で当たります。</p>', function () {
+      var kd = $('hjNhCat').value; tab = HT[kd]; t = C.tabById(tab); var name = $('hjNhName').value.trim(), unit = $('hjNhU').value.trim();
+      if (!name) { UI.toast('品目の名前を入れてください', true); return false; }
       if (hinL(tab).some(function (x) { return x.name === name; })) { UI.toast('「' + name + '」はもうあります', true); return false; }
       var h = { id: 'h' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), cat: tab, name: name, sizeType: $('hjNhST').value, calc: $('hjNhC').value, unit: unit || '個', sizes: '' };
       var e = C.checkHin(h); if (e) { UI.toast(e, true); return false; }
       S.proj.master.hin.push(h); if (UI.changed) UI.changed(); if (UI.renderForm) UI.renderForm();
-      E[G.kd].kj = 'h:' + h.id; E[G.kd].n = ''; ent(); saisho(); UI.toast('「' + name + '」を足しました（' + t.name + '）');
+      G.kd = kd; E[G.kd].kj = 'h:' + h.id; E[G.kd].n = ''; ent(); saisho(); UI.toast('「' + name + '」を足しました（' + $('hjNhCat').selectedOptions[0].textContent + '）');
     }, '足す');
     setTimeout(function () { var c = $('hjNhC'), n = $('hjNhName'); if (n) n.focus(); if (c) c.onchange = function () { var u = $('hjNhU'); if (c.value === 'length' && /^(個|台|㎡)$/.test(u.value)) u.value = 'm'; if (/^(area|num)$/.test(c.value) && /^(個|台|m)$/.test(u.value)) u.value = '㎡'; if (c.value === 'count' && /^(m|㎡)$/.test(u.value)) u.value = tab === 'kiki' ? '台' : '個'; }; }, 0);
   }
@@ -1099,8 +1100,9 @@
     if (G.kd === 'kigu') h = RS('種類', 'kj', pr(a.kjs('器具類')), true) + ranH('器具類', d.kj) + RI('台数', 'n', 56, hd);
     if (G.kd === 'kiki') h = RI('機番', 'kiban', 110, { text: 1, ph: '例 FSE-1-10' }) + RS('種類', 'kj', pr(a.kjs('機器類取付')), true) + ranH('機器類取付', d.kj) + RI('台数', 'n', 56, hd);
     if (G.kd === 'hyo') {
-      h = RS('単価表', 'table', Object.keys(T.TABLES).filter(function (t) { return !/^(丸ダクト|フレキ類|ダンパー類|器具類|機器類取付|フード類)$/.test(t); }).map(function (t) { return [t, /^(ボックス|チャンバー|角丸)$/.test(t) ? t + '（㎡で入れる）' : t]; }), true);
-      h += RS('品名', 'kj', pr(a.kjs(d.table)), true); h += ranH(d.table, d.kj); h += RI('数量' + (d.unit ? '（' + d.unit + '）' : ''), 'n', 66, hd);
+      h = RS('カテゴリ／種類', 'table', Object.keys(T.TABLES).filter(function (t) { return !/^(丸ダクト|フレキ類|ダンパー類|器具類|機器類取付|フード類)$/.test(t); })
+        .sort(function (p, q) { var s = window.HajiiteHyo.SHURUI.concat(window.HajiiteHyo.TSUIKA), b = window.HajiiteHyo.bunT; return s.indexOf(b(p)) - s.indexOf(b(q)); }).map(function (t) { var c = window.HajiiteHyo.bunT(t); return [t, (t === window.HajiiteHyo.JH ? c : c.split('／')[1] === t ? c : c + '／' + t) + (/^(ボックス|チャンバー|角丸)$/.test(t) ? '（㎡で入れる）' : '')]; }), true);
+      h += RS('品目', 'kj', pr(a.kjs(d.table)), true); h += ranH(d.table, d.kj); h += RI('数量' + (d.unit ? '（' + d.unit + '）' : ''), 'n', 66, hd);
     }
     if (G.kd === 'free') h = RS('入れる段', 'sec', Mi.SEC.map(function (s) { return [s, s]; }), true) + RI('品名', 'name', 210, { text: 1, hd: 1, dl: d.sec === '経費' ? 'hjKeihi' : '' }) + RI('規格', 'spec', 110, { text: 1 }) + RI('数量', 'qty', 56) + RI('単位', 'unit', 50, { text: 1 }) + RI('製作（材料）単価', 'sei', 100) + RI('取付 単価', 'tori', 100) + '<datalist id="hjKeihi">' + Mi.KEIHI.map(function (k) { return '<option value="' + k + '">'; }).join('') + '</datalist>';
     }
@@ -1293,4 +1295,4 @@
   window.NTSM_READY.then(function () { if (!G.M) load(); });
 })();
 
-;(window.HJ_HAN = window.HJ_HAN || {})['gamen.js'] = 'hk20270102-02t01021640';
+;(window.HJ_HAN = window.HJ_HAN || {})['gamen.js'] = 'hk20270102-03t01021716';

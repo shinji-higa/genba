@@ -13,16 +13,14 @@
   'use strict';
   var node = typeof module !== 'undefined' && module.exports, T = node ? require('./tanka.js') : root.HajiiteTanka, Hy = node ? require('./hyo.js') : root.HajiiteHyo, A = node ? require('./ate.js') : root.HajiiteAte;
   var N = T.norm, num = T.num, JH = Hy.JH, KIN = ['製作・材料 単価', '取付 単価', '原価（仕入れ）', '取付の原価'];
-  var RAN = ['種類', '品名', '材質', '仕様・工法', 'サイズ・型番', '単位'].concat(KIN), TOBASU = /^(書き方|アプリの品名)/;
+  var RAN = ['カテゴリ／種類', '品目', '材質', '仕様・工法', 'サイズ・型番', '単位'].concat(KIN), TOBASU = /^(書き方|アプリの品名)/;
   function moji(v) { return String(v == null ? '' : v).trim(); }
   function kata(v) { return N(v).replace(/[()（）_・~〜\-]/g, ''); }
   function uniq(l) { return l.filter(function (v, i) { return l.indexOf(v) === i; }); }
 
   // 自社の品物の表を、単価を引く部品に知らせる（弊社用の画面では、この部品を読み込まない）
   T.TABLES[JH] = { koji: [[JH, JH]] }; T.JSEC = {};
-  var SEC = [[/撤去/, '撤去工事'], [/角ダクト|角丸/, '角ダクト工事'], [/丸ダクト|スパイラル|継手/, 'スパイラルダクト工事'], [/フレキ/, 'フレキ工事'], [/制気口|器具|ガラリ/, '制気口工事'], [/ボックス|チャンバー|消音/, 'ボックス・チャンバー工事'], [/ダンパー/, 'ダンパー工事'], [/実管/, '実管ダクト工事'], [/キャンバス/, 'キャンバス継手工事'], [/フード/, 'フード工事'], [/点検口|測定口/, '点検口工事'], [/機器|ファン|送風機|換気扇/, '機器類工事'], [/金物|アングル/, '金物類工事']];
-  function secOf(c) { var s = moji(c).normalize('NFKC'), h = SEC.filter(function (x) { return x[0].test(s); })[0]; return h ? h[1] : ''; }
-  function jsec(j) { T.JSEC = {}; (j || []).forEach(function (x) { if (!x.r) { var s = secOf(x.c); if (s) T.JSEC[N(x.n)] = s; } }); }
+  var jsec = Hy.jsec;   // 種類 → 見積の段（hyo.js）
 
   // ---------------- Excel を読む ----------------
   // 金額：{ v:数 } ／ {}＝変えない ／ { ng:わけ }
@@ -39,7 +37,7 @@
     v = moji(v).replace(/\s*\n\s*\\[A-Z]+\d?\s*$/, ''); var s = N(v).replace(/\(.*?\)/g, ''), k = N(v), m; if (!s || s.length > 14) return -1;   // 「形状（改行）\KJ」のような見出しは、初めの字だけ見る
     if (/取付.*原価|原価.*取付/.test(k)) return 9; if (/原価|仕入|仕切/.test(s)) return 8; if (/取付|施工|工賃/.test(s)) return 7;
     if (/^(製作|材料)(費|代)?・?(材料)?(費|代)?(単価|金額|売値)?$|^(単価|売値|売単価|見積単価|販売単価)$/.test(s)) return 6;
-    if (/^(種類|分類|区分|カテゴリー?)$/.test(s)) return 0; if (/^(品名|名称|名前|品目|商品名|部材名?|形状)$/.test(s)) return 1; if (/^(材質|材料|素材)$/.test(s)) return 2;
+    if (/^(種類|分類|区分|カテゴリー?([\/／]種類)?)$/.test(s)) return 0; if (/^(品名|名称|名前|品目|商品名|部材名?|形状)$/.test(s)) return 1; if (/^(材質|材料|素材)$/.test(s)) return 2;
     if (/^(W|幅|巾|横)(MM)?$/.test(s)) return 10; if (/^(H|高さ?|縦|丈)(MM)?$/.test(s)) return 11; if (/^(L|D|長さ|奥行き?)(MM)?$/.test(s)) return 12;
     if (/^(仕様|工法|仕様・工法|仕様工法)$/.test(s)) return 3; if (/^(サイズ|規格|寸法|口径|呼び?径|管径|直径|Φ|型番|型式|大きさ|サイズ・型番)$/.test(s)) return 4; if (/^単位$/.test(s)) return 5;
     if (/^(板厚|厚み|厚さ?)(MM|T)?$/.test(s)) return 13; if (/^(板厚基準|圧力?|使用圧力?)$/.test(s)) return 14; if ((m = s.match(/^(?:サイズ|寸法)[_\-]?([1-5])$/))) return 20 + Number(m[1]); return -1;
@@ -144,7 +142,7 @@
         var o = { t: t, use: u, f: fs[0], sh: fs[1], r: r, kj: m[1].replace(/_丸$/, ''), na: kj.replace(/_丸$/, '').replace(/(25|50)t$/i, ''), uchi: m[2] ? parseInt(m[2], 10) : 0, maru: maru, zs: s5 === N('アルミ') ? 'アルミ' : N(r[2]) ? Hy.oya(r[2])[0] : '', ik: String(r[1] || ''), kh: String(r[3] || ''), inn: num(r[4]), ita: !!r.ita, haba: /^W[×+]H$/.test(N(r[6])) ? N(r[6]) : '', s: s, u: tani(r[5]), u0: String(r[5]), ids: [r[11] || 0, r[12] || 0, r[14] || 0, r[15] || 0] };
         o.wj = s.map(function (q) { return q[1]; }).join('×'); o.key = fs.join('|') + '|' + rk(r); o.ids.forEach(function (id, k) { if (id && !(u === 'sei' && k > 1)) (ix.share[k][id] = ix.share[k][id] || []).push(o); });
         (ix[u][o.kj] = ix[u][o.kj] || []).push(o); if (!ix.kata[kata(o.kj)]) { ix.kata[kata(o.kj)] = o.kj; }
-        if (u === 'koji' && !ix.na.some(function (n) { return n.kj === o.kj; })) ix.na.push({ kj: o.kj, na: o.na, t: t, u: o.u0 });
+        if (u === 'koji' && !ix.na.some(function (n) { return n.kj === o.kj; })) ix.na.push({ kj: o.kj, na: o.na, t: t, c: Hy.bunT(t), u: o.u0 });
       });
     }); }); });
     return ix;
@@ -337,4 +335,4 @@
   if (node) module.exports = api; else root.HajiiteTorikomi = api;
 })(typeof window !== 'undefined' ? window : this);
 
-;(window.HJ_HAN = window.HJ_HAN || {})['torikomi.js'] = 'hk20270102-02t01021640';
+;(window.HJ_HAN = window.HJ_HAN || {})['torikomi.js'] = 'hk20270102-03t01021716';

@@ -79,20 +79,21 @@
     return h + RI(hinKazu(hm), 'n', 66, h ? {} : { hd: 1 });
   }
   function hinTasu(tab) {   // 「＋ 品目を足す…」：拾いの「＋ 足す」と同じ。この物件の登録に入る（拾いにも出る）
-    var t = C.tabById(tab), cn = C.catNames(tab), op = function (o, sel, no) { return Object.keys(o).filter(function (k) { return !(no && no[k]); }).map(function (k) { return '<option value="' + k + '"' + (k === sel ? ' selected' : '') + '>' + esc(o[k]) + '</option>'; }).join(''); };
-    UI.modal('<p><b>' + esc(cn[0] + (cn[1] ? '＞' + cn[1] : '')) + ' に品目を足す</b>（この物件の登録に入ります。拾いにも出ます）</p>' +
-      '<p><label>名前 <input id="hjNhName" type="text" style="width:240px"></label></p>' +
+    var t = C.tabById(tab), op = function (o, sel, no) { return Object.keys(o).filter(function (k) { return !(no && no[k]); }).map(function (k) { return '<option value="' + k + '"' + (k === sel ? ' selected' : '') + '>' + esc(o[k]) + '</option>'; }).join(''); };
+    UI.modal('<p><b>品目を足す</b>（この物件の登録に入ります。拾いにも出ます）</p>' +
+      '<p><label>カテゴリ／種類 <select id="hjNhCat">' + KD.filter(function (k) { return HT[k[0]] && !YASUMI[k[0]]; }).map(function (k) { return '<option value="' + k[0] + '"' + (HT[k[0]] === tab ? ' selected' : '') + '>' + (C.tabById(HT[k[0]]).g === 'duct' ? 'ダクト／' + k[1].replace('ダクトの', '') : k[1]) + '</option>'; }).join('') + '</select></label></p>' +
+      '<p><label>品目 <input id="hjNhName" type="text" style="width:240px"></label></p>' +
       '<p><label>サイズの入れ方 <select id="hjNhST">' + op(C.SIZE_TYPES, 'text', { FG: 1, WHLD: 1 }) + '</select></label></p>' +
       '<p><label>数え方 <select id="hjNhC">' + op(C.CALCS, 'count') + '</select></label></p>' +
       '<p><label>単位 <input id="hjNhU" type="text" value="' + (tab === 'kiki' ? '台' : '個') + '" style="width:70px"></label></p>' +
       '<p class="hint">次の物件でも使うときは、拾いの「登録」の「ひな形に保存」を押してください。</p>', function () {
-      var name = $('hjNhName').value.trim(), unit = $('hjNhU').value.trim();
-      if (!name) { UI.toast('名前を入れてください', true); return false; }
+      var kd = $('hjNhCat').value; tab = HT[kd]; t = C.tabById(tab); var name = $('hjNhName').value.trim(), unit = $('hjNhU').value.trim();
+      if (!name) { UI.toast('品目の名前を入れてください', true); return false; }
       if (hinL(tab).some(function (x) { return x.name === name; })) { UI.toast('「' + name + '」はもうあります', true); return false; }
       var h = { id: 'h' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), cat: tab, name: name, sizeType: $('hjNhST').value, calc: $('hjNhC').value, unit: unit || '個', sizes: '' };
       var e = C.checkHin(h); if (e) { UI.toast(e, true); return false; }
       S.proj.master.hin.push(h); UI.changed(); if (UI.renderForm) UI.renderForm();
-      E[G.kd].kj = 'h:' + h.id; E[G.kd].n = ''; ent(); saisho(); UI.toast('「' + name + '」を足しました（' + t.name + '）');
+      G.kd = kd; E[G.kd].kj = 'h:' + h.id; E[G.kd].n = ''; ent(); saisho(); UI.toast('「' + name + '」を足しました（' + $('hjNhCat').selectedOptions[0].textContent + '）');
     }, '足す');
     setTimeout(function () { var c = $('hjNhC'), n = $('hjNhName'); if (n) n.focus(); if (c) c.onchange = function () { var u = $('hjNhU'); if (c.value === 'length' && /^(個|台|㎡)$/.test(u.value)) u.value = 'm'; if (/^(area|num)$/.test(c.value) && /^(個|台|m)$/.test(u.value)) u.value = '㎡'; if (c.value === 'count' && /^(m|㎡)$/.test(u.value)) u.value = tab === 'kiki' ? '台' : '個'; }; }, 0);
   }
