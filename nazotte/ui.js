@@ -140,3 +140,23 @@
   mawari();
   document.body.classList.add('uiA');
 })();
+/* 待つ間の字にぐるぐるを付ける（2027-01-02 ユーザー「呼んでいますなどの時は、全部ぐるぐる付けた方がいい」）。
+   字の終わりが「〜います…」「読み込み中…」の所を自動で見つけて data-guru を付けるだけ（マークは ui.css の ::after。字・中身・id は変えない）。字が替われば外れる。
+   まん中に大きなマークが出る物（保存中・承認の確かめ・物件を開いている間）には付けない。新しい画面でも、待つ間の字を「〜います…」で書けば付く */
+(function () {
+  'use strict';
+  var RE = /(います|読み込み中)(…|\.\.\.)/, OOI = '#hozonW, #kgMark, .yomuOoi, script, style, textarea';
+  function miru(el) {   // この要素がじかに持つ字だけを見る
+    if (!el || el.nodeType !== 1) return; var m = false, n = el.firstChild;
+    for (; n && !m; n = n.nextSibling) m = n.nodeType === 3 && RE.test(n.data);
+    if (m && !el.closest(OOI)) el.setAttribute('data-guru', ''); else if (el.hasAttribute('data-guru')) el.removeAttribute('data-guru');
+  }
+  function naka(el) {   // 足された物の中の字
+    if (el.nodeType !== 1 || !RE.test(el.textContent)) return;
+    var w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT), t; while ((t = w.nextNode())) if (RE.test(t.data)) miru(t.parentNode);
+  }
+  new MutationObserver(function (l) {
+    l.forEach(function (m) { if (m.type === 'characterData') return miru(m.target.parentNode); miru(m.target); Array.prototype.forEach.call(m.addedNodes, naka); });
+  }).observe(document.body, { childList: true, characterData: true, subtree: true });
+  naka(document.body);
+})();

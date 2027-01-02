@@ -1986,7 +1986,7 @@
     function list() {
       var q = norm($('pkQ').value), h = '';
       C.TABS.forEach(function (t) {
-        if (!q && t.id !== tab) return;
+        if (!q && t.id !== tab) return; var g = $('cats').querySelector('[data-g=' + t.id + ']'); if (g && g.disabled && t.id !== tab) return;   // 今は押せないカテゴリ（配管・保温・その他。2027-01-02 ユーザー）は、さがしても出さない
         var l = hinsOf(t.id).filter(function (x) { return !q || norm(x.name + (x.bun || '')).indexOf(q) >= 0; }); if (!l.length) return;
         var cn = C.catNames(t.id);
         bunGroups(l).forEach(function (g) {
@@ -3873,4 +3873,4 @@
   var ready = window.NTSM_READY = init();
 })();
 
-;(window.HJ_HAN = window.HJ_HAN || {})['app.js'] = 'h20270102-01';
+;(window.HJ_HAN = window.HJ_HAN || {})['app.js'] = 'h20270102-03';
