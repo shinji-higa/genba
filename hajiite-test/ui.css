@@ -136,7 +136,7 @@ html[data-theme=dark] #hjEnt .kc { background: #0b1220; }
 #hjEnt .kc button { display: flex; flex-direction: column; align-items: center; gap: 3px; min-width: 92px; padding: 7px 10px 6px; border: 0; border-radius: 9px; background: none; color: var(--aInk2); font-size: 13px; font-weight: 800; box-shadow: none; }
 #hjEnt .kc button::before { content: ''; width: 20px; height: 20px; background: currentColor; -webkit-mask: var(--ic) center / contain no-repeat; mask: var(--ic) center / contain no-repeat; }
 #hjEnt .kc button.on { background: var(--aCard); color: var(--aInk); box-shadow: 0 1px 3px rgba(0,0,0,.25); }
-#hjEnt .kc button:disabled { opacity: .4; cursor: not-allowed; } #hjEnt .kc [data-kc=duct] { --ic: var(--i-square); } #hjEnt .kcH { margin: 0 0 4px; }
+#hjEnt .kc [data-kc=duct] { --ic: var(--i-square); } #hjEnt .kcH { margin: 0 0 4px; }
 @media screen and (max-width: 620px) { #hjEnt .kc { display: grid; grid-template-columns: repeat(4, 1fr); } #hjEnt .kc button { min-width: 0; padding: 7px 2px 6px; font-size: 12.5px; } }
 #hjEnt .kd button { display: inline-flex; align-items: center; gap: 6px; height: 40px; padding: 0 13px; border-radius: 10px; border: 1px solid var(--aLine); background: var(--aCard); color: var(--aInk); font-weight: 700; }
 #hjEnt .kd button:hover { background: var(--aSoft); }
@@ -299,7 +299,7 @@ main #left, main #right { background: var(--aBg); color: var(--aInk); font-size:
 html[data-theme=dark] #right .cats { background: #0b1220; }
 #right .cats button { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 7px 1px 6px; border: 0; border-radius: 9px; background: none; color: var(--aInk2); font-size: 12.5px; font-weight: 800; box-shadow: none; }
 #right .cats button::before { content: ''; width: 20px; height: 20px; background: currentColor; -webkit-mask: var(--ic) center / contain no-repeat; mask: var(--ic) center / contain no-repeat; }
-#right .cats button:disabled { opacity: .4; cursor: default; }   /* 配管・保温・その他は今は押せない（2027-01-02 ユーザー。戻すときは index.html の disabled を消す） */
+/* 使う人が種類を足すボタンと、まだ種類が無いときの案内（2027-01-02） */ :is(#right .kinds, #hjEnt .kd) button.shuTasu { border-style: dashed !important; color: var(--aInk2); } .shuAn { padding: 4px 2px 10px; font-size: 14px; } .shuAn p { margin: 4px 0; } .shuAn ol { margin: 6px 0; padding-left: 1.6em; line-height: 1.8; } .shuH { margin: 10px 0 4px; }
 #right .cats button.on { background: var(--aCard); color: var(--aInk); box-shadow: 0 1px 3px rgba(0,0,0,.25); }
 #right .cats [data-g=duct] { --ic: var(--i-square); } #right .cats [data-g=kiki] { --ic: var(--i-fan); } #right .cats [data-g=haikan] { --ic: var(--i-spline); } #right .cats [data-g=hoon] { --ic: var(--i-thermometer); } #right .cats [data-g=other] { --ic: var(--i-ellipsis); }
 #right .kinds { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 12px; }
@@ -568,3 +568,6 @@ html[data-theme=dark] #right .uiRTab button.on:not(.go):not(.strong) { border-bo
 /* 待つ間の字に付くぐるぐる（2027-01-02。付ける所は ui.js の最後） */
 [data-guru]::after { content: ''; display: inline-block; flex: none; box-sizing: border-box; width: 1.1em; height: 1.1em; margin-left: .5em; vertical-align: -.18em; border: .16em solid currentColor; border-right-color: transparent; border-radius: 50%; opacity: .85; animation: hzMawaru .8s linear infinite; }
 @media (prefers-reduced-motion: reduce) { [data-guru]::after { animation-duration: 3s; } }
+/* 足した種類のボタンには絵が無いので、印の四角を出さない。品目を足す窓のチェックと、何行も打つ欄（2027-01-02） */
+#hjEnt .kd button:is([data-kd*=":"], .shuTasu, [data-kd=haikan], [data-kd=hoon], [data-kd=other])::before { display: none !important; }
+#modalBody input[type=checkbox][id$=Hina] { width: 20px; height: 20px; min-width: 0; margin: 0 6px 0 0; padding: 0; vertical-align: middle; } #modalBody textarea[id$=NhName], #modalBody #nhName { padding: 8px 10px; font-size: 15px; line-height: 1.5; border-radius: 9px; }

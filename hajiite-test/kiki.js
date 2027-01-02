@@ -57,4 +57,4 @@
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.HajiiteKiki = api;
 })(typeof window !== 'undefined' ? window : this);
 
-;(window.HJ_HAN = window.HJ_HAN || {})['kiki.js'] = 'h20270102-06t01021747';
+;(window.HJ_HAN = window.HJ_HAN || {})['kiki.js'] = 'h20270102-07t01021833';

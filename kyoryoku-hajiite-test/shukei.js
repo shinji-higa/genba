@@ -30,6 +30,8 @@
     else if (g.kind === 'hyo' && g.q) {
       var z = g.q, sz = sj(z.s) + (z.inn ? (sj(z.s) ? ' ' : '') + z.inn + 't' : '');
       if (t.kiki) sz = [t.kiki.kt || t.kiki.nm, t.kiki.kt ? '' : t.kiki.sz].filter(Boolean).join(' ') || sz;
+      var js = /^(.+?)／(.+?)／(.+)$/.exec(z.table === '自社の品物' ? z.kj : ''), jo = js && { 'ダクト': 'dother', '配管': 'haikan', '保温': 'hoon', 'その他': 'other' }[js[1]];   // 単価表から選んだ、足した種類の品目
+      if (jo) o.push(['hin', teHin(C.shuId(jo, js[2]), mo(js[3]), sz, g.unit, q)]); else
       o.push(['hin', teHin(cat || 'other', (kd === 'hyo' ? mo(z.table) + ' ' : '') + mo(z.kj), sz, g.unit, q)]);
     } else o.push(['hin', teHin(cat || 'dother', g.name || '', g.size || '', g.unit, q, g.calc === 'count' ? 'count' : 'num')]);
     (t.fuzoku || []).forEach(function (f) { o.push(['hin', teHin('kiki', f.kiki ? f.kiki.nm || f.kiki.kt : f.name, f.kiki ? f.kiki.kt || f.kiki.sz : f.spec, f.unit, (Number(f.n) || 0) * q)]); });   // 機器の付帯品（数は機器1台あたり）
@@ -45,7 +47,7 @@
     var o = v(m.round).map(function (x) { x.len = C.round1(x.len); return x; }).sort(function (a, b) { return a.D - b.D; });
     var f = v(m.flex).map(function (x) { x.len = C.round1(x.len); return x; }).sort(function (a, b) { return a.D - b.D || (a.insul - b.insul); });
     var h = v(m.hin).map(function (x) { x.qty = x.calc === 'count' ? C.round2(x.qty) : (x.calc === 'area' || x.calc === 'num' ? C.round2(x.qty) : C.round1(x.qty)); return x; })
-      .sort(function (a, b) { return C.tabOrder(a.cat) - C.tabOrder(b.cat) || (a.name + a.size).localeCompare(b.name + b.size) || (a.thick || 0) - (b.thick || 0); });
+      .sort(function (a, b) { return C.tabOrder(a.cat) - C.tabOrder(b.cat) || (a.cat === b.cat ? 0 : a.cat.localeCompare(b.cat)) || (a.name + a.size).localeCompare(b.name + b.size) || (a.thick || 0) - (b.thick || 0); });
     return { rect: r, round: o, flex: f, hin: h, totalArea: C.round2(r.reduce(function (s, x) { return s + x.area; }, 0)), warn: warn };
   }
   function teSum(list) { var s = sumKara(); list.forEach(function (t) { teSumRows(t).forEach(function (p) { s[p[0]].push(p[1]); }); }); return sumMaze([s]); }

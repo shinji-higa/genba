@@ -229,4 +229,4 @@
   window.HAJIITE_YOSAN = { dasu: dasu, pages: pages, book: book };
 })();
 
-;(window.HJ_HAN = window.HJ_HAN || {})['yosan_gamen.js'] = 'h20270102-06t01021747';
+;(window.HJ_HAN = window.HJ_HAN || {})['yosan_gamen.js'] = 'h20270102-07t01021833';
