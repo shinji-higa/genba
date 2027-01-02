@@ -335,4 +335,4 @@
   if (node) module.exports = api; else root.HajiiteTorikomi = api;
 })(typeof window !== 'undefined' ? window : this);
 
-;(window.HJ_HAN = window.HJ_HAN || {})['torikomi.js'] = 'hk20270102-04t01021738';
+;(window.HJ_HAN = window.HJ_HAN || {})['torikomi.js'] = 'hk20270102-05t01021747';

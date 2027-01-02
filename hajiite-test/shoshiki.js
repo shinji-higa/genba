@@ -69,4 +69,4 @@
   root.HajiiteShoshiki = { ran: ran, yomu: yomu };
 })(window);
 
-;(window.HJ_HAN = window.HJ_HAN || {})['shoshiki.js'] = 'h20270102-05t01021738';
+;(window.HJ_HAN = window.HJ_HAN || {})['shoshiki.js'] = 'h20270102-06t01021747';
