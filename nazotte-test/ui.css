@@ -130,11 +130,14 @@ html[data-theme=dark] .hjT tr.i > td:first-child > span.te { background: #1e3a8a
 #hjEnt .hjKbR::before { content: '入れる所'; align-self: center; margin-right: 8px; font-weight: 800; font-size: 14px; color: var(--aInk); }
 #hjEnt select, #hjEnt input { height: 38px; border: 1px solid var(--aLine); border-radius: 10px; background: var(--aCard); color: var(--aInk); }
 #hjEnt .kd { gap: 8px; margin-bottom: 12px; }
-#hjEnt .kd .kdG { gap: 6px; align-items: center; }
-#hjEnt .kd .kdG::before { font-size: 12.5px; font-weight: 800; color: var(--aInk2); margin-right: 2px; }
-#hjEnt .kd .kdG:nth-of-type(1)::before { content: 'ダクト'; } #hjEnt .kd .kdG:nth-of-type(2)::before { content: '機器ほか'; } #hjEnt .kd .kdG:nth-of-type(3)::before { content: '単価'; }
-body.ntApp #hjEnt .kd .kdG:nth-of-type(3)::before { content: none; }   /* なぞって君の手入力：3つ目は「品名を打つ」だけ（単価は無い） */
-#hjEnt .kd .sep { background: var(--aLine2); height: 30px; }
+/* 手拾い入力のカテゴリ：拾いの右の欄と同じ見た目（2027-01-02） */
+#hjEnt .kc { display: inline-flex; flex-wrap: wrap; gap: 2px; max-width: 100%; margin: 0 0 12px; padding: 3px; border-radius: 12px; background: #dde1e6; }
+html[data-theme=dark] #hjEnt .kc { background: #0b1220; }
+#hjEnt .kc button { display: flex; flex-direction: column; align-items: center; gap: 3px; min-width: 92px; padding: 7px 10px 6px; border: 0; border-radius: 9px; background: none; color: var(--aInk2); font-size: 13px; font-weight: 800; box-shadow: none; }
+#hjEnt .kc button::before { content: ''; width: 20px; height: 20px; background: currentColor; -webkit-mask: var(--ic) center / contain no-repeat; mask: var(--ic) center / contain no-repeat; }
+#hjEnt .kc button.on { background: var(--aCard); color: var(--aInk); box-shadow: 0 1px 3px rgba(0,0,0,.25); }
+#hjEnt .kc button:disabled { opacity: .4; cursor: not-allowed; } #hjEnt .kc [data-kc=duct] { --ic: var(--i-square); } #hjEnt .kcH { margin: 0 0 4px; }
+@media screen and (max-width: 620px) { #hjEnt .kc { display: grid; grid-template-columns: repeat(4, 1fr); } #hjEnt .kc button { min-width: 0; padding: 7px 2px 6px; font-size: 12.5px; } }
 #hjEnt .kd button { display: inline-flex; align-items: center; gap: 6px; height: 40px; padding: 0 13px; border-radius: 10px; border: 1px solid var(--aLine); background: var(--aCard); color: var(--aInk); font-weight: 700; }
 #hjEnt .kd button:hover { background: var(--aSoft); }
 #hjEnt .kd button.on, html[data-theme=dark] #hjEnt .kd button.on { background: var(--aInk) !important; color: var(--aCard) !important; border-color: var(--aInk) !important; }
@@ -561,3 +564,6 @@ html[data-theme=dark] #right .uiRTab button.on:not(.go):not(.strong) { border-bo
 #hozonW .hzO { margin-top: 14px; padding-top: 10px; border-top: 1px solid var(--kLine2); } #hozonW button { margin-top: 12px; min-height: 44px; padding: 0 22px; border: 1px solid var(--kLine); border-radius: 10px; background: var(--kCard); color: var(--kInk); font-size: 16px; cursor: pointer; }
 @keyframes hzMawaru { to { transform: rotate(1turn); } } @keyframes hzIki { 50% { transform: scale(.88); } }
 @media (prefers-reduced-motion: reduce) { :is(#hozonW, #kgMark, .yomuOoi) .hzL::before { animation-duration: 4s; } :is(#hozonW, #kgMark, .yomuOoi) .hzL img { animation: none; } }
+/* 待つ間の字に付くぐるぐる（2027-01-02。付ける所は ui.js の最後） */
+[data-guru]::after { content: ''; display: inline-block; flex: none; box-sizing: border-box; width: 1.1em; height: 1.1em; margin-left: .5em; vertical-align: -.18em; border: .16em solid currentColor; border-right-color: transparent; border-radius: 50%; opacity: .85; animation: hzMawaru .8s linear infinite; }
+@media (prefers-reduced-motion: reduce) { [data-guru]::after { animation-duration: 3s; } }

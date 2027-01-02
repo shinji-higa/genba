@@ -38,7 +38,16 @@
   // ---------------- 手入力の画面 ----------------
   te.innerHTML = '<div class="hjTeIn"><div class="hjTeHd"><h2>手入力</h2><p>図面に無い物や、なぞらずに数える物を、ここで打ち込みます。打ち込んだ物は「集計」に入ります（拾いファイルに一緒に保存）。</p></div><div id="hjEnt"></div><h3>手で足した物 <span id="hjTeN"></span> <small class="hjTeH">行を押すと、上の欄で直せます</small></h3><div id="hjTeList"></div></div>';
   var KD = [['rect', '角ダクト'], ['round', '丸ダクト'], ['flex', 'フレキ'], ['damper', 'ダンパー'], ['kigu', '器具'], ['dother', 'ダクトのその他'], ['kiki', '機器'], ['haikan', '配管'], ['hoon', '保温'], ['other', 'その他'], ['free', '品名を打つ']];
-  var KDG = [['rect', 'round', 'flex', 'damper', 'kigu', 'dother'], ['kiki', 'haikan', 'hoon', 'other'], ['free']];
+  var DUCT = ['rect', 'round', 'flex', 'damper', 'kigu', 'dother'], HOKA = ['kiki', 'haikan', 'hoon', 'other', 'free'];   // カテゴリ「ダクト」の種類と、種類が1つだけのカテゴリ
+  // 先にカテゴリ（ダクト・機器…）を選ぶ。選ぶまで種類と欄は出さず、選んだらほかのカテゴリを押すまで、そのカテゴリの種類を出し続ける（2027-01-02 ユーザー「カテゴリ押してからでるほうがいい」「カテゴリ選んだらそのカテゴリのモードになって種類が出続ける」）
+  var YASUMI = { haikan: 1, hoon: 1, other: 1 }, ductKd = 'rect';   // YASUMI：今は押せない（同じ日のユーザー「配管・保温・その他は今はグレーアウト」）。前に足した物は、一覧の行を押せば直せる
+  function catOn() { return !!(G.catAke || (G.ed != null)); }
+  function catRan() {   // カテゴリの帯と、ダクトの種類
+    if (!(G.ed != null) && YASUMI[G.kd]) { G.kd = 'rect'; G.catAke = false; }
+    var on = catOn(), duct = DUCT.indexOf(G.kd) >= 0, mei = function (id) { return KD.find(function (x) { return x[0] === id; })[1]; }; if (on && duct) ductKd = G.kd;
+    return '<div class="kc"><button type="button" data-kc="duct"' + (on && duct ? ' class="on"' : '') + '>ダクト</button>' + HOKA.map(function (id) { return '<button type="button" data-kd="' + id + '"' + (on && G.kd === id ? ' class="on"' : '') + (YASUMI[id] ? ' disabled title="今は使えません"' : '') + '>' + mei(id) + '</button>'; }).join('') + '</div>' +
+      (on && duct ? '<div class="kd">' + DUCT.map(function (id) { return '<button type="button" data-kd="' + id + '"' + (G.kd === id ? ' class="on"' : '') + '>' + mei(id) + '</button>'; }).join('') + '</div>' : '') + (on ? '' : '<p class="hint kcH">上のカテゴリを押すと、種類と入れる欄が出ます</p>');
+  }
   var ZAI = ['亜鉛鉄板', 'ガルバリウム鋼板', 'ステンレス鋼板'], FX = ['アルミ二重フレキ', '保温フレキ'].concat(C.FLEX || []);
   var E = { rect: {}, round: { kj: '直管' }, flex: {}, damper: {}, kigu: {}, dother: {}, kiki: {}, haikan: {}, hoon: {}, other: {}, free: { qty: '1', unit: '式' } }, KB = null;
   var HT = { rect: 'rect', round: 'round', damper: 'damper', kigu: 'kigu', dother: 'dother', kiki: 'kiki', haikan: 'haikan', hoon: 'hoon', other: 'other' };
@@ -103,9 +112,9 @@
     var dl = [S.proj.master.kouji || [], S.proj.kubunList || [], S.proj.keitouList || []];
     $('hjEnt').innerHTML = '<div class="hjKbR">' +
       ['工事区分', '区分', '系統'].map(function (n, i) { var l = dl[i].slice(); if (KB[i] && l.indexOf(KB[i]) < 0) l.unshift(KB[i]); return '<label class="hjKbL">' + n + '<select data-kb="' + i + '"><option value="">（なし）</option>' + l.map(function (v) { return '<option value="' + esc(v) + '"' + (v === KB[i] ? ' selected' : '') + '>' + esc(v) + '</option>'; }).join('') + '<option value="\u0001add">＋ ' + n + 'を足す…</option></select></label>'; }).join('') +
-      '</div><div class="kd">' + KDG.map(function (gr) { return '<span class="kdG">' + gr.map(function (id) { var k = KD.find(function (x) { return x[0] === id; }); return '<button type="button" data-kd="' + k[0] + '"' + (G.kd === k[0] ? ' class="on"' : '') + '>' + k[1] + '</button>'; }).join('') + '</span>'; }).join('<i class="sep"></i>') + '</div>' +
+      '</div>' + catRan() +
       (G.ed ? '<div class="hjTeEd"><b>手で足した物を直しています</b><button type="button" data-a="edYame">直すのをやめる</button></div>' : '') +
-      '<div class="fl">' + h + '<button type="button" class="go" data-kd="tasu">' + (G.ed ? '直す' : '足す') + '（Enter）</button><span class="pv" id="hjPv"></span></div>';
+      (catOn() ? '<div class="fl">' + h + '<button type="button" class="go" data-kd="tasu">' + (G.ed ? '直す' : '足す') + '（Enter）</button><span class="pv" id="hjPv"></span></div>' : '');
     pv();
   }
   function saisho() { var i = $('hjEnt') && $('hjEnt').querySelector('[data-hd]'); if (i) { i.focus(); i.select(); } }
@@ -139,7 +148,7 @@
     var p = $('hjPv'); if (!p) return; var x = yomiE(); if (x.err) { p.innerHTML = '<span class="hint">' + esc(x.err) + '</span>'; return; }
     var g = x.g; p.innerHTML = !g ? '' : g.kind === 'rect' ? (g.thick == null ? '板厚が表の外' : g.thick + 't') + '　<b>' + kazu(g.qty) + '㎡</b>' : '<b>' + kazu(g.qty) + (g.unit || '') + '</b>';
   }
-  function tasu() {
+  function tasu() { if (!catOn()) return;
     var x = yomiE(); if (x.err) { UI.toast(x.err, true); return; }
     var l = teL(), ed = G.ed != null && l.find(function (o) { return o.id === G.ed; }), id = ed ? ed.id : l.reduce(function (m, t) { return Math.max(m, t.id); }, 0) + 1;
     var t = { id: id, kubun: x.kubun, memo: x.memo || '', nyu: { kd: G.kd, d: JSON.parse(JSON.stringify(E[G.kd])) } }; if (x.free) t.free = x.free; else t.g = x.g;
@@ -190,7 +199,7 @@
       S.proj.te = out; G.sel = {}; UI.changed(); byoga(); UI.toast(ids.length + '件複製しました（Ctrl+Z で戻せます）'); return;
     }
     if (a && a.getAttribute('data-a') === 'edYame') { G.ed = null; ent(); byoga(); return; }
-    var b = e.target.closest('#hjEnt [data-kd]'); if (b) { var k = b.getAttribute('data-kd'); if (k === 'tasu') return tasu(); if (G.ed != null) G.ed = null; G.kd = k; ent(); saisho(); byoga(); return; }
+    var b = e.target.closest('#hjEnt [data-kd], #hjEnt [data-kc]'); if (b) { if (b.hasAttribute('data-kc') && b.classList.contains('on')) return; var k = b.getAttribute('data-kd') || ductKd; if (k === 'tasu') return tasu(); if (G.ed != null) G.ed = null; G.catAke = true; G.kd = k; ent(); saisho(); byoga(); return; }
     var tr = e.target.closest('#hjTeList tr.i[data-t]'); if (tr) naosu(Number(tr.getAttribute('data-t')));
   });
   te.addEventListener('keydown', function (e) { if (e.isComposing || e.keyCode === 229) return; if (e.key === 'Enter' && e.target.closest('#hjEnt') && e.target.tagName !== 'BUTTON') { e.preventDefault(); tasu(); } });
