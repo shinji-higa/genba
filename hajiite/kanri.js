@@ -64,8 +64,10 @@
   function irekae(p) { K.r.hito = K.r.hito.filter(function (x) { return !(x.uid === p.uid && x.kyo === p.kyo); }).concat(p); narabe(); }
   function narabe() { [K.r.hito, K.sha].forEach(function (l) { l.sort(function (a, b) { return (a.na || a.uid).localeCompare(b.na || b.uid, 'ja') || (a.uid < b.uid ? -1 : 1); }); }); }   // 保存しても並びが変わらないように
   function kaisha(k) {
-    kaku('<div class="kyC"><h3>' + (k ? esc(k.na) : '会社を足す') + '</h3><div class="knF" data-n>' + (k ? '' : '<label>会社名<input id="knNa" maxlength="60" autocomplete="off"></label>') + '<label>使用期限（空欄は無期限）<input id="knKg" type="date" value="' + esc(k && k.kigen || '') + '"></label><label>メモ<input id="knMe" maxlength="200" autocomplete="off" value="' + esc(k && k.memo || '') + '"></label></div>' + (k ? '<div data-n>' + ck('knTo', 'この会社の全員を停止する（単価・見積のデータは消えません）', k.tome) + '</div>' : '<p>会社名は、あとから変えられません。単価表・客先・見積は、会社ごとに分かれます。</p>') + '<div class="knG"><button type="button" class="go" id="knOk">' + (k ? '保存' : '足す') + '</button><span id="knS" role="status"></span></div></div>');
+    var l = k ? K.r.hito.filter(function (p) { return p.kyo && p.co === k.na; }) : [];
+    kaku('<div class="kyC"><h3>' + (k ? esc(k.na) : '会社を足す') + '</h3><div class="knF" data-n>' + (k ? '' : '<label>会社名<input id="knNa" maxlength="60" autocomplete="off"></label>') + '<label>使用期限（空欄は無期限）<input id="knKg" type="date" value="' + esc(k && k.kigen || '') + '"></label><label>メモ<input id="knMe" maxlength="200" autocomplete="off" value="' + esc(k && k.memo || '') + '"></label></div>' + (k ? '<div data-n>' + ck('knTo', 'この会社の全員を停止する（単価・見積のデータは消えません）', k.tome) + '</div>' : '<p>会社名は、あとから変えられません。単価表・客先・見積は、会社ごとに分かれます。</p>') + '<div class="knG"><button type="button" class="go" id="knOk">' + (k ? '保存' : '足す') + '</button><span id="knS" role="status"></span></div></div>' + (k ? '<div class="kyC"><h3>会社の削除</h3><p>この会社' + (l.length ? 'と、人' + l.length + '人（' + esc(l.map(function (p) { return p.na || p.uid; }).join('・')) + '）' : '') + 'を一覧から消します。' + (l.length ? '全員、はじいて君・なぞって君に入れなくなります。' : '') + '単価・見積・図面は捨てずに、ドライブの「削除した会社」フォルダへ移します。</p><button type="button" class="knDel" id="knKx">この会社を削除</button></div>' : ''));
     if (!k) $('knNa').focus();
+    else $('knKx').onclick = function () { var b = this; UI.modal('<p><b>' + esc(k.na) + '</b>' + (l.length ? ' と、人' + l.length + '人' : '') + 'を削除しますか？</p><p>データは「削除した会社」フォルダに残りますが、この画面からは元に戻せません。</p>', function () { suru(b, '削除しています', async function () { var x = await H.srv('acKaishaKesu', { na: k.na }); K.r.kaisha = x.kaisha; K.r.hito = K.r.hito.filter(function (p) { return !(p.kyo && p.co === k.na); }); K.nao = false; UI.toast('「' + k.na + '」を削除しました'); ichiran(); }); }, '削除する'); };
     $('knOk').onclick = function () { suru(this, '保存しています', async function () { var x = await H.srv('acKaisha', { atarashii: k ? 0 : 1, na: k ? k.na : $('knNa').value, kigen: $('knKg').value, memo: $('knMe').value, tome: k && $('knTo').checked ? 1 : 0 }); K.r.kaisha = x.kaisha; K.nao = false; UI.toast('保存しました'); ichiran(); }); };
   }
   function shosai(u, kyo) {
@@ -98,4 +100,4 @@
   root.HajiiteKanri = { dasu: dasu, hiraku: hiraku, shain: shain };
 })(window);
 
-;(window.HJ_HAN = window.HJ_HAN || {})['kanri.js'] = 'h20261230-12';
+;(window.HJ_HAN = window.HJ_HAN || {})['kanri.js'] = 'h20270102-01';
