@@ -247,14 +247,20 @@
   // 単価表に同じ名前の品名が1つだけある物は、自動で当てる（2026-12-14 ユーザー決定）。かっこ・空白・全角半角のちがいは見ない。「撤去 ○○」は撤去工事の表の「○○」。単位が違う物（m と ㎡ など）は、金額がずれるので当てない
   function tani(v) { var n = norm(v); return n === '個' ? '台' : n; }
   function kata(v) { return norm(v).replace(/[()_・~〜\-]/g, ''); }
-  Ate.prototype.namae = function (name, unit) {
+  // 使う会社が足した種類（拾いの tab が「haikan:冷媒管」の形）→ 単価表の「配管／冷媒管」（2027-01-02）
+  function shuC(tab) { var m = /^(dother|haikan|hoon|other):(.+)$/.exec(String(tab || '')); return m ? { dother: 'ダクト', haikan: '配管', hoon: '保温', other: 'その他' }[m[1]] + '／' + m[2] : ''; }
+  Ate.prototype.namae = function (name, unit, tab) {
+    var c = shuC(tab); if (c) {   // 足した種類の品目は、同じ種類の単価だけを当てる（名前が同じでも、ダクトの表や ほかの種類の単価は当てない）
+      var kj = c + '／' + String(name).trim(), jl = this.tk.rows('自社の品物', 'koji', kj); return jl.length && tani(jl[0].r[T.COL.unit]) === tani(unit) ? { table: '自社の品物', kj: kj } : null;
+    }
     var ix = this.tk.ix, m = this.namaeIx, te = /^撤去[\s　]/.test(name);
     if (!m) { m = this.namaeIx = {}; Object.keys(ix).forEach(function (t) { var p = t.split('|'); if (p[1] === 'koji') Object.keys(ix[t]).forEach(function (k) { [kata(k)].concat(p[0] === '撤去工事' ? ['撤去 ' + kata(k)] : []).forEach(function (n) { (m[n] = m[n] || []).push({ table: p[0], kj: String(ix[t][k][0].r[0]), unit: tani(ix[t][k][0].r[T.COL.unit]) }); }); }); }); }
     var l = m[te ? '撤去 ' + kata(String(name).replace(/^撤去[\s　]+/, '')) : kata(name)] || []; return l.length === 1 && l[0].unit === tani(unit) ? { table: l[0].table, kj: l[0].kj } : null;
   };
   // 登録した品目（ダンパー・器具など）
   Ate.prototype.hin = function (g, ov) {
-    var l = this.hin1(g, ov), n = !ov.table && l.length === 1 && l[0].status === 'erabu' && (l[0].need['単価表'] || l[0].need['形状']) ? (this.opt.han > 1 && this.opt.use === 'sei' && g.calc === 'count' && /^キャンバス/.test(g.name) ? { table: 'キャンバス', kj: nuno(g.name) + (/φ/.test(g.size) ? '丸' : '角') } : this.namae(this.opt.han > 1 && g.name === '横補強' ? '補強' : g.name, g.unit)) : null;
+    var l = this.hin1(g, ov), n = !ov.table && l.length === 1 && l[0].status === 'erabu' && (l[0].need['単価表'] || l[0].need['形状'] || shuC(g.tab)) ? (this.opt.han > 1 && this.opt.use === 'sei' && g.calc === 'count' && /^キャンバス/.test(g.name) ? { table: 'キャンバス', kj: nuno(g.name) + (/φ/.test(g.size) ? '丸' : '角') } : this.namae(this.opt.han > 1 && g.name === '横補強' ? '補強' : g.name, g.unit, g.tab)) : null;
+    if (!n && !ov.table && shuC(g.tab)) return [{ key: g.key, sub: '', kubun: g.kubun, qty: g.qty, unit: g.unit, name: (g.name + ' ' + g.size).trim(), status: 'nashi', why: '「' + shuC(g.tab) + '」の「' + g.name + '」の単価がありません', note: [] }];   // ダクトの表から選ばせない
     if (!n) return l;
     n = Object.assign({}, n, ov); l = this.hin1(g, n); l.forEach(function (o) { o.namae = { table: n.table, kj: n.kj }; }); return l;
   };
@@ -437,4 +443,4 @@
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.HajiiteAte = api;
 })(typeof window !== 'undefined' ? window : this);
 
-;(window.HJ_HAN = window.HJ_HAN || {})['ate.js'] = 'hk20270102-05';
+;(window.HJ_HAN = window.HJ_HAN || {})['ate.js'] = 'hk20270102-06';

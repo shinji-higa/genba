@@ -19,8 +19,10 @@
   var node = typeof module !== 'undefined' && module.exports;
   var T = node ? require('./tanka.js') : root.HajiiteTanka, A = node ? require('./ate.js') : root.HajiiteAte, norm = T.norm;
 
-  var SEC = ['角ダクト工事', 'スパイラルダクト工事', 'フレキ工事', 'ボックス・チャンバー工事', 'ダンパー工事', '実管ダクト工事', 'キャンバス継手工事', '制気口工事', 'フード工事', '点検口工事', '機器類工事', '金物類工事', 'ダクト附帯工事', '撤去工事', '経費'];
+  // 配管・保温・その他工事は、使う会社が足した種類の品目だけ（2027-01-02）
+  var SEC = ['角ダクト工事', 'スパイラルダクト工事', 'フレキ工事', 'ボックス・チャンバー工事', 'ダンパー工事', '実管ダクト工事', 'キャンバス継手工事', '制気口工事', 'フード工事', '点検口工事', '機器類工事', '金物類工事', 'ダクト附帯工事', '配管工事', '保温工事', 'その他工事', '撤去工事', '経費'];
   var TSEC = { '角ダクト': '角ダクト工事', '丸ダクト': 'スパイラルダクト工事', 'フレキ類': 'フレキ工事', 'ボックス': 'ボックス・チャンバー工事', 'チャンバー': 'ボックス・チャンバー工事', '消音エルボ': 'ボックス・チャンバー工事', '角丸': '角ダクト工事', 'ダンパー類': 'ダンパー工事', 'ダンパー取付': 'ダンパー工事', '実管ダクト': '実管ダクト工事', 'キャンバス': 'キャンバス継手工事', 'SUS金網': '制気口工事', '器具類': '制気口工事', '器具類取付': '制気口工事', 'フード類': 'フード工事', '点検口類': '点検口工事', '機器類取付': '機器類工事', '金物類': '金物類工事', 'ダクト附帯': 'ダクト附帯工事', '撤去工事': '撤去工事' };
+  function secShu(tab) { var p = tab.split(':'), c = { dother: 'ダクト', haikan: '配管', hoon: '保温', other: 'その他' }[p[0]] + '／' + p[1]; return T.secOf && T.secOf(c) || { haikan: '配管工事', hoon: '保温工事', other: 'その他工事' }[p[0]] || 'ダクト附帯工事'; }   // 使う会社が足した種類 → 段
   var TAB = { rect: 'ボックス・チャンバー工事', damper: 'ダンパー工事', kigu: '制気口工事', kiki: '機器類工事' };
   var KIRIAGE = { '㎡': 1, 'm': 1, 'kg': 1 };
   var KEIHI = ['消耗品雑材料費', '現場調査費', '場内小運搬費', '交通費', '運搬交通費', '諸経費', '法定福利費'];   // PLANEST の間接費のうち、見本の内訳にある物。交通費は 2026-12-22 ユーザー「交通費もアプリの経費に足して」（らくらくの並び。前の見積にも出す）
@@ -161,6 +163,7 @@
     function ikko(k) {   // 単価を当てた1つの物を、見積の行にする
       var l = by[k], a = l[0], g = gm[k] || null, hb = hanbaiOf(M, a.kubun), t = l.find(function (o) { return o.sub === '取付'; }), bad = l.filter(function (o) { return o.status !== 'ok' && !(hb && o !== a && o.sub === '取付'); });
       var q = a.q || (g && g.q), sec = q && (TSEC[q.table] || T.JSEC && q.table === '自社の品物' && T.JSEC[norm(q.kj)]) || (g ? (g.table && TSEC[g.table] ? TSEC[g.table] : g.kind === 'rect' ? '角ダクト工事' : g.kind === 'round' ? 'スパイラルダクト工事' : g.kind === 'flex' ? 'フレキ工事' : TAB[g.tab] || 'ダクト附帯工事') : '角ダクト工事');
+      if (g && /^(dother|haikan|hoon|other):/.test(g.tab)) sec = secShu(g.tab);
       var h = a.hyoji || [], yb = g ? yobi(g) : [a.name, ''], nm = moji(h[0]), sp = moji(h[1]);
       if (!nm) { nm = yb[0]; sp = yb[1]; }
       else if (!sp && q) sp = (q.s || []).filter(function (v) { return v != null && v !== ''; }).join('×') || (q.inn ? q.inn + 't' : '');   // 規格の文字が無い物は、サイズか板厚を出す（サイズちがいが1行にまとまらないように）
@@ -375,4 +378,4 @@
   if (node) module.exports = api; else root.HajiiteMitsu = api;
 })(typeof window !== 'undefined' ? window : this);
 
-;(window.HJ_HAN = window.HJ_HAN || {})['mitsu.js'] = 'hk20270102-05';
+;(window.HJ_HAN = window.HJ_HAN || {})['mitsu.js'] = 'hk20270102-06';

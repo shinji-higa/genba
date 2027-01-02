@@ -36,14 +36,37 @@
   }
   function jKazu(c) { return K.j.filter(function (j) { return cOf(j) === c; }).length; }
   function hidari() {
-    var cat = '', mita = {}, hl = hyoB(), jun = Hy.SHURUI.slice(); hl.forEach(function (h) { var c = Hy.bun(h.tab).c; if (jun.indexOf(c) < 0) jun.splice(jun.length - 1, 0, c); mita[c] = 1; }); if (!K.s) K.s = jun[0];
+    var cat = '', mita = {}, hl = hyoB(), jun = Hy.SHURUI.slice(), ato; hl.forEach(function (h) { var c = Hy.bun(h.tab).c; if (jun.indexOf(c) < 0) jun.splice(jun.length - 1, 0, c); mita[c] = 1; }); ato = jibun(); ato.filter(function (c) { return /^ダクト/.test(c); }).forEach(function (c) { jun.splice(jun.length - 1, 0, c); }); jun = jun.concat(['配管', '保温', 'その他'].reduce(function (o, g) { var l = ato.filter(function (c) { return c.split('／')[0] === g; }); return o.concat(l.length ? l : g + '／'); }, [])); if (!K.s) K.s = jun[0];
     $('tkL').innerHTML = '<div class="tkB">' + BK.map(function (b) { return '<button type="button" data-b="' + b[0] + '" aria-pressed="' + (b[0] === K.b) + '">' + b[1] + '</button>'; }).join('') + '</div><button type="button" class="tkT" data-b="j" data-c="" aria-pressed="' + (K.b === 'j' && !K.jc) + '"><span>' + Hy.TSUIKA + '（全部）</span><small>' + (K.j.length || '') + '</small></button>' +
       jun.map(function (c) {
-        var p = c.split('／'), t = p[0] === cat ? '' : '<h4>' + esc(p[0]) + '</h4>', n = 0, l = '', ak = c === K.s, jn = jKazu(c); cat = p[0];
+        var p = c.split('／'), t = p[0] === cat ? '' : '<h4>' + esc(p[0]) + (/^(ダクト|配管|保温|その他)$/.test(p[0]) ? '<button type="button" class="tkShu" data-shu="' + esc(p[0]) + '">＋ 種類を足す</button>' : '') + '</h4>', n = 0, l = '', ak = c === K.s, jn = jKazu(c); cat = p[0]; if (p[1] === '') return t;
         hl.forEach(function (h, i) { if (Hy.bun(h.tab).c !== c) return; var m = haitta(h); n += m; if (ak) l += '<button type="button" class="tkT tkN1" data-i="' + i + '" aria-pressed="' + (K.b !== 'j' && i === K.i) + '"><span>' + esc(h.na) + '</span><small>' + (m || '') + '</small></button>'; });
-        if (ak && c !== 'ダクト／製作用') l += '<button type="button" class="tkT tkN1" data-b="j" data-c="' + esc(c) + '" aria-pressed="' + (K.b === 'j' && K.jc === c) + '"><span>' + Hy.TSUIKA + '</span><small>' + (jn || '') + '</small></button>';
+        if (ak && c !== 'ダクト／製作用' && !Hy.jibunC(c)) l += '<button type="button" class="tkT tkN1" data-b="j" data-c="' + esc(c) + '" aria-pressed="' + (K.b === 'j' && K.jc === c) + '"><span>' + Hy.TSUIKA + '</span><small>' + (jn || '') + '</small></button>';
         return t + '<button type="button" class="tkT tkSh" data-s="' + esc(c) + '" aria-expanded="' + ak + '"><span>' + (ak ? '▼ ' : '▶ ') + esc(p[1] || p[0]) + '</span><small>' + (n + jn || '') + '</small></button>' + l;
       }).join('');
+  }
+  // 使う会社が足した種類：この物件の登録にある物と、足した品目に書いてある物（2027-01-02）
+  var KA = { 'ダクト': 'duct', '配管': 'haikan', '保温': 'hoon', 'その他': 'other' };
+  function toroku() { var S = root.__hiroi; return S && S.proj && S.proj.master || { hin: [], shu: [] }; }
+  function cMei(id) { return root.HiroiCalc.catNames(id).join('／'); }
+  function jibun() { var o = root.HiroiCalc.shuL(toroku()).map(cMei); K.j.forEach(function (j) { var c = !j.r && Hy.jibunC(j.c); if (c && o.indexOf(c) < 0) o.push(c); }); return o; }
+  /* 拾いの登録と、単価表の足した品目のちがい（2027-01-02 ユーザー「種類品名は追加できるように。単価もそのように」）。c＝カテゴリ／種類（空なら全部）
+     t：登録にあって単価表に無い品目（単価の行を作る）／ h：単価表にあって登録に無い品目（拾い・手拾い入力で選べるようにする） */
+  function chigai(c) {
+    var C = root.HiroiCalc, m = toroku(), hj = {}, tk = {}, t = [], h = [], kg = function (x, n) { return T.norm(x + '／' + n); };
+    K.j.forEach(function (j) { var b = !j.r && Hy.jibunC(j.c); if (b && String(j.n).trim()) tk[kg(b, j.n)] = 1; });
+    m.hin.forEach(function (x) { var s = C.tabById(x.cat), b = s && s.shu ? cMei(x.cat) : ''; if (!b) return; hj[kg(b, x.name)] = 1; if ((!c || b === c) && !tk[kg(b, x.name)]) t.push({ n: x.name, z: '', h: '', s: '', u: x.unit || '個', c: b, v: [null, null, null, null], r: null }); });
+    K.j.forEach(function (j) {
+      var b = !j.r && Hy.jibunC(j.c), n = String(j.n).trim(), k = kg(b, n); if (!b || !n || c && b !== c) return; var mae = h.filter(function (x) { return x.k === k; })[0], s = String(j.s || '').trim();
+      if (mae) { if (s && mae.s.indexOf(s) < 0) mae.s.push(s); return; } if (hj[k]) return; var u = String(j.u || '').trim() || '個', p = b.split('／');
+      h.push({ k: k, s: s ? [s] : [], x: { cat: C.shuId({ 'ダクト': 'dother', '配管': 'haikan', '保温': 'hoon', 'その他': 'other' }[p[0]], p[1]), name: n, calc: /^(m|ｍ|メートル)$/i.test(u) ? 'length' : /^(㎡|m2|kg)$/i.test(u.normalize('NFKC')) || u === '㎡' ? 'num' : 'count', unit: u } });
+    });
+    return { t: t, h: h };
+  }
+  function soroeru() {
+    var d = chigai(K.jc), l = d.h.map(function (x, i) { return Object.assign({ id: 'h' + Date.now().toString(36) + i.toString(36) + Math.random().toString(36).slice(2, 5), sizes: x.s.join(','), sizeType: x.s.length ? 'text' : 'none' }, x.x); });
+    if (d.t.length) { K.j = d.t.concat(K.j); K.nao = true; } if (l.length) { UI.hinIreru(l, true); if (UI.renderForm) UI.renderForm(); }
+    hidari(); migi(); ima(); UI.toast([d.t.length ? '登録の ' + d.t.length + ' 品目の行を作りました。金額を入れて「保存」を押してください' : '', l.length ? '単価表の ' + l.length + ' 品目を、拾いと手拾い入力で選べるようにしました' : ''].filter(Boolean).join('。'));
   }
   function hajime(c) { var l = hyoB(); for (var i = 0; i < l.length; i++) if (Hy.bun(l[i].tab).c === c) return i; return -1; }   // その種類の、初めの表
   function migi() {
@@ -87,21 +110,24 @@
   });
   // 追加した品目の一覧（表に無い大きさ・自社だけの品物）。直す・消す・足す
   function hinHyo() {
-    $('tkR').innerHTML = '<div class="tkH"><b>' + esc((K.jc ? K.jc + '／' : '') + Hy.TSUIKA) + '</b><input id="tkQ" placeholder="行をさがす（品名・サイズなど）" autocomplete="off" value="' + esc(K.q) + '"><button type="button" id="tkTasu">＋ 品目を足す</button><span>アプリの表に無い大きさと、自社だけの品物です。同じ物が表にもあるときは、ここの金額を使います</span></div><div class="tkW"><table><thead><tr>' +
+    $('tkR').innerHTML = '<div class="tkH"><b>' + esc(Hy.jibunC(K.jc) ? K.jc : (K.jc ? K.jc + '／' : '') + Hy.TSUIKA) + '</b><input id="tkQ" placeholder="行をさがす（品名・サイズなど）" autocomplete="off" value="' + esc(K.q) + '"><button type="button" id="tkTasu">＋ 品目を足す</button><button type="button" id="tkSoro" hidden></button><span>' + (Hy.jibunC(K.jc) ? '品目の名前と単位は、拾いの登録と同じにしてください。同じなら、見積で単価が自動で当たります' : 'アプリの表に無い大きさと、自社だけの品物です。同じ物が表にもあるときは、ここの金額を使います') + '</span></div><div class="tkW"><table><thead><tr>' +
       ['カテゴリ／種類', '品目', '材質', '仕様・工法', 'サイズ・型番', '単位'].concat(To.KIN, '').map(function (t) { return '<th>' + t + '</th>'; }).join('') + '</tr></thead><tbody></tbody></table></div><p id="tkN"></p>'; hinNaka();
   }
   function hinNaka() {
-    var q = yose(K.q), l = K.j.map(function (j, i) { return i; }).filter(function (i) { var j = K.j[i]; return (!K.jc || cOf(j) === K.jc) && (!q || yose([j.n, j.z, j.h, j.s, j.c].join(' ')).indexOf(q) >= 0); });
+    var cg = chigai(K.jc), sb = $('tkSoro'); sb.hidden = !(cg.t.length || cg.h.length); sb.textContent = [cg.t.length ? '登録の ' + cg.t.length + ' 品目の行を作る' : '', cg.h.length ? cg.h.length + ' 品目を拾いの登録に入れる' : ''].filter(Boolean).join('・');
+    var q = yose(K.q), jb = jibun(), l = K.j.map(function (j, i) { return i; }).filter(function (i) { var j = K.j[i]; return (!K.jc || cOf(j) === K.jc) && (!q || yose([j.n, j.z, j.h, j.s, j.c].join(' ')).indexOf(q) >= 0); });
     $('tkR').querySelector('tbody').innerHTML = l.slice(0, 300).map(function (i) {
-      var j = K.j[i], c = cOf(j); return '<tr data-j="' + i + '">' + (j.r ? '<th class="s">' + esc(c) + '</th>' : '<td class="ji"><select data-k="c" aria-label="カテゴリ／種類"><option value="">（選ぶ）</option>' + Hy.SHURUI.concat(c && Hy.SHURUI.indexOf(c) < 0 ? c : []).map(function (x) { return '<option' + (x === c ? ' selected' : '') + '>' + esc(x) + '</option>'; }).join('') + '</select></td>') + ['n', 'z', 'h', 's', 'u'].map(function (k) { return j.r ? '<th class="s">' + esc(j[k]) + '</th>' : '<td class="ji"><input data-k="' + k + '" autocomplete="off" value="' + esc(j[k]) + '"></td>'; }).join('') + j.v.map(function (v, x) { return '<td><input data-x="' + x + '" inputmode="decimal" autocomplete="off" value="' + (v == null ? '' : v) + '"></td>'; }).join('') + '<td><button type="button" data-kesu="' + i + '">消す</button></td></tr>';
+      var j = K.j[i], c = cOf(j); return '<tr data-j="' + i + '">' + (j.r ? '<th class="s">' + esc(c) + '</th>' : '<td class="ji"><select data-k="c" aria-label="カテゴリ／種類"><option value="">（選ぶ）</option>' + Hy.SHURUI.concat(jb, c && Hy.SHURUI.indexOf(c) < 0 && jb.indexOf(c) < 0 ? c : []).map(function (x) { return '<option' + (x === c ? ' selected' : '') + '>' + esc(x) + '</option>'; }).join('') + '</select></td>') + ['n', 'z', 'h', 's', 'u'].map(function (k) { return j.r ? '<th class="s">' + esc(j[k]) + '</th>' : '<td class="ji"><input data-k="' + k + '" autocomplete="off" value="' + esc(j[k]) + '"></td>'; }).join('') + j.v.map(function (v, x) { return '<td><input data-x="' + x + '" inputmode="decimal" autocomplete="off" value="' + (v == null ? '' : v) + '"></td>'; }).join('') + '<td><button type="button" data-kesu="' + i + '">消す</button></td></tr>';
     }).join(''); $('tkN').textContent = l.length > 300 ? 'はじめの 300 件を出しています（全部で ' + l.length.toLocaleString() + ' 件）。ほかの品物は、上の欄でさがしてください' : l.length ? '' : K.j.length ? '合う品物がありません' : 'まだありません。「Excel を読み込む」か「＋ 品目を足す」で入れます';
   }
   $('tkR').addEventListener('click', function (e) {
+    if (e.target.id === 'tkSoro') return soroeru();
     if (e.target.id === 'tkTasu') { K.j.unshift({ n: '', z: '', h: '', s: '', u: '', c: K.jc, v: [null, null, null, null], r: null }); K.nao = true; K.q = ''; hinHyo(); hidari(); ima(); $('tkR').querySelector('[data-k=n]').focus(); return; }
     if (e.target.hasAttribute('data-kesu')) { K.j.splice(Number(e.target.getAttribute('data-kesu')), 1); K.nao = true; hinNaka(); hidari(); ima(); }
   });
   $('tkL').addEventListener('click', function (e) {
-    var b = e.target.closest('button'); if (!b) return; 
+    var b = e.target.closest('button'); if (!b) return;
+    if (b.hasAttribute('data-shu')) return UI.shuMado(KA[b.getAttribute('data-shu')], 'tkNh', function (id) { var c = cMei(id); if (K.b !== 'j') K.bk = K.b; K.b = 'j'; K.s = K.jc = c; K.q = ''; if (chigai(c).t.length) soroeru(); else { hidari(); migi(); } if (UI.renderForm) UI.renderForm(); });
     if (b.hasAttribute('data-s')) { var c = b.getAttribute('data-s'), t = hajime(c); K.s = c; if (t >= 0) { if (K.b === 'j') K.b = K.bk; K.i = t; } else { if (K.b !== 'j') K.bk = K.b; K.b = 'j'; K.jc = c; } }
     else if (b.getAttribute('data-b') === 'j') { if (K.b !== 'j') K.bk = K.b; K.b = 'j'; K.jc = b.getAttribute('data-c'); }
     else if (b.hasAttribute('data-b')) { K.b = K.bk = b.getAttribute('data-b'); K.i = Math.max(0, hajime(K.s)); K.s = Hy.bun(hyoB()[K.i].tab).c; }
@@ -222,4 +248,4 @@
   root.HajiiteTankaGamen = { hiraku: hiraku, K: K, yominaoshi: yominaoshi };
 })(typeof window !== 'undefined' ? window : this);
 
-;(window.HJ_HAN = window.HJ_HAN || {})['tanka_gamen.js'] = 'hk20270102-05';
+;(window.HJ_HAN = window.HJ_HAN || {})['tanka_gamen.js'] = 'hk20270102-06';

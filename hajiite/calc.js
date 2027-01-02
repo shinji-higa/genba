@@ -331,7 +331,24 @@
     { id: 'kiki', g: 'kiki', name: '機器' }, { id: 'haikan', g: 'haikan', name: '配管' }, { id: 'hoon', g: 'hoon', name: '保温' }, { id: 'other', g: 'other', name: 'その他' }
   ];
   var HIN_CAT_BY_ID = {"h_seikiguchi":"kigu","h_box":"rect","h_vd":"damper","h_vd_r":"damper","h_fd":"damper","h_cd":"damper","h_sfd":"damper","h_vc":"kigu","h_chamber":"rect","h_elbow":"rect","h_canvas":"rect","h_hood":"kigu","h_fan":"kiki","h_toridashi":"rect"};
-  function tabById(id) { return TABS.find(function (t) { return t.id === id; }) || null; }
+  /* 使う人が足した種類（2027-01-02 ユーザー「配管・保温も種類/品名で追加できるように。ダクトもその他も」）。
+     id は「haikan:冷媒管」の形（前＝足す所、後ろ＝種類の名前）。品目の cat・拾いの cat に、そのまま入る。登録（master.shu）に足した順で並べて持つ */
+  var SHU_OYA = { dother: 1, haikan: 1, hoon: 1, other: 1 };
+  function tabById(id) {
+    var t = TABS.find(function (t) { return t.id === id; }); if (t) return t;
+    var m = /^([a-z]+):(.+)$/.exec(String(id || '')); if (!m || !SHU_OYA[m[1]]) return null;
+    return { id: id, g: TABS.find(function (x) { return x.id === m[1]; }).g, name: m[2], oya: m[1], shu: m[2] };
+  }
+  function shuId(oya, name) { return oya + ':' + String(name == null ? '' : name).replace(/[\/／]/g, '・').replace(/[|:：>＞\r\n\t]/g, ' ').replace(/[\s　]+/g, ' ').trim(); }   // ／ と | は、カテゴリ／種類 の区切りと集計の鍵に使うので、名前に入れない
+  // 登録にある種類の id。一覧（master.shu）に無くても、品目が使っていれば入れる
+  function shuL(m) { var o = []; ((m && m.shu) || []).concat(((m && m.hin) || []).map(function (h) { return h.cat; })).forEach(function (c) { var t = tabById(c); if (t && t.shu && o.indexOf(c) < 0) o.push(c); }); return o; }
+  // 登録の全部の種類（決まった物＋足した物）。配管・保温・その他は、種類の付かない品目があるときだけ「配管」なども出す
+  function tabsOf(m) {
+    var s = shuL(m), o = []; TABS.forEach(function (t) {
+      var l = s.map(tabById).filter(function (x) { return x.oya === t.id; }), h = ((m && m.hin) || []).some(function (x) { return x.cat === t.id; });
+      if (t.id === 'dother' || !SHU_OYA[t.id] || h) o.push(t); o = o.concat(l);
+    }); return o;
+  }
   function hinCat(h) {   // 品目のカテゴリ。前の登録（cat なし）は決まった品目なら決まった所、ほかはダクトのその他
     if (h && h.cat && tabById(h.cat) && h.cat !== 'flex') return h.cat;
     if (h && HIN_CAT_BY_ID[h.id]) return HIN_CAT_BY_ID[h.id];
@@ -339,9 +356,9 @@
     return 'dother';
   }
   function itemTab(it) { return it.kind === 'rect' || it.kind === 'round' || it.kind === 'flex' ? it.kind : hinCat({ cat: it.cat, id: it.hinId, name: it.name }); }
-  function tabOrder(id) { var i = TABS.findIndex(function (t) { return t.id === id; }); return i < 0 ? 99 : i; }
+  function tabOrder(id) { var s = tabById(id), i = TABS.findIndex(function (t) { return t.id === (s && s.oya || id); }); return i < 0 ? 99 : s && s.shu ? i + 0.5 : i; }
   // 集計・Excel の「カテゴリ」「種類」。ダクトの中だけ種類が付く
-  function catNames(tab) { var t = tabById(tab) || tabById('dother'); var g = GROUPS.find(function (x) { return x.id === t.g; }); return [g.name, t.g === 'duct' ? t.name : '']; }
+  function catNames(tab) { var t = tabById(tab) || tabById('dother'); var g = GROUPS.find(function (x) { return x.id === t.g; }); return [g.name, t.shu || (t.g === 'duct' ? t.name : '')]; }
   var SIZE_TYPES = { none: 'サイズなし', text: '自由に入れる', WH: 'W×H（mm）', D: '呼び径（φ）', WLH: 'W×L×H', WHL: 'W×H×L', WL: 'W×L', L: '長さ L', WHLD: 'W×H×L と φ（角丸）', WHm: 'W×H か 丸φ', WLm: 'W×L か 丸φ', WHLm: 'W×H か 丸φ、と 長さ', DD: '太い方φ→細い方φ', DT: '元φ→取出φ', DDT: '元φ→先φ→取出φ', DS: 'S管（φ・フレ・R・L）', DR: 'R管（φ・角度・R）', WDH: 'W×D×H（フード）', BL: 'BL（長さ・型）', CL: 'CL（長さ・本数）', NO: '番手（#）', FG: 'フランジ（W×H×アングル）' };
   var CALCS = { count: '個数（クリックで数える）', length: '長さ（なぞる・m）', area: '面積（なぞった長さ×周長・㎡）', num: '打ち込む（クリック1回に何㎡・何kg など）' };
   // サイズの欄：[項目, 見出し, 空でもよい]。丸を選んだときは DIMS_M
@@ -579,7 +596,7 @@
     var o = vals(round).map(function (x) { x.len = round1(x.len); return x; }).sort(function (a, b) { return a.D - b.D; });
     var f = vals(flex).map(function (x) { x.len = round1(x.len); return x; }).sort(function (a, b) { return a.D - b.D || (a.insul - b.insul); });
     var h = vals(hin).map(function (x) { x.qty = x.calc === 'count' ? x.qty : (x.calc === 'area' || x.calc === 'num' ? round2(x.qty) : round1(x.qty)); return x; })
-      .sort(function (a, b) { return tabOrder(a.cat) - tabOrder(b.cat) || (a.name + a.size).localeCompare(b.name + b.size) || (a.thick || 0) - (b.thick || 0); });
+      .sort(function (a, b) { return tabOrder(a.cat) - tabOrder(b.cat) || (a.cat === b.cat ? 0 : a.cat.localeCompare(b.cat)) || (a.name + a.size).localeCompare(b.name + b.size) || (a.thick || 0) - (b.thick || 0); });
     var totalArea = round2(r.reduce(function (s, x) { return s + x.area; }, 0));
     return { rect: r, round: o, flex: f, hin: h, totalArea: totalArea, warn: warn };
   }
@@ -635,7 +652,7 @@
     DAMPER: DAMPER, KATA: KATA, BANTE: BANTE, kataOf: kataOf, jikanOk: jikanOk, NUNO: NUNO, MATS: MATS, ANGLE: ANGLE, FLEX: FLEX, TUKU: TUKU, EXTRA: EXTRA, HIN_VER: HIN_VER, bunOrder: bunOrder, upgradeHin: upgradeHin, keepUsed: keepUsed,
     dims: dims, flexName: flexName, tukuText: tukuText, kazu1: kazu1, bunkai: bunkai,
     PT_MM: PT_MM, DEFAULT_SPECS: DEFAULT_SPECS, MARU_SIYO: MARU_SIYO, SPEC_VER: SPEC_VER, fixRoundSpecs: fixRoundSpecs, DEFAULT_HIN: DEFAULT_HIN, RETIRED: RETIRED, SIZE_TYPES: SIZE_TYPES, CALCS: CALCS,
-    get SPECS() { return cur.specs; }, GROUPS: GROUPS, TABS: TABS, tabById: tabById, hinCat: hinCat, itemTab: itemTab, tabOrder: tabOrder, catNames: catNames, setSpecs: setSpecs, defaultMaster: defaultMaster, checkSpec: checkSpec, checkHin: checkHin,
+    get SPECS() { return cur.specs; }, GROUPS: GROUPS, TABS: TABS, SHU_OYA: SHU_OYA, shuId: shuId, shuL: shuL, tabsOf: tabsOf, tabById: tabById, hinCat: hinCat, itemTab: itemTab, tabOrder: tabOrder, catNames: catNames, setSpecs: setSpecs, defaultMaster: defaultMaster, checkSpec: checkSpec, checkHin: checkHin,
     findSpec: findSpec, thicknessFor: thicknessFor, specName: specName, banNashi: banNashi,
     segLenM: segLenM, itemLenM: itemLenM, itemThickness: itemThickness, rectAreaM2: rectAreaM2,
     itemQty: itemQty, hinValue: hinValue, sizeText: sizeText, kubunOf: kubunOf, migrateItem: migrateItem,
@@ -646,4 +663,4 @@
   else root.HiroiCalc = api;
 })(typeof window !== 'undefined' ? window : this);
 
-;(window.HJ_HAN = window.HJ_HAN || {})['calc.js'] = 'h20270102-06';
+;(window.HJ_HAN = window.HJ_HAN || {})['calc.js'] = 'h20270102-07';

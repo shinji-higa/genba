@@ -981,13 +981,21 @@
   var KD = [['rect', '角ダクト'], ['round', 'スパイラル'], ['flex', 'フレキ'], ['hako', 'ボックス・チャンバー'], ['damper', 'ダンパー'], ['hood', 'フード'], ['kigu', '制気口'], ['kiki', '機器'], ['dother', 'ダクトのその他'], ['haikan', '配管'], ['hoon', '保温'], ['other', 'その他'], ['hyo', '単価表から'], ['free', '一式・経費']];
   var DUCT = ['rect', 'round', 'flex', 'hako', 'damper', 'hood', 'kigu', 'dother'], HOKA = ['kiki', 'haikan', 'hoon', 'other', 'hyo', 'free'];   // カテゴリ「ダクト」の種類と、種類が1つだけのカテゴリ
   // 先にカテゴリ（ダクト・機器…）を選ぶ。選ぶまで種類と欄は出さず、選んだらほかのカテゴリを押すまで、そのカテゴリの種類を出し続ける（2027-01-02 ユーザー「カテゴリ押してからでるほうがいい」「カテゴリ選んだらそのカテゴリのモードになって種類が出続ける」）
-  var YASUMI = { haikan: 1, hoon: 1, other: 1 }, ductKd = 'rect';   // YASUMI：今は押せない（同じ日のユーザー「配管・保温・その他は今はグレーアウト」）。前に足した物は、一覧の行を押せば直せる
+  // 配管・保温・その他は、使う会社の人が種類と品目を足して使う（2027-01-02 ユーザー「配管・保温も種類/品名で追加できるように。ダクトもその他も」）。足した種類の kd は「haikan:冷媒管」の形（calc.js の tabById）
+  var ductKd = 'rect', saigo = {};   // saigo：カテゴリごとに最後に選んだ種類
+  function htOf(kd) { return HT[kd] || (/:/.test(kd) && C.tabById(kd) ? kd : null); }
+  function jiyu(kd) { return /^(dother|haikan|hoon|other)(:|$)/.test(kd); }   // 品目を全部自分で足す所
+  function gOf(kd) { var t = C.tabById(kd); return DUCT.indexOf(kd) >= 0 || t && t.g === 'duct' ? 'duct' : t ? t.g : kd; }   // カテゴリ
+  function shuN(g) { return UI.shuTabs(g).filter(function (t) { return g !== 'duct' || t.shu; }); }   // そのカテゴリに出す種類（ダクトは、足した物だけ）
+  UI.shuKae = function (kae) {   // 登録で種類の名前を直したとき、手拾いの物と、見積で選んだ答えの鍵（中に種類の id が入っている）も直す（app.js から。kae＝{ 前の id: 新しい id }）
+    if (!G.M) return; var k = Object.keys(kae), re = new RegExp('(' + k.map(function (v) { return v.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }).join('|') + ')(?=\\\\*")', 'g'), a = JSON.stringify(G.M), b = a.replace(re, function (v) { return kae[v]; });
+    if (a !== b) naosu(function (M) { Object.assign(M, JSON.parse(b)); }, true);
+  };
   function catOn() { return !!(G.catAke || G.teEdit); }
   function catRan() {   // カテゴリの帯と、ダクトの種類
-    if (!G.teEdit && YASUMI[G.kd]) { G.kd = 'rect'; G.catAke = false; }
-    var on = catOn(), duct = DUCT.indexOf(G.kd) >= 0, mei = function (id) { return KD.find(function (x) { return x[0] === id; })[1]; }; if (on && duct) ductKd = G.kd;
-    return '<div class="kc"><button type="button" data-kc="duct"' + (on && duct ? ' class="on"' : '') + '>ダクト</button>' + HOKA.map(function (id) { return '<button type="button" data-kd="' + id + '"' + (on && G.kd === id ? ' class="on"' : '') + (YASUMI[id] ? ' disabled title="今は使えません"' : '') + '>' + mei(id) + '</button>'; }).join('') + '</div>' +
-      (on && duct ? '<div class="kd">' + DUCT.map(function (id) { return '<button type="button" data-kd="' + id + '"' + (G.kd === id ? ' class="on"' : '') + '>' + mei(id) + '</button>'; }).join('') + '</div>' : '') + (on ? '' : '<p class="hint kcH">上のカテゴリを押すと、種類と入れる欄が出ます</p>');
+    var on = catOn(), g = gOf(G.kd), duct = g === 'duct', shuB = function (l) { return l.map(function (t) { return '<button type="button" data-kd="' + esc(t.id) + '"' + (G.kd === t.id ? ' class="on"' : '') + '>' + esc(t.name) + '</button>'; }).join('') + '<button type="button" class="shuTasu" data-shu="' + g + '">＋ 種類を足す</button>'; }, mei = function (id) { return KD.find(function (x) { return x[0] === id; })[1]; }; if (on) { if (duct) ductKd = G.kd; saigo[g] = G.kd; }
+    return '<div class="kc"><button type="button" data-kc="duct"' + (on && duct ? ' class="on"' : '') + '>ダクト</button>' + HOKA.map(function (id) { return '<button type="button" data-kd="' + id + '"' + (on && g === id ? ' class="on"' : '') + '>' + mei(id) + '</button>'; }).join('') + '</div>' +
+      (on && duct ? '<div class="kd">' + DUCT.map(function (id) { return '<button type="button" data-kd="' + id + '"' + (G.kd === id ? ' class="on"' : '') + '>' + mei(id) + '</button>'; }).join('') + shuB(shuN('duct')) + '</div>' : on && /^(haikan|hoon|other)$/.test(g) ? '<div class="kd">' + shuB(shuN(g)) + '</div>' : '') + (on ? '' : '<p class="hint kcH">上のカテゴリを押すと、種類と入れる欄が出ます</p>');
   }
   var ZAI = ['亜鉛鉄板', 'ガルバリウム鋼板', 'ステンレス鋼板'];   // シール付・普通鋼板はやめた（2026-12-21 ユーザー。拾いと同じ）
   var E = { rect: {}, round: { kj: '直管' }, flex: {}, hako: {}, hood: { table: 'フード類' }, damper: { kata: 'kaku' }, kigu: {}, kiki: { table: '機器類取付' }, dother: {}, haikan: {}, hoon: {}, other: {}, hyo: { table: 'キャンバス' }, free: { sec: 'ダクト附帯工事', qty: '1', unit: '式' } }, KB = null;
@@ -1007,7 +1015,7 @@
   function hinL(tab) { var m = S.proj && S.proj.master; return ((m && m.hin) || []).filter(function (h) { return C.hinCat(h) === tab; }); }
   function hinOf(v) { if (!/^h:/.test(String(v || ''))) return null; var id = String(v).slice(2), m = S.proj && S.proj.master; return ((m && m.hin) || []).find(function (h) { return h.id === id; }) || null; }
   function RS(lb, k, l, re) {   // 選ぶ欄。種類（kj）の欄には、そのボタンの登録の品目と「＋ 品目を足す…」も出す
-    var d = E[G.kd], ht = k === 'kj' && HT[G.kd], g = ht ? hinL(ht).map(function (h) { return ['h:' + h.id, h.name]; }) : [], all = l.concat(g); if (d[k] == null || !all.some(function (x) { return String(x[0]) === String(d[k]); })) d[k] = all.length ? String(all[0][0]) : '';
+    var d = E[G.kd], ht = k === 'kj' && htOf(G.kd), g = ht ? hinL(ht).map(function (h) { return ['h:' + h.id, h.name]; }) : [], all = l.concat(g); if (d[k] == null || !all.some(function (x) { return String(x[0]) === String(d[k]); })) d[k] = all.length ? String(all[0][0]) : '';
     var op = function (x) { return '<option value="' + esc(x[0]) + '"' + (String(x[0]) === String(d[k]) ? ' selected' : '') + '>' + esc(x[1]) + '</option>'; };
     return '<label>' + lb + '<select data-e="' + k + '"' + (re ? ' data-re="1"' : '') + '>' + l.map(op).join('') + (ht ? '<optgroup label="登録の品目（拾いと同じ）">' + g.map(op).join('') + '<option value="\u0001hin">＋ 品目を足す…</option></optgroup>' : '') + '</select></label>';
   }
@@ -1034,14 +1042,14 @@
     });
     d.unit = r.unit; return h;
   }
-  function kjMei() { return G.kd === 'round' ? '形' : /^(dother|haikan|hoon|other)$/.test(G.kd) ? '品目' : '種類'; }
+  function kjMei() { return G.kd === 'round' ? '形' : jiyu(G.kd) ? '品目' : '種類'; }
   function kjMoto(a, d) {   // 種類（kj）の欄の、単価表から選ぶ物（登録の品目は RS が足す）
     if (G.kd === 'rect') return [['', '角ダクト']];
     if (G.kd === 'round') return [['直管', '直管']].concat(pr(a.kjs('丸ダクト').filter(function (k) { return k !== '直管'; })));
     if (G.kd === 'damper') return pr(a.kjs('ダンパー類').filter(function (k) { return /_丸$/.test(k) === (d.kata === 'maru'); }), function (k) { return Mi.moji(k.replace(/_丸$/, '')); });
     if (G.kd === 'kigu') return pr(a.kjs('器具類'));
     if (G.kd === 'kiki') return pr(a.kjs('機器類取付'));
-    return [['', '（選んでください）']];
+    return /:/.test(G.kd) && hinL(G.kd).length ? [] : [['', hinL(htOf(G.kd)).length ? '（選んでください）' : '（品目がまだありません）']];
   }
   function hinKazu(hm) { return hm.calc === 'count' ? (hm.unit === '台' ? '台数' : '個数') : '数量（' + (hm.unit || '') + '）'; }
   function hinRan(hm) {   // 登録の品目のサイズ（拾いと同じ入れ方）と数
@@ -1051,34 +1059,22 @@
     if (/^(BL|CL)$/.test(hm.sizeType)) h += RI(hm.sizeType === 'CL' ? '本数' : '型', 'zsz', 70, { text: 1 });
     return h + RI(hinKazu(hm), 'n', 66, h ? {} : { hd: 1 }) + '<span class="hint">拾いの登録と同じ品目。単価は単価表の同じ名前の物、無ければ見積で入れます</span>';
   }
-  function hinTasu(tab) {   // 「＋ 品目を足す…」：拾いの「＋ 足す」と同じ。この物件の登録に入る（拾いにも出る）
-    var t = C.tabById(tab), op = function (o, sel, no) { return Object.keys(o).filter(function (k) { return !(no && no[k]); }).map(function (k) { return '<option value="' + k + '"' + (k === sel ? ' selected' : '') + '>' + esc(o[k]) + '</option>'; }).join(''); };
-    UI.modal('<p><b>品目を足す</b>（この物件の登録に入ります。拾いにも出ます）</p>' +
-      '<p><label>カテゴリ／種類 <select id="hjNhCat">' + KD.filter(function (k) { return HT[k[0]] && !YASUMI[k[0]]; }).map(function (k) { return '<option value="' + k[0] + '"' + (HT[k[0]] === tab ? ' selected' : '') + '>' + (C.tabById(HT[k[0]]).g === 'duct' ? 'ダクト／' + k[1].replace('ダクトの', '') : k[1]) + '</option>'; }).join('') + '</select></label></p>' +
-      '<p><label>品目 <input id="hjNhName" type="text" style="width:240px"></label></p>' +
-      '<p><label>サイズの入れ方 <select id="hjNhST">' + op(C.SIZE_TYPES, 'text', { FG: 1, WHLD: 1 }) + '</select></label></p>' +
-      '<p><label>数え方 <select id="hjNhC">' + op(C.CALCS, 'count') + '</select></label></p>' +
-      '<p><label>単位 <input id="hjNhU" type="text" value="' + (tab === 'kiki' ? '台' : '個') + '" style="width:70px"></label></p>' +
-      '<p class="hint">次の物件でも使うときは、拾いの「登録」の「ひな形に保存」を押してください。<br>単価は、' + (window.HJ_KAI ? '「自社の単価表」' : '単価表のシート') + 'の「追加した品目」に同じ名前・同じ単位で入れると、自動で当たります。</p>', function () {
-      var kd = $('hjNhCat').value; tab = HT[kd]; t = C.tabById(tab); var name = $('hjNhName').value.trim(), unit = $('hjNhU').value.trim();
-      if (!name) { UI.toast('品目の名前を入れてください', true); return false; }
-      if (hinL(tab).some(function (x) { return x.name === name; })) { UI.toast('「' + name + '」はもうあります', true); return false; }
-      var h = { id: 'h' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), cat: tab, name: name, sizeType: $('hjNhST').value, calc: $('hjNhC').value, unit: unit || '個', sizes: '' };
-      var e = C.checkHin(h); if (e) { UI.toast(e, true); return false; }
-      S.proj.master.hin.push(h); if (UI.changed) UI.changed(); if (UI.renderForm) UI.renderForm();
-      G.kd = kd; E[G.kd].kj = 'h:' + h.id; E[G.kd].n = ''; ent(); saisho(); UI.toast('「' + name + '」を足しました（' + $('hjNhCat').selectedOptions[0].textContent + '）');
-    }, '足す');
-    setTimeout(function () { var c = $('hjNhC'), n = $('hjNhName'); if (n) n.focus(); if (c) c.onchange = function () { var u = $('hjNhU'); if (c.value === 'length' && /^(個|台|㎡)$/.test(u.value)) u.value = 'm'; if (/^(area|num)$/.test(c.value) && /^(個|台|m)$/.test(u.value)) u.value = '㎡'; if (c.value === 'count' && /^(m|㎡)$/.test(u.value)) u.value = tab === 'kiki' ? '台' : '個'; }; }, 0);
+  function hinTasu(tab) {   // 「＋ 品目を足す…」：拾いと同じ窓（app.js の hinMado）。この物件の登録に入る（拾いにも出る）
+    var cats = KD.filter(function (k) { return HT[k[0]] && !/^(haikan|hoon|other)$/.test(k[0]); }).map(function (k) { return [HT[k[0]], (C.tabById(HT[k[0]]).g === 'duct' ? 'ダクト／' : '') + k[1].replace('ダクトの', '')]; });
+    ['duct', 'haikan', 'hoon', 'other'].forEach(function (g) { shuN(g).forEach(function (t) { cats.push([t.id, C.catNames(t.id).filter(Boolean).join('／')]); }); });
+    UI.hinMado(tab, 'hjNh', function (l, c) { if (UI.renderForm) UI.renderForm(); G.kd = c; G.catAke = true; (E[c] = E[c] || {}).kj = 'h:' + l[0].id; E[c].n = ''; ent(); saisho(); }, { cats: cats });
   }
   function ent(reset) {
     if (!G.tk || !G.M) { $('hjEnt').innerHTML = ''; return; }
     if ((reset && !G.teEdit) || !KB || G.entKey !== G.M.key) { KB = (G.sel ? JSON.parse(G.sel) : [S.proj.sel.kouji || '', S.proj.sel.kubun || '', S.proj.sel.system || '']).slice(); G.entKey = G.M.key; }
-    var d = E[G.kd], a = ate(), h = '', hd = { hd: 1 };
-    var hm = HT[G.kd] ? hinOf(d.kj) : null;   // 登録の品目を選んでいる
+    if (/:/.test(G.kd) && !G.teEdit && C.shuL(S.proj.master).indexOf(G.kd) < 0) { G.kd = 'rect'; G.catAke = false; }   // 前の物件で足した種類を開いたまま、別の物件にしたとき
+    var d = E[G.kd] || (E[G.kd] = {}), a = ate(), h = '', hd = { hd: 1 };
+    if (/:/.test(G.kd) && !hinOf(d.kj) && hinL(G.kd).length) d.kj = 'h:' + hinL(G.kd)[0].id;
+    var hm = htOf(G.kd) ? hinOf(d.kj) : null;   // 登録の品目を選んでいる
     if ((hm ? hm.calc === 'count' : /^(round|hako|hood|damper|kigu|kiki)$/.test(G.kd)) && (d.n == null || d.n === '')) d.n = '1';   // 台数・個数は 1 から（2026-12-21 ユーザー「カテゴリと種類選んだらデフォで1台入るように」）
     if (hm) h = (G.kd === 'kiki' ? RI('機番', 'kiban', 110, { text: 1, ph: '例 FSE-1-10' }) : '') + RS(kjMei(), 'kj', kjMoto(a, d), true) + hinRan(hm);
     else {
-    if (/^(dother|haikan|hoon|other)$/.test(G.kd)) h = RS('品目', 'kj', kjMoto(a, d), true);
+    if (jiyu(G.kd)) h = RS('品目', 'kj', kjMoto(a, d), true);
     if (G.kd === 'rect') h = RS('種類', 'kj', kjMoto(a, d), true) + RS('材質', 'zai', pr(ZAI, String)) + RS('仕様', 'spec', specs('rect').map(function (s) { return [s.id, sname(s.name)]; })) + RI('幅', 'W', 66, hd) + RI('高さ', 'H', 66) + RI('長さ m', 'L', 66) + RI('板厚', 't', 62, { ph: '自動' });
     if (G.kd === 'round') {
       h = RS('形', 'kj', [['直管', '直管']].concat(pr(a.kjs('丸ダクト').filter(function (k) { return k !== '直管'; }))), true);
@@ -1110,7 +1106,7 @@
     $('hjEnt').innerHTML = '<div class="hjKbR">' +   // 1行目に 工事区分・区分・系統、2行目に種類のボタンを3つのまとまりで（2026-12-22 ユーザー「ごちゃごちゃしててわかりにくい」）
       // 工事区分・区分・系統は選ぶだけ（2026-12-17 ユーザー「区分に1階と2階足してるんだけど、2階は出ないけど？」：前の打つ欄は、入っている字に合う候補しか出なかった。何の欄かも名前で出す）
       ['工事区分', '区分', '系統'].map(function (n, i) { var l = dl[i].slice(); if (KB[i] && l.indexOf(KB[i]) < 0) l.unshift(KB[i]); return '<label class="hjKbL">' + n + '<select data-kb="' + i + '"><option value="">（なし）</option>' + l.map(function (v) { return '<option value="' + esc(v) + '"' + (v === KB[i] ? ' selected' : '') + '>' + esc(v) + '</option>'; }).join('') + (UI.addName ? '<option value="\u0001add">＋ ' + n + 'を足す…</option>' : '') + '</select></label>'; }).join('') +
-      '</div>' + catRan() + (G.teEdit ? '<div class="hjTeEd"><b>手で足した物を直しています。変えてから「直す」を押すと、元の物と入れ替わります</b> <button type="button" data-a="teEdOff">やめる</button><button type="button" class="dng" data-a="teEdKesu">この物を消す</button></div>' : '') + (catOn() ? '<div class="fl">' + h + '<button type="button" class="go" data-kd="tasu">' + (G.teEdit ? '直す' : '足す') + '（Enter）</button><div class="pv" id="hjPv"></div></div>' + (teKiOk() ? teKiRan() : '') + (G.kd === 'kiki' ? fzRan() : '') : '');
+      '</div>' + catRan() + (G.teEdit ? '<div class="hjTeEd"><b>手で足した物を直しています。変えてから「直す」を押すと、元の物と入れ替わります</b> <button type="button" data-a="teEdOff">やめる</button><button type="button" class="dng" data-a="teEdKesu">この物を消す</button></div>' : '') + (catOn() && UI.shuNashi(G.kd) ? UI.shuAnnai(G.kd, true) : catOn() ? '<div class="fl">' + h + '<button type="button" class="go" data-kd="tasu">' + (G.teEdit ? '直す' : '足す') + '（Enter）</button><div class="pv" id="hjPv"></div></div>' + (teKiOk() ? teKiRan() : '') + (G.kd === 'kiki' ? fzRan() : '') : '');
     pv(); var tq = $('hjEnt').querySelector('[data-tq]'); if (tq && tq.value) kikiKoho(tq); var fq = $('hjEnt').querySelector('[data-fq]'); if (fq && (fq.value || E.kiki.kiki)) kikiKoho(fq);   // 機器の型番を選んであれば、付属品の候補を先に出す
   }
   // 手拾い入力の型番と掛率（2026-12-20 ユーザー「機器なんかほとんど手拾い」→「手拾い入力で型番と掛率まで入れる形で」。機器・制気口・ダンパー）
@@ -1143,7 +1139,7 @@
     var d = E[G.kd], n = function (k) { return num(d[k]); }, x = { kubun: KB.map(function (v) { return String(v || '').trim(); }) }, sp;
     var sl = function () { return [0, 1, 2, 3, 4].map(function (i) { var v = d['s' + i], w = num(v); return v == null ? '' : w == null ? v : w; }); };
     var iru = function (l) { for (var i = 0; i < l.length; i++) if (!(n(l[i][0]) > 0)) return l[i][1] + 'を入れてください'; else if (l[i][0] !== 'qty' && n(l[i][0]) > 9999) return l[i][1] + 'が大きすぎます（9,999 まで）'; return ''; };   // けた違いの打ちまちがいを止める（2026-12-30 深いテスト）
-    var hm = HT[G.kd] ? hinOf(d.kj) : null;
+    var hm = htOf(G.kd) ? hinOf(d.kj) : null;
     if (hm) {   // 登録の品目：拾いの品目と同じ形（kind hin）で足す
       var it = { kind: 'hin', sizeType: hm.sizeType }, dl = C.dims(it);
       for (var di = 0; di < dl.length; di++) { var dv = n('z' + dl[di][0]); if (dv > 9999) { x.err = dl[di][1] + 'が大きすぎます（9,999 まで）'; return x; } if (dv > 0) it[dl[di][0]] = dv; else if (!dl[di][2]) { x.err = dl[di][1] + 'を入れてください'; return x; } }
@@ -1201,7 +1197,7 @@
   // 足した物 → 打ち込み欄。足したときの欄の控え（t.nyu）を戻す。控えの無い前の物は、一式と単価表から選ぶ物（機器・フード・丸の継手・フレキなど）だけ戻せる
   function nyuCopy(d) { var o = JSON.parse(JSON.stringify(d)); delete o.kq; delete o.kqSel; delete o.fq; delete o.kqOpen; return o; }
   function nyuOf(t) {
-    if (t.nyu && E[t.nyu.kd]) return { kd: t.nyu.kd, d: nyuCopy(t.nyu.d) };
+    if (t.nyu && (E[t.nyu.kd] || htOf(t.nyu.kd))) return { kd: t.nyu.kd, d: nyuCopy(t.nyu.d) };
     var f = t.free, g = t.g, s = function (v) { return v == null ? '' : String(v); };
     if (f) return { kd: 'free', d: { sec: f.sec, name: f.name, spec: s(f.spec), qty: s(f.qty), unit: s(f.unit), sei: s(f.sei), tori: s(f.tori) } };
     if (!g || g.kind !== 'hyo' || !g.q) return null;
@@ -1262,7 +1258,8 @@
     if (a && a.getAttribute('data-a') === 'kikiPick') { var o = (G.kikiHit || [])[Number(a.getAttribute('data-i'))]; if (o) { if (a.closest('.hjFzS')) fzErabu(o); else teKiErabu(o); } return; }
     if (a && a.getAttribute('data-a') === 'fzTe') { E.kiki.fz = (E.kiki.fz || []).concat([{ name: '', spec: '', n: '1', unit: '個', sei: '', gen: '' }]); ent(); var nl = $('hjEnt').querySelectorAll('[data-fk="name"]'); if (nl.length) nl[nl.length - 1].focus(); return; }
     if (a && a.getAttribute('data-a') === 'fzKesu') { E.kiki.fz.splice(Number(a.getAttribute('data-i')), 1); ent(); return; }
-    var b = e.target.closest('[data-kd], [data-kc]'); if (!b || b.hasAttribute('data-kc') && b.classList.contains('on')) return; var k = b.getAttribute('data-kd') || ductKd; if (k === 'tasu') return tasu(); if (G.teEdit) edOwari(true); G.catAke = true; G.kd = k; ent(); saisho(); });   // 直している途中でほかの種類を押したら、直すのをやめる
+    var sh = e.target.closest('[data-shu]'); if (sh) { if (G.teEdit) edOwari(true); UI.shuMado(sh.getAttribute('data-shu'), 'hjNh', function (id) { G.catAke = true; G.kd = id; ent(); saisho(); if (UI.renderForm) UI.renderForm(); }); return; }
+    var b = e.target.closest('[data-kd], [data-kc]'); if (!b || b.hasAttribute('data-kc') && b.classList.contains('on')) return; var k = b.getAttribute('data-kd') || ductKd; if (k === 'tasu') return tasu(); if (/^(haikan|hoon|other)$/.test(k) && b.parentNode.className === 'kc') { var sl2 = shuN(k); k = (sl2.filter(function (t) { return t.id === saigo[k]; })[0] || sl2[0] || { id: k }).id; } if (G.teEdit) edOwari(true); G.catAke = true; G.kd = k; ent(); saisho(); });   // 直している途中でほかの種類を押したら、直すのをやめる
   $('hjEnt').addEventListener('input', function (e) {
     var t = e.target, k = t.getAttribute('data-e'), b = t.getAttribute('data-kb');
     if (t.hasAttribute('data-tq')) { E[G.kd].kq = t.value; E[G.kd].kqSel = 0; kikiKoho(t); return; }
@@ -1277,7 +1274,7 @@
       }
       KB[Number(b)] = t.value; return;
     } if (!k) return;
-    if (k === 'kj' && t.value === '\u0001hin') { t.value = E[G.kd].kj || ''; hinTasu(HT[G.kd]); return; }   // 登録の品目を足す窓
+    if (k === 'kj' && t.value === '\u0001hin') { t.value = E[G.kd].kj || ''; hinTasu(htOf(G.kd)); return; }   // 登録の品目を足す窓
     E[G.kd][k] = t.value; if (t.hasAttribute('data-re')) { ent(); var s = $('hjEnt').querySelector('[data-e="' + k + '"]'); if (s) s.focus(); } else pv();
   });
 
@@ -1295,4 +1292,4 @@
   window.NTSM_READY.then(function () { if (!G.M) load(); });
 })();
 
-;(window.HJ_HAN = window.HJ_HAN || {})['gamen.js'] = 'hk20270102-05';
+;(window.HJ_HAN = window.HJ_HAN || {})['gamen.js'] = 'hk20270102-06';

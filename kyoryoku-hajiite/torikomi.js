@@ -181,6 +181,7 @@
 
   /* 1つの品物が、アプリの表のどの行かを決める。返り：{ kj, M:[行], shin:新しい大きさ, g } ／ { kiku:{ id, na, wake, opts, … } } ／ { own:true } */
   function kimeru(ix, e, ans) {
+    if (Hy.jibunC(e.c)) return { own: true };   // 使う会社が足した種類（配管／冷媒管 など）は、アプリの表の同じ名前に当てない（2027-01-02）
     var kj = ans['na|' + kata(e.na)]; if (kj === JH) return { own: true }; if (kj === 'x') return { iranai: true }; kj = kj || kjOf(ix, e.na); if (!kj) return { own: true, shiranai: true };
     var tek = !!e.tk || /撤去/.test(e.na + e.c), l = (ix.koji[kj] || ix.sei[kj] || []), l1 = l.filter(function (o) { return (o.t === '撤去工事') === tek; }); if (l1.length) l = l1; else if (tek) return { own: true, tek: true }; l1 = l.filter(function (o) { return o.t !== '器具類取付'; }); if (l1.length) l = l1; if (/取付/.test(e.b + e.c) && e.kin[0].v == null) { l1 = (ix.koji[kj] || []).filter(function (o) { return /取付/.test(o.t); }); if (l1.length) l = l1; }   // 取付の表（「器具類取付工事」のシートなど）
     var na = l[0].na, d = kaibun(e, kj), shr = moji(e.sh).replace(/\s*(板厚)?\d(\.\d+)?t(?![a-z0-9])/ig, ''), R = { kj: kj, na: na };
@@ -254,7 +255,7 @@
     var h = l.filter(function (x) { return x.haba === 'W×H'; }), a; if (h.length) { a = d.nums.length > 1 ? d.nums[0] * d.nums[1] / 1e6 : Math.PI / 4 * d.nums[0] * d.nums[0] / 1e6; return h.filter(function (x) { return num(x.r[7]) >= a - 1e-9; }).sort(function (p, q) { return num(p.r[7]) - num(q.r[7]); })[0] || null; }
     var f = l.filter(function (x) { return aruS(x, d) === 2; }); return f[0] || (l.length === 1 && !l[0].s.length ? l[0] : null);
   }
-  function jkey(j) { return j.r ? 'r|' + j.r[0] + '|' + j.r[1] + '|' + j.r.slice(2).map(N).join('|') : 'o|' + [j.n, j.z, j.h, j.s, tani(j.u)].map(N).join('|'); }
+  function jkey(j) { return j.r ? 'r|' + j.r[0] + '|' + j.r[1] + '|' + j.r.slice(2).map(N).join('|') : 'o|' + [Hy.jkj(j), j.z, j.h, j.s, tani(j.u)].map(N).join('|'); }
 
   /* 全部の品物を当てる。ima＝{ v, j }（今の単価）。
      返り：{ v, j（入れたあとの全部）, kazu:{ shin, kawaru, onaji }, kiku:[まとめた質問], shiranai:[知らない品名], nokori:[まだ入らない品物], iranai:数 } */
@@ -280,7 +281,7 @@
       if (x.own) {
         if (!e.u) { var ku = ans['ju|']; if (ku === 'x') { iranai++; return; } if (!ku) return tomeru({ id: 'ju|', a: 'ju', na: '自社の品物', wake: '単位が書いていない', opts: [['台', '台'], ['個', '個'], ['m', 'm'], ['㎡', '㎡'], ['式', '式']] }, e0, st); e = Object.assign({}, e, { u: ku }); }
         if (x.shiranai) { var kn = kata(e.na); if (!sr[kn]) { sr[kn] = { na: e.na, id: 'na|' + kn, n: 0, koho: koho(ix, e.na) }; so.push(kn); } sr[kn].n++; }
-        var j = { n: x.tek && !/撤去/.test(e.na) ? e.na + '（撤去）' : e.na, z: e.zs, h: e.sh, s: e.sz, u: e.u, c: x.tek && !/撤去/.test(e.c) ? '撤去' : e.c, v: [null, null, null, null], r: null }; e.kin.forEach(function (k, i) { if (k.v != null) st.w.push({ k: 'j|' + jkey(j) + '|' + i, j: j, i: i, v: k.v }); }); sm.push(st); return;
+        var j = { n: x.tek && !/撤去/.test(e.na) ? e.na + '（撤去）' : e.na, z: e.zs, h: e.sh, s: e.sz, u: e.u, c: x.tek && !/撤去/.test(e.c) ? '撤去' : Hy.bunSoroe(e.c), v: [null, null, null, null], r: null }; e.kin.forEach(function (k, i) { if (k.v != null) st.w.push({ k: 'j|' + jkey(j) + '|' + i, j: j, i: i, v: k.v }); }); sm.push(st); return;
       }
       var M = x.M, S = [], sei1 = /製作用/.test(e.c), mk = {}; M.forEach(function (o) { mk[[o.zs, o.kh, o.ik, o.inn].join('|') + (x.shin ? '' : '|' + o.r.slice(6, 11).map(N).join('|'))] = 1; });
       if (e.kin[0].v != null) (ix.sei[x.kj] || []).forEach(function (o) { if (o.uchi === M[0].uchi && mk[[o.zs, o.kh, o.ik, o.inn].join('|') + (x.shin ? '' : '|' + o.r.slice(6, 11).map(N).join('|'))]) S.push(o); });
@@ -335,4 +336,4 @@
   if (node) module.exports = api; else root.HajiiteTorikomi = api;
 })(typeof window !== 'undefined' ? window : this);
 
-;(window.HJ_HAN = window.HJ_HAN || {})['torikomi.js'] = 'hk20270102-05';
+;(window.HJ_HAN = window.HJ_HAN || {})['torikomi.js'] = 'hk20270102-06';
